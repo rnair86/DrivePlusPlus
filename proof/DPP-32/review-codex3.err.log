@@ -1,0 +1,588 @@
+OpenAI Codex v0.177.4
+--------
+workdir: D:\Projects\DrivePlusPlus\.worktrees\DPP-32-scope-session-batch
+model: gpt-6.1-terra
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: medium
+reasoning summaries: none
+session id: 01a27093-c48b-7272-a446-770045b8283c
+--------
+user
+Read-only code review. Do not run any command, build, or test. Do not edit files. The full diff of the change is below, after the acceptance criteria. Review only that text.
+
+Acceptance criteria:
+1. Reschedule and cancel requests with a matching batch and session ID still succeed when otherwise valid.
+2. A session that belongs to another batch returns the same 404 response as an unknown session.
+3. A mismatched or unknown pair leaves the session unchanged and produces no session event or outbox entry.
+
+Report findings as a numbered list. Each finding: severity (blocker/major/minor/nit), file:line, the problem, and the required change. Also list any acceptance criterion you judge not covered, with the reason. If there are no findings, reply exactly: No findings.
+
+DIFF:
+diff --git a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCases.kt b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCases.kt
+index 477264c..3215cf3 100644
+--- a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCases.kt
++++ b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCases.kt
+@@ -94,12 +94,14 @@ class RescheduleSessionUseCase(
+ ) {
+     @Transactional
+     fun execute(
++        batchId: BatchId,
+         sessionId: SessionId,
+         newDate: LocalDate,
+         newStart: LocalTime,
+         newEnd: LocalTime,
+     ): ClassSession {
+-        val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
++        val existing =
++            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
+         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
+         val updated = sessionRepository.save(existing.copy(sessionDate = newDate, startTime = newStart, endTime = newEnd))
+         eventPublisher.publish(
+@@ -141,8 +143,12 @@ class CancelSessionUseCase(
+     private val eventPublisher: DomainEventPublisher,
+ ) {
+     @Transactional
+-    fun execute(sessionId: SessionId) {
+-        val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
++    fun execute(
++        batchId: BatchId,
++        sessionId: SessionId,
++    ) {
++        val existing =
++            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
+         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
+         sessionRepository.save(existing.copy(status = SessionStatus.CANCELLED))
+         eventPublisher.publish(
+diff --git a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/core/repository/ClassSessionRepository.kt b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/core/repository/ClassSessionRepository.kt
+index 96c592e..c92767e 100644
+--- a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/core/repository/ClassSessionRepository.kt
++++ b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/core/repository/ClassSessionRepository.kt
+@@ -7,7 +7,10 @@ import org.rnair.driveplusplus.courseservice.core.models.SessionId
+ interface ClassSessionRepository {
+     fun save(session: ClassSession): ClassSession
+ 
+-    fun findBySessionId(id: SessionId): ClassSession?
++    fun findByBatchIdAndSessionId(
++        batchId: BatchId,
++        sessionId: SessionId,
++    ): ClassSession?
+ 
+     fun listByBatch(batchId: BatchId): List<ClassSession>
+ }
+diff --git a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheClassSessionRepository.kt b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheClassSessionRepository.kt
+index d669b0c..4edd178 100644
+--- a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheClassSessionRepository.kt
++++ b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheClassSessionRepository.kt
+@@ -26,7 +26,13 @@ class PanacheClassSessionRepository :
+         return ClassSessionMapper.toDomain(managed)
+     }
+ 
+-    override fun findBySessionId(id: SessionId) = findById(id.value)?.let(ClassSessionMapper::toDomain)
++    override fun findByBatchIdAndSessionId(
++        batchId: BatchId,
++        sessionId: SessionId,
++    ) = find("batchId = ?1 and id = ?2", batchId.value, sessionId.value)
++        .list()
++        .firstOrNull()
++        ?.let(ClassSessionMapper::toDomain)
+ 
+     override fun listByBatch(batchId: BatchId) = find("batchId", batchId.value).list().map(ClassSessionMapper::toDomain)
+ }
+diff --git a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResource.kt b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResource.kt
+index 2ae724a..4509fe9 100644
+--- a/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResource.kt
++++ b/course-service/src/main/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResource.kt
+@@ -117,6 +117,7 @@ class BatchResource(
+         requireAdmin()
+         val session =
+             rescheduleSessionUseCase.execute(
++                BatchId(id),
+                 SessionId(sessionId),
+                 request.sessionDate,
+                 request.startTime,
+@@ -134,7 +135,7 @@ class BatchResource(
+         @PathParam("sessionId") sessionId: UUID,
+     ): Response {
+         requireAdmin()
+-        cancelSessionUseCase.execute(SessionId(sessionId))
++        cancelSessionUseCase.execute(BatchId(id), SessionId(sessionId))
+         return Response.noContent().build()
+     }
+ 
+diff --git a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionChangeRepositoryTest.kt b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionChangeRepositoryTest.kt
+index 7b50222..b6dc4cb 100644
+--- a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionChangeRepositoryTest.kt
++++ b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionChangeRepositoryTest.kt
+@@ -82,8 +82,8 @@ class SessionChangeRepositoryTest {
+         val session =
+             schedule.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+         val moved =
+-            reschedule.execute(session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+-        cancel.execute(session.id)
++            reschedule.execute(batch.id, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
++        cancel.execute(batch.id, session.id)
+ 
+         val stored = sessions.listByBatch(batch.id).single()
+         assertEquals(session.id, stored.id)
+diff --git a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCasesTest.kt b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCasesTest.kt
+index 9b29c67..bb66c27 100644
+--- a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCasesTest.kt
++++ b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/application/usecase/SessionUseCasesTest.kt
+@@ -101,7 +101,7 @@ class SessionUseCasesTest {
+         val sessionRepository = mockk<ClassSessionRepository>()
+         val enrollmentRepository = mockk<EnrollmentRepository>()
+         val publisher = mockk<DomainEventPublisher>()
+-        every { sessionRepository.findBySessionId(session.id) } returns session
++        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+         every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+         every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns listOf(studentId)
+         every { sessionRepository.save(any()) } answers { firstArg() }
+@@ -109,6 +109,7 @@ class SessionUseCasesTest {
+ 
+         val updated =
+             RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
++                session.batchId,
+                 session.id,
+                 newDate,
+                 LocalTime.of(13, 0),
+@@ -132,15 +133,17 @@ class SessionUseCasesTest {
+ 
+     @Test
+     fun throwsWhenReschedulingMissingSession() {
++        val batchId = BatchId(UUID.randomUUID())
+         val sessionId = SessionId(UUID.randomUUID())
+         val batchRepository = mockk<ClassBatchRepository>()
+         val sessionRepository = mockk<ClassSessionRepository>()
+         val enrollmentRepository = mockk<EnrollmentRepository>()
+         val publisher = mockk<DomainEventPublisher>()
+-        every { sessionRepository.findBySessionId(sessionId) } returns null
++        every { sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) } returns null
+ 
+         assertThrows<SessionNotFoundException> {
+             RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
++                batchId,
+                 sessionId,
+                 LocalDate.of(2026, 11, 10),
+                 LocalTime.of(13, 0),
+@@ -151,6 +154,29 @@ class SessionUseCasesTest {
+         verify(exactly = 0) { publisher.publish(any()) }
+     }
+ 
++    @Test
++    fun throwsWhenReschedulingSessionFromAnotherBatch() {
++        val session = session()
++        val otherBatchId = BatchId(UUID.randomUUID())
++        val batchRepository = mockk<ClassBatchRepository>()
++        val sessionRepository = mockk<ClassSessionRepository>()
++        val enrollmentRepository = mockk<EnrollmentRepository>()
++        val publisher = mockk<DomainEventPublisher>()
++        every { sessionRepository.findByBatchIdAndSessionId(otherBatchId, session.id) } returns null
++
++        assertThrows<SessionNotFoundException> {
++            RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
++                otherBatchId,
++                session.id,
++                LocalDate.of(2026, 11, 10),
++                LocalTime.of(13, 0),
++                LocalTime.of(15, 0),
++            )
++        }
++        verify(exactly = 0) { sessionRepository.save(any()) }
++        verify(exactly = 0) { publisher.publish(any()) }
++    }
++
+     @Test
+     fun cancelsSessionAndPublishesCancelledEvent() {
+         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+@@ -161,13 +187,14 @@ class SessionUseCasesTest {
+         val sessionRepository = mockk<ClassSessionRepository>()
+         val enrollmentRepository = mockk<EnrollmentRepository>()
+         val publisher = mockk<DomainEventPublisher>()
+-        every { sessionRepository.findBySessionId(session.id) } returns session
++        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+         every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+         every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns withdrawnOnly
+         every { sessionRepository.save(any()) } answers { firstArg() }
+         every { publisher.publish(capture(envelope)) } just runs
+ 
+-        CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(session.id)
++        CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
++            .execute(session.batchId, session.id)
+ 
+         assertEquals("class.session.cancelled", envelope.captured.eventType)
+         val payload = envelope.captured.payload as SessionCancelledPayload
+@@ -187,11 +214,48 @@ class SessionUseCasesTest {
+         val sessionRepository = mockk<ClassSessionRepository>()
+         val enrollmentRepository = mockk<EnrollmentRepository>()
+         val publisher = mockk<DomainEventPublisher>()
+-        every { sessionRepository.findBySessionId(session.id) } returns session
++        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+         every { batchRepository.findByBatchId(session.batchId) } returns null
+ 
+         assertThrows<BatchNotFoundException> {
+-            CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(session.id)
++            CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
++                .execute(session.batchId, session.id)
++        }
++        verify(exactly = 0) { sessionRepository.save(any()) }
++        verify(exactly = 0) { publisher.publish(any()) }
++    }
++
++    @Test
++    fun throwsWhenCancellingSessionFromAnotherBatch() {
++        val session = session()
++        val otherBatchId = BatchId(UUID.randomUUID())
++        val batchRepository = mockk<ClassBatchRepository>()
++        val sessionRepository = mockk<ClassSessionRepository>()
++        val enrollmentRepository = mockk<EnrollmentRepository>()
++        val publisher = mockk<DomainEventPublisher>()
++        every { sessionRepository.findByBatchIdAndSessionId(otherBatchId, session.id) } returns null
++
++        assertThrows<SessionNotFoundException> {
++            CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
++                .execute(otherBatchId, session.id)
++        }
++        verify(exactly = 0) { sessionRepository.save(any()) }
++        verify(exactly = 0) { publisher.publish(any()) }
++    }
++
++    @Test
++    fun throwsWhenCancellingMissingSession() {
++        val batchId = BatchId(UUID.randomUUID())
++        val sessionId = SessionId(UUID.randomUUID())
++        val batchRepository = mockk<ClassBatchRepository>()
++        val sessionRepository = mockk<ClassSessionRepository>()
++        val enrollmentRepository = mockk<EnrollmentRepository>()
++        val publisher = mockk<DomainEventPublisher>()
++        every { sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) } returns null
++
++        assertThrows<SessionNotFoundException> {
++            CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
++                .execute(batchId, sessionId)
+         }
+         verify(exactly = 0) { sessionRepository.save(any()) }
+         verify(exactly = 0) { publisher.publish(any()) }
+diff --git a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt
+index d01c1f6..16b39a9 100644
+--- a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt
++++ b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt
+@@ -90,7 +90,7 @@ class CourseOutboxIntegrationTest {
+         assertEquals(listOf("class.session.scheduled"), types("sessionId", sessionId))
+ 
+         committed {
+-            reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
++            reschedule.execute(BatchId(batchId), SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
+             sessionId
+         }
+         assertEquals(listOf("class.session.scheduled", "class.session.rescheduled"), types("sessionId", sessionId))
+@@ -100,7 +100,7 @@ class CourseOutboxIntegrationTest {
+                 schedule.execute(BatchId(batchId), SESSION_DATE.plusDays(2), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 2").id.value
+             }
+         committed {
+-            cancel.execute(SessionId(cancelledSessionId))
++            cancel.execute(BatchId(batchId), SessionId(cancelledSessionId))
+             cancelledSessionId
+         }
+         assertEquals(listOf("class.session.scheduled", "class.session.cancelled"), types("sessionId", cancelledSessionId))
+@@ -143,7 +143,7 @@ class CourseOutboxIntegrationTest {
+         )
+ 
+         forcedRollback {
+-            reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(7), LocalTime.of(16, 0), LocalTime.of(18, 0))
++            reschedule.execute(BatchId(batchId), SessionId(sessionId), SESSION_DATE.plusDays(7), LocalTime.of(16, 0), LocalTime.of(18, 0))
+         }
+         assertEquals(SESSION_DATE.plusDays(1).toString(), status("SELECT session_date::text FROM class_sessions WHERE id = ?1", sessionId))
+         assertEquals(
+@@ -151,7 +151,7 @@ class CourseOutboxIntegrationTest {
+             types("sessionId", sessionId),
+         )
+ 
+-        forcedRollback { cancel.execute(SessionId(sessionId)) }
++        forcedRollback { cancel.execute(BatchId(batchId), SessionId(sessionId)) }
+         assertEquals("PLANNED", status("SELECT status FROM class_sessions WHERE id = ?1", sessionId))
+         assertEquals(
+             listOf("class.session.scheduled", "class.session.rescheduled"),
+@@ -198,8 +198,14 @@ class CourseOutboxIntegrationTest {
+             QuarkusTransaction.requiringNew().run {
+                 lateEnrollmentId = enroll.execute(fixture.lateStudentId, BatchId(batchId)).id.value
+                 withdraw.execute(EnrollmentId(enrollmentId))
+-                reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
+-                cancel.execute(SessionId(sessionId))
++                reschedule.execute(
++                    BatchId(batchId),
++                    SessionId(sessionId),
++                    SESSION_DATE.plusDays(1),
++                    LocalTime.of(13, 0),
++                    LocalTime.of(15, 0),
++                )
++                cancel.execute(BatchId(batchId), SessionId(sessionId))
+             }
+             assertEquals(0, relay(sender).drain())
+         } catch (failure: Throwable) {
+@@ -283,11 +289,17 @@ class CourseOutboxIntegrationTest {
+                     .id.value
+             }
+         committed {
+-            reschedule.execute(SessionId(sessionId), LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
++            reschedule.execute(
++                BatchId(CONTRACT_BATCH),
++                SessionId(sessionId),
++                LocalDate.of(2026, 11, 10),
++                LocalTime.of(13, 0),
++                LocalTime.of(15, 0),
++            )
+             sessionId
+         }
+         committed {
+-            cancel.execute(SessionId(sessionId))
++            cancel.execute(BatchId(CONTRACT_BATCH), SessionId(sessionId))
+             sessionId
+         }
+ 
+diff --git a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResourceTest.kt b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResourceTest.kt
+index b1246ba..bfb008e 100644
+--- a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResourceTest.kt
++++ b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/BatchResourceTest.kt
+@@ -110,7 +110,7 @@ class BatchResourceTest {
+         val batchId = UUID.randomUUID()
+         val sessionId = UUID.fromString("00000000-0000-0000-0000-000000007020")
+         val updated = session(BatchId(batchId), SessionId(sessionId)).copy(sessionDate = LocalDate.of(2026, 11, 10))
+-        every { reschedule.execute(any(), any(), any(), any()) } returns updated
++        every { reschedule.execute(any(), any(), any(), any(), any()) } returns updated
+ 
+         val response =
+             resource(reschedule = reschedule).reschedule(
+@@ -121,20 +121,27 @@ class BatchResourceTest {
+ 
+         assertEquals(LocalDate.of(2026, 11, 10), response.sessionDate)
+         verify(exactly = 1) {
+-            reschedule.execute(SessionId(sessionId), LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
++            reschedule.execute(
++                BatchId(batchId),
++                SessionId(sessionId),
++                LocalDate.of(2026, 11, 10),
++                LocalTime.of(13, 0),
++                LocalTime.of(15, 0),
++            )
+         }
+     }
+ 
+     @Test
+     fun cancelsSessionAndReturnsNoContent() {
+         val cancel = mockk<CancelSessionUseCase>()
++        val batchId = UUID.randomUUID()
+         val sessionId = UUID.randomUUID()
+-        every { cancel.execute(SessionId(sessionId)) } just runs
++        every { cancel.execute(BatchId(batchId), SessionId(sessionId)) } just runs
+ 
+-        val response = resource(cancel = cancel).cancel(UUID.randomUUID(), sessionId)
++        val response = resource(cancel = cancel).cancel(batchId, sessionId)
+ 
+         assertEquals(204, response.status)
+-        verify(exactly = 1) { cancel.execute(SessionId(sessionId)) }
++        verify(exactly = 1) { cancel.execute(BatchId(batchId), SessionId(sessionId)) }
+     }
+ 
+     @Test
+@@ -160,8 +167,8 @@ class BatchResourceTest {
+             every { create.execute(any(), any(), any(), any(), any()) } returns
+                 batch(CourseId(createRequest.courseId), createRequest.instructorId)
+             every { schedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId))
+-            every { reschedule.execute(any(), any(), any(), any()) } returns session(BatchId(batchId), SessionId(sessionId))
+-            every { cancel.execute(any()) } just runs
++            every { reschedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId), SessionId(sessionId))
++            every { cancel.execute(any(), any()) } just runs
+             val api =
+                 resource(create = create, schedule = schedule, reschedule = reschedule, cancel = cancel, identity = identity(roles))
+ 
+@@ -171,8 +178,8 @@ class BatchResourceTest {
+             assertThrows<ForbiddenException> { api.cancel(batchId, sessionId) }
+             verify(exactly = 0) { create.execute(any(), any(), any(), any(), any()) }
+             verify(exactly = 0) { schedule.execute(any(), any(), any(), any(), any()) }
+-            verify(exactly = 0) { reschedule.execute(any(), any(), any(), any()) }
+-            verify(exactly = 0) { cancel.execute(any()) }
++            verify(exactly = 0) { reschedule.execute(any(), any(), any(), any(), any()) }
++            verify(exactly = 0) { cancel.execute(any(), any()) }
+         }
+     }
+ 
+diff --git a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt
+index 9386a66..0809a04 100644
+--- a/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt
++++ b/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt
+@@ -492,6 +492,94 @@ class CourseSecurityHttpTest {
+         assertEquals("CANCELLED", storedText("SELECT status FROM class_sessions WHERE id = ?1", sessionId))
+     }
+ 
++    @Test
++    fun sessionFromAnotherBatchReturns404AndLeavesSessionAndOutboxUnchanged() {
++        val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d184"))
++        val otherBatchId = createBatch(fixture.courseId, fixture.instructorId)
++        val admin = token(UUID.randomUUID().toString(), "ADMIN")
++        val unknownSessionId = UUID.randomUUID()
++        val rescheduleBody = """{"sessionDate":"2026-11-06","startTime":"13:00:00","endTime":"15:00:00"}"""
++
++        val mismatchedPut =
++            given()
++                .auth()
++                .oauth2(admin)
++                .contentType(ContentType.JSON)
++                .body(rescheduleBody)
++                .`when`()
++                .put("/api/v1/batches/$otherBatchId/sessions/${fixture.sessionId}")
++                .then()
++                .statusCode(404)
++                .extract()
++                .response()
++                .asString()
++        val unknownPut =
++            given()
++                .auth()
++                .oauth2(admin)
++                .contentType(ContentType.JSON)
++                .body(rescheduleBody)
++                .`when`()
++                .put("/api/v1/batches/${fixture.batchId}/sessions/$unknownSessionId")
++                .then()
++                .statusCode(404)
++                .extract()
++                .response()
++                .asString()
++        assertEquals(
++            unknownPut.replace(unknownSessionId.toString(), "<id>"),
++            mismatchedPut.replace(fixture.sessionId.toString(), "<id>"),
++        )
++
++        val mismatchedDelete =
++            given()
++                .auth()
++                .oauth2(admin)
++                .`when`()
++                .delete("/api/v1/batches/$otherBatchId/sessions/${fixture.sessionId}")
++                .then()
++                .statusCode(404)
++                .extract()
++                .response()
++                .asString()
++        val unknownDelete =
++            given()
++                .auth()
++                .oauth2(admin)
++                .`when`()
++                .delete("/api/v1/batches/${fixture.batchId}/sessions/$unknownSessionId")
++                .then()
++                .statusCode(404)
++                .extract()
++                .response()
++                .asString()
++        assertEquals(
++            unknownDelete.replace(unknownSessionId.toString(), "<id>"),
++            mismatchedDelete.replace(fixture.sessionId.toString(), "<id>"),
++        )
++
++        assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
++        assertEquals("2026-11-03", storedText("SELECT session_date::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
++        assertEquals(
++            0,
++            count(
++                "SELECT COUNT(*) FROM outbox_events " +
++                    "WHERE payload->>'sessionId' = CAST(?1 AS text) " +
++                    "AND event_type IN ('class.session.rescheduled', 'class.session.cancelled')",
++                fixture.sessionId,
++            ),
++        )
++        assertEquals(
++            0,
++            count(
++                "SELECT COUNT(*) FROM outbox_events " +
++                    "WHERE payload->>'sessionId' = CAST(?1 AS text) " +
++                    "AND event_type IN ('class.session.rescheduled', 'class.session.cancelled')",
++                unknownSessionId,
++            ),
++        )
++    }
++
+     private inner class Fixture(
+         seed: UUID,
+         val studentId: UUID = UUID.fromString("00000000-0000-0000-0000-${seed.toString().takeLast(12)}"),
+diff --git a/plans/Plan-DPP-32-Scope-Session-To-Batch.md b/plans/Plan-DPP-32-Scope-Session-To-Batch.md
+new file mode 100644
+index 0000000..70863da
+--- /dev/null
++++ b/plans/Plan-DPP-32-Scope-Session-To-Batch.md
+@@ -0,0 +1,59 @@
++# Plan DPP-32: Scope session reschedule and cancellation to the parent batch
++
++## Brief Description
++
++DPP-32 (Bug, 2 points): the nested routes `PUT` and `DELETE /api/v1/batches/{id}/sessions/{sessionId}` pass only the session ID to the use cases, so a request naming the wrong batch can still reschedule or cancel a session that belongs to another batch. Treat batch ID and session ID as a single lookup. A mismatched pair must return the same 404 (`SessionNotFoundException`) as an unknown session, leave the session unchanged, and publish no event or outbox entry. Matching pairs keep succeeding with unchanged routes and responses.
++
++## Implementation Strategy
++
++TDD, vertical slices at the two seams named in the ticket (pre-agreed seams):
++
++1. **Slice A (red) — signatures first, behavior unchanged.** Add `batchId: BatchId` as the first parameter of `RescheduleSessionUseCase.execute` and `CancelSessionUseCase.execute` (batch-first, mirroring `ScheduleSessionUseCase`). Pass `BatchId(id)` from `BatchResource.reschedule`/`cancel`. Use cases still resolve via `findBySessionId(sessionId)` in this slice. Update every existing caller/test to the new signature and add mismatch tests:
++   - `SessionUseCasesTest`: reschedule and cancel with a session owned by another batch throw `SessionNotFoundException`, with `verify(exactly = 0)` on `save` and `publish`.
++   - `BatchResourceTest`: verify both use cases receive `BatchId(batchId)` alongside the session ID.
++   Run both test classes and record the mismatch failures as the before-proof.
++2. **Slice B (green) — scoped lookup.** Add `findByBatchIdAndSessionId(batchId, sessionId)` to `ClassSessionRepository`, implemented in `PanacheClassSessionRepository` as one Panache query (`batchId = ?1 and id = ?2`, `singleResultOptional`). Both use cases resolve the session with this scoped lookup before any mutation and reuse the existing `SessionNotFoundException(sessionId)` on no match, so mismatched and unknown pairs are indistinguishable (same 404). Remove `findBySessionId` (its only callers were these two use cases) and re-stub mocks in `SessionUseCasesTest` from `findBySessionId` to `findByBatchIdAndSessionId`.
++3. Update the remaining signature callers: `SessionChangeRepositoryTest` (manual use-case calls) and `CourseOutboxIntegrationTest` (8 injected use-case calls; batch ID is in scope at every site).
++4. Run `./gradlew.bat :course-service:test` with the local PostgreSQL/RabbitMQ compose stack up, plus Spotless check. Then prove-it-works with a live service call (see checklist).
++5. Reviews: Codex and Claude CLIs (user-requested) on `git diff origin/main...HEAD` plus acceptance criteria only; fix valid findings, re-run affected proof, re-review the delta.
++6. Push `fix/DPP-32-scope-session-batch` and open a PR against `main` titled `fix(DPP-32): <summary>` with the work-issue PR body sections and the evidence table.
++
++Files changed:
++
++- `course-service/.../core/repository/ClassSessionRepository.kt` — replace `findBySessionId` with `findByBatchIdAndSessionId`.
++- `course-service/.../infrastructure/repository/PanacheClassSessionRepository.kt` — scoped Panache query.
++- `course-service/.../application/usecase/SessionUseCases.kt` — batch-first signatures; scoped resolution in reschedule/cancel; payload and audience logic unchanged (batch still loaded from `existing.batchId`, which the scoped lookup guarantees equals the requested batch).
++- `course-service/.../web/api/BatchResource.kt` — pass `BatchId(id)` into both use cases.
++- Tests: `SessionUseCasesTest.kt`, `BatchResourceTest.kt`, `SessionChangeRepositoryTest.kt`, `CourseOutboxIntegrationTest.kt`.
++
++## Impacted Services
++
++- `course-service` only. No API route, DTO, event payload, or response changes. No new Flyway migration. No new dependency.
++- Test-only callers in `SessionChangeRepositoryTest` and `CourseOutboxIntegrationTest` updated for the signature change; behavior under test unchanged.
++
++## Architecture Justification
++
++- **Single scoped repository lookup** (chosen): matches the ticket wording ("Treat the batch and session IDs as a single lookup"), is race-free, and keeps the scope rule in the persistence seam where `listByBatch` already lives.
++- **Use-case comparison after `findBySessionId`** (rejected): also correct, but two-step and leaves an unscoped finder as the tempting default for future mutations; the ticket lists `PanacheClassSessionRepository.kt` as a target file.
++- **Resource-level check only** (rejected): the use cases are also called directly in tests/integration paths; the guarantee belongs in the use case so every caller is scoped.
++- Removing `findBySessionId` instead of keeping it: after Slice B it has no callers; dead code in the core port invites the exact unscoped-mutation bug this ticket fixes.
++
++## Risk Assessment
++
++- Signature change touches 4 test files — compile errors will surface any missed caller; full `:course-service:test` is the guard.
++- Scoped query property names (`batchId`, `id`) must match `ClassSessionJpaEntity`/`BaseJpaEntity`; `SessionChangeRepositoryTest` (real Panache) covers this.
++- Mismatch must not leak existence: always throw `SessionNotFoundException(sessionId)` with the session ID only, never revealing the owning batch. Existing exception message already does this.
++- `BatchNotFoundException` path (session exists, batch row gone) is unchanged and still covered by `doesNotPublishWhenTheBatchForASessionIsGone`.
++- DPP-33 (session date/time/state validation) is related but out of scope; no overlap in these files beyond signatures.
++
++## Execution Checklist
++
++- [x] Transition DPP-32 to In Progress; create worktree `fix/DPP-32-scope-session-batch` from `origin/main`; copy `.env` files
++- [x] Read target files, exceptions, entity, and all callers of the two use cases
++- [x] Slice A red: batch-first signatures + resource wiring; add mismatch tests (use case + resource verify); run tests, save failing output (`proof/DPP-32/red-slice-a.log`: exactly the 2 mismatch tests failed)
++- [x] Slice B green: `findByBatchIdAndSessionId` in port + Panache impl; switch use cases; remove `findBySessionId`; re-stub mocks
++- [x] Update `SessionChangeRepositoryTest` and `CourseOutboxIntegrationTest` call sites
++- [x] Run `./gradlew.bat :course-service:test` (infra stack up) and Spotless check; all green (`proof/DPP-32/full-after-spotless.log`)
++- [x] Prove-it-works: built jar run on port 18081 with ephemeral JWT keypair; HTTP driver exercised matching/mismatched/unknown reschedule and cancel (`proof/DPP-32/live-http.log`, all checks passed); Postgres shows exactly 3 outbox events for the session and the stored row rescheduled+CANCELLED (`proof/DPP-32/db-outbox.log`); evidence table in the PR
++- [ ] Codex review on diff + acceptance criteria; Claude review likewise; fix valid findings; re-run affected proof; re-review delta
++- [ ] Commit (code + tests + this plan), push, open PR against `main` with evidence table and review notes; link PR on DPP-32
+
+hook: SessionStart
+hook: SessionStart Completed
+codex
+1. **Minor — `course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:563`** — The rejection test checks the session’s status and date, but not its start or end time. It also checks only two outbox event types, so another outbox entry could go undetected. Assert all session fields remain unchanged and compare the session’s total outbox entries before and after the rejected requests.
+
+Acceptance criterion 3 is **partially covered** for those reasons.
+2026-12-13T18:04:31.367295Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"
+2026-12-13T18:04:31.367845Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=node_repl tool="turn_ended"
+2026-12-13T18:04:31.368127Z ERROR codex_mcp::connection_manager: MCP tool call failed during startup server=cua_repl (environment local) tool="turn_ended"
+hook: Stop
+hook: Stop Completed
+tokens used
+16,299

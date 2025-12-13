@@ -1,0 +1,1 @@
+1. **Minor — `course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:595`**: The new assertion checks the total outbox count, but the rejection test still does not verify that the session’s start and end times remain unchanged. Add assertions comparing both times before and after the mismatched and unknown requests.

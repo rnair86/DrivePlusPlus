@@ -1,0 +1,3 @@
+1. **Minor — `course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:563`** — The rejection test checks the session’s status and date, but not its start or end time. It also checks only two outbox event types, so another outbox entry could go undetected. Assert all session fields remain unchanged and compare the session’s total outbox entries before and after the rejected requests.
+
+Acceptance criterion 3 is **partially covered** for those reasons.

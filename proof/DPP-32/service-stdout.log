@@ -1,0 +1,13 @@
+__  ____  __  _____   ___  __ ____  ______ 
+ --/ __ \/ / / / _ | / _ \/ //_/ / / / __/ 
+ -/ /_/ / /_/ / __ |/ , _/ ,< / /_/ /\ \   
+--\___\_\____/_/ |_/_/|_/_/|_|\____/___/   
+2026-12-13 12:55:13,799 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://localhost:5432/course (PostgreSQL 18.7)
+2026-12-13 12:55:13,892 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 2 migrations (execution time 00:00.035s)
+2026-12-13 12:55:13,953 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 1.0.1
+2026-12-13 12:55:13,959 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Schema "public" is up to date. No migration necessary.
+2026-12-13 12:55:14,852 WARNING [io.opentelemetry.usage] (main) OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+2026-12-13 12:55:15,080 INFO  [io.quarkus] (main) course-service unspecified on JVM (powered by Quarkus 3.38.0) started in 4.705s. Listening on: http://0.0.0.0:18081
+2026-12-13 12:55:15,080 INFO  [io.quarkus] (main) Profile prod activated. 
+2026-12-13 12:55:15,081 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]
+2026-12-13 12:55:34,460 WARNING [io.quarkus.opentelemetry.runtime.exporter.otlp.sender.VertxGrpcSender] (vert.x-eventloop-thread-2) Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317

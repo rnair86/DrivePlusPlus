@@ -1,0 +1,1 @@
+1. **Minor — CourseSecurityHttpTest.kt:504:** The outbox count filters on `fixture.sessionId`, so an entry for `unknownSessionId`, or one without that payload field, could go undetected. Compare the total outbox row count before and after the rejection requests to verify that neither pair produces any outbox entry.
