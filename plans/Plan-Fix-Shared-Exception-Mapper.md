@@ -12,6 +12,7 @@ Quarkus REST does not invoke any service's `@Provider` subclass of `BaseExceptio
 4. Add `ExceptionMappingTest` (`@QuarkusTest`) in `user-service` covering the HTTP 422 response on `/api/v1/auth/login` and the 404/409/422/500 mapper branches without modifying the service subclasses.
 5. Run the test suite across all seven services and verify Spotless formatting.
 6. Update `BaseExceptionMapper` to pass `jakarta.ws.rs.WebApplicationException` through (`is WebApplicationException -> e.response` before `else`) and add HTTP regression tests in `ExceptionMappingTest` for 415 (`text/plain`) and 400 (malformed JSON) responses.
+7. Log unexpected runtime exceptions with their stack trace at error level via `org.jboss.logging.Logger` in `BaseExceptionMapper`'s fallback `else` branch only (leaving domain exceptions and `WebApplicationException` unlogged and keeping the 500 `ProblemDetail` response unchanged), covered by a log-capture test in `ExceptionMappingTest`.
 
 ## Impacted Services
 
@@ -29,6 +30,7 @@ Quarkus REST does not invoke any service's `@Provider` subclass of `BaseExceptio
 
 - Indexing `dpp-commons` exposes its classes (`BaseExceptionMapper`, `BaseJpaEntity` with `@MappedSuperclass`, `AbstractRabbitMqEventPublisher`) to Jandex/ArC across all seven services. Running the full test suite (which executes `@QuarkusTest` in every service) guards against unexpected duplicate beans or Hibernate metadata regressions.
 - Regression found during Codex review and reproduced on packaged `user-service`: registering `BaseExceptionMapper : ExceptionMapper<RuntimeException>` caused JAX-RS/Quarkus framework HTTP exceptions (such as `text/plain` -> 415 and malformed JSON -> 400 on `POST /api/v1/auth/login`) to hit the catch-all `else -> 500` branch instead of returning their framework 4xx status codes.
+- Swallowed logging found during Codex review of `4586161`: registering `BaseExceptionMapper` meant unexpected runtime exceptions hit `else -> problem(500, "Unexpected error")` silently instead of reaching `QuarkusErrorHandler`, hiding stack traces from operators. Logging `log.error("Unexpected error", e)` in the `else` branch preserves diagnostics without exposing details to clients.
 - Shared local Postgres and RabbitMQ instances are in use by parallel work; tests must not alter container state.
 
 ## Execution Checklist
@@ -45,3 +47,7 @@ Quarkus REST does not invoke any service's `@Provider` subclass of `BaseExceptio
 - [x] Add RestAssured HTTP regression tests for 415 (`text/plain`) and 400 (malformed JSON) in `ExceptionMappingTest` and verify via mutation check.
 - [x] Run full test suite across all seven services (`.\gradlew.bat test --rerun-tasks`) and verify Spotless formatting (`spotlessKotlinApply` and `spotlessKotlinCheck`).
 - [x] Commit follow-up changes (including updated plan) and push `fix/DPP-50-fix-shared-exception-mapper`.
+- [x] Log unexpected exceptions at error level with stack trace in `BaseExceptionMapper` fallback branch only.
+- [x] Add log-capture test in `ExceptionMappingTest` (fallback logs `Level.SEVERE` with `thrown` while returning 500 `ProblemDetail`, domain and framework exceptions do not log) and verify via mutation check.
+- [x] Run full test suite across all seven services (`.\gradlew.bat test --rerun-tasks`), run Spotless (`spotlessKotlinApply` and `spotlessKotlinCheck`), and re-verify packaged `user-service` request matrix (422, 415, 400).
+- [x] Commit logging fix (including updated plan) and push `fix/DPP-50-fix-shared-exception-mapper`.
