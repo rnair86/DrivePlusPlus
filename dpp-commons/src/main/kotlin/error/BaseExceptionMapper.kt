@@ -1,5 +1,6 @@
 package com.rnair.drivingplusplus.commons.error
 
+import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.Response
 import jakarta.ws.rs.ext.ExceptionMapper
 
@@ -10,6 +11,7 @@ abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
             is NotFoundException -> problem(404, e.message)
             is ConflictException -> problem(409, e.message)
             is ValidationException -> problem(422, e.message)
+            is WebApplicationException -> e.response
             else -> problem(500, "Unexpected error")
         }
 

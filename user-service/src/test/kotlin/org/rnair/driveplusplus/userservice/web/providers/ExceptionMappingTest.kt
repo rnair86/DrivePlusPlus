@@ -31,6 +31,28 @@ class ExceptionMappingTest {
     }
 
     @Test
+    fun loginWithTextPlainContentTypeReturns415() {
+        given()
+            .contentType("text/plain")
+            .body("hello")
+            .`when`()
+            .post("/api/v1/auth/login")
+            .then()
+            .statusCode(415)
+    }
+
+    @Test
+    fun loginWithMalformedJsonReturns400() {
+        given()
+            .contentType(ContentType.JSON)
+            .body("{bad")
+            .`when`()
+            .post("/api/v1/auth/login")
+            .then()
+            .statusCode(400)
+    }
+
+    @Test
     fun mapsDomainAndUnexpectedExceptionsToExpectedStatuses() {
         val mapper = IdentityExceptionMapper()
         val id = UUID.randomUUID()
