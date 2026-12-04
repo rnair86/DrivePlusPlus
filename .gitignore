@@ -13,3 +13,5 @@ build
 
 .idea
 *.hprof
+
+.worktrees/
