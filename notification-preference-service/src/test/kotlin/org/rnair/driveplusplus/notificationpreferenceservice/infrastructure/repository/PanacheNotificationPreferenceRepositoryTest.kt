@@ -95,10 +95,12 @@ class PanacheNotificationPreferenceRepositoryTest {
     }
 
     @Test
-    fun concurrentSeedDoesNotOverwriteACommittedExplicitPreference() {
+    fun concurrentSeedBlocksOnAnOpenExplicitPreferenceAndDoesNotOverwriteIt() {
         val repo = PanacheNotificationPreferenceRepository()
         val seed = SeedDefaultPreferencesUseCase(repo)
         val userId = UUID.randomUUID()
+        val explicitName = "dpp7-explicit-$userId"
+        val seedName = "dpp7-seed-$userId"
         val saved =
             preference(
                 userId,
@@ -108,7 +110,8 @@ class PanacheNotificationPreferenceRepositoryTest {
                 quietHoursStart = LocalTime.of(22, 0),
                 quietHoursEnd = LocalTime.of(7, 0),
             )
-        val explicitCommitted = CountDownLatch(1)
+        val rowVisible = CountDownLatch(1)
+        val releaseExplicit = CountDownLatch(1)
         val explicitFailure = AtomicReference<Throwable>()
         val seedFailure = AtomicReference<Throwable>()
 
@@ -116,23 +119,30 @@ class PanacheNotificationPreferenceRepositoryTest {
             Thread({
                 try {
                     QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, explicitName)
                         repo.upsert(saved)
+                        repo.getSession().flush()
+                        rowVisible.countDown()
+                        if (!releaseExplicit.await(15, TimeUnit.SECONDS)) {
+                            throw IllegalStateException("timed out waiting to commit the explicit preference")
+                        }
                     }
                 } catch (failure: Throwable) {
                     explicitFailure.set(failure)
                 } finally {
-                    explicitCommitted.countDown()
+                    rowVisible.countDown()
                 }
             }, "explicit-preference")
 
         val seedThread =
             Thread({
                 try {
-                    if (!explicitCommitted.await(10, TimeUnit.SECONDS)) {
-                        throw IllegalStateException("timed out waiting for the explicit preference")
+                    if (!rowVisible.await(10, TimeUnit.SECONDS)) {
+                        throw IllegalStateException("timed out waiting for the explicit preference insert")
                     }
                     explicitFailure.get()?.let { throw it }
                     QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, seedName)
                         seed.execute(userId, "STUDENT")
                     }
                 } catch (failure: Throwable) {
@@ -140,28 +150,111 @@ class PanacheNotificationPreferenceRepositoryTest {
                 }
             }, "seed-defaults")
 
-        explicitThread.start()
-        seedThread.start()
-        explicitThread.join(15_000)
-        seedThread.join(15_000)
+        try {
+            explicitThread.start()
+            seedThread.start()
+            assertTrue(
+                waitUntilSeedBlockedByExplicit(repo, seedName, explicitName, seedThread, explicitFailure, seedFailure),
+                "seed backend did not block on the open explicit transaction",
+            )
+            releaseExplicit.countDown()
+            explicitThread.join(15_000)
+            seedThread.join(15_000)
 
-        explicitFailure.get()?.let { throw it }
-        seedFailure.get()?.let { throw it }
-        assertFalse(explicitThread.isAlive)
-        assertFalse(seedThread.isAlive)
+            explicitFailure.get()?.let { throw it }
+            seedFailure.get()?.let { throw it }
+            assertFalse(explicitThread.isAlive)
+            assertFalse(seedThread.isAlive)
 
-        val rows =
-            QuarkusTransaction.requiringNew().call {
-                repo.findAllForUser(userId)
+            val rows =
+                QuarkusTransaction.requiringNew().call {
+                    repo.findAllForUser(userId)
+                }
+            assertEquals(7, rows.size)
+            assertEquals(7, rows.map { it.eventType }.toSet().size)
+            assertEquals(
+                setOf(
+                    NotificationEventType.APPOINTMENT_CREATED,
+                    NotificationEventType.APPOINTMENT_REMINDER,
+                    NotificationEventType.TEST_SCHEDULED,
+                    NotificationEventType.TEST_REMINDER,
+                    NotificationEventType.TEST_RESULT_PUBLISHED,
+                    NotificationEventType.PAYMENT_DUE,
+                    NotificationEventType.PAYMENT_OVERDUE,
+                ),
+                rows.map { it.eventType }.toSet(),
+            )
+            assertEquals(saved, rows.single { it.eventType == NotificationEventType.APPOINTMENT_CREATED })
+            assertTrue(rows.all { it.channel == NotificationChannel.EMAIL })
+            assertTrue(
+                rows
+                    .filter { it.eventType != NotificationEventType.APPOINTMENT_CREATED }
+                    .all { it.enabled && it.quietHoursStart == null && it.quietHoursEnd == null },
+            )
+        } finally {
+            releaseExplicit.countDown()
+            if (explicitThread.state != Thread.State.NEW) {
+                explicitThread.join(15_000)
             }
-        assertEquals(7, rows.size)
-        assertEquals(saved, rows.single { it.eventType == NotificationEventType.APPOINTMENT_CREATED })
-        assertTrue(
-            rows
-                .filter { it.eventType != NotificationEventType.APPOINTMENT_CREATED }
-                .all { it.channel == NotificationChannel.EMAIL && it.enabled && it.quietHoursStart == null && it.quietHoursEnd == null },
-        )
+            if (seedThread.state != Thread.State.NEW) {
+                seedThread.join(15_000)
+            }
+            QuarkusTransaction.requiringNew().run {
+                repo.delete("userId", userId)
+            }
+        }
     }
+
+    private fun setLocalApplicationName(
+        repo: PanacheNotificationPreferenceRepository,
+        name: String,
+    ) {
+        repo.getSession().doWork { connection: java.sql.Connection ->
+            connection.prepareStatement("SELECT set_config('application_name', ?, true)").use { statement ->
+                statement.setString(1, name)
+                statement.execute()
+            }
+        }
+    }
+
+    private fun waitUntilSeedBlockedByExplicit(
+        repo: PanacheNotificationPreferenceRepository,
+        seedName: String,
+        explicitName: String,
+        seedThread: Thread,
+        explicitFailure: AtomicReference<Throwable>,
+        seedFailure: AtomicReference<Throwable>,
+    ): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            explicitFailure.get()?.let { throw it }
+            seedFailure.get()?.let { throw it }
+            if (seedBlockedByExplicit(repo, seedName, explicitName)) {
+                return true
+            }
+            if (!seedThread.isAlive) {
+                seedFailure.get()?.let { throw it }
+                throw IllegalStateException("seed thread finished before it blocked on the explicit transaction")
+            }
+            Thread.yield()
+        }
+        return false
+    }
+
+    private fun seedBlockedByExplicit(
+        repo: PanacheNotificationPreferenceRepository,
+        seedName: String,
+        explicitName: String,
+    ): Boolean =
+        QuarkusTransaction.requiringNew().call {
+            repo.getSession().doReturningWork { connection: java.sql.Connection ->
+                connection.prepareStatement(seedBlockedByExplicitSql).use { statement ->
+                    statement.setString(1, seedName)
+                    statement.setString(2, explicitName)
+                    statement.executeQuery().use { results -> results.next() }
+                }
+            }
+        }
 
     private fun preference(
         userId: UUID,
@@ -172,3 +265,28 @@ class PanacheNotificationPreferenceRepositoryTest {
         quietHoursEnd: LocalTime? = null,
     ) = NotificationPreference(userId, eventType, channel, enabled, quietHoursStart, quietHoursEnd)
 }
+
+private val seedBlockedByExplicitSql =
+    """
+    SELECT 1
+    FROM pg_stat_activity seed
+    JOIN pg_locks waiting
+      ON waiting.pid = seed.pid
+     AND NOT waiting.granted
+    JOIN pg_locks held
+      ON held.granted
+     AND held.pid <> waiting.pid
+     AND held.locktype = waiting.locktype
+     AND held.database IS NOT DISTINCT FROM waiting.database
+     AND held.relation IS NOT DISTINCT FROM waiting.relation
+     AND held.page IS NOT DISTINCT FROM waiting.page
+     AND held.tuple IS NOT DISTINCT FROM waiting.tuple
+     AND held.virtualxid IS NOT DISTINCT FROM waiting.virtualxid
+     AND held.transactionid IS NOT DISTINCT FROM waiting.transactionid
+     AND held.classid IS NOT DISTINCT FROM waiting.classid
+     AND held.objid IS NOT DISTINCT FROM waiting.objid
+     AND held.objsubid IS NOT DISTINCT FROM waiting.objsubid
+    JOIN pg_stat_activity holder ON holder.pid = held.pid
+    WHERE seed.application_name = ?
+      AND holder.application_name = ?
+    """.trimIndent()

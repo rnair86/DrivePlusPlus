@@ -14,7 +14,7 @@ Registration seeding currently reuses preference upsert. A replayed or late `use
 6. Tests:
    - Use case: first student and instructor seeds still create the role defaults. A second seed after an opt-out keeps that row, its quiet hours, and the row count. A seed that arrives after one saved row fills only the missing defaults.
    - Listener: a replayed registration forwards to seed again. A database test drives `onMessage` for the first registration, a late registration, and a replay.
-   - Repository: `insertIfAbsent` inserts once and leaves an existing opt-out untouched. A second thread runs seeding only after another thread has committed an explicit upsert. The saved opt-out and quiet hours remain, and missing student defaults appear. That test fails if seeding calls `upsert` again.
+   - Repository: `insertIfAbsent` inserts once and leaves an existing opt-out untouched. The concurrency test flushes an explicit opt-out and leaves that transaction open. Seeding starts on another thread and must show up as waiting on that transaction in `pg_locks` / `pg_stat_activity` before the opt-out commits. After commit, the opt-out and quiet hours remain, with one row per student default and no duplicates. The test deletes that user id afterwards. It fails if seeding calls `upsert` again.
 
 ## Impacted Services
 
@@ -32,11 +32,11 @@ The bug is the seed path sharing a read-modify-write upsert with explicit edits.
 
 ## Risk Assessment
 
-- Same-transaction flush order: production seeding and explicit saves commit in different transactions (the listener transaction versus the API transaction). Repository tests flush before a same-transaction conflict check, and the concurrency test commits the explicit row before seeding starts.
+- Same-transaction flush order: production seeding and explicit saves commit in different transactions (the listener transaction versus the API transaction). Repository tests flush before a same-transaction conflict check. The concurrency test flushes the opt-out, leaves the transaction open until the seed backend is blocked on it, then commits.
 - Reading through the persistence context after a native insert can return a stale entity. Tests clear the session or read in a new transaction.
 - `ON CONFLICT DO NOTHING` does not make the explicit upsert atomic. Two first writes can still make the explicit insert fail or overwrite a seed row. That race stays in DPP-27. This ticket only requires that seeding never overwrites a committed explicit row.
 - A non-student role still receives the instructor default list. That existing branch is unchanged.
-- Integration tests use the local `preferences` database and roll back, except the concurrency test, which commits under a random user id and does not touch other services' databases.
+- Integration tests use the local `preferences` database and roll back. The concurrency test commits under a random user id, then deletes those rows in a `finally` block. It does not touch other services' databases.
 - Reverting seed to `upsert` must fail the concurrency test. Verify that once, then restore the insert.
 
 ## Execution Checklist
@@ -53,3 +53,7 @@ The bug is the seed path sharing a read-modify-write upsert with explicit edits.
 - [x] Temporarily point seeding back at `upsert`, confirm the concurrency test fails, then restore `insertIfAbsent`.
 - [x] Run spotless apply, the notification-preference-service tests, and spotless check. Require 0 failures and 0 skipped.
 - [x] Commit locally. Do not push, open a PR, or update Jira.
+- [x] Rework the concurrency test so seeding blocks on the still-open opt-out transaction, then delete that user id.
+- [x] Return `insertIfAbsent`'s `doReturningWork` directly. The JDBC lambda is a Kotlin function type so its connection parameter is inferred. A bare lambda does not compile: Kotlin copies inaccessible Checker Framework annotations from Hibernate's `ReturningWork`.
+- [x] Switch seeding back to `upsert`, confirm the reworked test fails, then restore `insertIfAbsent`.
+- [x] Run spotless and the notification-preference-service tests again, then commit the review fixes locally.
