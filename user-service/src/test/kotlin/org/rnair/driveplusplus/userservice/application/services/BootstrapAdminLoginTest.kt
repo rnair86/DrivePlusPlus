@@ -1,40 +1,48 @@
 package org.rnair.driveplusplus.userservice.application.services
 
+import io.mockk.every
+import io.mockk.mockk
 import io.quarkus.runtime.StartupEvent
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
-import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.application.usecase.AuthenticateUserUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
+import org.rnair.driveplusplus.userservice.core.repository.TokenIssuer
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
+import java.util.Optional
 
-/** Runs the real bootstrap and sign-in against PostgreSQL. Every test rolls back. */
+/** Runs the real bootstrap, repository and password hasher against PostgreSQL. Every test rolls back. */
 @QuarkusTest
 class BootstrapAdminLoginTest {
-    @Inject
-    lateinit var bootstrap: UserBootstrapService
-
-    @Inject
-    lateinit var authenticate: AuthenticateUserUseCase
-
     @Inject
     lateinit var repository: UserAccountRepository
 
     @Inject
+    lateinit var hasher: PasswordHasher
+
+    @Inject
     lateinit var entityManager: EntityManager
 
-    @ConfigProperty(name = "dpp.bootstrap.admin.email")
-    lateinit var email: String
+    private val email = "bootstrap-admin@example.com"
+    private val password = "bootstrap-password"
 
-    @ConfigProperty(name = "dpp.bootstrap.admin.password")
-    lateinit var password: String
+    // Token signing needs the gitignored private key, so the issuer is stubbed
+    private val authenticate by lazy {
+        AuthenticateUserUseCase(
+            repository,
+            hasher,
+            mockk<TokenIssuer> { every { issue(any(), any()) } returns "jwt" },
+        )
+    }
+
+    private fun bootstrap() = UserBootstrapService(repository, hasher, Optional.of(email), Optional.of(password))
 
     private fun emptyAccountTables() {
         listOf("instructor_specialties", "instructor_profiles", "student_profiles", "user_accounts")
@@ -46,11 +54,11 @@ class BootstrapAdminLoginTest {
     fun emptyDatabaseGetsOneActiveAdminThatCanSignInWithTheSuppliedCredentials() {
         emptyAccountTables()
 
-        bootstrap.onStart(StartupEvent())
+        bootstrap().onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
         assertEquals(UserRole.ADMIN, repository.findByEmail(email)?.role)
-        assertTrue(authenticate.execute(email, password).isNotBlank())
+        assertEquals("jwt", authenticate.execute(email, password))
         assertThrows<InvalidCredentialsException> { authenticate.execute(email, "wrong-password") }
     }
 
@@ -59,8 +67,8 @@ class BootstrapAdminLoginTest {
     fun restartingLeavesTheSingleBootstrapAccount() {
         emptyAccountTables()
 
-        bootstrap.onStart(StartupEvent())
-        bootstrap.onStart(StartupEvent())
+        bootstrap().onStart(StartupEvent())
+        bootstrap().onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
     }

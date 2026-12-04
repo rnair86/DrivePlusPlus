@@ -14,6 +14,7 @@ On startup, if the account table is empty and both settings below are set, the s
 - Missing or blank values on an empty table: no admin is created and a warning is logged. The warning never contains the values.
 - Table not empty: the settings are ignored and no account is touched.
 - Several replicas starting together are safe. A database lock lets one of them create the account.
+- A `${...}` in the password is read as a config expression. Write it as `\${...}` to keep it literal.
 - After the first start, remove both variables from the deployment. They have no effect once an account exists.
 
 For the local Compose stack, export both before `docker compose ... up`. Compose passes them to the container, and passes empty values if they are not exported.
@@ -28,18 +29,22 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 
 ### Installations that used the old default
 
-Earlier versions created `admin@driveplusplus.com` with the password `testPassword`. Startup does not change that account, so rotate it by hand. Connect to the identity database (local Compose example):
+Earlier versions created `admin@driveplusplus.com` with the password `testPassword`. Startup does not change that account, so rotate it by hand.
+
+Generate a bcrypt hash on your machine so the new password never reaches the database or its logs. The command asks for the password without echoing it and prints `admin:<hash>`. Copy the hash after `admin:`.
+
+```shell
+docker run --rm -it httpd:alpine htpasswd -nBC 10 admin
+```
+
+Connect to the identity database (local Compose example) and store only the hash:
 
 ```shell
 docker exec -it dpp_postgres psql -U identity -d identity
 ```
 
-Then set a new password. `\prompt` shows what you type, so run this only on a private terminal.
-
 ```sql
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-\prompt 'New password: ' pw
-UPDATE user_accounts SET password_hash = crypt(:'pw', gen_salt('bf', 10)) WHERE email = 'admin@driveplusplus.com';
+UPDATE user_accounts SET password_hash = '<hash>' WHERE email = 'admin@driveplusplus.com';
 ```
 
 Confirm that `testPassword` no longer logs in and the new password does.
