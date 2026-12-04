@@ -42,9 +42,9 @@ Git attributes are the standard mechanism for pinning line endings per path, and
 - [x] Confirm base is origin/main at af11775 and branch chore/DPP-51-force-lf-shell-scripts is checked out
 - [x] Record current `.gitattributes`, `.gitignore`, and `git ls-files --eol` state
 - [x] Check for tracked `src/**/build/` folders
-- [x] Rewrite `.gitattributes` with only `*.sh text eol=lf` and `gradlew text eol=lf`
+- [x] Rewrite `.gitattributes` with only `*.sh text eol=lf`, `gradlew text eol=lf`, and `.githooks/* text eol=lf`
 - [x] Add missing ignore patterns to `.gitignore`
-- [ ] Run `git add --renormalize .` and review what it changes
+- [x] Run `git add --renormalize .` and review what it changes
 - [x] Refresh `init.sh` and `gradlew` from Git and verify `w/lf` for both
 - [x] Confirm the negative-pattern warning no longer appears
 - [x] Add the two-sentence volume note to root `README.md`
