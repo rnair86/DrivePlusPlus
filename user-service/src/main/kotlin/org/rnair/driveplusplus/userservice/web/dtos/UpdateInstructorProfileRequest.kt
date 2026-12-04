@@ -4,6 +4,6 @@ data class UpdateInstructorProfileRequest(
     val firstName: String,
     val lastName: String,
     val phone: String? = null,
-    val specialties: List<String> = emptyList(),
+    val specialties: List<String>,
     val vehicleAssigned: String? = null,
 )

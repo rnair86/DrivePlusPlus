@@ -19,6 +19,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -46,11 +47,13 @@ class StudentResourceTest {
     lateinit var fixtures: UserServiceTestFixtures
 
     private val createdUserIds = mutableListOf<UUID>()
+    private val createdEmails = mutableListOf<String>()
 
     @AfterEach
     fun cleanup() {
-        fixtures.deleteUsers(createdUserIds)
+        fixtures.deleteUsers(createdUserIds, createdEmails)
         createdUserIds.clear()
+        createdEmails.clear()
     }
 
     @Test
@@ -383,7 +386,7 @@ class StudentResourceTest {
     @Test
     fun unauthenticatedRequestsReturn401AndLeaveDataUnchanged() {
         val (_, student) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
-        val email = "unauth-student-${UUID.randomUUID()}@example.com"
+        val email = "unauth-student-${UUID.randomUUID()}@example.com".also { createdEmails += it }
 
         given()
             .contentType(ContentType.JSON)
@@ -422,7 +425,7 @@ class StudentResourceTest {
         val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
 
         val uniqueTag = UUID.randomUUID().toString().take(8)
-        val regEmail = "reg-student-$uniqueTag@example.com"
+        val regEmail = "reg-student-$uniqueTag@example.com".also { createdEmails += it }
         val createdId =
             UUID.fromString(
                 given()
@@ -564,7 +567,7 @@ class StudentResourceTest {
         val (caller, callerProfile) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
         val (_, other) = fixtures.createStudent(firstName = "Other", lastName = "Student").also { createdUserIds += it.first.id.value }
         val callerToken = TestJwtTokens.tokenFor(caller.id.value, UserRole.STUDENT)
-        val blockedEmail = "blocked-student-${UUID.randomUUID()}@example.com"
+        val blockedEmail = "blocked-student-${UUID.randomUUID()}@example.com".also { createdEmails += it }
 
         given()
             .auth()
@@ -644,10 +647,10 @@ class StudentResourceTest {
 
     @Test
     fun instructorReceives403ForAllStudentRoutesAndLeavesDataUnchanged() {
-        val (instructor, _) = fixtures.createInstructor().also { createdUserIds += it.first.id.value }
+        val (instructor, instructorProfile) = fixtures.createInstructor().also { createdUserIds += it.first.id.value }
         val (_, student) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
         val instructorToken = TestJwtTokens.tokenFor(instructor.id.value, UserRole.INSTRUCTOR)
-        val blockedEmail = "instructor-blocked-${UUID.randomUUID()}@example.com"
+        val blockedEmail = "instructor-blocked-${UUID.randomUUID()}@example.com".also { createdEmails += it }
 
         given()
             .auth()
@@ -695,6 +698,18 @@ class StudentResourceTest {
             .statusCode(403)
         assertEquals(student, fixtures.findStudent(student.userId.value))
         assertTrue(fixtures.findAccount(student.userId.value) != null)
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Tampered","lastName":"Name","phone":"000","guardianContact":null}""")
+            .`when`()
+            .put("/api/v1/students/${instructor.id.value}")
+            .then()
+            .statusCode(403)
+        assertNull(fixtures.findStudent(instructor.id.value))
+        assertEquals(instructorProfile, fixtures.findInstructor(instructor.id.value))
     }
 
     private fun identityMock(

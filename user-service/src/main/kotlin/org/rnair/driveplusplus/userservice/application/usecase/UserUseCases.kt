@@ -3,7 +3,6 @@ package org.rnair.driveplusplus.userservice.application.usecase
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -24,7 +23,6 @@ class UpdateAccountStatusUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    @Transactional
     fun execute(
         id: UserId,
         newStatus: AccountStatus,

@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.paging.PageRequest
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
+import jakarta.transaction.Transactional
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
@@ -36,6 +37,7 @@ class InstructorResource(
 ) {
     @POST
     @RolesAllowed("ADMIN")
+    @Transactional
     @RunOnVirtualThread
     fun register(request: RegisterInstructorRequest): Response {
         val p =
@@ -77,6 +79,7 @@ class InstructorResource(
     @PUT
     @Path("/{id}")
     @RolesAllowed("ADMIN", "INSTRUCTOR")
+    @Transactional
     @RunOnVirtualThread
     fun update(
         @PathParam("id") id: UUID,

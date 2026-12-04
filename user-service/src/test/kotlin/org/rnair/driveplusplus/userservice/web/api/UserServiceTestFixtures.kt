@@ -139,9 +139,20 @@ class UserServiceTestFixtures(
     }
 
     @Transactional
-    fun deleteUsers(ids: Collection<UUID>) {
-        if (ids.isEmpty()) return
-        val idList = ids.toList()
+    fun deleteUsers(
+        ids: Collection<UUID>,
+        emails: Collection<String> = emptyList(),
+    ) {
+        val allIds = ids.toMutableSet()
+        if (emails.isNotEmpty()) {
+            allIds +=
+                entityManager
+                    .createQuery("select u.id from UserAccountJpaEntity u where u.email in :emails", UUID::class.java)
+                    .setParameter("emails", emails.toList())
+                    .resultList
+        }
+        if (allIds.isEmpty()) return
+        val idList = allIds.toList()
         entityManager
             .createNativeQuery("delete from instructor_specialties where user_id in (:ids)")
             .setParameter("ids", idList)
