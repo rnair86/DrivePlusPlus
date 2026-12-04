@@ -19,4 +19,7 @@ interface UserAccountRepository {
     )
 
     fun getCount(): Long
+
+    /** Blocks other transactions that call this until the current transaction ends. */
+    fun acquireBootstrapLock()
 }

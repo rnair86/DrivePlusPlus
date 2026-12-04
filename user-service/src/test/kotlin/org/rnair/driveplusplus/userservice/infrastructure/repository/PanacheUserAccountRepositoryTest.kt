@@ -1,4 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.repository
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,6 +14,9 @@ import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 class PanacheUserAccountRepositoryTest {
@@ -173,4 +177,58 @@ class PanacheUserAccountRepositoryTest {
         val count = repo.getCount()
         assertEquals(before + 2, count)
     }
+
+    @Test
+    @TestTransaction
+    fun acquiresBootstrapLockInsideATransaction() {
+        PanacheUserAccountRepository().acquireBootstrapLock()
+    }
+
+    @Test
+    fun secondTransactionBlocksOnTheBootstrapLockUntilTheFirstEnds() {
+        val repo = PanacheUserAccountRepository()
+        val holding = CountDownLatch(1)
+        val release = CountDownLatch(1)
+
+        val first =
+            CompletableFuture.runAsync {
+                QuarkusTransaction.requiringNew().run {
+                    repo.acquireBootstrapLock()
+                    holding.countDown()
+                    release.await()
+                }
+            }
+        try {
+            assertTrue(holding.await(5, TimeUnit.SECONDS))
+            val second =
+                CompletableFuture.runAsync {
+                    QuarkusTransaction.requiringNew().run { repo.acquireBootstrapLock() }
+                }
+
+            // PostgreSQL reports the second session as waiting on the advisory lock
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (!waitingOnAdvisoryLock(repo) && System.nanoTime() < deadline) Thread.sleep(50)
+            assertTrue(waitingOnAdvisoryLock(repo), "second session never waited on the lock")
+            assertFalse(second.isDone)
+
+            release.countDown()
+            first.get(5, TimeUnit.SECONDS)
+            second.get(5, TimeUnit.SECONDS)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    private fun waitingOnAdvisoryLock(repo: PanacheUserAccountRepository): Boolean =
+        QuarkusTransaction.requiringNew().call {
+            val waiting =
+                repo
+                    .getEntityManager()
+                    .createNativeQuery(
+                        "select count(*) from pg_locks where locktype = 'advisory' and not granted " +
+                            "and ((classid::bigint << 32) | objid::bigint) = ?1",
+                    ).setParameter(1, PanacheUserAccountRepository.BOOTSTRAP_LOCK_KEY)
+                    .singleResult as Number
+            waiting.toLong() > 0
+        }
 }
