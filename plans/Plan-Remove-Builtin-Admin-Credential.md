@@ -52,4 +52,4 @@
 - [x] Rewrite the README "Default admin" section including the rotation steps.
 - [x] Run `.\gradlew.bat :user-service:test` and the formatter/lint tasks. All green.
 - [x] Commit, run the Codex and Cursor reviews, fix valid findings.
-- [ ] Open the PR against `main`.
+- [x] Open the PR against `main` (PR #1).
