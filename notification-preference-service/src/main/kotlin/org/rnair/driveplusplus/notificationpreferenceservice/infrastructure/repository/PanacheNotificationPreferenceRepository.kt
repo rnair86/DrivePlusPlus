@@ -25,7 +25,7 @@ class PanacheNotificationPreferenceRepository :
         return NotificationPreferenceMapper.toDomain(entity)
     }
 
-    // persist() sends a plain INSERT. A row that already exists, from a replay,
+    // persist() queues a plain INSERT, written at flush. A row that already exists, from a replay,
     // a late registration, or an explicit write that landed first, raises a
     // duplicate key error and aborts the transaction. Checking first still races.
     // This statement skips existing rows in the database and never overwrites them.
@@ -36,15 +36,16 @@ class PanacheNotificationPreferenceRepository :
                 INSERT INTO notification_preferences (
                     user_id, event_type, channel, enabled, quiet_hours_start, quiet_hours_end
                 )
-                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                VALUES (?1, ?2, ?3, ?4, CAST(?5 AS time), CAST(?6 AS time))
                 ON CONFLICT (user_id, event_type, channel) DO NOTHING
                 """.trimIndent(),
-            ).setParameter(1, preference.userId)
+            ).unwrap(org.hibernate.query.Query::class.java)
+            .setParameter(1, preference.userId)
             .setParameter(2, preference.eventType.name)
             .setParameter(3, preference.channel.name)
             .setParameter(4, preference.enabled)
-            .setParameter(5, preference.quietHoursStart)
-            .setParameter(6, preference.quietHoursEnd)
+            .setParameter(5, preference.quietHoursStart?.toString(), String::class.java)
+            .setParameter(6, preference.quietHoursEnd?.toString(), String::class.java)
             .executeUpdate() == 1
 
     override fun findAllForUser(userId: UUID) = find("userId", userId).list().map(NotificationPreferenceMapper::toDomain)

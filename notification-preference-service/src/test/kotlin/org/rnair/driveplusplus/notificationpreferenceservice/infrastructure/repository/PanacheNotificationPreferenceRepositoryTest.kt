@@ -95,6 +95,48 @@ class PanacheNotificationPreferenceRepositoryTest {
     }
 
     @Test
+    @TestTransaction
+    fun insertIfAbsentStoresFractionalQuietHours() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+        val start = LocalTime.of(22, 0, 0, 123_456_000)
+        val end = LocalTime.of(7, 30, 15, 654_321_000)
+
+        assertTrue(
+            repo.insertIfAbsent(
+                preference(
+                    userId,
+                    NotificationEventType.APPOINTMENT_REMINDER,
+                    NotificationChannel.EMAIL,
+                    enabled = false,
+                    quietHoursStart = start,
+                    quietHoursEnd = end,
+                ),
+            ),
+        )
+        repo.getSession().clear()
+
+        val stored =
+            repo
+                .getEntityManager()
+                .createNativeQuery(
+                    """
+                    SELECT to_char(quiet_hours_start, 'HH24:MI:SS.US')
+                        || '|' || to_char(quiet_hours_end, 'HH24:MI:SS.US')
+                    FROM notification_preferences
+                    WHERE user_id = ?1 AND event_type = ?2 AND channel = ?3
+                    """.trimIndent(),
+                ).setParameter(1, userId)
+                .setParameter(2, NotificationEventType.APPOINTMENT_REMINDER.name)
+                .setParameter(3, NotificationChannel.EMAIL.name)
+                .singleResult as String
+        val (storedStart, storedEnd) = stored.split("|")
+
+        assertEquals(start, LocalTime.parse(storedStart))
+        assertEquals(end, LocalTime.parse(storedEnd))
+    }
+
+    @Test
     fun concurrentSeedBlocksOnAnOpenExplicitPreferenceAndDoesNotOverwriteIt() {
         val repo = PanacheNotificationPreferenceRepository()
         val seed = SeedDefaultPreferencesUseCase(repo)
