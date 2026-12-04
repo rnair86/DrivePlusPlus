@@ -103,7 +103,7 @@ class SeedDefaultPreferencesUseCase(
     ) {
         val events = if (role == "STUDENT") studentEvents else instructorEvents
         events.forEach { eventType ->
-            repository.upsert(
+            repository.insertIfAbsent(
                 NotificationPreference(
                     userId = userId,
                     eventType = eventType,
