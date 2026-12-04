@@ -46,7 +46,7 @@ class PanacheUserAccountRepository :
             .resultList
     }
 
-    private companion object {
+    internal companion object {
         const val BOOTSTRAP_LOCK_KEY = 4_815_162_342L
     }
 }

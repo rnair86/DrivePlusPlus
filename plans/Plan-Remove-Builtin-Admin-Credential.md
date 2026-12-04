@@ -51,5 +51,5 @@
 - [x] Update `local/docker-compose.services.yml`.
 - [x] Rewrite the README "Default admin" section including the rotation steps.
 - [x] Run `.\gradlew.bat :user-service:test` and the formatter/lint tasks. All green.
-- [ ] Commit, run the Codex and Cursor reviews, fix valid findings.
+- [x] Commit, run the Codex and Cursor reviews, fix valid findings.
 - [ ] Open the PR against `main`.

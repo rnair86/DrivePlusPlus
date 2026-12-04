@@ -224,7 +224,10 @@ class PanacheUserAccountRepositoryTest {
             val waiting =
                 repo
                     .getEntityManager()
-                    .createNativeQuery("select count(*) from pg_locks where locktype = 'advisory' and not granted")
+                    .createNativeQuery(
+                        "select count(*) from pg_locks where locktype = 'advisory' and not granted " +
+                            "and ((classid::bigint << 32) | objid::bigint) = ?1",
+                    ).setParameter(1, PanacheUserAccountRepository.BOOTSTRAP_LOCK_KEY)
                     .singleResult as Number
             waiting.toLong() > 0
         }
