@@ -52,3 +52,8 @@ Git attributes are the standard mechanism for pinning line endings per path, and
 - [x] Confirm `git status` shows no stray untracked build, IDE or log files
 - [x] Commit with Conventional Commits message plus Co-Authored-By line
 - [x] Push the branch to origin
+- [x] Add `.githooks/* text eol=lf` rule, refresh `.githooks/pre-commit` working copy, verify `w/lf` without content change
+- [x] Rewrite README note: check `w/lf` first with refresh command, then Postgres-only volume reset
+- [x] Re-run `git add --renormalize .` on the final state and confirm it stages nothing unintended
+
+Renormalize re-run result: stages only `.gitattributes` (1 added line) and `README.md` (rewritten note); no other files touched and no gitattributes warning.
