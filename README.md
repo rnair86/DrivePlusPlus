@@ -61,6 +61,8 @@ docker compose -f local/docker-compose.infrastructure.yml up -d
 
 Postgres listens on `localhost:5432`. RabbitMQ listens on `5672`, and its management UI is on `http://localhost:15672`. Database names, users, and the broker accounts are in `local/docker-compose.infrastructure.yml` and `local/rabbitmq/definitions.json`. Each service's `application.properties` points at its own database and broker user.
 
+If the Postgres volume was first created while the init script still had CRLF line endings, the databases were never created. Remove the stale volume with `docker compose -f local/docker-compose.infrastructure.yml down -v` and start again so the init script runs on a fresh volume.
+
 Run one service:
 
 ```shell

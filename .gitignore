@@ -15,3 +15,20 @@ build
 *.hprof
 
 .worktrees/
+
+# Kotlin compiler output
+*.kotlin_module
+
+# IntelliJ project files
+*.iml
+*.iws
+*.ipr
+out/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+hs_err_pid*
