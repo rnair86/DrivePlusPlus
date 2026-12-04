@@ -9,9 +9,6 @@ import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.Not
 import org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.entities.NotificationPreferenceJpaEntity
 import org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.entities.NotificationPreferenceKey
 import org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.mappers.NotificationPreferenceMapper
-import java.sql.PreparedStatement
-import java.sql.Types
-import java.time.LocalTime
 import java.util.UUID
 
 @ApplicationScoped
@@ -28,29 +25,27 @@ class PanacheNotificationPreferenceRepository :
         return NotificationPreferenceMapper.toDomain(entity)
     }
 
-    override fun insertIfAbsent(preference: NotificationPreference): Boolean = getSession().doReturningWork(insert(preference))
-
-    private fun insert(preference: NotificationPreference): (java.sql.Connection) -> Boolean =
-        { connection ->
-            connection
-                .prepareStatement(
-                    """
-                    INSERT INTO notification_preferences (
-                        user_id, event_type, channel, enabled, quiet_hours_start, quiet_hours_end
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (user_id, event_type, channel) DO NOTHING
-                    """.trimIndent(),
-                ).use { statement ->
-                    statement.setObject(1, preference.userId)
-                    statement.setString(2, preference.eventType.name)
-                    statement.setString(3, preference.channel.name)
-                    statement.setBoolean(4, preference.enabled)
-                    bindTime(statement, 5, preference.quietHoursStart)
-                    bindTime(statement, 6, preference.quietHoursEnd)
-                    statement.executeUpdate() == 1
-                }
-        }
+    // persist() sends a plain INSERT. A row that already exists, from a replay,
+    // a late registration, or an explicit write that landed first, raises a
+    // duplicate key error and aborts the transaction. Checking first still races.
+    // This statement skips existing rows in the database and never overwrites them.
+    override fun insertIfAbsent(preference: NotificationPreference): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO notification_preferences (
+                    user_id, event_type, channel, enabled, quiet_hours_start, quiet_hours_end
+                )
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                ON CONFLICT (user_id, event_type, channel) DO NOTHING
+                """.trimIndent(),
+            ).setParameter(1, preference.userId)
+            .setParameter(2, preference.eventType.name)
+            .setParameter(3, preference.channel.name)
+            .setParameter(4, preference.enabled)
+            .setParameter(5, preference.quietHoursStart)
+            .setParameter(6, preference.quietHoursEnd)
+            .executeUpdate() == 1
 
     override fun findAllForUser(userId: UUID) = find("userId", userId).list().map(NotificationPreferenceMapper::toDomain)
 
@@ -70,16 +65,4 @@ class PanacheNotificationPreferenceRepository :
         eventType,
         channel,
     ).firstResult()
-
-    private fun bindTime(
-        statement: PreparedStatement,
-        index: Int,
-        value: LocalTime?,
-    ) {
-        if (value == null) {
-            statement.setNull(index, Types.TIME)
-        } else {
-            statement.setObject(index, value)
-        }
-    }
 }

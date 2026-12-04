@@ -7,7 +7,7 @@ Registration seeding currently reuses preference upsert. A replayed or late `use
 ## Implementation Strategy
 
 1. Add `insertIfAbsent` on `NotificationPreferenceRepository`. It returns true when a row was inserted and false when the composite primary key already exists.
-2. Implement it in `PanacheNotificationPreferenceRepository` as one PostgreSQL statement: `INSERT INTO notification_preferences (...) VALUES (...) ON CONFLICT (user_id, event_type, channel) DO NOTHING`. Run it with `Session.doReturningWork` so it joins the current transaction. Map enums to their names and bind null quiet hours as SQL NULL.
+2. Implement it in `PanacheNotificationPreferenceRepository` as one PostgreSQL statement: `INSERT INTO notification_preferences (...) VALUES (...) ON CONFLICT (user_id, event_type, channel) DO NOTHING`. Run it with `getEntityManager().createNativeQuery` so it joins the current transaction. Map enums to their names and bind quiet hours as `LocalTime`, including null.
 3. Change `SeedDefaultPreferencesUseCase` to call `insertIfAbsent` for the same student and instructor email defaults it writes today. Do not publish events from seeding. Leave `UpsertPreferencesUseCase` and `TogglePreferenceUseCase` on `upsert`.
 4. Leave `UserRegisteredListener` as the routing entry. It still forwards every student or instructor registration, including replays. Preservation happens in the seed use case, not by dropping the message.
 5. The in-memory repository used by use case tests implements `insertIfAbsent` with `putIfAbsent`, so a second seed cannot replace a saved row.
