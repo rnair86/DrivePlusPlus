@@ -8,6 +8,8 @@ import java.util.UUID
 interface NotificationPreferenceRepository {
     fun upsert(preference: NotificationPreference): NotificationPreference
 
+    fun insertIfAbsent(preference: NotificationPreference): Boolean
+
     fun findAllForUser(userId: UUID): List<NotificationPreference>
 
     fun findOne(

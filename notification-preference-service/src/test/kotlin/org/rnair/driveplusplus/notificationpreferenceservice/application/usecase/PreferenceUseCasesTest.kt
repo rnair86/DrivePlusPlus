@@ -179,6 +179,61 @@ class PreferenceUseCasesTest {
         assertTrue(rows.all { it.channel == NotificationChannel.EMAIL && it.enabled })
     }
 
+    @Test
+    fun replayedSeedLeavesSavedOptOutQuietHoursAndRowCountUnchanged() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val seed = SeedDefaultPreferencesUseCase(repo)
+        seed.execute(userId, "STUDENT")
+        val optedOut =
+            preference(
+                userId,
+                NotificationEventType.APPOINTMENT_REMINDER,
+                NotificationChannel.EMAIL,
+                enabled = false,
+                quietHoursStart = LocalTime.of(21, 30),
+                quietHoursEnd = LocalTime.of(6, 15),
+            )
+        repo.upsert(optedOut)
+
+        seed.execute(userId, "STUDENT")
+
+        assertEquals(7, repo.findAllForUser(userId).size)
+        assertEquals(
+            optedOut,
+            repo.findOne(userId, NotificationEventType.APPOINTMENT_REMINDER, NotificationChannel.EMAIL),
+        )
+        val others =
+            repo.findAllForUser(userId).filter { it.eventType != NotificationEventType.APPOINTMENT_REMINDER }
+        assertEquals(6, others.size)
+        assertTrue(others.all { it.enabled && it.quietHoursStart == null && it.quietHoursEnd == null })
+    }
+
+    @Test
+    fun lateSeedPreservesOptOutAndQuietHoursWhileFillingMissingDefaults() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val saved =
+            preference(
+                userId,
+                NotificationEventType.PAYMENT_DUE,
+                NotificationChannel.EMAIL,
+                enabled = false,
+                quietHoursStart = LocalTime.of(22, 0),
+                quietHoursEnd = LocalTime.of(7, 0),
+            )
+        repo.upsert(saved)
+
+        SeedDefaultPreferencesUseCase(repo).execute(userId, "STUDENT")
+
+        val rows = repo.findAllForUser(userId)
+        assertEquals(7, rows.size)
+        assertEquals(saved, repo.findOne(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+        val filled = rows.filter { it.eventType != NotificationEventType.PAYMENT_DUE }
+        assertEquals(6, filled.size)
+        assertTrue(filled.all { it.channel == NotificationChannel.EMAIL && it.enabled && it.quietHoursStart == null })
+    }
+
     private fun preference(
         userId: UUID,
         eventType: NotificationEventType,
@@ -195,6 +250,11 @@ private class InMemoryPreferenceRepository : NotificationPreferenceRepository {
     override fun upsert(preference: NotificationPreference): NotificationPreference {
         rows[Triple(preference.userId, preference.eventType, preference.channel)] = preference
         return preference
+    }
+
+    override fun insertIfAbsent(preference: NotificationPreference): Boolean {
+        val key = Triple(preference.userId, preference.eventType, preference.channel)
+        return rows.putIfAbsent(key, preference) == null
     }
 
     override fun findAllForUser(userId: UUID) = rows.values.filter { it.userId == userId }
