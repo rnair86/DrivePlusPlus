@@ -1,6 +1,6 @@
 # test-service Plan
 
-Build test-service from scratch, following `user-service`, `course-service`, and `appointment-service`. Source of truth for the domain is section 4.4 of [driving-school-system-design.md](../driving-school-system-design.md).
+Build test-service from scratch, following `user-service`, `course-service`, and `appointment-service`. Source of truth for the domain is section 4.4 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 ## Current state
 

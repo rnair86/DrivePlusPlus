@@ -15,7 +15,7 @@ it is intended to be used to manage day to day activities of driving school like
 - Clean Architecture inside each service — core/application have zero framework imports and are unit-testable without framework dependencies.
 
 ## Initial High Level System Design
-The Document with the Initial System design overview is available at @../driving-school-system-design.md  please review before proceeding 
+Review the [system design](docs/system-design/driving-school-system-design.md) before proceeding.
 
 ## Technical Decisions 
 - Microservice architecture, cheap to run on day one, scalable later without re-architecting.

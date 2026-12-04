@@ -1,6 +1,6 @@
 # notification-service Plan
 
-Build notification-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.7 of [driving-school-system-design.md](../driving-school-system-design.md).
+Build notification-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.7 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 ## Current state
 

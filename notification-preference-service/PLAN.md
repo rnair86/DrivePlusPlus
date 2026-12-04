@@ -1,6 +1,6 @@
 # notification-preference-service Plan
 
-Build notification-preference-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.6 of [driving-school-system-design.md](../driving-school-system-design.md).
+Build notification-preference-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.6 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 notification-service stays the service after this one. It consumes `preference.updated` and needs this service's events before it can keep a preference cache.
 
