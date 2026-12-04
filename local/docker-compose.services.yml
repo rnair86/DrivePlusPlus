@@ -21,7 +21,11 @@ services:
       <<: *build
       args:
         SERVICE: user-service
-    environment: *java
+    environment:
+      <<: *java
+      # First admin. Export both in your shell (or a .env file) before `up`
+      DPP_BOOTSTRAP_ADMIN_EMAIL: ${DPP_BOOTSTRAP_ADMIN_EMAIL:-}
+      DPP_BOOTSTRAP_ADMIN_PASSWORD: ${DPP_BOOTSTRAP_ADMIN_PASSWORD:-}
     ports: ["8080:8080"]
     networks: [infrastructure]
     restart: on-failure

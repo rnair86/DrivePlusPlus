@@ -1,4 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.repository
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -7,12 +8,16 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 @QuarkusTest
 class PanacheUserAccountRepositoryTest {
@@ -172,5 +177,26 @@ class PanacheUserAccountRepositoryTest {
         repo.save(account2)
         val count = repo.getCount()
         assertEquals(before + 2, count)
+    }
+
+    @Test
+    @TestTransaction
+    fun acquiresBootstrapLockInsideATransaction() {
+        PanacheUserAccountRepository().acquireBootstrapLock()
+    }
+
+    @Test
+    @TestTransaction
+    fun secondTransactionWaitsWhileBootstrapLockIsHeld() {
+        val repo = PanacheUserAccountRepository()
+        repo.acquireBootstrapLock()
+
+        val second =
+            CompletableFuture.runAsync {
+                QuarkusTransaction.requiringNew().run { repo.acquireBootstrapLock() }
+            }
+
+        // Still blocked while this test transaction holds the lock
+        assertThrows<TimeoutException> { second.get(500, TimeUnit.MILLISECONDS) }
     }
 }

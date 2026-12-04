@@ -2,20 +2,47 @@
 
 Students, instructors, and login. Listens on port 8080. Swagger UI is at <http://localhost:8080/q/swagger-ui/>.
 
-## Default admin
+## First admin
 
-On startup, if the account table is empty, the service inserts one admin:
+On startup, if the account table is empty and both settings below are set, the service creates one active admin. No credential is built into the code.
 
-- email: `admin@driveplusplus.com`
-- password: `testPassword`
+| Environment variable           | Setting                         |
+| ------------------------------ | ------------------------------- |
+| `DPP_BOOTSTRAP_ADMIN_EMAIL`    | `dpp.bootstrap.admin.email`     |
+| `DPP_BOOTSTRAP_ADMIN_PASSWORD` | `dpp.bootstrap.admin.password`  |
+
+- Missing or blank values on an empty table: no admin is created and a warning is logged. The warning never contains the values.
+- Table not empty: the settings are ignored and no account is touched.
+- Several replicas starting together are safe. A database lock lets one of them create the account.
+- After the first start, remove both variables from the deployment. They have no effect once an account exists.
+
+For the local Compose stack, export both before `docker compose ... up`. Compose passes them to the container, and passes empty values if they are not exported.
 
 Login:
 
 ```shell
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d "{\"email\":\"admin@driveplusplus.com\",\"password\":\"testPassword\"}"
+  -d "{\"email\":\"<DPP_BOOTSTRAP_ADMIN_EMAIL>\",\"password\":\"<DPP_BOOTSTRAP_ADMIN_PASSWORD>\"}"
 ```
+
+### Installations that used the old default
+
+Earlier versions created `admin@driveplusplus.com` with the password `testPassword`. Startup does not change that account, so rotate it by hand. Connect to the identity database (local Compose example):
+
+```shell
+docker exec -it dpp_postgres psql -U identity -d identity
+```
+
+Then set a new password. `\prompt` shows what you type, so run this only on a private terminal.
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+\prompt 'New password: ' pw
+UPDATE user_accounts SET password_hash = crypt(:'pw', gen_salt('bf', 10)) WHERE email = 'admin@driveplusplus.com';
+```
+
+Confirm that `testPassword` no longer logs in and the new password does.
 
 A successful login returns a JWT. Every other `/api/v1` call needs that token:
 

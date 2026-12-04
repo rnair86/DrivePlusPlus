@@ -37,4 +37,16 @@ class PanacheUserAccountRepository :
     }
 
     override fun getCount(): Long = count()
+
+    override fun acquireBootstrapLock() {
+        // Released automatically when the transaction commits or rolls back
+        getEntityManager()
+            .createNativeQuery("select pg_advisory_xact_lock(?1)")
+            .setParameter(1, BOOTSTRAP_LOCK_KEY)
+            .resultList
+    }
+
+    private companion object {
+        const val BOOTSTRAP_LOCK_KEY = 4_815_162_342L
+    }
 }
