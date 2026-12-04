@@ -5,6 +5,12 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import io.quarkus.test.common.QuarkusTestResource
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
+import jakarta.inject.Inject
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -12,10 +18,24 @@ import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStat
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateStatusRequest
 import java.util.UUID
 
+@QuarkusTest
+@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = false)
 class UserResourceTest {
+    @Inject
+    lateinit var fixtures: UserServiceTestFixtures
+
+    private val createdUserIds = mutableListOf<UUID>()
+
+    @AfterEach
+    fun cleanup() {
+        fixtures.deleteUsers(createdUserIds)
+        createdUserIds.clear()
+    }
+
     @Test
     fun returnsNoContentWhenStatusIsUpdatedSuccessfully() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000003001")
@@ -74,5 +94,108 @@ class UserResourceTest {
         }
 
         verify(exactly = 1) { useCase.execute(UserId(userId), AccountStatus.SUSPENDED) }
+    }
+
+    @Test
+    fun unauthenticatedStatusUpdateReturns401AndLeavesStatusUnchanged() {
+        val target = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${target.id.value}/status")
+            .then()
+            .statusCode(401)
+
+        assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(target.id.value)?.status)
+    }
+
+    @Test
+    fun adminCanUpdateAccountStatusAndPersistChange() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val target = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${target.id.value}/status")
+            .then()
+            .statusCode(204)
+
+        assertEquals(AccountStatus.SUSPENDED, fixtures.findAccount(target.id.value)?.status)
+    }
+
+    @Test
+    fun studentCannotUpdateAnotherUsersStatusAndLeavesStatusUnchanged() {
+        val student = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+        val target = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(student.id.value, UserRole.STUDENT))
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${target.id.value}/status")
+            .then()
+            .statusCode(403)
+
+        assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(target.id.value)?.status)
+    }
+
+    @Test
+    fun studentCannotUpdateOwnStatusAndLeavesStatusUnchanged() {
+        val student = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(student.id.value, UserRole.STUDENT))
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${student.id.value}/status")
+            .then()
+            .statusCode(403)
+
+        assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(student.id.value)?.status)
+    }
+
+    @Test
+    fun instructorCannotUpdateAnotherUsersStatusAndLeavesStatusUnchanged() {
+        val instructor = fixtures.createUser(UserRole.INSTRUCTOR).also { createdUserIds += it.id.value }
+        val target = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(instructor.id.value, UserRole.INSTRUCTOR))
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${target.id.value}/status")
+            .then()
+            .statusCode(403)
+
+        assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(target.id.value)?.status)
+    }
+
+    @Test
+    fun instructorCannotUpdateOwnStatusAndLeavesStatusUnchanged() {
+        val instructor = fixtures.createUser(UserRole.INSTRUCTOR).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(instructor.id.value, UserRole.INSTRUCTOR))
+            .contentType(ContentType.JSON)
+            .body("""{"status":"SUSPENDED"}""")
+            .`when`()
+            .patch("/api/v1/users/${instructor.id.value}/status")
+            .then()
+            .statusCode(403)
+
+        assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(instructor.id.value)?.status)
     }
 }

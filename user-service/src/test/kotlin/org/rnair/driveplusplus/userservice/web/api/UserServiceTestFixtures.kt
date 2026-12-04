@@ -1,0 +1,162 @@
+package org.rnair.driveplusplus.userservice.web.api
+
+import io.smallrye.jwt.build.Jwt
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.EntityManager
+import jakarta.transaction.Transactional
+import org.rnair.driveplusplus.userservice.core.model.AccountStatus
+import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
+import org.rnair.driveplusplus.userservice.core.model.LicenseStage
+import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.UserAccount
+import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.core.repository.InstructorProfileRepository
+import org.rnair.driveplusplus.userservice.core.repository.StudentProfileRepository
+import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+object TestJwtTokens {
+    fun tokenFor(
+        userId: UUID,
+        role: UserRole,
+    ): String = tokenWithRawSubject(userId.toString(), setOf(role.name))
+
+    fun tokenWithRawSubject(
+        subject: String?,
+        roles: Set<String>,
+    ): String {
+        val builder = Jwt.issuer("user-service").groups(roles).expiresIn(Duration.ofMinutes(5))
+        if (subject != null) {
+            builder.subject(subject)
+        }
+        return builder.sign()
+    }
+}
+
+@ApplicationScoped
+class UserServiceTestFixtures(
+    private val entityManager: EntityManager,
+    private val userAccountRepository: UserAccountRepository,
+    private val studentProfileRepository: StudentProfileRepository,
+    private val instructorProfileRepository: InstructorProfileRepository,
+) {
+    @Transactional
+    fun createUser(
+        role: UserRole,
+        status: AccountStatus = AccountStatus.ACTIVE,
+    ): UserAccount {
+        val id = UUID.randomUUID()
+        return userAccountRepository.save(
+            UserAccount(
+                id = UserId(id),
+                email = "test-$id@example.com",
+                passwordHash = "stored-hash",
+                role = role,
+                status = status,
+                createdAt = Instant.now(),
+            ),
+        )
+    }
+
+    @Transactional
+    fun createStudent(
+        firstName: String = "Alex",
+        lastName: String = "Rivera",
+        phone: String? = "555-1000",
+        dateOfBirth: LocalDate? = LocalDate.of(2000, 5, 10),
+        guardianContact: String? = null,
+        licenseStage: LicenseStage = LicenseStage.LEARNER,
+    ): Pair<UserAccount, StudentProfile> {
+        val account = createUser(UserRole.STUDENT)
+        val profile =
+            studentProfileRepository.save(
+                StudentProfile(
+                    userId = account.id,
+                    firstName = firstName,
+                    lastName = lastName,
+                    phone = phone,
+                    dateOfBirth = dateOfBirth,
+                    guardianContact = guardianContact,
+                    licenseStage = licenseStage,
+                ),
+            )
+        return account to profile
+    }
+
+    @Transactional
+    fun createInstructor(
+        firstName: String = "Jordan",
+        lastName: String = "Lee",
+        phone: String? = "555-2000",
+        licenseCertNumber: String? = "CERT-1000",
+        yearsExperience: Int = 5,
+        specialties: List<String> = listOf("city driving"),
+        vehicleAssigned: String? = "CAR-100",
+    ): Pair<UserAccount, InstructorProfile> {
+        val account = createUser(UserRole.INSTRUCTOR)
+        val profile =
+            instructorProfileRepository.save(
+                InstructorProfile(
+                    userId = account.id,
+                    firstName = firstName,
+                    lastName = lastName,
+                    phone = phone,
+                    licenseCertNumber = licenseCertNumber,
+                    yearsExperience = yearsExperience,
+                    specialties = specialties,
+                    vehicleAssigned = vehicleAssigned,
+                ),
+            )
+        return account to profile
+    }
+
+    @Transactional
+    fun findAccount(id: UUID): UserAccount? {
+        entityManager.clear()
+        return userAccountRepository.findById(UserId(id))
+    }
+
+    @Transactional
+    fun findStudent(id: UUID): StudentProfile? {
+        entityManager.clear()
+        return studentProfileRepository.findByUserId(UserId(id))
+    }
+
+    @Transactional
+    fun findInstructor(id: UUID): InstructorProfile? {
+        entityManager.clear()
+        return instructorProfileRepository.findByUserId(UserId(id))
+    }
+
+    @Transactional
+    fun accountExistsByEmail(email: String): Boolean {
+        entityManager.clear()
+        return userAccountRepository.existsByEmail(email)
+    }
+
+    @Transactional
+    fun deleteUsers(ids: Collection<UUID>) {
+        if (ids.isEmpty()) return
+        val idList = ids.toList()
+        entityManager
+            .createNativeQuery("delete from instructor_specialties where user_id in (:ids)")
+            .setParameter("ids", idList)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery("delete from instructor_profiles where user_id in (:ids)")
+            .setParameter("ids", idList)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery("delete from student_profiles where user_id in (:ids)")
+            .setParameter("ids", idList)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery("delete from user_accounts where id in (:ids)")
+            .setParameter("ids", idList)
+            .executeUpdate()
+    }
+}
