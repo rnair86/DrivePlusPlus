@@ -5,6 +5,7 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -44,6 +45,7 @@ class RegisterInstructorUseCase(
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
 ) {
+    @Transactional
     fun execute(command: RegisterInstructorCommand): InstructorProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account =
@@ -99,5 +101,6 @@ class ListInstructorsUseCase(
 class UpdateInstructorProfileUseCase(
     private val repo: InstructorProfileRepository,
 ) {
+    @Transactional
     fun execute(profile: InstructorProfile): InstructorProfile = repo.save(profile)
 }

@@ -56,7 +56,7 @@ Enforce role-based access control and resource ownership checks on `user-service
 
 - [x] Fetch `origin` and create branch `fix/DPP-4-enforce-user-service-role-checks` from `origin/main`, confirming merge-base matches `origin/main`.
 - [x] Create and commit `plans/Plan-Enforce-User-Service-Role-Checks.md`.
-- [ ] Fix missing `@Transactional` annotations in `UserUseCases.kt` and `InstructorUseCases.kt` and merge behavior in `PanacheStudentProfileRepository.kt`, then run `:user-service:test` and commit.
+- [x] Fix missing `@Transactional` annotations in `UserUseCases.kt` and `InstructorUseCases.kt` and merge behavior in `PanacheStudentProfileRepository.kt`, then run `:user-service:test` and commit.
 - [ ] Enforce `@RolesAllowed("ADMIN")` on `UserResource.kt`, add `JwtTestKeyResource.kt` and `UserServiceTestFixtures.kt`, extend `UserResourceTest.kt` with HTTP auth/role/persistence checks, and run `UserResourceTest`.
 - [ ] Add `UpdateStudentProfileRequest.kt`, enforce role/ownership checks on `StudentResource.kt`, extend `StudentResourceTest.kt` with unit and HTTP auth/ownership/persistence checks, and run `StudentResourceTest`.
 - [ ] Add `UpdateInstructorProfileRequest.kt`, enforce role/ownership checks on `InstructorResource.kt`, extend `InstructorResourceTest.kt` with unit and HTTP auth/ownership/persistence checks, and run `InstructorResourceTest`.
