@@ -50,5 +50,5 @@ Git attributes are the standard mechanism for pinning line endings per path, and
 - [x] Add the two-sentence volume note to root `README.md`
 - [x] Verify init with throwaway Postgres containers (CRLF failure proof plus LF success proof)
 - [x] Confirm `git status` shows no stray untracked build, IDE or log files
-- [ ] Commit with Conventional Commits message plus Co-Authored-By line
-- [ ] Push the branch to origin
+- [x] Commit with Conventional Commits message plus Co-Authored-By line
+- [x] Push the branch to origin
