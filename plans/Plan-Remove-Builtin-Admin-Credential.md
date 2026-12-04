@@ -50,6 +50,6 @@
 - [x] Add the test-profile settings to `application.properties`.
 - [x] Update `local/docker-compose.services.yml`.
 - [x] Rewrite the README "Default admin" section including the rotation steps.
-- [ ] Run `.\gradlew.bat :user-service:test` and the formatter/lint tasks. All green.
+- [x] Run `.\gradlew.bat :user-service:test` and the formatter/lint tasks. All green.
 - [ ] Commit, run the Codex and Cursor reviews, fix valid findings.
 - [ ] Open the PR against `main`.
