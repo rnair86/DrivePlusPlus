@@ -136,6 +136,38 @@ class UserUseCasesTest {
         verify(exactly = 0) { issuer.issue(any(), any()) }
     }
 
+    @Test
+    fun throwsInvalidCredentialsAndIssuesNoTokenWhenAccountIsSuspended() {
+        assertInactiveAccountIsDenied(AccountStatus.SUSPENDED)
+    }
+
+    @Test
+    fun throwsInvalidCredentialsAndIssuesNoTokenWhenAccountIsArchived() {
+        assertInactiveAccountIsDenied(AccountStatus.ARCHIVED)
+    }
+
+    // Password is still verified so an inactive account follows the wrong-password path.
+    private fun assertInactiveAccountIsDenied(status: AccountStatus) {
+        val accountId = UserId(UUID.fromString("00000000-0000-0000-0000-000000000555"))
+        val account = userAccount(accountId, "inactive@example.com", "stored-hash", UserRole.STUDENT, status)
+        val repository = mockk<UserAccountRepository>()
+        val hasher = mockk<PasswordHasher>()
+        val issuer = mockk<TokenIssuer>()
+
+        every { repository.findByEmail(account.email) } returns account
+        every { hasher.matches("raw-password", account.passwordHash) } returns true
+
+        val useCase = AuthenticateUserUseCase(repository, hasher, issuer)
+
+        assertThrows<InvalidCredentialsException> {
+            useCase.execute(account.email, "raw-password")
+        }
+
+        verify(exactly = 1) { repository.findByEmail(account.email) }
+        verify(exactly = 1) { hasher.matches("raw-password", account.passwordHash) }
+        verify(exactly = 0) { issuer.issue(any(), any()) }
+    }
+
     private fun userAccount(
         id: UserId,
         email: String,
