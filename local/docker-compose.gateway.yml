@@ -3,7 +3,7 @@
 name: dpp_local_gateway
 services:
   traefik:
-    image: traefik:v3.5
+    image: traefik:v3.7.16
     container_name: dpp_traefik
     command:
       - --api.insecure=true

@@ -1,6 +1,6 @@
 # appointment-service Plan
 
-Build appointment-service from scratch, following the patterns in `user-service` and `course-service`. Source of truth for the domain is section 4.3 of [driving-school-system-design.md](../driving-school-system-design.md).
+Build appointment-service from scratch, following the patterns in `user-service` and `course-service`. Source of truth for the domain is section 4.3 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 ## Current state
 

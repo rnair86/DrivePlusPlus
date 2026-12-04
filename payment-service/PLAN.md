@@ -1,6 +1,6 @@
 # payment-service Plan
 
-Build payment-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.5 of [driving-school-system-design.md](../driving-school-system-design.md).
+Build payment-service from scratch, following the services already in the repo. Source of truth for the domain is section 4.5 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 ## Current state
 

@@ -1,6 +1,6 @@
 # course-service Plan
 
-Complete course-service end to end, following the patterns already established in `user-service`. Source of truth for the domain is section 4.2 of [driving-school-system-design.md](../driving-school-system-design.md).
+Complete course-service end to end, following the patterns already established in `user-service`. Source of truth for the domain is section 4.2 of [driving-school-system-design.md](../docs/system-design/driving-school-system-design.md).
 
 ## Current state
 
