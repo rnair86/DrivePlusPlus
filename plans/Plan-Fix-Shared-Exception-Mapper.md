@@ -1,0 +1,39 @@
+# Plan: Fix shared exception mapper indexing (DPP-50)
+
+## Brief Description
+
+Quarkus REST does not invoke any service's `@Provider` subclass of `BaseExceptionMapper` because `dpp-commons` is not Jandex-indexed, causing domain exceptions such as `InvalidCredentialsException` to fall through to `QuarkusErrorHandler` (HTTP 500) instead of returning 404/409/422 ProblemDetail responses. Index `dpp-commons` so every service registers its shared exception mapper.
+
+## Implementation Strategy
+
+1. Add an empty `dpp-commons/src/main/resources/META-INF/beans.xml` so Quarkus indexes `dpp-commons` at build time across all services.
+2. Package and run `user-service` locally and verify `POST /api/v1/auth/login` with an unknown account returns HTTP 422 with the expected `ProblemDetail` JSON.
+3. Fallback only if `beans.xml` does not resolve the HTTP 500: remove `beans.xml` and add `quarkus.index-dependency.dppc.group-id=driveplusplus` and `quarkus.index-dependency.dppc.artifact-id=dpp-commons` to `src/main/resources/application.properties` in all seven services, then re-verify.
+4. Add `ExceptionMappingTest` (`@QuarkusTest`) in `user-service` covering the HTTP 422 response on `/api/v1/auth/login` and the 404/409/422/500 mapper branches without modifying `BaseExceptionMapper` or any service subclass.
+5. Run the test suite across all seven services and verify Spotless formatting.
+
+## Impacted Services
+
+- Primary approach: `dpp-commons` (`META-INF/beans.xml`), `user-service` (new `ExceptionMappingTest.kt`), and runtime exception-mapper registration in all seven services (`user-service`, `course-service`, `appointment-service`, `test-service`, `payment-service`, `notification-preference-service`, `notification-service`).
+- Fallback approach (only if needed): `application.properties` in all seven services instead of `dpp-commons/src/main/resources/META-INF/beans.xml`.
+- No database migrations, no API schema changes, no changes to `BaseExceptionMapper` or service mapper subclasses.
+
+## Architecture Justification
+
+- Adding an empty `META-INF/beans.xml` to `dpp-commons` is the standard Quarkus mechanism for indexing a shared library jar once at the source instead of duplicating `quarkus.index-dependency` configuration in every consuming service.
+- Per-service `quarkus.index-dependency` properties are kept strictly as a fallback if Gradle workspace module indexing does not pick up `beans.xml` during `quarkusBuild`.
+
+## Risk Assessment
+
+- Indexing `dpp-commons` exposes its classes (`BaseExceptionMapper`, `BaseJpaEntity` with `@MappedSuperclass`, `AbstractRabbitMqEventPublisher`) to Jandex/ArC across all seven services. Running the full test suite (which executes `@QuarkusTest` in every service) guards against unexpected duplicate beans or Hibernate metadata regressions.
+- Shared local Postgres and RabbitMQ instances are in use by parallel work; tests must not alter container state.
+
+## Execution Checklist
+
+- [x] Switch to branch `fix/DPP-50-fix-shared-exception-mapper` from `origin/main` (including commit `af11775`).
+- [x] Create empty `dpp-commons/src/main/resources/META-INF/beans.xml`.
+- [x] Build and run packaged `user-service` on port 18080 and verify wrong-password `POST /api/v1/auth/login` returns HTTP 422 with expected `ProblemDetail` JSON (verified: `beans.xml` worked).
+- [x] Add `user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/providers/ExceptionMappingTest.kt`.
+- [x] Run full test suite across all seven services and verify every service starts and passes.
+- [x] Run `.\gradlew.bat spotlessKotlinCheck` (applying formatting with `spotlessKotlinApply` if needed).
+- [x] Commit all changes (including updated plan) and push branch to origin.
