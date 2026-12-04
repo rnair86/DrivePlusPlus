@@ -16,9 +16,15 @@ class PanacheStudentProfileRepository :
     StudentProfileRepository,
     PanacheRepositoryBase<StudentProfileJpaEntity, UUID> {
     override fun save(profile: StudentProfile): StudentProfile {
-        val e = StudentProfileMapper.toEntity(profile)
-        persist(e)
-        return StudentProfileMapper.toDomain(e)
+        val entity = StudentProfileMapper.toEntity(profile)
+        val managed =
+            if (findById(entity.userId) == null) {
+                persist(entity)
+                entity
+            } else {
+                getEntityManager().merge(entity)
+            }
+        return StudentProfileMapper.toDomain(managed)
     }
 
     override fun findByUserId(id: UserId) = findById(id.value)?.let(StudentProfileMapper::toDomain)

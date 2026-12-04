@@ -1,6 +1,8 @@
 package org.rnair.driveplusplus.userservice.web.api
 
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
+import jakarta.transaction.Transactional
 import jakarta.ws.rs.PATCH
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
@@ -16,6 +18,8 @@ class UserResource(
 ) {
     @PATCH
     @Path("/{id}/status")
+    @RolesAllowed("ADMIN")
+    @Transactional
     @RunOnVirtualThread
     fun updateStatus(
         @PathParam("id") id: UUID,

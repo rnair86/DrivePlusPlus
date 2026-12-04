@@ -5,7 +5,22 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.quarkus.security.identity.SecurityIdentity
+import io.quarkus.test.common.QuarkusTestResource
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
+import jakarta.inject.Inject
+import jakarta.ws.rs.ForbiddenException
+import org.eclipse.microprofile.jwt.JsonWebToken
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.hasItem
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.application.usecase.GetStudentUseCase
@@ -14,14 +29,33 @@ import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUse
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfileUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
+import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterStudentRequest
+import org.rnair.driveplusplus.userservice.web.dtos.UpdateStudentProfileRequest
+import java.security.Principal
 import java.time.LocalDate
 import java.util.UUID
 
+@QuarkusTest
+@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = false)
 class StudentResourceTest {
+    @Inject
+    lateinit var fixtures: UserServiceTestFixtures
+
+    private val createdUserIds = mutableListOf<UUID>()
+    private val createdEmails = mutableListOf<String>()
+
+    @AfterEach
+    fun cleanup() {
+        fixtures.deleteUsers(createdUserIds, createdEmails)
+        createdUserIds.clear()
+        createdEmails.clear()
+    }
+
     @Test
     fun registersStudentAndReturnsCreatedStatusWithResponse() {
         val registerUseCase = mockk<RegisterStudentUseCase>()
@@ -51,7 +85,7 @@ class StudentResourceTest {
 
         every { registerUseCase.execute(any()) } returns profile
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         val response = resource.register(request)
 
@@ -87,7 +121,7 @@ class StudentResourceTest {
 
         every { registerUseCase.execute(any()) } returns profile
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         resource.register(request)
 
@@ -125,7 +159,7 @@ class StudentResourceTest {
 
         every { registerUseCase.execute(any()) } throws EmailAlreadyRegisteredException("duplicate@example.com")
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         assertThrows<EmailAlreadyRegisteredException> {
             resource.register(request)
@@ -154,7 +188,8 @@ class StudentResourceTest {
 
         every { getUseCase.execute(UserId(userId)) } returns profile
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource =
+            StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("STUDENT"), userId.toString()))
 
         val response = resource.get(userId)
 
@@ -175,7 +210,7 @@ class StudentResourceTest {
 
         every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         assertThrows<UserNotFoundException> {
             resource.get(userId)
@@ -200,7 +235,7 @@ class StudentResourceTest {
 
         every { searchUseCase.execute("casey", PageRequest(1, 10)) } returns expectedResult
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         val result = resource.search("casey", 1, 10)
 
@@ -224,7 +259,7 @@ class StudentResourceTest {
 
         every { searchUseCase.execute(null, PageRequest(0, 20)) } returns expectedResult
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         val result = resource.search(null, null, null)
 
@@ -249,13 +284,10 @@ class StudentResourceTest {
                 guardianContact = null,
             )
         val updateRequest =
-            RegisterStudentRequest(
-                email = "old@example.com",
-                password = "old",
+            UpdateStudentProfileRequest(
                 firstName = "Dakota",
                 lastName = "Stone",
                 phone = "555-4004",
-                dateOfBirth = null,
                 guardianContact = "new@example.com",
             )
         val updatedProfile =
@@ -271,7 +303,8 @@ class StudentResourceTest {
         every { getUseCase.execute(UserId(userId)) } returns currentProfile
         every { updateUseCase.execute(any()) } returns updatedProfile
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource =
+            StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("STUDENT"), userId.toString()))
 
         val response = resource.update(userId, updateRequest)
 
@@ -291,19 +324,16 @@ class StudentResourceTest {
         val updateUseCase = mockk<UpdateStudentProfileUseCase>()
         val userId = UUID.fromString("00000000-0000-0000-0000-000000004005")
         val updateRequest =
-            RegisterStudentRequest(
-                email = "email@example.com",
-                password = "password",
+            UpdateStudentProfileRequest(
                 firstName = "First",
                 lastName = "Last",
                 phone = null,
-                dateOfBirth = null,
                 guardianContact = null,
             )
 
         every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
 
-        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase)
+        val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
         assertThrows<UserNotFoundException> {
             resource.update(userId, updateRequest)
@@ -312,4 +342,404 @@ class StudentResourceTest {
         verify(exactly = 1) { getUseCase.execute(UserId(userId)) }
         verify(exactly = 0) { updateUseCase.execute(any()) }
     }
+
+    @Test
+    fun unitOwnershipChecksRejectNonOwnerAndWrongRoleBeforeUseCaseLookup() {
+        val getUseCase = mockk<GetStudentUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val targetId = UUID.fromString("00000000-0000-0000-0000-000000004006")
+        val otherId = UUID.fromString("00000000-0000-0000-0000-000000004007")
+        val request = UpdateStudentProfileRequest("First", "Last", null, null)
+
+        val otherStudentResource =
+            StudentResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("STUDENT"), otherId.toString()))
+        assertThrows<ForbiddenException> { otherStudentResource.get(targetId) }
+        assertThrows<ForbiddenException> { otherStudentResource.update(targetId, request) }
+
+        val instructorResource =
+            StudentResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("INSTRUCTOR"), targetId.toString()))
+        assertThrows<ForbiddenException> { instructorResource.get(targetId) }
+        assertThrows<ForbiddenException> { instructorResource.update(targetId, request) }
+
+        val nonUuidSubResource =
+            StudentResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("STUDENT"), "not-a-uuid"))
+        assertThrows<ForbiddenException> { nonUuidSubResource.get(targetId) }
+        assertThrows<ForbiddenException> { nonUuidSubResource.update(targetId, request) }
+
+        val nullSubResource = StudentResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("STUDENT"), null))
+        assertThrows<ForbiddenException> { nullSubResource.get(targetId) }
+        assertThrows<ForbiddenException> { nullSubResource.update(targetId, request) }
+
+        val nonJwtPrincipalIdentity =
+            mockk<SecurityIdentity> {
+                every { roles } returns setOf("STUDENT")
+                every { principal } returns Principal { targetId.toString() }
+            }
+        val nonJwtResource = StudentResource(mockk(), getUseCase, mockk(), updateUseCase, nonJwtPrincipalIdentity)
+        assertThrows<ForbiddenException> { nonJwtResource.get(targetId) }
+        assertThrows<ForbiddenException> { nonJwtResource.update(targetId, request) }
+
+        verify(exactly = 0) { getUseCase.execute(any()) }
+        verify(exactly = 0) { updateUseCase.execute(any()) }
+    }
+
+    @Test
+    fun unauthenticatedRequestsReturn401AndLeaveDataUnchanged() {
+        val (_, student) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
+        val email = "unauth-student-${UUID.randomUUID()}@example.com".also { createdEmails += it }
+
+        given()
+            .contentType(ContentType.JSON)
+            .body(registerStudentPayload(email))
+            .`when`()
+            .post("/api/v1/students")
+            .then()
+            .statusCode(401)
+        assertFalse(fixtures.accountExistsByEmail(email))
+
+        given()
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(401)
+
+        given()
+            .`when`()
+            .get("/api/v1/students/${student.userId.value}")
+            .then()
+            .statusCode(401)
+
+        given()
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Changed","lastName":"Name","phone":"000-0000","guardianContact":"x@example.com"}""")
+            .`when`()
+            .put("/api/v1/students/${student.userId.value}")
+            .then()
+            .statusCode(401)
+        assertEquals(student, fixtures.findStudent(student.userId.value))
+    }
+
+    @Test
+    fun adminCanRegisterSearchGetAndUpdateAnyStudent() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        val uniqueTag = UUID.randomUUID().toString().take(8)
+        val regEmail = "reg-student-$uniqueTag@example.com".also { createdEmails += it }
+        val createdId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(adminToken)
+                    .contentType(ContentType.JSON)
+                    .body(registerStudentPayload(regEmail, firstName = "Search$uniqueTag", lastName = "Person"))
+                    .`when`()
+                    .post("/api/v1/students")
+                    .then()
+                    .statusCode(201)
+                    .body("firstName", equalTo("Search$uniqueTag"))
+                    .body("lastName", equalTo("Person"))
+                    .body("licenseStage", equalTo("LEARNER"))
+                    .extract()
+                    .path<String>("userId"),
+            )
+        createdUserIds += createdId
+        assertNotNull(fixtures.findStudent(createdId))
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .queryParam("q", "Search$uniqueTag")
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(200)
+            .body("items.firstName", hasItem("Search$uniqueTag"))
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .`when`()
+            .get("/api/v1/students/$createdId")
+            .then()
+            .statusCode(200)
+            .body("userId", equalTo(createdId.toString()))
+            .body("firstName", equalTo("Search$uniqueTag"))
+
+        val beforeAccount = fixtures.findAccount(createdId)!!
+        val beforeProfile = fixtures.findStudent(createdId)!!
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"UpdatedFirst","lastName":"UpdatedLast","phone":"555-9999","guardianContact":"guard@example.com"}""")
+            .`when`()
+            .put("/api/v1/students/$createdId")
+            .then()
+            .statusCode(200)
+            .body("firstName", equalTo("UpdatedFirst"))
+            .body("lastName", equalTo("UpdatedLast"))
+
+        val afterProfile = fixtures.findStudent(createdId)!!
+        val afterAccount = fixtures.findAccount(createdId)!!
+        assertEquals("UpdatedFirst", afterProfile.firstName)
+        assertEquals("UpdatedLast", afterProfile.lastName)
+        assertEquals("555-9999", afterProfile.phone)
+        assertEquals("guard@example.com", afterProfile.guardianContact)
+        assertEquals(beforeProfile.dateOfBirth, afterProfile.dateOfBirth)
+        assertEquals(beforeProfile.licenseStage, afterProfile.licenseStage)
+        assertEquals(beforeAccount.email, afterAccount.email)
+        assertEquals(beforeAccount.role, afterAccount.role)
+        assertEquals(beforeAccount.status, afterAccount.status)
+        assertEquals(beforeAccount.passwordHash, afterAccount.passwordHash)
+    }
+
+    @Test
+    fun studentCanGetAndUpdateOwnEditableProfileWithoutChangingProtectedFields() {
+        val (account, beforeProfile) =
+            fixtures
+                .createStudent(
+                    firstName = "Self",
+                    lastName = "Student",
+                    phone = "555-1111",
+                    dateOfBirth = LocalDate.of(1999, 8, 15),
+                    guardianContact = "old-guardian@example.com",
+                    licenseStage = LicenseStage.PROVISIONAL,
+                ).also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(account.id.value, UserRole.STUDENT)
+
+        given()
+            .auth()
+            .oauth2(token)
+            .`when`()
+            .get("/api/v1/students/${account.id.value}")
+            .then()
+            .statusCode(200)
+            .body("userId", equalTo(account.id.value.toString()))
+            .body("firstName", equalTo("Self"))
+            .body("lastName", equalTo("Student"))
+            .body("licenseStage", equalTo("PROVISIONAL"))
+
+        given()
+            .auth()
+            .oauth2(token)
+            .contentType(ContentType.JSON)
+            .body(
+                """
+                {
+                  "firstName": "SelfUpdated",
+                  "lastName": "StudentUpdated",
+                  "phone": "555-2222",
+                  "guardianContact": "new-guardian@example.com",
+                  "email": "hijack@example.com",
+                  "password": "hijack-password",
+                  "role": "ADMIN",
+                  "status": "SUSPENDED",
+                  "dateOfBirth": "1980-01-01",
+                  "licenseStage": "FULL"
+                }
+                """.trimIndent(),
+            ).`when`()
+            .put("/api/v1/students/${account.id.value}")
+            .then()
+            .statusCode(200)
+            .body("firstName", equalTo("SelfUpdated"))
+            .body("lastName", equalTo("StudentUpdated"))
+            .body("licenseStage", equalTo("PROVISIONAL"))
+
+        val afterProfile = fixtures.findStudent(account.id.value)!!
+        val afterAccount = fixtures.findAccount(account.id.value)!!
+        assertEquals("SelfUpdated", afterProfile.firstName)
+        assertEquals("StudentUpdated", afterProfile.lastName)
+        assertEquals("555-2222", afterProfile.phone)
+        assertEquals("new-guardian@example.com", afterProfile.guardianContact)
+        assertEquals(beforeProfile.dateOfBirth, afterProfile.dateOfBirth)
+        assertEquals(LicenseStage.PROVISIONAL, afterProfile.licenseStage)
+        assertEquals(account.email, afterAccount.email)
+        assertEquals(UserRole.STUDENT, afterAccount.role)
+        assertEquals(AccountStatus.ACTIVE, afterAccount.status)
+        assertEquals(account.passwordHash, afterAccount.passwordHash)
+    }
+
+    @Test
+    fun studentReceives403ForDirectoryRegistrationOtherUsersAndBadSubjects() {
+        val (caller, callerProfile) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
+        val (_, other) = fixtures.createStudent(firstName = "Other", lastName = "Student").also { createdUserIds += it.first.id.value }
+        val callerToken = TestJwtTokens.tokenFor(caller.id.value, UserRole.STUDENT)
+        val blockedEmail = "blocked-student-${UUID.randomUUID()}@example.com".also { createdEmails += it }
+
+        given()
+            .auth()
+            .oauth2(callerToken)
+            .contentType(ContentType.JSON)
+            .body(registerStudentPayload(blockedEmail))
+            .`when`()
+            .post("/api/v1/students")
+            .then()
+            .statusCode(403)
+        assertFalse(fixtures.accountExistsByEmail(blockedEmail))
+
+        given()
+            .auth()
+            .oauth2(callerToken)
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(callerToken)
+            .`when`()
+            .get("/api/v1/students/${other.userId.value}")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(callerToken)
+            .`when`()
+            .get("/api/v1/students/${UUID.randomUUID()}")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(callerToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Tampered","lastName":"Name","phone":"000","guardianContact":null}""")
+            .`when`()
+            .put("/api/v1/students/${other.userId.value}")
+            .then()
+            .statusCode(403)
+        assertEquals(other, fixtures.findStudent(other.userId.value))
+
+        val nonUuidToken = TestJwtTokens.tokenWithRawSubject("not-a-uuid", setOf("STUDENT"))
+        given()
+            .auth()
+            .oauth2(nonUuidToken)
+            .`when`()
+            .get("/api/v1/students/${caller.id.value}")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(nonUuidToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Tampered","lastName":"Name","phone":"000","guardianContact":null}""")
+            .`when`()
+            .put("/api/v1/students/${caller.id.value}")
+            .then()
+            .statusCode(403)
+        assertEquals(callerProfile, fixtures.findStudent(caller.id.value))
+
+        val missingSubToken = TestJwtTokens.tokenWithRawSubject(null, setOf("STUDENT"))
+        given()
+            .auth()
+            .oauth2(missingSubToken)
+            .`when`()
+            .get("/api/v1/students/${caller.id.value}")
+            .then()
+            .statusCode(401)
+    }
+
+    @Test
+    fun instructorReceives403ForAllStudentRoutesAndLeavesDataUnchanged() {
+        val (instructor, instructorProfile) = fixtures.createInstructor().also { createdUserIds += it.first.id.value }
+        val (_, student) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
+        val instructorToken = TestJwtTokens.tokenFor(instructor.id.value, UserRole.INSTRUCTOR)
+        val blockedEmail = "instructor-blocked-${UUID.randomUUID()}@example.com".also { createdEmails += it }
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .contentType(ContentType.JSON)
+            .body(registerStudentPayload(blockedEmail))
+            .`when`()
+            .post("/api/v1/students")
+            .then()
+            .statusCode(403)
+        assertFalse(fixtures.accountExistsByEmail(blockedEmail))
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .`when`()
+            .get("/api/v1/students/${student.userId.value}")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .`when`()
+            .get("/api/v1/students/${instructor.id.value}")
+            .then()
+            .statusCode(403)
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Tampered","lastName":"Name","phone":"000","guardianContact":null}""")
+            .`when`()
+            .put("/api/v1/students/${student.userId.value}")
+            .then()
+            .statusCode(403)
+        assertEquals(student, fixtures.findStudent(student.userId.value))
+        assertTrue(fixtures.findAccount(student.userId.value) != null)
+
+        given()
+            .auth()
+            .oauth2(instructorToken)
+            .contentType(ContentType.JSON)
+            .body("""{"firstName":"Tampered","lastName":"Name","phone":"000","guardianContact":null}""")
+            .`when`()
+            .put("/api/v1/students/${instructor.id.value}")
+            .then()
+            .statusCode(403)
+        assertNull(fixtures.findStudent(instructor.id.value))
+        assertEquals(instructorProfile, fixtures.findInstructor(instructor.id.value))
+    }
+
+    private fun identityMock(
+        roles: Set<String>,
+        subject: String? = null,
+    ): SecurityIdentity {
+        val principalJwt =
+            mockk<JsonWebToken> {
+                every { this@mockk.subject } returns subject
+            }
+        return mockk {
+            every { this@mockk.roles } returns roles
+            every { this@mockk.principal } returns principalJwt
+        }
+    }
+
+    private fun registerStudentPayload(
+        email: String,
+        firstName: String = "Test",
+        lastName: String = "Student",
+    ): String =
+        """
+        {
+          "email": "$email",
+          "password": "password123",
+          "firstName": "$firstName",
+          "lastName": "$lastName",
+          "phone": "555-3000",
+          "dateOfBirth": "2000-01-15",
+          "guardianContact": null
+        }
+        """.trimIndent()
 }
