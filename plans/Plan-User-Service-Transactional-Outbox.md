@@ -122,3 +122,9 @@ Commands and observations:
 - `.\gradlew.bat :user-service:spotlessApply`, then `.\gradlew.bat :user-service:test :notification-preference-service:test build`: BUILD SUCCESSFUL. `git diff --check`: clean.
 - Shared state captured before and after the full run with `docker exec dpp_postgres psql` and `rabbitmqctl list_queues`: user_accounts 15, outbox_events 12 (max id 315), all queue depths identical, no leftover `outbox_test_*` schemas.
 - Gap: the in-flight drop case is not simulated mid-publish; `OutboxRelay` source is unchanged and `OutboxEventPublisher`, `OutboxRepository`, `OutboxAtomicityTest` were not edited.
+
+## Relay test order
+
+- [x] Run the relay tests after a registration API test to reproduce the shared-schema failure. The failing sender claimed the leftover `user.student.registered` row.
+- [x] Give the fake-sender relay tests their own schema lifecycle and rerun the same order. All five targeted tests passed.
+- [x] Remove temporary ordering controls, then run the full build and check the final diff. The Gradle build and `git diff --check` passed.

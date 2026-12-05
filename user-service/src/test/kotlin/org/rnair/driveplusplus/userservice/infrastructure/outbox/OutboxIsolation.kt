@@ -80,6 +80,8 @@ fun brokerAdminConnection() =
 @QuarkusTestResource(value = DisposableSchemaResource::class, restrictToAnnotatedClass = false)
 class DisposableSchemaForAllTests
 
+class OutboxRelayTestProfile : QuarkusTestProfile
+
 class OutboxBrokerTestProfile : QuarkusTestProfile {
     override fun getConfigOverrides(): Map<String, String> =
         mapOf(

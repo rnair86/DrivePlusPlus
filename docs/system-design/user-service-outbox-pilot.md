@@ -29,7 +29,7 @@ All observations come from tests in `user-service/src/test/.../infrastructure/ou
 
 ## Information for the DPP-49 sharing decision
 
-Generic as written: the table, `OutboxRepository` (native SQL), `OutboxRelay`, `OutboxRelayScheduler`, `OutboxSender`, and the `DomainEventPublisher` implementation. The service-specific parts are the Flyway migration, the channel name inside `RabbitMqOutboxSender`, and the transaction boundaries in the use cases.
+The table, `OutboxRepository`, `OutboxRelay`, `OutboxRelayScheduler`, `OutboxSender`, and the `DomainEventPublisher` implementation are candidates for reuse. Each adopting service needs its own Flyway migration, AMQP configuration, and use-case transaction boundaries.
 
 Open points the pilot did not solve:
 

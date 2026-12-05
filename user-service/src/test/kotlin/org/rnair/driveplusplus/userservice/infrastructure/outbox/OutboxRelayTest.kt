@@ -5,6 +5,7 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.junit.TestProfile
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
@@ -51,8 +52,9 @@ private class RecordingSender(
     }
 }
 
-/** Runs in a disposable schema, so fake senders only ever see this test's rows. */
+/** Starts a separate test application and schema so fake senders only see this test's rows. */
 @QuarkusTest
+@TestProfile(OutboxRelayTestProfile::class)
 class OutboxRelayTest {
     @Inject lateinit var repository: OutboxRepository
 

@@ -13,9 +13,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Publishes committed outbox rows. Each row is claimed with FOR UPDATE SKIP LOCKED in its own
  * transaction, so concurrent relays never take the same row. Delivery is at least once: a crash
- * after the broker confirms but before the commit repeats the row with the same event ID. A send
- * that times out is abandoned and sent again on a later tick. The connector can lose such a message
- * without any callback, so waiting on it again could block forever.
+ * after the broker confirms but before the commit repeats the row with the same event ID. Failed
+ * or timed-out sends leave the row pending for a later tick.
  * Payloads are never logged.
  */
 @ApplicationScoped
