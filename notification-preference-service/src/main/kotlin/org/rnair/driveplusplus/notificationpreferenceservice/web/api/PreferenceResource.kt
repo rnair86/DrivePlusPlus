@@ -2,12 +2,16 @@ package org.rnair.driveplusplus.notificationpreferenceservice.web.api
 
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
+import io.quarkus.security.Authenticated
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.GetPreferenceMatrixUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
@@ -19,16 +23,21 @@ import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.UpsertPref
 import java.util.UUID
 
 @Path("/api/v1/users/{userId}/preferences")
+@Authenticated
 class PreferenceResource(
     private val upsertPreferencesUseCase: UpsertPreferencesUseCase,
     private val getPreferenceMatrixUseCase: GetPreferenceMatrixUseCase,
     private val togglePreferenceUseCase: TogglePreferenceUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @GET
     @RunOnVirtualThread
     fun list(
         @PathParam("userId") userId: UUID,
-    ): List<PreferenceResponse> = getPreferenceMatrixUseCase.execute(userId).map(::toResponse)
+    ): List<PreferenceResponse> {
+        requireOwner(userId)
+        return getPreferenceMatrixUseCase.execute(userId).map(::toResponse)
+    }
 
     @PUT
     @RunOnVirtualThread
@@ -36,6 +45,7 @@ class PreferenceResource(
         @PathParam("userId") userId: UUID,
         request: UpsertPreferencesRequest,
     ): Response {
+        requireOwner(userId)
         val saved = upsertPreferencesUseCase.execute(userId, request.preferences.map { toDomain(userId, it) })
         return Response.ok(saved.map(::toResponse)).build()
     }
@@ -49,8 +59,15 @@ class PreferenceResource(
         @PathParam("channel") channel: NotificationChannel,
         request: TogglePreferenceRequest,
     ): Response {
+        requireOwner(userId)
         val saved = togglePreferenceUseCase.execute(userId, eventType, channel, request.enabled)
         return Response.ok(toResponse(saved)).build()
+    }
+
+    private fun requireOwner(userId: UUID) {
+        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
+        val subjectId = subject?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        if (subjectId != userId) throw ForbiddenException()
     }
 
     private fun toDomain(

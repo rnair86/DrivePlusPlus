@@ -46,10 +46,10 @@ The three preference routes under `/api/v1/users/{userId}/preferences` (list, bu
 - [x] Fetch DPP-8 and comments, move DPP-8 to In Progress.
 - [x] Rename the worktree branch to `fix/DPP-8-restrict-notification-preference-apis`.
 - [x] Create and commit this plan file before editing code.
-- [ ] Add `JwtTestKeyResource.kt` test helper.
-- [ ] Add unit tests for ownership rejection (zero use case calls) and owner success, and confirm they fail against the current resource.
-- [ ] Add `@Authenticated`, `SecurityIdentity` injection, and `requireOwner` to `PreferenceResource.kt`.
-- [ ] Add HTTP integration tests (200 owner, 403 cross-account for all roles, 403 non-UUID sub, 401 cases, unchanged rows, zero events for rejected writes, positive control event on owner write).
-- [ ] Run `spotlessKotlinApply`, then `spotlessCheck`, `testClasses`, and `build -x test`.
-- [ ] Run `:notification-preference-service:test --rerun-tasks` with 0 failures and 0 skipped.
-- [ ] Audit changed files (no em-dashes or emojis, no secrets, no build changes) and commit.
+- [x] Add `JwtTestKeyResource.kt` test helper.
+- [x] Add unit tests for ownership rejection (zero use case calls) and owner success, and confirm they fail against the current resource.
+- [x] Add `@Authenticated`, `SecurityIdentity` injection, and `requireOwner` to `PreferenceResource.kt`.
+- [x] Add HTTP integration tests (200 owner, 403 cross-account for all roles, 403 non-UUID sub, 401 cases, unchanged rows, zero events for rejected writes, positive control event on owner write).
+- [x] Run `spotlessKotlinApply`, then `spotlessCheck`, `testClasses`, and `build -x test`.
+- [x] Run `:notification-preference-service:test --rerun-tasks` with 0 failures and 0 skipped.
+- [x] Audit changed files (no em-dashes or emojis, no secrets, no build changes) and commit.
