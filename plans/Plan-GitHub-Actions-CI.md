@@ -20,7 +20,8 @@ Implement DPP-52 and the dependent DPP-53 in one branch. DPP-52 adds a path-filt
 - `.github/workflows/ci.yml` (new).
 - `gradlew` (Git mode only, no content change).
 - `plans/Plan-GitHub-Actions-CI.md` (this file).
-- Read only, verified but not modified: `build-logic`, `dpp-commons`, all seven services, `local/docker-compose.infrastructure.yml`, `local/db-bootstrap/init.sh`, `local/rabbitmq/*`.
+- Formatting only: `build-logic/src/main/kotlin/dpp.kotlin-library.gradle.kts` and `build-logic/src/main/kotlin/dpp.quarkus-service.gradle.kts`.
+- Read only, verified but not modified: `dpp-commons`, all seven services, `local/docker-compose.infrastructure.yml`, `local/db-bootstrap/init.sh`, `local/rabbitmq/*`.
 - No database schema, API, Helm chart, or application dependency changes.
 
 ## Architecture Justification
@@ -54,3 +55,7 @@ A single workflow with a `changes` job, an always-green `build` job, and an alwa
 - [x] Verify `:user-service:test` passes without `privateKey.pem`
 - [x] Record baseline defects and remaining gaps
 - [x] Commit on the local branch (no push, no PR)
+
+- [x] Apply Spotless to the two convention scripts that fail the new full CI check.
+- [x] Disable Gradle parallel execution in the test job and verify path filtering with Unicode filenames, renames, and an invalid merge base.
+- [x] Rerun the full build and lint the workflow before publishing. Both passed.

@@ -45,11 +45,10 @@ jobs:
             has_build_changes=true
             infra_changed=true
           else
-            changed=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")
+            git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
             echo "Changed files:"
-            echo "$changed"
-            while IFS= read -r f; do
-              [ -n "$f" ] || continue
+            while IFS= read -r -d '' f; do
+              printf '  %q\n' "$f"
               case "$f" in
                 *.md) continue ;;
                 local/docker-compose.infrastructure.yml | local/db-bootstrap/* | local/rabbitmq/*)
@@ -60,7 +59,7 @@ jobs:
                 appointment-service/* | course-service/* | notification-preference-service/* | notification-service/* | payment-service/* | test-service/* | user-service/*)
                   services="$services ${f%%/*}" ;;
               esac
-            done <<< "$changed"
+            done < "$RUNNER_TEMP/changed-paths"
             services=$(echo "$services" | tr ' ' '\n' | sort -u | xargs)
             if [ -n "$services" ]; then
               has_build_changes=true
@@ -209,7 +208,7 @@ jobs:
               tasks+=(":$svc:test")
             done
           fi
-          ./gradlew "${tasks[@]}" --no-daemon --no-build-cache --stacktrace
+          ./gradlew "${tasks[@]}" --no-daemon --no-build-cache --no-parallel --stacktrace
       - name: Compose diagnostics
         if: failure() && steps.gate.outputs.should_test == 'true'
         run: |
