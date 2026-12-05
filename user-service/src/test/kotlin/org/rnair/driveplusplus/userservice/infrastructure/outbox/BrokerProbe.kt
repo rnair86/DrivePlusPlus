@@ -2,7 +2,6 @@ package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.rabbitmq.client.ConnectionFactory
 import java.util.UUID
 
 data class ReceivedMessage(
@@ -10,21 +9,17 @@ data class ReceivedMessage(
     val json: JsonNode,
 )
 
-/** Reads from the real broker through a private queue bound to the production exchange. Uses the admin user, not the service. */
-class BrokerProbe : AutoCloseable {
+/** Reads from the real broker through a private queue bound to the given test exchange. Uses the admin user, not the service. */
+class BrokerProbe(
+    exchange: String,
+) : AutoCloseable {
     private val mapper = ObjectMapper()
-    private val connection =
-        ConnectionFactory()
-            .apply {
-                host = "localhost"
-                username = "admin_user"
-                password = "AdminPassword123"
-            }.newConnection()
+    private val connection = brokerAdminConnection()
     private val channel = connection.createChannel()
     private val queue = channel.queueDeclare("", false, true, true, null).queue
 
     init {
-        channel.queueBind(queue, "dpp.events", "user.#")
+        channel.queueBind(queue, exchange, "user.#")
     }
 
     private val received = mutableListOf<ReceivedMessage>()

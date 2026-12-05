@@ -5,13 +5,13 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.junit.TestProfile
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Duration
@@ -52,13 +52,13 @@ private class RecordingSender(
     }
 }
 
+/** Runs in a disposable schema, so fake senders only ever see this test's rows. */
 @QuarkusTest
+@TestProfile(OutboxSchemaTestProfile::class)
 class OutboxRelayTest {
     @Inject lateinit var repository: OutboxRepository
 
     @Inject lateinit var publisher: DomainEventPublisher
-
-    @Inject lateinit var realSender: OutboxSender
 
     @Inject lateinit var mapper: ObjectMapper
 
@@ -67,11 +67,6 @@ class OutboxRelayTest {
     @Inject lateinit var support: OutboxTestSupport
 
     private val eventIds = mutableListOf<UUID>()
-
-    @BeforeEach
-    fun deliverEventsLeftPendingByOtherTests() {
-        while (relay(realSender).drain() > 0) Unit
-    }
 
     @AfterEach
     fun cleanUp() = support.deleteOutbox(eventIds)

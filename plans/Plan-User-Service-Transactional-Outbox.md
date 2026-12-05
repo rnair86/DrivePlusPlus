@@ -76,3 +76,16 @@
 - [x] Run `.\gradlew.bat build`
 - [x] Run `git diff --check`
 - [x] Commit locally and report branch, SHA, worktree path, checks and residual gaps
+
+## Test Isolation Fix (follow-up)
+
+Root cause: `OutboxRelayTest` and `OutboxRelayBrokerTest` drained ALL pending rows in the shared `identity` database in `@BeforeEach`, the first through the real sender. That published unrelated rows to the shared broker and `dpp.events`, reaching durable consumer queues.
+
+- [x] Add a test resource that creates a disposable PostgreSQL schema per test profile, migrates it with Flyway, and drops it on stop
+- [x] Add a test resource that declares a disposable topic exchange for the broker test and deletes it on stop
+- [x] Point `OutboxRelayTest` at the disposable schema and remove its global pre-drain through the real sender
+- [x] Point `OutboxRelayBrokerTest` at the disposable schema and test exchange (probe binds there) and remove its global pre-drain
+- [x] Capture shared DB and queue baselines, run the relay tests, show both unchanged
+- [x] Run `.\gradlew.bat :user-service:test :notification-preference-service:test build`
+- [x] Run `git diff --check`
+- [x] Commit on the existing branch and report SHA and evidence

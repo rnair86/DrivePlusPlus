@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
-import io.quarkus.test.junit.QuarkusTestProfile
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -52,15 +51,4 @@ object TestRabbitProxy {
         runCatching { from.close() }
         runCatching { to.close() }
     }
-}
-
-class OutboxBrokerTestProfile : QuarkusTestProfile {
-    override fun getConfigOverrides(): Map<String, String> =
-        mapOf(
-            "mp.messaging.outgoing.dpp-events-out.host" to "127.0.0.1",
-            "mp.messaging.outgoing.dpp-events-out.port" to ServerSocket(0).use { it.localPort }.toString(),
-            "mp.messaging.outgoing.dpp-events-out.reconnect-interval" to "1",
-            "mp.messaging.outgoing.dpp-events-out.network-recovery-interval" to "500",
-            "dpp.outbox.relay.confirm-timeout" to "3s",
-        )
 }

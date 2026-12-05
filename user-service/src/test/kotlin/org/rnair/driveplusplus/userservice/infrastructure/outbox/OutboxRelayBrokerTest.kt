@@ -30,7 +30,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-/** Runs against the real RabbitMQ (through TestRabbitProxy) and the real dpp.events exchange. */
+/** Runs against the real RabbitMQ (through TestRabbitProxy), a disposable exchange and a disposable schema. */
 @QuarkusTest
 @TestProfile(OutboxBrokerTestProfile::class)
 class OutboxRelayBrokerTest {
@@ -59,9 +59,7 @@ class OutboxRelayBrokerTest {
     @BeforeEach
     fun setUp() {
         startProxy()
-        probe = BrokerProbe()
-        // Other tests commit events and leave them pending. Deliver them so they cannot sit ahead of this test's rows.
-        while (relay.drain() > 0) Unit
+        probe = BrokerProbe(ConfigProvider.getConfig().getValue("mp.messaging.outgoing.dpp-events-out.exchange.name", String::class.java))
     }
 
     @AfterEach
