@@ -22,6 +22,7 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.hamcrest.CoreMatchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -284,12 +285,23 @@ class PreferenceResourceHttpTest {
 
     @Test
     fun noncanonicalSpellingsOfTheOwnerIdGet403AndNothingChanges() {
-        val target = UUID.fromString("00000000-0000-0000-0000-00000000c2f1").also { userIds += it }
+        val random = UUID.randomUUID()
+        val target =
+            UUID(
+                random.mostSignificantBits and 0x0fff_ffff_ffff_ffffL,
+                (random.leastSignificantBits and -16L) or 0xaL,
+            ).also { userIds += it }
+        val uppercase = target.toString().uppercase()
+        val shortSegment = target.toString().removePrefix("0")
+        assertNotEquals(target.toString(), uppercase)
+        assertNotEquals(target.toString(), shortSegment)
+        assertEquals(target, UUID.fromString(uppercase))
+        assertEquals(target, UUID.fromString(shortSegment))
         seed(target)
         val before = repository.findAllForUser(target)
 
-        assertAllRoutesForbidden(token(target.toString().uppercase(), "STUDENT"), target)
-        assertAllRoutesForbidden(token("0-0-0-0-c2f1", "STUDENT"), target)
+        assertAllRoutesForbidden(token(uppercase, "STUDENT"), target)
+        assertAllRoutesForbidden(token(shortSegment, "STUDENT"), target)
 
         assertEquals(before, repository.findAllForUser(target))
         assertTrue(probe.receive(expected = 0).isEmpty())
