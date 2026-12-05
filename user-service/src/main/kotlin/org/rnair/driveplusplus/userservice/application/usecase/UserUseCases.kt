@@ -53,6 +53,8 @@ class AuthenticateUserUseCase(
     ): String {
         val account = userAccountRepository.findByEmail(email) ?: throw InvalidCredentialsException()
         if (!passwordHasher.matches(password, account.passwordHash)) throw InvalidCredentialsException()
+        // Same failure as a wrong password, so the response does not reveal the account status.
+        if (account.status != AccountStatus.ACTIVE) throw InvalidCredentialsException()
         return tokenIssuer.issue(account.id, account.role)
     }
 }

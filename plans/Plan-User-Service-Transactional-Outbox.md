@@ -131,6 +131,6 @@ Commands and observations:
 
 ## Pull request preparation
 
-- [ ] Integrate the current `origin/main` into the outbox branch and preserve the login changes and CI workflow.
-- [ ] Run User Service tests and the full Gradle build on the combined branch.
-- [ ] Verify the diff and push the reviewed branch for its pull request.
+- [x] Integrate the current `origin/main` into the outbox branch and preserve the login changes and CI workflow.
+- [x] Run User Service tests and the full Gradle build on the combined branch. Both passed with one Gradle worker after the parallel attempt hit the local Windows paging-file limit.
+- [x] Verify the diff and push the reviewed branch for its pull request.

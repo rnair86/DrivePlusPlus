@@ -63,6 +63,18 @@ The other services verify this token with the public key in `dpp-commons`. After
 openssl pkey -in src/main/resources/privateKey.pem -pubout -out ../dpp-commons/src/main/resources/publicKey.pem
 ```
 
+## Sign-in and token lifetime
+
+Only `ACTIVE` accounts can sign in. A suspended or archived account gets the same 422 "Invalid email or password" response as a wrong password, so the response does not reveal the account status.
+
+A new token expires 15 minutes after it is issued. Every service rejects it after `exp`: each sets `mp.jwt.verify.clock.skew=1`, because SmallRye JWT applies a 60 second grace by default and treats `0` as unset. The smallest effective value is `1`, so a token can be accepted for at most about one second after `exp`.
+
+An account suspended after signing in keeps access until its token expires, at most 15 minutes after issuance. It cannot sign in again.
+
+Rollout window: tokens issued before this change keep their original 8 hour `exp` and stay valid until it passes. That is up to 8 hours after the last old-version `user-service` instance stops issuing tokens. After that, the 15 minute bound applies to every live token.
+
+Refresh tokens and immediate revocation are not part of this change. Clients sign in again when a token expires.
+
 ## JWT signing key
 
 Login signs the token with `smallrye.jwt.sign.key.location=privateKey.pem`. That file must be a PKCS#8 PEM private key at `src/main/resources/privateKey.pem`. `*.pem` is gitignored, so a new checkout does not have it. Without the file, login returns 500 (`MalformedURLException: no protocol: privateKey.pem`).
