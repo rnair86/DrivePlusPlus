@@ -24,8 +24,7 @@ class JwtVerificationSettingsTest {
 
     @Test
     fun everyServiceSetsTheSameJwtExpirationGrace() {
-        // Gradle runs tests with the module directory as the working directory
-        val repoRoot = Path.of("").toAbsolutePath().parent
+        val repoRoot = findRepoRoot()
 
         services.forEach { service ->
             val file = repoRoot.resolve("$service/src/main/resources/application.properties")
@@ -34,4 +33,12 @@ class JwtVerificationSettingsTest {
             assertEquals("1", properties.getProperty("mp.jwt.verify.clock.skew"), service)
         }
     }
+
+    private fun findRepoRoot(): Path =
+        generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .firstOrNull { dir ->
+                Files.exists(dir.resolve("settings.gradle.kts")) &&
+                    services.all { service -> Files.isDirectory(dir.resolve(service)) }
+            }
+            ?: error("Could not locate repository root containing settings.gradle.kts and all service directories")
 }

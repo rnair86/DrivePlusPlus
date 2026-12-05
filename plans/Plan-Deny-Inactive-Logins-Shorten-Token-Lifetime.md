@@ -57,6 +57,7 @@
 - [x] Fill the "Evidence" section below
 - [x] Run `spotlessApply`, then all seven service test tasks and `spotlessCheck`
 - [x] Commit on the feature branch (no push, no PR, no Jira changes)
+- [x] Address Codex review: keep `mp.jwt.verify.clock.skew=1` (documenting the 1-second SmallRye floor in Jira and PR) and resolve repo root in `JwtVerificationSettingsTest` via `settings.gradle.kts` and service directories
 
 ## Rollout Window
 
