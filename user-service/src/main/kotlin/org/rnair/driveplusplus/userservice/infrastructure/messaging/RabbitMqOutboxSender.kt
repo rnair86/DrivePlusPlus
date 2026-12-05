@@ -1,36 +1,92 @@
 package org.rnair.driveplusplus.userservice.infrastructure.messaging
 
+import com.rabbitmq.client.AMQP
+import com.rabbitmq.client.Channel
+import com.rabbitmq.client.Connection
+import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import io.smallrye.reactive.messaging.rabbitmq.OutgoingRabbitMQMetadata
+import io.vertx.core.json.Json
+import jakarta.annotation.PreDestroy
 import jakarta.inject.Singleton
-import org.eclipse.microprofile.reactive.messaging.Channel
-import org.eclipse.microprofile.reactive.messaging.Emitter
-import org.eclipse.microprofile.reactive.messaging.Message
+import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.rnair.driveplusplus.userservice.infrastructure.outbox.OutboxSender
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionStage
 
-/** The channel sets publish-confirms=true, so the message is acked only after the broker confirms it. */
+/**
+ * Publishes one event at a time on a confirm-mode channel and returns only after the broker confirmed it.
+ * Every wait is bounded by the confirm timeout. After any failure the connection is closed and discarded,
+ * so the next attempt connects from scratch and nothing from a failed attempt can be delivered later.
+ * The SmallRye emitter cannot be used here: it caches a failed first connection for good and buffers
+ * abandoned sends that arrive after recovery.
+ */
 @Singleton
 class RabbitMqOutboxSender(
-    @Channel("dpp-events-out") private val emitter: Emitter<EventEnvelope<*>>,
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.host") host: String,
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.port") port: Int,
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.username") username: String,
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.password") password: String,
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.exchange") private val exchange: String,
+    @ConfigProperty(name = "dpp.outbox.relay.confirm-timeout", defaultValue = "10s") confirmTimeout: Duration,
 ) : OutboxSender {
-    override fun send(envelope: EventEnvelope<*>): CompletableFuture<Void> {
-        val confirmation = CompletableFuture<Void>()
-        val message =
-            Message
-                .of(
-                    envelope,
-                    {
-                        confirmation.complete(null)
-                        CompletableFuture.completedFuture<Void>(null) as CompletionStage<Void>
-                    },
-                    { cause ->
-                        confirmation.completeExceptionally(cause)
-                        CompletableFuture.completedFuture<Void>(null) as CompletionStage<Void>
-                    },
-                ).addMetadata(OutgoingRabbitMQMetadata.builder().withRoutingKey(envelope.eventType).build())
-        emitter.send(message)
-        return confirmation
+    private val confirmTimeoutMillis = confirmTimeout.toMillis()
+    private val factory =
+        ConnectionFactory().apply {
+            this.host = host
+            this.port = port
+            this.username = username
+            this.password = password
+            connectionTimeout = confirmTimeoutMillis.toInt()
+            handshakeTimeout = confirmTimeoutMillis.toInt()
+            channelRpcTimeout = confirmTimeoutMillis.toInt()
+            isAutomaticRecoveryEnabled = false
+            isTopologyRecoveryEnabled = false
+        }
+    private val properties: AMQP.BasicProperties =
+        AMQP.BasicProperties
+            .Builder()
+            .contentType("application/json")
+            .deliveryMode(PERSISTENT)
+            .build()
+
+    private var connection: Connection? = null
+    private var channel: Channel? = null
+
+    @Synchronized
+    override fun send(envelope: EventEnvelope<*>): CompletableFuture<Void> =
+        try {
+            val ch = openChannel()
+            ch.basicPublish(exchange, envelope.eventType, properties, Json.encode(envelope).toByteArray())
+            ch.waitForConfirmsOrDie(confirmTimeoutMillis)
+            CompletableFuture.completedFuture(null)
+        } catch (e: Exception) {
+            if (e is InterruptedException) Thread.currentThread().interrupt()
+            retire()
+            CompletableFuture.failedFuture(e)
+        }
+
+    private fun openChannel(): Channel {
+        channel?.takeIf { it.isOpen }?.let { return it }
+        retire()
+        val opened = factory.newConnection("user-service-outbox")
+        connection = opened
+        return opened.createChannel().also {
+            it.confirmSelect()
+            channel = it
+        }
+    }
+
+    private fun retire() {
+        runCatching { connection?.close(1000) }
+        connection = null
+        channel = null
+    }
+
+    @PreDestroy
+    @Synchronized
+    fun close() = retire()
+
+    private companion object {
+        const val PERSISTENT = 2
     }
 }

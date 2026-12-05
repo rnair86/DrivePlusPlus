@@ -451,7 +451,8 @@ class OutboxEventPublisher(private val repository: OutboxRepository, private val
 interface OutboxSender { fun send(envelope: EventEnvelope<*>): CompletableFuture<Void> } // completes on broker confirm
 
 @Singleton
-class RabbitMqOutboxSender(@Channel("dpp-events-out") emitter: Emitter<EventEnvelope<*>>) : OutboxSender
+// AMQP client, confirm-mode channel, persistent messages; reconnects after any failure (no SmallRye emitter)
+class RabbitMqOutboxSender(/* dpp.outbox.rabbitmq.* settings, confirm-timeout */) : OutboxSender
 
 @ApplicationScoped
 class OutboxRelay(/* repository, sender, objectMapper, confirm-timeout, batch-size */) {

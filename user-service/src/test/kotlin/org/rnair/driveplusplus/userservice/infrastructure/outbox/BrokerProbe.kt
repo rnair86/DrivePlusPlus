@@ -7,6 +7,8 @@ import java.util.UUID
 data class ReceivedMessage(
     val routingKey: String,
     val json: JsonNode,
+    val deliveryMode: Int?,
+    val contentType: String?,
 )
 
 /** Reads from the real broker through a private queue bound to the given test exchange. Uses the admin user, not the service. */
@@ -39,7 +41,7 @@ class BrokerProbe(
                 Thread.sleep(100)
                 continue
             }
-            val message = ReceivedMessage(got.envelope.routingKey, mapper.readTree(got.body))
+            val message = ReceivedMessage(got.envelope.routingKey, mapper.readTree(got.body), got.props.deliveryMode, got.props.contentType)
             received += message
             if (message.json["eventId"].asText() == eventId.toString()) deadline = System.currentTimeMillis() + settleMs
         }

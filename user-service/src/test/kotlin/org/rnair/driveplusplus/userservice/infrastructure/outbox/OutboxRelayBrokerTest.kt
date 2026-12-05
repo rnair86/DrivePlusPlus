@@ -9,7 +9,6 @@ import jakarta.inject.Inject
 import org.eclipse.microprofile.config.ConfigProvider
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -24,6 +23,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStat
 import org.rnair.driveplusplus.userservice.application.usecase.UserStatusChangedPayload
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.messaging.RabbitMqOutboxSender
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.Duration
 import java.time.Instant
@@ -59,7 +59,7 @@ class OutboxRelayBrokerTest {
     @BeforeEach
     fun setUp() {
         startProxy()
-        probe = BrokerProbe(ConfigProvider.getConfig().getValue("mp.messaging.outgoing.dpp-events-out.exchange.name", String::class.java))
+        probe = BrokerProbe(ConfigProvider.getConfig().getValue("dpp.outbox.rabbitmq.exchange", String::class.java))
     }
 
     @AfterEach
@@ -117,6 +117,8 @@ class OutboxRelayBrokerTest {
             assertEquals(1, copies.size, "$type delivered once")
             val received = copies.single()
             assertEquals(type, received.routingKey)
+            assertEquals(2, received.deliveryMode, "$type persistent")
+            assertEquals("application/json", received.contentType)
             assertEquals(eventId.toString(), received.json["eventId"].asText())
             val sentAt = Instant.parse(received.json["occurredAt"].asText())
             assertTrue(Duration.between(sentAt, Instant.now()).abs() < Duration.ofMinutes(5))
@@ -132,7 +134,7 @@ class OutboxRelayBrokerTest {
     }
 
     @Test
-    fun brokerOutageLeavesEventPendingAndRecoveryDeliversItWithOriginalId() {
+    fun brokerOutageLeavesEventPendingAndRecoveryDeliversItOnceWithFullContract() {
         val eventId = registerStudent()
         TestRabbitProxy.stop()
 
@@ -142,14 +144,14 @@ class OutboxRelayBrokerTest {
         val during = support.row(eventId)
         assertEquals(false, during[0], "still pending during outage")
         assertEquals(2, (during[1] as Number).toInt(), "each failed tick counted")
-        assertEquals("TimeoutException", during[2])
+        assertEquals("ConnectException", during[2])
 
         startProxy()
-        awaitDrain(relay)
+        assertTrue(probe.receive(eventId, timeoutMs = 3_000).isEmpty(), "failed attempts left nothing buffered to deliver late")
+        assertEquals(1, relay.drain())
 
-        val copies = probe.receive(eventId)
-        assertFalse(copies.isEmpty(), "delivered after recovery")
-        copies.forEach { assertEquals(eventId.toString(), it.json["eventId"].asText()) }
+        val received = probe.receive(eventId).single()
+        assertRecoveredContract(eventId, received)
         assertEquals(true, support.row(eventId)[0])
     }
 
@@ -161,25 +163,83 @@ class OutboxRelayBrokerTest {
         assertEquals(false, support.row(eventId)[0])
 
         // A new instance has no memory of the earlier send. Only the database row survives.
-        val restarted = OutboxRelay(repository, sender, mapper, Duration.ofSeconds(10), 50)
+        val restarted = OutboxRelay(repository, newSender(), mapper, Duration.ofSeconds(10), 50)
         startProxy()
-        awaitDrain(restarted)
+        assertEquals(1, restarted.drain())
 
-        val copies = probe.receive(eventId)
-        assertFalse(copies.isEmpty(), "delivered after recovery")
-        copies.forEach { assertEquals(eventId.toString(), it.json["eventId"].asText()) }
+        assertRecoveredContract(eventId, probe.receive(eventId).single())
         assertEquals(true, support.row(eventId)[0])
     }
 
-    private fun startProxy() =
-        TestRabbitProxy.start(ConfigProvider.getConfig().getValue("mp.messaging.outgoing.dpp-events-out.port", Int::class.java))
+    @Test
+    fun senderStartedDuringOutageFailsBoundedThenRecoversWithoutRestart() {
+        val eventId = registerStudent()
+        TestRabbitProxy.stop()
+        val coldStart = newSender()
 
-    private fun awaitDrain(target: OutboxRelay) {
-        val deadline = System.currentTimeMillis() + 60_000
-        while (System.currentTimeMillis() < deadline) {
-            if (target.drain() > 0) return
-            Thread.sleep(500)
-        }
-        error("relay did not deliver after the broker recovered")
+        val started = System.nanoTime()
+        val failed = runCatching { coldStart.send(envelopeFor(eventId)).get() }
+        assertTrue(failed.isFailure, "cold start with the broker down fails")
+        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(5), "failure is bounded")
+
+        startProxy()
+        coldStart.send(envelopeFor(eventId)).get()
+
+        assertRecoveredContract(eventId, probe.receive(eventId).single())
     }
+
+    private fun newSender(): RabbitMqOutboxSender {
+        val config = ConfigProvider.getConfig()
+
+        fun <T> value(
+            key: String,
+            type: Class<T>,
+        ) = config.getValue("dpp.outbox.rabbitmq.$key", type)
+        return RabbitMqOutboxSender(
+            value("host", String::class.java),
+            value("port", Int::class.javaObjectType),
+            value("username", String::class.java),
+            value("password", String::class.java),
+            value("exchange", String::class.java),
+            Duration.ofSeconds(3),
+        )
+    }
+
+    private fun envelopeFor(eventId: UUID): EventEnvelope<*> {
+        val row = support.row(eventId)
+        return EventEnvelope(
+            eventId = eventId,
+            eventType = "user.student.registered",
+            source = "identity-service",
+            payload = mapper.readValue(row[3] as String, object : com.fasterxml.jackson.core.type.TypeReference<Map<String, Any?>>() {}),
+        )
+    }
+
+    private fun assertRecoveredContract(
+        eventId: UUID,
+        received: ReceivedMessage,
+    ) {
+        assertEquals("user.student.registered", received.routingKey)
+        assertEquals(2, received.deliveryMode, "persistent")
+        assertEquals("application/json", received.contentType)
+        assertEquals(eventId.toString(), received.json["eventId"].asText())
+        assertEquals(
+            setOf("eventId", "eventType", "occurredAt", "version", "source", "correlationId", "payload"),
+            received.json
+                .fieldNames()
+                .asSequence()
+                .toSet(),
+        )
+        assertEquals("user.student.registered", received.json["eventType"].asText())
+        assertEquals("identity-service", received.json["source"].asText())
+        assertEquals(
+            setOf("studentId", "email", "firstName", "lastName"),
+            received.json["payload"]
+                .fieldNames()
+                .asSequence()
+                .toSet(),
+        )
+    }
+
+    private fun startProxy() = TestRabbitProxy.start(ConfigProvider.getConfig().getValue("dpp.outbox.rabbitmq.port", Int::class.java))
 }

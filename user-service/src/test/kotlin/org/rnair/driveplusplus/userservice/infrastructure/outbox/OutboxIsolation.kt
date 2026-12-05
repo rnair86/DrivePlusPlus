@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
 import com.rabbitmq.client.ConnectionFactory
+import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager
 import io.quarkus.test.junit.QuarkusTestProfile
 import java.net.ServerSocket
@@ -47,9 +48,9 @@ class DisposableExchangeResource : QuarkusTestResourceLifecycleManager {
     override fun start(): Map<String, String> {
         withChannel { it.exchangeDeclare(exchange, "topic", false, false, null) }
         return mapOf(
-            "mp.messaging.outgoing.dpp-events-out.exchange.name" to exchange,
-            "mp.messaging.outgoing.dpp-events-out.username" to "admin_user",
-            "mp.messaging.outgoing.dpp-events-out.password" to "AdminPassword123",
+            "dpp.outbox.rabbitmq.exchange" to exchange,
+            "dpp.outbox.rabbitmq.username" to "admin_user",
+            "dpp.outbox.rabbitmq.password" to "AdminPassword123",
         )
     }
 
@@ -75,23 +76,17 @@ fun brokerAdminConnection() =
             password = "AdminPassword123"
         }.newConnection()
 
-class OutboxSchemaTestProfile : QuarkusTestProfile {
-    override fun testResources() = listOf(QuarkusTestProfile.TestResourceEntry(DisposableSchemaResource::class.java))
-}
+/** Applies the disposable schema to every @QuarkusTest, so no test touches the shared identity tables. */
+@QuarkusTestResource(value = DisposableSchemaResource::class, restrictToAnnotatedClass = false)
+class DisposableSchemaForAllTests
 
 class OutboxBrokerTestProfile : QuarkusTestProfile {
     override fun getConfigOverrides(): Map<String, String> =
         mapOf(
-            "mp.messaging.outgoing.dpp-events-out.host" to "127.0.0.1",
-            "mp.messaging.outgoing.dpp-events-out.port" to ServerSocket(0).use { it.localPort }.toString(),
-            "mp.messaging.outgoing.dpp-events-out.reconnect-interval" to "1",
-            "mp.messaging.outgoing.dpp-events-out.network-recovery-interval" to "500",
+            "dpp.outbox.rabbitmq.host" to "127.0.0.1",
+            "dpp.outbox.rabbitmq.port" to ServerSocket(0).use { it.localPort }.toString(),
             "dpp.outbox.relay.confirm-timeout" to "3s",
         )
 
-    override fun testResources() =
-        listOf(
-            QuarkusTestProfile.TestResourceEntry(DisposableSchemaResource::class.java),
-            QuarkusTestProfile.TestResourceEntry(DisposableExchangeResource::class.java),
-        )
+    override fun testResources() = listOf(QuarkusTestProfile.TestResourceEntry(DisposableExchangeResource::class.java))
 }

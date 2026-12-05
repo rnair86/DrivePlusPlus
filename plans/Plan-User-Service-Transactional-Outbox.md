@@ -89,3 +89,30 @@ Root cause: `OutboxRelayTest` and `OutboxRelayBrokerTest` drained ALL pending ro
 - [x] Run `.\gradlew.bat :user-service:test :notification-preference-service:test build`
 - [x] Run `git diff --check`
 - [x] Commit on the existing branch and report SHA and evidence
+
+## Publisher Recovery, Persistence and Full-Suite Isolation (follow-up 2)
+
+Root causes (evidence from the SmallRye 4.36.0 connector source): `OutgoingRabbitMQChannel` caches a null client after an initial connection failure, so a cold-start broker outage is never recovered by the injected emitter; the connector buffers sends that the relay already abandoned and delivers them later on recovery (stale duplicates); messages carry no delivery mode, so the broker treats them as transient. The standard Quarkus tests also share the `identity` schema with the developer's data.
+
+Approach: replace the emitter-based `RabbitMqOutboxSender` with a service-local sender on the `com.rabbitmq.client` API that is already on the classpath (no new dependency). It reads the same `mp.messaging.outgoing.dpp-events-out.*` settings, keeps one connection and confirm-mode channel, sends synchronously with a bounded connect and confirm wait, and on any failure closes and discards the connection and channel so the next attempt starts fresh. Nothing is buffered, so an abandoned send cannot reappear later. The body is `Json.encode(envelope)` (what the connector wrote), content type `application/json`, routing key equal to the event type, delivery mode 2. The channel stays declared in `application.properties` for config only; the emitter is no longer injected. Standard `@QuarkusTest` classes use the disposable schema through a shared test profile.
+
+- [x] Update this plan checklist before code or tests
+- [x] Replace emitter sender with resettable raw-client sender (bounded connect/confirm, retire failed connection, persistent, same JSON/routing/exchange)
+- [x] Remove the now unused emitter channel wiring and keep config keys used by the sender
+- [x] Test: cold start with broker unreachable fails bounded, then a fresh send succeeds after recovery
+- [x] Test: failed attempts during an outage leave no buffered stale sends after recovery (exactly one copy delivered)
+- [x] Test: persistent delivery mode, content type and full event contract on the recovered message
+- [x] Adapt existing broker tests (duplicate expectations) to the new sender
+- [x] Make all standard user-service `@QuarkusTest` classes use a disposable schema without deleting shared rows
+- [x] Capture shared DB baseline, run the full user-service suite, show shared rows unchanged
+- [x] Update system design and pilot docs with observations and gaps
+- [x] Run targeted tests, then `.\gradlew.bat :user-service:test :notification-preference-service:test build`
+- [x] Run `git diff --check`
+- [x] Commit locally and report SHA
+
+Commands and observations:
+
+- `.\gradlew.bat :user-service:test --tests '*OutboxRelayBrokerTest' --tests '*OutboxRelayTest'`: passed. The outage ticks failed with `ConnectException`; recovery delivered exactly one persistent copy.
+- `.\gradlew.bat :user-service:spotlessApply`, then `.\gradlew.bat :user-service:test :notification-preference-service:test build`: BUILD SUCCESSFUL. `git diff --check`: clean.
+- Shared state captured before and after the full run with `docker exec dpp_postgres psql` and `rabbitmqctl list_queues`: user_accounts 15, outbox_events 12 (max id 315), all queue depths identical, no leftover `outbox_test_*` schemas.
+- Gap: the in-flight drop case is not simulated mid-publish; `OutboxRelay` source is unchanged and `OutboxEventPublisher`, `OutboxRepository`, `OutboxAtomicityTest` were not edited.
