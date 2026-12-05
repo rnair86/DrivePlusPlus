@@ -17,6 +17,7 @@ import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import jakarta.ws.rs.ForbiddenException
+import org.eclipse.microprofile.config.ConfigProvider
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.hamcrest.CoreMatchers.equalTo
 import org.junit.jupiter.api.AfterEach
@@ -38,37 +39,7 @@ import java.time.Duration
 import java.time.LocalTime
 import java.util.UUID
 
-@QuarkusTest
-@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = false)
 class PreferenceResourceTest {
-    @Inject
-    lateinit var repository: NotificationPreferenceRepository
-
-    @Inject
-    lateinit var entityManager: EntityManager
-
-    private val userIds = mutableListOf<UUID>()
-    private lateinit var probe: PreferenceEventProbe
-
-    @BeforeEach
-    fun openProbe() {
-        probe = PreferenceEventProbe()
-    }
-
-    @AfterEach
-    fun cleanup() {
-        probe.close()
-        QuarkusTransaction.requiringNew().run {
-            userIds.forEach {
-                entityManager
-                    .createNativeQuery("DELETE FROM notification_preferences WHERE user_id = ?1")
-                    .setParameter(1, it)
-                    .executeUpdate()
-            }
-        }
-        userIds.clear()
-    }
-
     @Test
     fun listsPreferencesForThePathUser() {
         val list = mockk<GetPreferenceMatrixUseCase>()
@@ -153,7 +124,7 @@ class PreferenceResourceTest {
     }
 
     @Test
-    fun unitRejectsEveryNonOwnerBeforeAnyUseCaseRuns() {
+    fun rejectsEveryNonOwnerBeforeAnyUseCaseRuns() {
         val upsert = mockk<UpsertPreferencesUseCase>()
         val get = mockk<GetPreferenceMatrixUseCase>()
         val toggle = mockk<TogglePreferenceUseCase>()
@@ -172,6 +143,8 @@ class PreferenceResourceTest {
                 identityMock(otherId.toString()),
                 identityMock("not-a-uuid"),
                 identityMock(null),
+                identityMock(targetId.toString().uppercase()),
+                identityMock("0-0-0-0-c204"),
                 nonJwtIdentity,
             )
 
@@ -189,8 +162,56 @@ class PreferenceResourceTest {
         verify(exactly = 0) { toggle.execute(any(), any(), any(), any()) }
     }
 
+    private fun resource(
+        callerId: UUID,
+        upsert: UpsertPreferencesUseCase = mockk(),
+        get: GetPreferenceMatrixUseCase = mockk(),
+        toggle: TogglePreferenceUseCase = mockk(),
+    ) = PreferenceResource(upsert, get, toggle, identityMock(callerId.toString()))
+
+    private fun identityMock(subject: String?): SecurityIdentity {
+        val principalJwt =
+            mockk<JsonWebToken> {
+                every { this@mockk.subject } returns subject
+            }
+        return mockk { every { principal } returns principalJwt }
+    }
+}
+
+@QuarkusTest
+@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = DisposableExchangeResource::class, restrictToAnnotatedClass = true)
+class PreferenceResourceHttpTest {
+    @Inject
+    lateinit var repository: NotificationPreferenceRepository
+
+    @Inject
+    lateinit var entityManager: EntityManager
+
+    private val userIds = mutableListOf<UUID>()
+    private lateinit var probe: PreferenceEventProbe
+
+    @BeforeEach
+    fun openProbe() {
+        probe = PreferenceEventProbe()
+    }
+
+    @AfterEach
+    fun cleanup() {
+        probe.close()
+        QuarkusTransaction.requiringNew().run {
+            userIds.forEach {
+                entityManager
+                    .createNativeQuery("DELETE FROM notification_preferences WHERE user_id = ?1")
+                    .setParameter(1, it)
+                    .executeUpdate()
+            }
+        }
+        userIds.clear()
+    }
+
     @Test
-    fun ownerOfAnyRoleCanListUpsertAndToggleOverHttp() {
+    fun ownerOfAnyRoleCanListUpsertAndToggle() {
         listOf("STUDENT", "INSTRUCTOR", "ADMIN").forEach { role ->
             val owner = newUser()
             val token = token(owner.toString(), role)
@@ -199,13 +220,13 @@ class PreferenceResourceTest {
                 .auth()
                 .oauth2(token)
                 .contentType(ContentType.JSON)
-                .body(upsertBody(NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled = true))
+                .body(upsertBody(enabled = true))
                 .`when`()
                 .put(base(owner))
                 .then()
                 .statusCode(200)
                 .body("[0].userId", equalTo(owner.toString()))
-            assertTrue(probe.receive(owner).size == 1, "$role upsert publishes one preference.updated event")
+            assertEquals(listOf("preference.updated" to owner), probe.receive(expected = 1), "$role upsert event")
 
             given()
                 .auth()
@@ -217,7 +238,7 @@ class PreferenceResourceTest {
                 .then()
                 .statusCode(200)
                 .body("enabled", equalTo(false))
-            assertEquals(1, probe.receive(owner).size, "$role toggle publishes one preference.updated event")
+            assertEquals(listOf("preference.updated" to owner), probe.receive(expected = 1), "$role toggle event")
 
             given()
                 .auth()
@@ -241,87 +262,37 @@ class PreferenceResourceTest {
 
         listOf("STUDENT", "INSTRUCTOR", "ADMIN").forEach { role ->
             val caller = newUser()
-            val token = token(caller.toString(), role)
-
-            given()
-                .auth()
-                .oauth2(token)
-                .`when`()
-                .get(base(victim))
-                .then()
-                .statusCode(403)
-
-            given()
-                .auth()
-                .oauth2(token)
-                .contentType(ContentType.JSON)
-                .body(upsertBody(NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled = false))
-                .`when`()
-                .put(base(victim))
-                .then()
-                .statusCode(403)
-
-            given()
-                .auth()
-                .oauth2(token)
-                .contentType(ContentType.JSON)
-                .body("""{"enabled":false}""")
-                .`when`()
-                .put("${base(victim)}/PAYMENT_DUE/EMAIL")
-                .then()
-                .statusCode(403)
-
-            given()
-                .auth()
-                .oauth2(token)
-                .contentType(ContentType.JSON)
-                .body("""{"enabled":false}""")
-                .`when`()
-                .put("${base(victim)}/TEST_REMINDER/SMS")
-                .then()
-                .statusCode(403)
-
-            assertEquals(before, repository.findAllForUser(victim), "$role caller left the victim rows unchanged")
+            assertAllRoutesForbidden(token(caller.toString(), role), victim)
             assertTrue(repository.findAllForUser(caller).isEmpty(), "$role caller created no rows")
         }
-        assertTrue(probe.receive(victim).isEmpty(), "rejected writes published no preference.updated event")
+
+        assertEquals(before, repository.findAllForUser(victim))
+        assertTrue(probe.receive(expected = 0).isEmpty(), "rejected writes published no event")
     }
 
     @Test
-    fun nonUuidSubjectGets403OnAllRoutesAndNothingChanges() {
+    fun nonUuidSubjectGets403AndNothingChanges() {
         val target = newUser()
         seed(target)
         val before = repository.findAllForUser(target)
-        val token = token("not-a-uuid", "ADMIN")
 
-        given()
-            .auth()
-            .oauth2(token)
-            .`when`()
-            .get(base(target))
-            .then()
-            .statusCode(403)
-        given()
-            .auth()
-            .oauth2(token)
-            .contentType(ContentType.JSON)
-            .body(upsertBody(NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled = false))
-            .`when`()
-            .put(base(target))
-            .then()
-            .statusCode(403)
-        given()
-            .auth()
-            .oauth2(token)
-            .contentType(ContentType.JSON)
-            .body("""{"enabled":false}""")
-            .`when`()
-            .put("${base(target)}/PAYMENT_DUE/EMAIL")
-            .then()
-            .statusCode(403)
+        assertAllRoutesForbidden(token("not-a-uuid", "ADMIN"), target)
 
         assertEquals(before, repository.findAllForUser(target))
-        assertTrue(probe.receive(target).isEmpty())
+        assertTrue(probe.receive(expected = 0).isEmpty())
+    }
+
+    @Test
+    fun noncanonicalSpellingsOfTheOwnerIdGet403AndNothingChanges() {
+        val target = UUID.fromString("00000000-0000-0000-0000-00000000c2f1").also { userIds += it }
+        seed(target)
+        val before = repository.findAllForUser(target)
+
+        assertAllRoutesForbidden(token(target.toString().uppercase(), "STUDENT"), target)
+        assertAllRoutesForbidden(token("0-0-0-0-c2f1", "STUDENT"), target)
+
+        assertEquals(before, repository.findAllForUser(target))
+        assertTrue(probe.receive(expected = 0).isEmpty())
     }
 
     @Test
@@ -347,7 +318,7 @@ class PreferenceResourceTest {
                 .statusCode(401)
             request()
                 .contentType(ContentType.JSON)
-                .body(upsertBody(NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled = false))
+                .body(upsertBody(enabled = false))
                 .`when`()
                 .put(base(target))
                 .then()
@@ -362,7 +333,47 @@ class PreferenceResourceTest {
         }
 
         assertEquals(before, repository.findAllForUser(target))
-        assertTrue(probe.receive(target).isEmpty())
+        assertTrue(probe.receive(expected = 0).isEmpty())
+    }
+
+    private fun assertAllRoutesForbidden(
+        bearer: String,
+        target: UUID,
+    ) {
+        given()
+            .auth()
+            .oauth2(bearer)
+            .`when`()
+            .get(base(target))
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(bearer)
+            .contentType(ContentType.JSON)
+            .body(upsertBody(enabled = false))
+            .`when`()
+            .put(base(target))
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(bearer)
+            .contentType(ContentType.JSON)
+            .body("""{"enabled":false}""")
+            .`when`()
+            .put("${base(target)}/PAYMENT_DUE/EMAIL")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(bearer)
+            .contentType(ContentType.JSON)
+            .body("""{"enabled":false}""")
+            .`when`()
+            .put("${base(target)}/TEST_REMINDER/SMS")
+            .then()
+            .statusCode(403)
     }
 
     private fun newUser(): UUID = UUID.randomUUID().also { userIds += it }
@@ -377,11 +388,7 @@ class PreferenceResourceTest {
 
     private fun base(userId: UUID) = "/api/v1/users/$userId/preferences"
 
-    private fun upsertBody(
-        eventType: NotificationEventType,
-        channel: NotificationChannel,
-        enabled: Boolean,
-    ) = """{"preferences":[{"eventType":"$eventType","channel":"$channel","enabled":$enabled}]}"""
+    private fun upsertBody(enabled: Boolean) = """{"preferences":[{"eventType":"PAYMENT_DUE","channel":"EMAIL","enabled":$enabled}]}"""
 
     private fun token(
         subject: String?,
@@ -391,30 +398,15 @@ class PreferenceResourceTest {
         if (subject != null) builder.subject(subject)
         return builder.sign()
     }
-
-    private fun resource(
-        callerId: UUID,
-        upsert: UpsertPreferencesUseCase = mockk(),
-        get: GetPreferenceMatrixUseCase = mockk(),
-        toggle: TogglePreferenceUseCase = mockk(),
-    ) = PreferenceResource(upsert, get, toggle, identityMock(callerId.toString()))
-
-    private fun identityMock(subject: String?): SecurityIdentity {
-        val principalJwt =
-            mockk<JsonWebToken> {
-                every { this@mockk.subject } returns subject
-            }
-        return mockk { every { principal } returns principalJwt }
-    }
 }
 
-/** Private queue on dpp.events for preference.updated, read with the broker admin user. */
+/** Private queue bound to every routing key on the disposable test exchange, read with the broker admin user. */
 private class PreferenceEventProbe : AutoCloseable {
     private val mapper = ObjectMapper()
     private val connection =
         ConnectionFactory()
             .apply {
-                host = "localhost"
+                host = System.getenv("RABBITMQ_HOST") ?: "localhost"
                 username = "admin_user"
                 password = "AdminPassword123"
             }.newConnection()
@@ -422,24 +414,33 @@ private class PreferenceEventProbe : AutoCloseable {
     private val queue = channel.queueDeclare("", false, true, true, null).queue
 
     init {
-        channel.queueBind(queue, "dpp.events", "preference.updated")
+        val exchange = ConfigProvider.getConfig().getValue("mp.messaging.outgoing.dpp-events-out.exchange.name", String::class.java)
+        channel.queueBind(queue, exchange, "#")
     }
 
-    /** Payload user ids of events that arrive for [userId] within the wait window. */
+    /**
+     * Routing key and payload user id of every event that arrives. With expected > 0 it waits up to timeoutMs for
+     * that many, then settleMs more for extras. With expected = 0 it just watches for settleMs.
+     */
     fun receive(
-        userId: UUID,
-        windowMs: Long = 2_000,
-    ): List<UUID> {
-        val seen = mutableListOf<UUID>()
-        val deadline = System.currentTimeMillis() + windowMs
+        expected: Int,
+        timeoutMs: Long = 10_000,
+        settleMs: Long = 2_000,
+    ): List<Pair<String, UUID>> {
+        val seen = mutableListOf<Pair<String, UUID>>()
+        var deadline = System.currentTimeMillis() + if (expected == 0) settleMs else timeoutMs
+        var settling = expected == 0
         while (System.currentTimeMillis() < deadline) {
             val got = channel.basicGet(queue, true)
             if (got == null) {
                 Thread.sleep(100)
                 continue
             }
-            val id = UUID.fromString(mapper.readTree(got.body)["payload"]["userId"].asText())
-            if (id == userId) seen += id
+            seen += got.envelope.routingKey to UUID.fromString(mapper.readTree(got.body)["payload"]["userId"].asText())
+            if (!settling && seen.size >= expected) {
+                settling = true
+                deadline = System.currentTimeMillis() + settleMs
+            }
         }
         return seen
     }

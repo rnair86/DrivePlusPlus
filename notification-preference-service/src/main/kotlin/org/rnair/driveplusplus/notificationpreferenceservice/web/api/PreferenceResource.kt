@@ -64,10 +64,10 @@ class PreferenceResource(
         return Response.ok(toResponse(saved)).build()
     }
 
+    // Compared as text against the canonical form user-service issues. UUID.fromString would also
+    // accept uppercase and short-segment spellings that normalize to the same account.
     private fun requireOwner(userId: UUID) {
-        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
-        val subjectId = subject?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-        if (subjectId != userId) throw ForbiddenException()
+        if ((securityIdentity.principal as? JsonWebToken)?.subject != userId.toString()) throw ForbiddenException()
     }
 
     private fun toDomain(
