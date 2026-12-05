@@ -128,3 +128,9 @@ Commands and observations:
 - [x] Run the relay tests after a registration API test to reproduce the shared-schema failure. The failing sender claimed the leftover `user.student.registered` row.
 - [x] Give the fake-sender relay tests their own schema lifecycle and rerun the same order. All five targeted tests passed.
 - [x] Remove temporary ordering controls, then run the full build and check the final diff. The Gradle build and `git diff --check` passed.
+
+## Pull request preparation
+
+- [ ] Integrate the current `origin/main` into the outbox branch and preserve the login changes and CI workflow.
+- [ ] Run User Service tests and the full Gradle build on the combined branch.
+- [ ] Verify the diff and push the reviewed branch for its pull request.
