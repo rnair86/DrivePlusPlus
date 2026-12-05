@@ -51,6 +51,12 @@
 - Test environment: tests need local PostgreSQL and RabbitMQ (`docker compose -f local/docker-compose.infrastructure.yml up -d`). The proxy test resource avoids stopping the shared broker.
 - Pre-existing Windows/Gradle configuration-cache behavior may affect `gradlew build`; any failure unrelated to this change is reported as is.
 
+### Transaction review verification
+
+- [x] Reproduce an encoding failure in the outbox writer and check the status of the caller's transaction. The transaction stayed active after Jackson rejected a self-referencing payload.
+- [x] Make encoding failures roll back the transaction and verify the regression test. All eight atomicity tests and user-service Spotless checks passed.
+- [x] Verify that PostgreSQL preserves the two distinct instants in an overlapping daylight saving hour. Both instants round-tripped unchanged with the test JVM set to America/New_York.
+
 ## Execution Checklist
 
 - [x] Read ticket (DPP-005 section), AGENTS.md, design doc, existing user-service code and connector source

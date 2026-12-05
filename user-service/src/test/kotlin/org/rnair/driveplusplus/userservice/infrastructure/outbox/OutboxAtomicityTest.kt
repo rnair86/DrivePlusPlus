@@ -1,11 +1,15 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import jakarta.transaction.Status
 import jakarta.transaction.TransactionRequiredException
+import jakarta.transaction.TransactionSynchronizationRegistry
 import jakarta.transaction.TransactionalException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +31,10 @@ import java.util.UUID
 
 private class ForcedRollback : RuntimeException("forced rollback")
 
+private class UnserializablePayload {
+    val self: UnserializablePayload get() = this
+}
+
 @QuarkusTest
 class OutboxAtomicityTest {
     @Inject lateinit var registerStudent: RegisterStudentUseCase
@@ -42,6 +50,8 @@ class OutboxAtomicityTest {
     @Inject lateinit var support: OutboxTestSupport
 
     @Inject lateinit var publisher: DomainEventPublisher
+
+    @Inject lateinit var transactions: TransactionSynchronizationRegistry
 
     private val createdEventIds = mutableListOf<UUID>()
     private val createdUserIds = mutableListOf<UUID>()
@@ -154,6 +164,17 @@ class OutboxAtomicityTest {
                 )
             }
         assertTrue(e.cause is TransactionRequiredException)
+    }
+
+    @Test
+    @TestTransaction
+    fun serializationFailureMarksTheCallerTransactionForRollback() {
+        val event = EventEnvelope(eventType = "user.status.changed", source = "identity-service", payload = UnserializablePayload())
+
+        val failure = assertThrows<Exception> { publisher.publish(event) }
+
+        assertTrue(generateSequence<Throwable>(failure) { it.cause }.any { it is JsonProcessingException })
+        assertEquals(Status.STATUS_MARKED_ROLLBACK, transactions.transactionStatus)
     }
 
     private fun currentStatus(id: UserId): AccountStatus = QuarkusTransaction.requiringNew().call { accounts.findById(id)!!.status }

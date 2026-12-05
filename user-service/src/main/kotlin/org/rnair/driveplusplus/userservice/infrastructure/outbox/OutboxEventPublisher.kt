@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
@@ -16,7 +17,7 @@ class OutboxEventPublisher(
     private val repository: OutboxRepository,
     private val objectMapper: ObjectMapper,
 ) : DomainEventPublisher {
-    @Transactional(Transactional.TxType.MANDATORY)
+    @Transactional(Transactional.TxType.MANDATORY, rollbackOn = [JsonProcessingException::class])
     override fun publish(envelope: EventEnvelope<*>) {
         repository.insert(
             OutboxRow(
