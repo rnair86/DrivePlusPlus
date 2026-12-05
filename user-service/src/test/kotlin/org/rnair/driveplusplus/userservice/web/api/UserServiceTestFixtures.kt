@@ -35,6 +35,22 @@ object TestJwtTokens {
         }
         return builder.sign()
     }
+
+    /** A validly signed token whose exp passed [secondsAgo] seconds ago and that lived 15 minutes. */
+    fun tokenExpiredSecondsAgo(
+        userId: UUID,
+        role: UserRole,
+        secondsAgo: Long,
+    ): String {
+        val expiresAt = Instant.now().minusSeconds(secondsAgo)
+        return Jwt
+            .issuer("user-service")
+            .subject(userId.toString())
+            .groups(setOf(role.name))
+            .issuedAt(expiresAt.minus(Duration.ofMinutes(15)))
+            .expiresAt(expiresAt)
+            .sign()
+    }
 }
 
 @ApplicationScoped
@@ -48,18 +64,27 @@ class UserServiceTestFixtures(
     fun createUser(
         role: UserRole,
         status: AccountStatus = AccountStatus.ACTIVE,
+        passwordHash: String = "stored-hash",
     ): UserAccount {
         val id = UUID.randomUUID()
         return userAccountRepository.save(
             UserAccount(
                 id = UserId(id),
                 email = "test-$id@example.com",
-                passwordHash = "stored-hash",
+                passwordHash = passwordHash,
                 role = role,
                 status = status,
                 createdAt = Instant.now(),
             ),
         )
+    }
+
+    @Transactional
+    fun setStatus(
+        id: UUID,
+        status: AccountStatus,
+    ) {
+        userAccountRepository.updateStatus(UserId(id), status)
     }
 
     @Transactional

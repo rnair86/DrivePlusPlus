@@ -17,6 +17,6 @@ class SmallRyeTokenIssuer : TokenIssuer {
             .issuer("user-service")
             .subject(userId.value.toString())
             .groups(setOf(role.name))
-            .expiresIn(Duration.ofHours(8))
+            .expiresIn(Duration.ofMinutes(15))
             .sign()
 }
