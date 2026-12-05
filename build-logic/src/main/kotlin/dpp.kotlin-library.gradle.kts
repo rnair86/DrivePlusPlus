@@ -1,9 +1,9 @@
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.`java-library`
 import org.gradle.kotlin.dsl.repositories
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
-import org.gradle.api.artifacts.VersionCatalogsExtension
 
 plugins {
     id("org.jetbrains.kotlin.jvm")

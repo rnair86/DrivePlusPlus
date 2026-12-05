@@ -37,3 +37,8 @@ Shared validation on the domain model keeps core/application free of duplicated 
 - [x] Run `:user-service:test` and `:user-service:spotlessCheck`
 - [x] Run `git diff --check`
 - [x] Commit on feature branch
+## Pull request preparation
+
+- [x] Integrate current main, including the outbox migrations and disposable test schemas.
+- [x] Rerun User Service tests and Spotless on the combined branch. All 129 tests passed.
+- [x] Verify the diff and push the branch for review.

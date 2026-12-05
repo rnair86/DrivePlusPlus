@@ -34,7 +34,7 @@ dependencies {
     implementation("io.quarkus:quarkus-smallrye-jwt")
     implementation("io.quarkus:quarkus-oidc")
     implementation("io.quarkus:quarkus-elytron-security-jdbc")
-    implementation("io.quarkus:quarkus-container-image-jib")   // for building images Helm will deploy
+    implementation("io.quarkus:quarkus-container-image-jib") // for building images Helm will deploy
 
     testImplementation("io.quarkus:quarkus-junit5")
     testImplementation(libs.findLibrary("rest-assured").get())

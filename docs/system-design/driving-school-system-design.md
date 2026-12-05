@@ -220,6 +220,7 @@ class RegisterStudentUseCase(
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher
 ) {
+    @Transactional
     fun execute(command: RegisterStudentCommand): StudentProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
@@ -252,6 +253,7 @@ class RegisterInstructorUseCase(
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher
 ) {
+    @Transactional
     fun execute(command: RegisterInstructorCommand): InstructorProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account = userAccountRepository.save(
@@ -295,6 +297,7 @@ class UpdateAccountStatusUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val eventPublisher: DomainEventPublisher
 ) {
+    @Transactional
     fun execute(id: UserId, newStatus: AccountStatus) {
         val account = userAccountRepository.findById(id) ?: throw UserNotFoundException(id)
         userAccountRepository.updateStatus(id, newStatus)
@@ -435,9 +438,27 @@ class SmallRyeTokenIssuer : TokenIssuer {
             .groups(setOf(role.name)).expiresIn(Duration.ofHours(8)).sign()
 }
 
+// Transactional outbox pilot (DPP-6). The three identity events above are written to `outbox_events`
+// in the same transaction as the business change, then relayed after commit. See
+// docs/system-design/user-service-outbox-pilot.md for behavior and findings.
 @ApplicationScoped
-class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
-    AbstractRabbitMqEventPublisher(emitter)
+class OutboxEventPublisher(private val repository: OutboxRepository, private val objectMapper: ObjectMapper) :
+    DomainEventPublisher {
+    @Transactional(Transactional.TxType.MANDATORY)
+    override fun publish(envelope: EventEnvelope<*>) { /* insert row, same transaction as the caller */ }
+}
+
+interface OutboxSender { fun send(envelope: EventEnvelope<*>): CompletableFuture<Void> } // completes on broker confirm
+
+@Singleton
+// AMQP client, confirm-mode channel, persistent messages; reconnects after any failure (no SmallRye emitter)
+class RabbitMqOutboxSender(/* dpp.outbox.rabbitmq.* settings, confirm-timeout */) : OutboxSender
+
+@ApplicationScoped
+class OutboxRelay(/* repository, sender, objectMapper, confirm-timeout, batch-size */) {
+    fun drain(): Int // claim row FOR UPDATE SKIP LOCKED, send, wait for confirm, mark published; one transaction per row
+}
+// OutboxRelayScheduler runs OutboxRelay.drain() on a fixed delay (no quarkus-scheduler dependency)
 ```
 
 **Presentation**
@@ -528,7 +549,7 @@ class UserResource(private val updateAccountStatusUseCase: UpdateAccountStatusUs
 class IdentityExceptionMapper : BaseExceptionMapper()
 ```
 
-**Tables:** `user_accounts`, `student_profiles`, `instructor_profiles`, `instructor_specialties` in `identity_schema` (DDL in §7).
+**Tables:** `user_accounts`, `student_profiles`, `instructor_profiles`, `instructor_specialties`, `outbox_events` in `identity_schema` (DDL in §7).
 
 **REST API, publishes/consumes:** unchanged from earlier revisions — see the routing table in §6.
 
@@ -1939,6 +1960,24 @@ CREATE TABLE instructor_specialties (
 );
 
 CREATE INDEX idx_student_profiles_name ON student_profiles (lower(first_name), lower(last_name));
+
+-- V1.1.0: transactional outbox pilot (DPP-6). Retains the event envelope and its stable event ID.
+CREATE TABLE outbox_events (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,   -- relay order
+    event_id UUID NOT NULL UNIQUE,
+    event_type VARCHAR(100) NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    version VARCHAR(20) NOT NULL,
+    source VARCHAR(100) NOT NULL,
+    correlation_id VARCHAR(100),
+    payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    published_at TIMESTAMPTZ,                              -- set only after broker confirmation
+    attempts INT NOT NULL DEFAULT 0,
+    last_attempt_at TIMESTAMPTZ,
+    last_error VARCHAR(200)                                -- exception class name only, never payload text
+);
+CREATE INDEX idx_outbox_events_pending ON outbox_events (id) WHERE published_at IS NULL;
 ```
 
 **course-service** — `course_schema`

@@ -1,0 +1,54 @@
+package org.rnair.driveplusplus.userservice.infrastructure.outbox
+
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * TCP forwarder between the service and the local RabbitMQ. Stopping it drops every connection and
+ * refuses new ones, which simulates a broker outage without touching the shared broker.
+ * The port is chosen by the test profile and read back from the service configuration, because the
+ * profile and the test can be loaded by different class loaders.
+ */
+object TestRabbitProxy {
+    private var server: ServerSocket? = null
+    private val sockets = ConcurrentHashMap.newKeySet<Socket>()
+
+    @Synchronized
+    fun start(port: Int) {
+        if (server != null) return
+        val s = ServerSocket()
+        s.bind(InetSocketAddress("127.0.0.1", port))
+        server = s
+        Thread.ofVirtual().start {
+            while (!s.isClosed) {
+                val client = runCatching { s.accept() }.getOrNull() ?: break
+                runCatching { Socket("127.0.0.1", 5672) }
+                    .onSuccess { upstream ->
+                        sockets += client
+                        sockets += upstream
+                        Thread.ofVirtual().start { pipe(client, upstream) }
+                        Thread.ofVirtual().start { pipe(upstream, client) }
+                    }.onFailure { client.close() }
+            }
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        server?.close()
+        server = null
+        sockets.forEach { runCatching { it.close() } }
+        sockets.clear()
+    }
+
+    private fun pipe(
+        from: Socket,
+        to: Socket,
+    ) {
+        runCatching { from.getInputStream().transferTo(to.getOutputStream()) }
+        runCatching { from.close() }
+        runCatching { to.close() }
+    }
+}
