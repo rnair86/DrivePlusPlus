@@ -7,7 +7,6 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
-import org.rnair.driveplusplus.userservice.core.exceptions.MinorMissingGuardianContactException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
@@ -69,7 +68,7 @@ class RegisterStudentUseCase(
                 command.dateOfBirth,
                 command.guardianContact,
             )
-        if (profile.isMinor() && profile.guardianContact.isNullOrBlank()) throw MinorMissingGuardianContactException()
+        profile.requireGuardianContactWhenMinor()
 
         val saved = studentProfileRepository.save(profile)
         eventPublisher.publish(
@@ -105,5 +104,8 @@ class UpdateStudentProfileUseCase(
     private val repo: StudentProfileRepository,
 ) {
     @Transactional
-    fun execute(profile: StudentProfile): StudentProfile = repo.save(profile)
+    fun execute(profile: StudentProfile): StudentProfile {
+        profile.requireGuardianContactWhenMinor()
+        return repo.save(profile)
+    }
 }

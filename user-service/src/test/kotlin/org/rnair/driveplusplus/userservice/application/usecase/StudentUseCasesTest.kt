@@ -250,7 +250,7 @@ class StudentUseCasesTest {
     }
 
     @Test
-    fun updatesStudentProfile() {
+    fun updatesAdultStudentProfileWithoutGuardianContact() {
         val profile =
             studentProfile(
                 UserId(UUID.fromString("00000000-0000-0000-0000-000000001004")),
@@ -270,6 +270,73 @@ class StudentUseCasesTest {
 
         assertEquals(profile, result)
         verify(exactly = 1) { repo.save(profile) }
+    }
+
+    @Test
+    fun updatesMinorStudentProfileWhenGuardianContactIsPresent() {
+        val profile =
+            studentProfile(
+                UserId(UUID.fromString("00000000-0000-0000-0000-000000001005")),
+                "Maya",
+                "Chen",
+                "555-0505",
+                LocalDate.now().minusYears(17),
+                "guardian@example.com",
+            )
+        val repo = mockk<StudentProfileRepository>()
+
+        every { repo.save(profile) } returns profile
+
+        val useCase = UpdateStudentProfileUseCase(repo)
+
+        val result = useCase.execute(profile)
+
+        assertEquals(profile, result)
+        verify(exactly = 1) { repo.save(profile) }
+    }
+
+    @Test
+    fun throwsWhenUpdatingMinorStudentWithoutGuardianContact() {
+        val profile =
+            studentProfile(
+                UserId(UUID.fromString("00000000-0000-0000-0000-000000001006")),
+                "Noah",
+                "Ives",
+                "555-0606",
+                LocalDate.now().minusYears(16),
+                null,
+            )
+        val repo = mockk<StudentProfileRepository>()
+
+        val useCase = UpdateStudentProfileUseCase(repo)
+
+        assertThrows<MinorMissingGuardianContactException> {
+            useCase.execute(profile)
+        }
+
+        verify(exactly = 0) { repo.save(any()) }
+    }
+
+    @Test
+    fun throwsWhenUpdatingMinorStudentWithBlankGuardianContact() {
+        val profile =
+            studentProfile(
+                UserId(UUID.fromString("00000000-0000-0000-0000-000000001007")),
+                "Ruby",
+                "Lane",
+                "555-0707",
+                LocalDate.now().minusYears(15),
+                "   ",
+            )
+        val repo = mockk<StudentProfileRepository>()
+
+        val useCase = UpdateStudentProfileUseCase(repo)
+
+        assertThrows<MinorMissingGuardianContactException> {
+            useCase.execute(profile)
+        }
+
+        verify(exactly = 0) { repo.save(any()) }
     }
 
     private fun studentProfile(
