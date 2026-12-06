@@ -69,13 +69,12 @@ class OutboxRelayBrokerTest {
 
     @AfterEach
     fun tearDown() {
-        try {
-            startProxy()
-        } finally {
-            probe.close()
-            support.deleteOutbox(eventIds)
-            support.deleteUsers(userIds)
-        }
+        runAllCleanups(
+            { startProxy() },
+            { if (::probe.isInitialized) probe.close() },
+            { support.deleteOutbox(eventIds) },
+            { support.deleteUsers(userIds) },
+        )
     }
 
     private fun registerStudent(): UUID {

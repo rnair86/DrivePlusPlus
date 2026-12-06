@@ -100,3 +100,19 @@ class OutboxBrokerTestProfile : QuarkusTestProfile {
 class OutboxEligibilityTestProfile : QuarkusTestProfile {
     override fun getEnabledAlternatives(): Set<Class<*>> = setOf(ServiceEligibility::class.java)
 }
+
+/**
+ * Runs every cleanup step even when an earlier one fails, so a test whose setup stopped halfway still removes
+ * its rows. The first failure is rethrown with the later ones attached.
+ */
+fun runAllCleanups(vararg steps: () -> Unit) {
+    var failure: Throwable? = null
+    steps.forEach { step ->
+        try {
+            step()
+        } catch (e: Throwable) {
+            failure?.addSuppressed(e) ?: run { failure = e }
+        }
+    }
+    failure?.let { throw it }
+}

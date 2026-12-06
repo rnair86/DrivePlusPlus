@@ -15,39 +15,50 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object TestRabbitProxy {
     private var server: ServerSocket? = null
+    private var acceptor: Thread? = null
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
 
     @Volatile private var stalled = false
 
     @Volatile private var replyDelayMs = 0L
 
+    /** Listens on the port, moving there first if the proxy currently listens elsewhere. Resets stall and delay. */
     @Synchronized
     fun start(port: Int) {
         stalled = false
         replyDelayMs = 0
-        if (server != null) return
-        // Restarting on the same port right after stop() must not fail on a lingering socket
-        val s = ServerSocket().apply { reuseAddress = true }
+        if (server?.localPort == port) return
+        stop()
+        val s = ServerSocket()
         s.bind(InetSocketAddress("127.0.0.1", port))
         server = s
-        Thread.ofVirtual().start {
-            while (!s.isClosed) {
-                val client = runCatching { s.accept() }.getOrNull() ?: break
-                runCatching { Socket("127.0.0.1", 5672) }
-                    .onSuccess { upstream ->
-                        sockets += client
-                        sockets += upstream
-                        Thread.ofVirtual().start { pipe(client, upstream, delayed = false) }
-                        Thread.ofVirtual().start { pipe(upstream, client, delayed = true) }
-                    }.onFailure { client.close() }
+        acceptor =
+            Thread.ofVirtual().start {
+                while (!s.isClosed) {
+                    val client = runCatching { s.accept() }.getOrNull() ?: break
+                    runCatching { Socket("127.0.0.1", 5672) }
+                        .onSuccess { upstream ->
+                            sockets += client
+                            sockets += upstream
+                            Thread.ofVirtual().start { pipe(client, upstream, delayed = false) }
+                            Thread.ofVirtual().start { pipe(upstream, client, delayed = true) }
+                        }.onFailure { client.close() }
+                }
             }
-        }
     }
 
+    /**
+     * Returns only after the port is free again. Closing the listener does not release the port while the
+     * accept loop is still inside accept(), so a rebind straight after close() failed with "Address already in
+     * use" about once in 60 restarts on Linux. SO_REUSEADDR does not change that, so waiting for the loop is the fix.
+     */
     @Synchronized
     fun stop() {
         server?.close()
+        acceptor?.join()
         server = null
+        acceptor = null
+        // Closed after the accept loop ended, so a connection accepted during stop() cannot be left open
         sockets.forEach { runCatching { it.close() } }
         sockets.clear()
     }

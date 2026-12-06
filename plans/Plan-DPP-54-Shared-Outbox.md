@@ -78,3 +78,17 @@ Deferred by the reviewer: `claimNext` ordering and index optimization.
 - [x] Fix 4: test-profile cleanup off, interruptible purge, sender cleanup in tests
 - [x] Focused outbox tests, then spotless, build, module and all-service suites
 - [x] Commit
+
+## CI Follow-up: BindException in OutboxBrokerHardeningTest (PR 13, run 47616871820, job 145980331855)
+
+Evidence: on Ubuntu with JDK 25, three `OutboxBrokerHardeningTest` tests failed with `java.net.BindException` from `restartProxy` (stop then start). The earlier `reuseAddress` change did not fix Linux; a local uncached 10-test run on Windows passed. Scope: test resource lifecycle only. Runtime outbox code stays unchanged unless evidence requires it, and I report before expanding scope.
+
+Approach: fetch the full job log and the JUnit artifact (the GitHub MCP in this session has no Actions tools, so use the authenticated `gh` CLI) and keep the exact stacks in the scratchpad; identify what owns the port and why; demonstrate the mechanism with a deterministic test before changing anything; then fix the lifecycle and add regression coverage.
+
+- [x] Fetch and preserve the full CI job log and JUnit XML
+- [x] Identify the failing bind and the socket owner from the stacks and the profile/proxy code
+- [x] Reproduce the mechanism deterministically (Linux if available locally) before any fix
+- [x] Fix the proxy and test setup lifecycle (accept loop, pipes, stop/start, changed port, partial setup cleanup)
+- [x] Add deterministic regression tests for the lifecycle
+- [x] Verify: focused lifecycle tests, all 10 broker tests with cleanTest --no-build-cache, user-service suite, spotless, build, git diff --check
+- [x] Commit (no push)
