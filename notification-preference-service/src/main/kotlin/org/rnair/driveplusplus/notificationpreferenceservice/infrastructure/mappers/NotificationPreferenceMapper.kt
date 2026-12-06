@@ -12,6 +12,7 @@ object NotificationPreferenceMapper {
             enabled = entity.enabled,
             quietHoursStart = entity.quietHoursStart,
             quietHoursEnd = entity.quietHoursEnd,
+            revision = entity.revision,
         )
 
     fun toEntity(preference: NotificationPreference) =

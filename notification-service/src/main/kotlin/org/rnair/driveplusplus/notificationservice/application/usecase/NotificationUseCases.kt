@@ -104,9 +104,8 @@ class UpdatePreferenceCacheUseCase(
         eventType: NotificationEventType,
         channel: NotificationChannel,
         enabled: Boolean,
-    ) {
-        repository.upsert(PreferenceCacheEntry(userId, eventType, channel, enabled))
-    }
+        revision: Long,
+    ) = repository.upsert(PreferenceCacheEntry(userId, eventType, channel, enabled, revision))
 }
 
 @ApplicationScoped

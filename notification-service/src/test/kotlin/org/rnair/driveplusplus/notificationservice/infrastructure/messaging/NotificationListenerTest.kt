@@ -51,14 +51,14 @@ class NotificationListenerTest {
     fun forwardsPreferenceUpdatesAndIgnoresUnknownNames() {
         val update = mockk<UpdatePreferenceCacheUseCase>()
         val userId = UUID.fromString("00000000-0000-0000-0000-00000000d103")
-        every { update.execute(any(), any(), any(), any()) } just runs
+        every { update.execute(any(), any(), any(), any(), any()) } returns true
         val listener = PreferenceUpdatedListener(update)
 
         listener.onMessage(preferenceEnvelope(userId, "APPOINTMENT_CREATED", "EMAIL", false))
         listener.onMessage(preferenceEnvelope(userId, "NOT_A_TYPE", "EMAIL", true))
 
         verify(exactly = 1) {
-            update.execute(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, false)
+            update.execute(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, false, 3)
         }
     }
 
@@ -86,6 +86,6 @@ class NotificationListenerTest {
         occurredAt = Instant.parse("2026-10-22T12:00:00Z"),
         version = "1.0",
         source = "notification-preference-service",
-        payload = PreferenceUpdatedPayload(userId, eventType, channel, enabled),
+        payload = PreferenceUpdatedPayload(userId, eventType, channel, enabled, 3),
     )
 }

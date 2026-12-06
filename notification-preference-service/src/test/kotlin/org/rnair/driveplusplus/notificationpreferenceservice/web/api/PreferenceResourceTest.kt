@@ -348,6 +348,67 @@ class PreferenceResourceHttpTest {
         assertTrue(probe.receive(expected = 0).isEmpty())
     }
 
+    @Test
+    fun adminSnapshotRepublishesEveryStoredRowWithItsRevisionAndNonAdminsAreRejected() {
+        val owner = newUser()
+        val other = newUser()
+        val ownerToken = token(owner.toString(), "STUDENT")
+        given()
+            .auth()
+            .oauth2(
+                ownerToken,
+            ).contentType(ContentType.JSON)
+            .body(upsertBody(enabled = true))
+            .`when`()
+            .put(base(owner))
+            .then()
+            .statusCode(200)
+        given()
+            .auth()
+            .oauth2(
+                ownerToken,
+            ).contentType(
+                ContentType.JSON,
+            ).body("""{"enabled":false}""")
+            .`when`()
+            .put("${base(owner)}/PAYMENT_DUE/EMAIL")
+            .then()
+            .statusCode(200)
+        seed(other)
+        probe.receivePayloads(expected = 3)
+
+        given()
+            .auth()
+            .oauth2(ownerToken)
+            .`when`()
+            .post(snapshotPath)
+            .then()
+            .statusCode(403)
+        given()
+            .`when`()
+            .post(snapshotPath)
+            .then()
+            .statusCode(401)
+
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+            .`when`()
+            .post(snapshotPath)
+            .then()
+            .statusCode(200)
+
+        val snapshot =
+            probe.receivePayloads(expected = 2).map { it.second }.filter {
+                it["userId"].asText() in
+                    setOf(owner.toString(), other.toString())
+            }
+        val ownerEvent = snapshot.single { it["userId"].asText() == owner.toString() }
+        assertEquals(2L, ownerEvent["revision"].asLong())
+        assertEquals(false, ownerEvent["enabled"].asBoolean())
+        assertEquals(1L, snapshot.single { it["userId"].asText() == other.toString() }["revision"].asLong())
+    }
+
     private fun assertAllRoutesForbidden(
         bearer: String,
         target: UUID,
@@ -398,6 +459,8 @@ class PreferenceResourceHttpTest {
         }
     }
 
+    private val snapshotPath = "/api/v1/preferences/snapshot"
+
     private fun base(userId: UUID) = "/api/v1/users/$userId/preferences"
 
     private fun upsertBody(enabled: Boolean) = """{"preferences":[{"eventType":"PAYMENT_DUE","channel":"EMAIL","enabled":$enabled}]}"""
@@ -438,8 +501,18 @@ private class PreferenceEventProbe : AutoCloseable {
         expected: Int,
         timeoutMs: Long = 10_000,
         settleMs: Long = 2_000,
-    ): List<Pair<String, UUID>> {
-        val seen = mutableListOf<Pair<String, UUID>>()
+    ): List<Pair<String, UUID>> =
+        receivePayloads(expected, timeoutMs, settleMs).map {
+            it.first to
+                UUID.fromString(it.second["userId"].asText())
+        }
+
+    fun receivePayloads(
+        expected: Int,
+        timeoutMs: Long = 10_000,
+        settleMs: Long = 2_000,
+    ): List<Pair<String, com.fasterxml.jackson.databind.JsonNode>> {
+        val seen = mutableListOf<Pair<String, com.fasterxml.jackson.databind.JsonNode>>()
         var deadline = System.currentTimeMillis() + if (expected == 0) settleMs else timeoutMs
         var settling = expected == 0
         while (System.currentTimeMillis() < deadline) {
@@ -448,7 +521,7 @@ private class PreferenceEventProbe : AutoCloseable {
                 Thread.sleep(100)
                 continue
             }
-            seen += got.envelope.routingKey to UUID.fromString(mapper.readTree(got.body)["payload"]["userId"].asText())
+            seen += got.envelope.routingKey to mapper.readTree(got.body)["payload"]
             if (!settling && seen.size >= expected) {
                 settling = true
                 deadline = System.currentTimeMillis() + settleMs

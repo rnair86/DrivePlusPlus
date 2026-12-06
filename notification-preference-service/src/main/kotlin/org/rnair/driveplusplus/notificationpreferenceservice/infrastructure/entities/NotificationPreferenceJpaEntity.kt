@@ -38,6 +38,8 @@ class NotificationPreferenceJpaEntity : PanacheEntityBase {
 
     @Column(name = "quiet_hours_end")
     var quietHoursEnd: LocalTime? = null
+
+    var revision: Long = 1
 }
 
 class NotificationPreferenceKey(

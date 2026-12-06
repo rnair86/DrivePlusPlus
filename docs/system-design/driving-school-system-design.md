@@ -1784,6 +1784,15 @@ class PreferenceUpdatedListener(private val updatePreferenceCacheUseCase: Update
 
 **Tables:** `notification_log`, `preference_cache`, `templates` in `notification_schema` (DDL §7).
 
+**Preference revisions (DPP-28).** The code sketches above predate revisions; the implemented contract is:
+
+- `notification_preferences.revision` (producer) is advanced by exactly one in the same SQL statement as each explicit write (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`). Concurrent writers serialise on the row lock, so revisions are distinct and increasing, and the `preference.updated` event is built from the returned row. Registration seeding inserts revision 1 and never overwrites.
+- `PreferenceUpdatedPayload` carries `revision`. Events from producers that predate revisions deserialise as revision 0.
+- `preference_cache.revision` (consumer, default 0) is gated by one conditional upsert: apply only if `incoming > cached`, or if both are 0 (legacy events keep arrival-order behaviour for keys that never held a revision). Duplicate, older and concurrent deliveries therefore leave the highest revision and its state; a legacy event cannot overwrite a revisioned entry.
+- Quiet hours are not part of the revisioned event yet; they join it under DPP-26 / DPP-47.
+- Rollout order: deploy `notification-service`, then `notification-preference-service`, then call `POST /api/v1/preferences/snapshot` (ADMIN) once. The snapshot republishes every stored row with its revision so the cache is rebuilt from authoritative records without cross-service database access; it is idempotent. Only after that may DPP-9 enable outbox retries or backoff. Steps and checks: `local/preference-revision-rollout.md`.
+- Residual risk until DPP-9: events are still emitted inside the write transaction before commit, so a rolled-back write can emit a revision that is later reused with different state. DPP-9 makes the event and the write commit together.
+
 ---
 
 ## 5. API Gateway
@@ -2121,6 +2130,7 @@ CREATE TABLE notification_preferences (
     enabled BOOLEAN NOT NULL DEFAULT true,
     quiet_hours_start TIME,
     quiet_hours_end TIME,
+    revision BIGINT NOT NULL DEFAULT 1,   -- V1.1.0 (DPP-28); advanced on every explicit write
     PRIMARY KEY (user_id, event_type, channel)
 );
 ```
@@ -2145,6 +2155,7 @@ CREATE TABLE preference_cache (
     event_type VARCHAR(50) NOT NULL,
     channel VARCHAR(10) NOT NULL,
     enabled BOOLEAN NOT NULL DEFAULT true,
+    revision BIGINT NOT NULL DEFAULT 0,   -- V3.0.0 (DPP-28); 0 = predates revisions
     PRIMARY KEY (user_id, event_type, channel)
 );
 

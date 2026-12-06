@@ -1,5 +1,7 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.repository
 
+import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -10,11 +12,16 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.PreferenceUpdatedPayload
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import java.time.LocalTime
 import java.util.UUID
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
@@ -53,6 +60,92 @@ class PanacheNotificationPreferenceRepositoryTest {
 
     @Test
     @TestTransaction
+    fun everyExplicitWriteAdvancesTheRevisionByOne() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+        val type = NotificationEventType.PAYMENT_DUE
+        val channel = NotificationChannel.EMAIL
+
+        val first =
+            repo.upsert(
+                preference(userId, type, channel, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
+            )
+        val second = repo.setEnabled(userId, type, channel, false)
+        val third = repo.upsert(preference(userId, type, channel, enabled = true))
+
+        assertEquals(listOf(1L, 2L, 3L), listOf(first.revision, second.revision, third.revision))
+        assertEquals(false, second.enabled)
+        assertEquals(LocalTime.of(22, 0), second.quietHoursStart)
+        assertEquals(LocalTime.of(7, 0), second.quietHoursEnd)
+        assertNull(third.quietHoursStart)
+        assertEquals(third, repo.findOne(userId, type, channel))
+    }
+
+    @Test
+    @TestTransaction
+    fun setEnabledOnAMissingRowInsertsRevisionOneWithNoQuietHours() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+
+        val stored = repo.setEnabled(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.SMS, false)
+
+        assertEquals(
+            NotificationPreference(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.SMS, false, null, null, 1),
+            stored,
+        )
+    }
+
+    @Test
+    fun concurrentWritesToOneKeyGetDistinctIncreasingRevisionsAndEachEventMatchesItsStoredState() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+        val type = NotificationEventType.PAYMENT_DUE
+        val channel = NotificationChannel.EMAIL
+        val writers = 16
+        val events = ConcurrentLinkedQueue<PreferenceUpdatedPayload>()
+        val publisher =
+            object : DomainEventPublisher {
+                override fun publish(envelope: EventEnvelope<*>) {
+                    events += envelope.payload as PreferenceUpdatedPayload
+                }
+            }
+        val toggle = TogglePreferenceUseCase(repo, publisher)
+        val upsert = UpsertPreferencesUseCase(repo, publisher)
+        val pool = Executors.newFixedThreadPool(writers)
+        val start = CountDownLatch(1)
+        try {
+            val futures =
+                (0 until writers).map { i ->
+                    pool.submit {
+                        start.await()
+                        // Alternate the two write paths and the stored value so a mixed-up event is detectable.
+                        QuarkusTransaction.requiringNew().run {
+                            if (i % 2 == 0) {
+                                toggle.execute(userId, type, channel, i % 4 == 0)
+                            } else {
+                                upsert.execute(userId, listOf(preference(userId, type, channel, enabled = i % 4 == 1)))
+                            }
+                        }
+                    }
+                }
+            start.countDown()
+            futures.forEach { it.get(30, TimeUnit.SECONDS) }
+
+            val payloads = events.toList()
+            assertEquals(writers, payloads.size)
+            assertEquals((1L..writers).toList(), payloads.map { it.revision }.sorted())
+            val finalRow = QuarkusTransaction.requiringNew().call { repo.findOne(userId, type, channel) }!!
+            assertEquals(writers.toLong(), finalRow.revision)
+            val last = payloads.single { it.revision == finalRow.revision }
+            assertEquals(finalRow.enabled, last.enabled)
+        } finally {
+            pool.shutdownNow()
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
+    @Test
+    @TestTransaction
     fun insertIfAbsentInsertsOnceAndLeavesAnExistingOptOutInPlace() {
         val repo = PanacheNotificationPreferenceRepository()
         val userId = UUID.randomUUID()
@@ -87,10 +180,10 @@ class PanacheNotificationPreferenceRepositoryTest {
         repo.getSession().clear()
 
         assertEquals(
-            preference(userId, NotificationEventType.PAYMENT_OVERDUE, NotificationChannel.EMAIL),
+            preference(userId, NotificationEventType.PAYMENT_OVERDUE, NotificationChannel.EMAIL).copy(revision = 1),
             repo.findOne(userId, NotificationEventType.PAYMENT_OVERDUE, NotificationChannel.EMAIL),
         )
-        assertEquals(saved, repo.findOne(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL))
+        assertEquals(saved.copy(revision = 1), repo.findOne(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL))
         assertEquals(2, repo.findAllForUser(userId).size)
     }
 
@@ -226,7 +319,7 @@ class PanacheNotificationPreferenceRepositoryTest {
                 ),
                 rows.map { it.eventType }.toSet(),
             )
-            assertEquals(saved, rows.single { it.eventType == NotificationEventType.APPOINTMENT_CREATED })
+            assertEquals(saved.copy(revision = 1), rows.single { it.eventType == NotificationEventType.APPOINTMENT_CREATED })
             assertTrue(rows.all { it.channel == NotificationChannel.EMAIL })
             assertTrue(
                 rows

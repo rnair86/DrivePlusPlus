@@ -133,7 +133,7 @@ class NotificationUseCasesTest {
         val userId = UUID.randomUUID()
 
         assertTrue(cache.isEnabled(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL))
-        UpdatePreferenceCacheUseCase(cache).execute(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, false)
+        UpdatePreferenceCacheUseCase(cache).execute(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, false, 1)
 
         assertFalse(cache.isEnabled(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL))
     }
@@ -275,6 +275,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
 
 private class InMemoryPreferenceCache : PreferenceCacheRepository {
     val disabled = mutableSetOf<Triple<UUID, NotificationEventType, NotificationChannel>>()
+    private val revisions = mutableMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, Long>()
 
     override fun isEnabled(
         userId: UUID,
@@ -282,9 +283,13 @@ private class InMemoryPreferenceCache : PreferenceCacheRepository {
         channel: NotificationChannel,
     ) = Triple(userId, eventType, channel) !in disabled
 
-    override fun upsert(entry: PreferenceCacheEntry) {
+    override fun upsert(entry: PreferenceCacheEntry): Boolean {
         val key = Triple(entry.userId, entry.eventType, entry.channel)
+        val cached = revisions[key]
+        if (cached != null && entry.revision <= cached && !(entry.revision == 0L && cached == 0L)) return false
+        revisions[key] = entry.revision
         if (entry.enabled) disabled.remove(key) else disabled.add(key)
+        return true
     }
 }
 

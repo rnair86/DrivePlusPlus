@@ -31,6 +31,8 @@ class PreferenceCacheJpaEntity : PanacheEntityBase {
     lateinit var channel: NotificationChannel
 
     var enabled: Boolean = true
+
+    var revision: Long = 0
 }
 
 class PreferenceCacheKey(

@@ -120,7 +120,7 @@ class UserRegisteredListenerDatabaseTest {
                 quietHoursStart = LocalTime.of(21, 30),
                 quietHoursEnd = LocalTime.of(6, 15),
             )
-        repository.upsert(optedOut)
+        val storedOptedOut = repository.upsert(optedOut)
         repository.getSession().flush()
 
         listener.onMessage(message)
@@ -128,7 +128,7 @@ class UserRegisteredListenerDatabaseTest {
 
         assertEquals(7, repository.findAllForUser(studentId).size)
         assertEquals(
-            optedOut,
+            storedOptedOut,
             repository.findOne(studentId, NotificationEventType.APPOINTMENT_REMINDER, NotificationChannel.EMAIL),
         )
     }
@@ -146,7 +146,7 @@ class UserRegisteredListenerDatabaseTest {
                 quietHoursStart = LocalTime.of(22, 0),
                 quietHoursEnd = LocalTime.of(7, 0),
             )
-        repository.upsert(saved)
+        val storedSaved = repository.upsert(saved)
         repository.getSession().flush()
 
         listener.onMessage(registration("user.student.registered", UserRegisteredPayload(studentId = studentId)))
@@ -154,7 +154,7 @@ class UserRegisteredListenerDatabaseTest {
 
         val rows = repository.findAllForUser(studentId)
         assertEquals(7, rows.size)
-        assertEquals(saved, repository.findOne(studentId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+        assertEquals(storedSaved, repository.findOne(studentId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
         val filled = rows.filter { it.eventType != NotificationEventType.PAYMENT_DUE }
         assertEquals(6, filled.size)
         assertTrue(filled.all { it.channel == NotificationChannel.EMAIL && it.enabled && it.quietHoursStart == null })

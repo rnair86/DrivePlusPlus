@@ -33,7 +33,8 @@ interface PreferenceCacheRepository {
         channel: NotificationChannel,
     ): Boolean
 
-    fun upsert(entry: PreferenceCacheEntry)
+    /** Applies the entry only if its revision advances the cached one. Returns whether it was applied. */
+    fun upsert(entry: PreferenceCacheEntry): Boolean
 }
 
 interface TemplateRepository {

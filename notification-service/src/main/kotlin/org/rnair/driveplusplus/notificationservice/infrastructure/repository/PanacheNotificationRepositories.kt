@@ -80,21 +80,27 @@ class PanachePreferenceCacheRepository :
         channel: NotificationChannel,
     ): Boolean = findOne(userId, eventType, channel)?.enabled ?: true
 
-    override fun upsert(entry: PreferenceCacheEntry) {
-        val existing = findOne(entry.userId, entry.eventType, entry.channel)
-        if (existing != null) {
-            existing.enabled = entry.enabled
-            return
-        }
-        persist(
-            PreferenceCacheJpaEntity().apply {
-                userId = entry.userId
-                eventType = entry.eventType
-                channel = entry.channel
-                enabled = entry.enabled
-            },
-        )
-    }
+    // A single conditional statement decides in the database, so duplicates, older revisions and
+    // concurrent deliveries all leave the highest revision. A legacy event (revision 0) only applies to a
+    // key that has never held a revision, which keeps today's behaviour until the producer is upgraded.
+    override fun upsert(entry: PreferenceCacheEntry): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO preference_cache AS cache (user_id, event_type, channel, enabled, revision)
+                VALUES (?1, ?2, ?3, ?4, ?5)
+                ON CONFLICT (user_id, event_type, channel) DO UPDATE SET
+                    enabled = EXCLUDED.enabled,
+                    revision = EXCLUDED.revision
+                WHERE EXCLUDED.revision > cache.revision
+                   OR (EXCLUDED.revision = 0 AND cache.revision = 0)
+                """.trimIndent(),
+            ).setParameter(1, entry.userId)
+            .setParameter(2, entry.eventType.name)
+            .setParameter(3, entry.channel.name)
+            .setParameter(4, entry.enabled)
+            .setParameter(5, entry.revision)
+            .executeUpdate() == 1
 
     private fun findOne(
         userId: UUID,

@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.notificationservice.infrastructure.repository
 
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,6 +15,9 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationTempl
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 class PanacheNotificationRepositoriesTest {
@@ -95,6 +99,145 @@ class PanacheNotificationRepositoriesTest {
         repo.upsert(PreferenceCacheEntry(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL, false))
 
         assertFalse(repo.isEnabled(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL))
+    }
+
+    @Test
+    @TestTransaction
+    fun anOlderRevisionArrivingAfterANewerOptOutCannotReEnable() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = false, revision = 2)))
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 1)))
+
+        assertEquals(false to 2L, stored(repo, userId))
+        assertFalse(repo.isEnabled(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+    }
+
+    @Test
+    @TestTransaction
+    fun replayingTheSameRevisionLeavesTheCacheUnchanged() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(cacheEntry(userId, enabled = false, revision = 2))
+
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = false, revision = 2)))
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 2)))
+
+        assertEquals(false to 2L, stored(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun aNewerRevisionReplacesAnOlderOne() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(cacheEntry(userId, enabled = true, revision = 1))
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = false, revision = 3)))
+
+        assertEquals(false to 3L, stored(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun aLegacyEventCannotOverwriteARevisionedEntry() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(cacheEntry(userId, enabled = false, revision = 1))
+
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 0)))
+
+        assertEquals(false to 1L, stored(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun legacyEventsStillApplyInArrivalOrderUntilTheKeyHoldsARevision() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = false, revision = 0)))
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = true, revision = 0)))
+
+        assertEquals(true to 0L, stored(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun existingOptOutsSurviveTheMigrationAndAreReplacedOnlyByAuthoritativeRevisions() {
+        val repo = PanachePreferenceCacheRepository()
+        val optedOut = UUID.randomUUID()
+        val staleEnabled = UUID.randomUUID()
+        // Rows written before the revision column existed take the column default.
+        listOf(optedOut to false, staleEnabled to true).forEach { (user, enabled) ->
+            repo
+                .getEntityManager()
+                .createNativeQuery(
+                    "INSERT INTO preference_cache (user_id, event_type, channel, enabled) VALUES (?1, 'PAYMENT_DUE', 'EMAIL', ?2)",
+                ).setParameter(1, user)
+                .setParameter(2, enabled)
+                .executeUpdate()
+        }
+        assertEquals(false to 0L, stored(repo, optedOut))
+
+        // A legacy re-enable cannot be told apart from the original opt-out write, so it still applies;
+        // the producer snapshot (revision >= 1) is what makes the records authoritative afterwards.
+        assertTrue(repo.upsert(cacheEntry(optedOut, enabled = false, revision = 1)))
+        assertTrue(repo.upsert(cacheEntry(staleEnabled, enabled = false, revision = 1)))
+
+        assertEquals(false to 1L, stored(repo, optedOut))
+        assertEquals(false to 1L, stored(repo, staleEnabled))
+        assertFalse(repo.upsert(cacheEntry(optedOut, enabled = true, revision = 0)))
+        assertFalse(repo.isEnabled(optedOut, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+    }
+
+    @Test
+    fun concurrentOutOfOrderDeliveriesLeaveTheHighestRevisionAndItsState() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        val revisions = (1L..24L).shuffled()
+        val pool = Executors.newFixedThreadPool(8)
+        val start = CountDownLatch(1)
+        try {
+            val futures =
+                revisions.map { revision ->
+                    pool.submit {
+                        start.await()
+                        // Odd revisions enable, even revisions disable, so the winner is identifiable by state.
+                        QuarkusTransaction.requiringNew().run {
+                            repo.upsert(cacheEntry(userId, enabled = revision % 2 == 1L, revision = revision))
+                        }
+                    }
+                }
+            start.countDown()
+            futures.forEach { it.get(30, TimeUnit.SECONDS) }
+
+            val result = QuarkusTransaction.requiringNew().call { stored(repo, userId) }
+            assertEquals(false to 24L, result)
+        } finally {
+            pool.shutdownNow()
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
+    private fun cacheEntry(
+        userId: UUID,
+        enabled: Boolean,
+        revision: Long,
+    ) = PreferenceCacheEntry(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled, revision)
+
+    private fun stored(
+        repo: PanachePreferenceCacheRepository,
+        userId: UUID,
+    ): Pair<Boolean, Long> {
+        val row =
+            repo
+                .getEntityManager()
+                .createNativeQuery("SELECT enabled, revision FROM preference_cache WHERE user_id = ?1")
+                .setParameter(1, userId)
+                .singleResult as Array<*>
+        return (row[0] as Boolean) to (row[1] as Number).toLong()
     }
 
     private fun entry(
