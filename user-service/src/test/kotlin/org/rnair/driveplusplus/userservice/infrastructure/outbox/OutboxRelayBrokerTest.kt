@@ -2,6 +2,11 @@ package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
+import com.rnair.drivingplusplus.outbox.OutboxRelay
+import com.rnair.drivingplusplus.outbox.OutboxRepository
+import com.rnair.drivingplusplus.outbox.OutboxSender
+import com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender
+import com.rnair.drivingplusplus.outbox.SendEveryEvent
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.junit.TestProfile
 import io.vertx.core.json.JsonObject
@@ -23,11 +28,11 @@ import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStat
 import org.rnair.driveplusplus.userservice.application.usecase.UserStatusChangedPayload
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserRole
-import org.rnair.driveplusplus.userservice.infrastructure.messaging.RabbitMqOutboxSender
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Optional
 import java.util.UUID
 
 /** Runs against the real RabbitMQ (through TestRabbitProxy), a disposable exchange and a disposable schema. */
@@ -64,10 +69,12 @@ class OutboxRelayBrokerTest {
 
     @AfterEach
     fun tearDown() {
-        startProxy()
-        probe.close()
-        support.deleteOutbox(eventIds)
-        support.deleteUsers(userIds)
+        runAllCleanups(
+            { startProxy() },
+            { if (::probe.isInitialized) probe.close() },
+            { support.deleteOutbox(eventIds) },
+            { support.deleteUsers(userIds) },
+        )
     }
 
     private fun registerStudent(): UUID {
@@ -163,12 +170,18 @@ class OutboxRelayBrokerTest {
         assertEquals(false, support.row(eventId)[0])
 
         // A new instance has no memory of the earlier send. Only the database row survives.
-        val restarted = OutboxRelay(repository, newSender(), mapper, Duration.ofSeconds(10), 50)
-        startProxy()
-        assertEquals(1, restarted.drain())
+        val restartedSender = newSender()
+        try {
+            val restarted =
+                OutboxRelay(repository, restartedSender, SendEveryEvent(), mapper, Duration.ofSeconds(10), 50, Duration.ZERO, Duration.ZERO)
+            startProxy()
+            assertEquals(1, restarted.drain())
 
-        assertRecoveredContract(eventId, probe.receive(eventId).single())
-        assertEquals(true, support.row(eventId)[0])
+            assertRecoveredContract(eventId, probe.receive(eventId).single())
+            assertEquals(true, support.row(eventId)[0])
+        } finally {
+            restartedSender.close()
+        }
     }
 
     @Test
@@ -177,18 +190,22 @@ class OutboxRelayBrokerTest {
         TestRabbitProxy.stop()
         val coldStart = newSender()
 
-        val started = System.nanoTime()
-        val failed = runCatching { coldStart.send(envelopeFor(eventId)).get() }
-        assertTrue(failed.isFailure, "cold start with the broker down fails")
-        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(5), "failure is bounded")
+        try {
+            val started = System.nanoTime()
+            val failed = runCatching { coldStart.send(envelopeFor(eventId)).get() }
+            assertTrue(failed.isFailure, "cold start with the broker down fails")
+            assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(5), "failure is bounded")
 
-        startProxy()
-        coldStart.send(envelopeFor(eventId)).get()
+            startProxy()
+            coldStart.send(envelopeFor(eventId)).get()
 
-        assertRecoveredContract(eventId, probe.receive(eventId).single())
+            assertRecoveredContract(eventId, probe.receive(eventId).single())
+        } finally {
+            coldStart.close()
+        }
     }
 
-    private fun newSender(): RabbitMqOutboxSender {
+    private fun newSender(clientName: String = "outbox-test"): RabbitMqOutboxSender {
         val config = ConfigProvider.getConfig()
 
         fun <T> value(
@@ -201,6 +218,8 @@ class OutboxRelayBrokerTest {
             value("username", String::class.java),
             value("password", String::class.java),
             value("exchange", String::class.java),
+            Optional.of(clientName),
+            "unused-application-name",
             Duration.ofSeconds(3),
         )
     }
@@ -211,7 +230,7 @@ class OutboxRelayBrokerTest {
             eventId = eventId,
             eventType = "user.student.registered",
             source = "identity-service",
-            payload = mapper.readValue(row[3] as String, object : com.fasterxml.jackson.core.type.TypeReference<Map<String, Any?>>() {}),
+            payload = mapper.readTree(row[3] as String),
         )
     }
 

@@ -439,10 +439,11 @@ class SmallRyeTokenIssuer : TokenIssuer {
             .groups(setOf(role.name)).expiresIn(Duration.ofHours(8)).sign()
 }
 
-// Transactional outbox pilot (DPP-6). The three identity events above are written to `outbox_events`
-// in the same transaction as the business change, then relayed after commit. See
-// docs/system-design/user-service-outbox-pilot.md for pilot evidence and
-// design/outbox-reuse-decision.md (DPP-49) for the cross-service `:dpp-outbox` reuse decision (DPP-54).
+// Transactional outbox. The three identity events above are written to `outbox_events` in the same
+// transaction as the business change, then relayed after commit. The classes below live in the opt-in
+// `:dpp-outbox` module (package com.rnair.drivingplusplus.outbox, DPP-54); user-service consumes it.
+// See docs/system-design/user-service-outbox-pilot.md for pilot evidence and
+// design/outbox-reuse-decision.md (DPP-49) for the cross-service decision and adoption contract.
 @ApplicationScoped
 class OutboxEventPublisher(private val repository: OutboxRepository, private val objectMapper: ObjectMapper) :
     DomainEventPublisher {
@@ -454,13 +455,17 @@ interface OutboxSender { fun send(envelope: EventEnvelope<*>): CompletableFuture
 
 @Singleton
 // AMQP client, confirm-mode channel, persistent messages; reconnects after any failure (no SmallRye emitter)
-class RabbitMqOutboxSender(/* dpp.outbox.rabbitmq.* settings, confirm-timeout */) : OutboxSender
+class RabbitMqOutboxSender(/* dpp.outbox.rabbitmq.* settings incl. client-name, confirm-timeout */) : OutboxSender
+
+// Service-supplied pre-publish check, evaluated in the relay's claim transaction. Default sends everything.
+interface OutboxEligibility { fun evaluate(row: OutboxRow): Eligibility } // SEND or SUPPRESS (terminal, never "published")
 
 @ApplicationScoped
-class OutboxRelay(/* repository, sender, objectMapper, confirm-timeout, batch-size */) {
-    fun drain(): Int // claim row FOR UPDATE SKIP LOCKED, send, wait for confirm, mark published; one transaction per row
+class OutboxRelay(/* repository, sender, eligibility, objectMapper, confirm-timeout, batch-size, backoff-base, backoff-max */) {
+    fun drain(): Int // claim a due row FOR UPDATE SKIP LOCKED, check eligibility, send, wait for confirm, mark; one transaction per row
 }
-// OutboxRelayScheduler runs OutboxRelay.drain() on a fixed delay (no quarkus-scheduler dependency)
+// OutboxRelayScheduler runs OutboxRelay.drain() on a fixed delay (no quarkus-scheduler dependency) and
+// OutboxCleanup.purge() (published and suppressed rows older than the retention) on a separate thread
 ```
 
 **Presentation**
@@ -1964,11 +1969,9 @@ CREATE TABLE instructor_specialties (
 CREATE INDEX idx_student_profiles_name ON student_profiles (lower(first_name), lower(last_name));
 
 -- V1.1.0: transactional outbox pilot (DPP-6). Retains the event envelope and its stable event ID.
--- Per DPP-49 (design/outbox-reuse-decision.md), prerequisite ticket DPP-54 extracts the outbox runtime
--- into an opt-in `:dpp-outbox` module and adds `next_attempt_at` + published cleanup index for all
--- adopting producer services; each adopting service owns its own local `outbox_events` table via Flyway.
--- The DDL below is the current pilot schema. For proposed fresh/upgrade DDL see section 5.1
--- of design/outbox-reuse-decision.md; do not replay CREATE TABLE against the pilot table.
+-- V1.2.0 (DPP-54) upgrades it in place: next_attempt_at, suppressed_at and the indexes shown at the end.
+-- Each adopting service owns its own local `outbox_events` table via Flyway; see section 5.1 of
+-- design/outbox-reuse-decision.md for the DDL to use in a service that has no table yet.
 CREATE TABLE outbox_events (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,   -- relay order
     event_id UUID NOT NULL UNIQUE,
@@ -1982,9 +1985,14 @@ CREATE TABLE outbox_events (
     published_at TIMESTAMPTZ,                              -- set only after broker confirmation
     attempts INT NOT NULL DEFAULT 0,
     last_attempt_at TIMESTAMPTZ,
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),    -- V1.2.0: per-row retry backoff, set from failure time
+    suppressed_at TIMESTAMPTZ,                             -- V1.2.0: terminal, owning service chose not to send
     last_error VARCHAR(200)                                -- exception class name only, never payload text
 );
-CREATE INDEX idx_outbox_events_pending ON outbox_events (id) WHERE published_at IS NULL;
+CREATE INDEX idx_outbox_events_pending ON outbox_events (next_attempt_at, id)
+    WHERE published_at IS NULL AND suppressed_at IS NULL;
+CREATE INDEX idx_outbox_events_published ON outbox_events (published_at) WHERE published_at IS NOT NULL;
+CREATE INDEX idx_outbox_events_suppressed ON outbox_events (suppressed_at) WHERE suppressed_at IS NOT NULL;
 ```
 
 **course-service** — `course_schema`

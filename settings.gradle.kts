@@ -22,6 +22,7 @@ dependencyResolutionManagement {
 rootProject.name = "driveplusplus"
 
 include("dpp-commons")
+include("dpp-outbox")
 include("user-service")
 include("course-service")
 include("appointment-service")
