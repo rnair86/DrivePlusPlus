@@ -20,7 +20,7 @@ Extract the transactional outbox runtime proven in `user-service` (DPP-6) into a
 
 - New: `dpp-outbox` module, `settings.gradle.kts`.
 - `user-service`: build file, removed local outbox classes, Flyway `V1.2.0`, `application.properties`, outbox tests.
-- `build-logic`: no change expected (existing convention plugins suffice).
+- `build-logic`: new convention plugin `dpp.cdi-library` (`dpp.kotlin-library` plus Kotlin all-open on `ApplicationScoped`), because the all-open plugin cannot be applied by id from a project build script.
 - `.github/workflows/ci.yml`: `dpp-outbox/*` triggers run-all.
 - Docs: `design/outbox-reuse-decision.md`, `docs/system-design/*`.
 - Not changed at runtime: `notification-preference-service`, `payment-service`, `course-service`, `appointment-service`, `test-service`, `notification-service`, `dpp-commons` (verified by running their suites).
@@ -58,3 +58,23 @@ DPP-49 selected an opt-in module over `dpp-commons` placement (CDI ambiguity wit
 - [x] Update design note and system design docs
 - [x] Run full verification (infra up, module and six service suites, spotless, build, `git diff --check`)
 - [x] Commit (parent review and PR follow)
+
+## Review Follow-up (parent review of 5ff8955)
+
+Accepted findings and planned fixes, recorded before the fixes:
+
+1. High: an eligibility failure was recorded inside the claim transaction, where a PostgreSQL or JPA error leaves it rollback-only (so attempts and backoff roll back and the oldest row is retried every tick), and a plain exception after eligibility writes committed those partial writes. Fix: roll back the claim transaction on any evaluation exception or rollback-only status, then record the failure and backoff in a fresh transaction. `markFailed` is guarded to skip rows already published or suppressed, because releasing the lock lets another relay finish the row.
+2. Low: correct the `RabbitMqOutboxSender` KDoc to the measured multi-stage limits and uncertain broker acceptance.
+3. Low: `deleteFinishedBefore` selects rows in order with `FOR UPDATE SKIP LOCKED`.
+4. Low: cleanup disabled in the `%test` profile; `purge` stops between batches when interrupted; manually created senders in `OutboxRelayBrokerTest` closed in `finally`.
+5. Low: this plan's build-logic entry corrected (above).
+
+Deferred by the reviewer: `claimNext` ordering and index optimization.
+
+- [x] Fix 1: relay rolls back evaluation failures and records them in a fresh guarded transaction
+- [x] Tests for 1: real PostgreSQL error, swallowed error leaving rollback-only, partial eligibility write rolled back, durable attempts and backoff, class-name-only error, terminal rows not overwritten, poison row does not block newer rows
+- [x] Fix 2: sender KDoc
+- [x] Fix 3 and its tests: ordered skip-locked cleanup, locked rows skipped, pending rows kept, concurrent purges bounded
+- [x] Fix 4: test-profile cleanup off, interruptible purge, sender cleanup in tests
+- [x] Focused outbox tests, then spotless, build, module and all-service suites
+- [x] Commit

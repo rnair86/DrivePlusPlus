@@ -13,6 +13,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.junit.TestProfile
 import jakarta.inject.Inject
+import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,6 +23,9 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Failing sender that can burn time first, as a real broker send that stalls before it fails does. */
 private class FailingSender(
@@ -52,6 +56,8 @@ class OutboxHardeningTest {
     @Inject lateinit var mapper: ObjectMapper
 
     @Inject lateinit var support: OutboxTestSupport
+
+    @Inject lateinit var em: EntityManager
 
     private val eventIds = mutableListOf<UUID>()
 
@@ -186,6 +192,61 @@ class OutboxHardeningTest {
 
         assertEquals(3L, present(recentPublished + pending), "recent and pending rows are kept")
         assertEquals(0L, present(oldPublished + oldSuppressed))
+    }
+
+    @Test
+    fun cleanupSkipsRowsAnotherTransactionHoldsAndNeverTouchesPendingRows() {
+        val ids = record(5)
+        val old = ids.subList(0, 4)
+        val pending = ids[4]
+        old.forEach { support.execute("update outbox_events set published_at = now() - interval '9 days' where event_id = ?1", it) }
+        val locked = old[0]
+        val holding = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val holder = Executors.newSingleThreadExecutor()
+        val held =
+            holder.submit {
+                QuarkusTransaction.requiringNew().run {
+                    em.createNativeQuery("select id from outbox_events where event_id = ?1 for update").setParameter(1, locked).resultList
+                    holding.countDown()
+                    release.await(30, TimeUnit.SECONDS)
+                }
+            }
+        try {
+            assertTrue(holding.await(10, TimeUnit.SECONDS))
+
+            assertEquals(3, OutboxCleanup(repository, Duration.ofDays(7), 100).purge(), "the locked row is skipped, not waited for")
+            assertEquals(1L, present(listOf(locked)))
+            assertEquals(1L, present(listOf(pending)), "pending rows are never deleted")
+        } finally {
+            release.countDown()
+            held.get(30, TimeUnit.SECONDS)
+            holder.shutdown()
+        }
+        assertEquals(1, OutboxCleanup(repository, Duration.ofDays(7), 100).purge(), "released row goes on the next run")
+        assertEquals(1L, present(listOf(pending)))
+    }
+
+    @Test
+    fun concurrentPurgesRemoveEachFinishedRowExactlyOnce() {
+        val ids = record(24)
+        ids.forEach { support.execute("update outbox_events set published_at = now() - interval '9 days' where event_id = ?1", it) }
+        val pool = Executors.newFixedThreadPool(3)
+        val start = CountDownLatch(1)
+        val results =
+            (1..3).map {
+                pool.submit<Int> {
+                    start.await()
+                    OutboxCleanup(repository, Duration.ofDays(7), 3).purge()
+                }
+            }
+        start.countDown()
+
+        val total = results.sumOf { it.get(60, TimeUnit.SECONDS) }
+        pool.shutdown()
+
+        assertEquals(24, total, "no row was deleted twice or missed")
+        assertEquals(0L, present(ids))
     }
 
     @Test

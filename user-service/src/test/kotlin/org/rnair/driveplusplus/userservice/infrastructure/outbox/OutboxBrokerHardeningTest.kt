@@ -59,9 +59,13 @@ class OutboxBrokerHardeningTest {
 
     @AfterEach
     fun tearDown() {
-        restartProxy()
-        probe.close()
-        support.deleteOutbox(eventIds)
+        // Clean the rows even if the proxy cannot restart, or the next test would drain them
+        try {
+            restartProxy()
+        } finally {
+            probe.close()
+            support.deleteOutbox(eventIds)
+        }
     }
 
     /** A fresh proxy drops every connection, so the next send connects from scratch. */

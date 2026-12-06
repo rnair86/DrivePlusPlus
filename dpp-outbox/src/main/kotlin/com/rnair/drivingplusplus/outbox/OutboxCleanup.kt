@@ -7,7 +7,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.time.Duration
 import java.time.Instant
 
-/** Removes published and suppressed rows after the retention period, one bounded transaction per batch. */
+/** Removes published and suppressed rows after the retention period, one bounded transaction per batch. Stops between batches when interrupted. */
 @ApplicationScoped
 class OutboxCleanup(
     private val repository: OutboxRepository,
@@ -21,7 +21,7 @@ class OutboxCleanup(
         do {
             val deleted = QuarkusTransaction.requiringNew().call { repository.deleteFinishedBefore(cutoff, batchSize) }
             total += deleted
-        } while (deleted == batchSize)
+        } while (deleted == batchSize && !Thread.currentThread().isInterrupted)
         if (total > 0) Log.infof("Outbox cleanup removed %d finished rows", total)
         return total
     }

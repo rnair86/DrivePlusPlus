@@ -52,56 +52,86 @@ class OutboxRelay(
     @ConfigProperty(name = "dpp.outbox.relay.backoff-base", defaultValue = "2s") private val backoffBase: Duration,
     @ConfigProperty(name = "dpp.outbox.relay.backoff-max", defaultValue = "60s") private val backoffMax: Duration,
 ) {
-    private enum class Outcome { PUBLISHED, SUPPRESSED, FAILED, EMPTY }
+    private sealed interface Step {
+        data object Published : Step
+
+        data object Suppressed : Step
+
+        data object Failed : Step
+
+        data object Empty : Step
+    }
+
+    /** Thrown out of the claim transaction to roll it back, carrying what still has to be recorded. */
+    private class EvaluationAborted(
+        val row: OutboxRow,
+        val failure: String,
+    ) : RuntimeException(null, null, false, false)
 
     /** Handles due rows in order and stops at the first failure. Returns how many were confirmed by the broker. */
     @Synchronized
     fun drain(): Int {
         var published = 0
         repeat(batchSize) {
-            when (QuarkusTransaction.requiringNew().call { relayNext() }) {
-                Outcome.PUBLISHED -> published++
-                Outcome.SUPPRESSED -> Unit
-                Outcome.FAILED, Outcome.EMPTY -> return published
+            val step =
+                try {
+                    QuarkusTransaction.requiringNew().call { relayNext() }
+                } catch (aborted: EvaluationAborted) {
+                    // The claim transaction is rolled back and its lock released by now
+                    recordEvaluationFailure(aborted)
+                    return published
+                }
+            when (step) {
+                Step.Published -> published++
+                Step.Suppressed -> Unit
+                Step.Failed, Step.Empty -> return published
             }
         }
         return published
     }
 
-    private fun relayNext(): Outcome {
-        val row = repository.claimNext() ?: return Outcome.EMPTY
-        val attempt = attempt(row)
-        if (attempt.failure != null) {
-            repository.markFailed(row.id, attempt.failure, backoffBase, backoffMax)
-            Log.warnf("Outbox event %s (%s) not confirmed: %s", row.eventId, row.eventType, attempt.failure)
-            return Outcome.FAILED
-        }
-        if (attempt.suppressed) {
+    private fun relayNext(): Step {
+        val row = repository.claimNext() ?: return Step.Empty
+        val decision =
+            try {
+                eligibility.evaluate(row)
+            } catch (e: Exception) {
+                throw EvaluationAborted(row, (e.cause ?: e).javaClass.simpleName)
+            }
+        // A database error the service swallowed still leaves the transaction unusable
+        if (QuarkusTransaction.isRollbackOnly()) throw EvaluationAborted(row, "RollbackOnly")
+        if (decision == Eligibility.SUPPRESS) {
             repository.markSuppressed(row.id)
             Log.infof("Outbox event %s (%s) suppressed by the owning service", row.eventId, row.eventType)
-            return Outcome.SUPPRESSED
+            return Step.Suppressed
+        }
+        val failure = send(row)
+        if (failure != null) {
+            repository.markFailed(row.id, failure, backoffBase, backoffMax)
+            Log.warnf("Outbox event %s (%s) not confirmed: %s", row.eventId, row.eventType, failure)
+            return Step.Failed
         }
         repository.markPublished(row.id)
         Log.infof("Outbox event %s (%s) confirmed by broker", row.eventId, row.eventType)
-        return Outcome.PUBLISHED
+        return Step.Published
     }
 
-    private class Attempt(
-        val suppressed: Boolean = false,
-        /** Failure class name, or null when the event was sent and confirmed or suppressed. */
-        val failure: String? = null,
-    )
+    /**
+     * Runs in a new transaction because everything the eligibility check wrote went with the rolled-back claim.
+     * The claim lock is gone, so the update skips a row another relay finished meanwhile.
+     */
+    private fun recordEvaluationFailure(step: EvaluationAborted) {
+        QuarkusTransaction.requiringNew().run { repository.markFailed(step.row.id, step.failure, backoffBase, backoffMax) }
+        Log.warnf("Outbox event %s (%s) eligibility check failed: %s", step.row.eventId, step.row.eventType, step.failure)
+    }
 
-    private fun attempt(row: OutboxRow): Attempt =
+    /** Returns null when the broker confirmed, otherwise the failure class name. */
+    private fun send(row: OutboxRow): String? =
         try {
-            if (eligibility.evaluate(row) == Eligibility.SUPPRESS) {
-                Attempt(suppressed = true)
-            } else {
-                sender.send(row.toEnvelope(objectMapper)).get(confirmTimeout.toMillis(), TimeUnit.MILLISECONDS)
-                Attempt()
-            }
+            sender.send(row.toEnvelope(objectMapper)).get(confirmTimeout.toMillis(), TimeUnit.MILLISECONDS)
+            null
         } catch (e: Exception) {
             if (e is InterruptedException) Thread.currentThread().interrupt()
-            Attempt(failure = (e.cause ?: e).javaClass.simpleName)
+            (e.cause ?: e).javaClass.simpleName
         }
 }

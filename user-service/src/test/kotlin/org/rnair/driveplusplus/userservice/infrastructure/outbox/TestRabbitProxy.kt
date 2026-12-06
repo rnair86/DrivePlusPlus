@@ -26,7 +26,8 @@ object TestRabbitProxy {
         stalled = false
         replyDelayMs = 0
         if (server != null) return
-        val s = ServerSocket()
+        // Restarting on the same port right after stop() must not fail on a lingering socket
+        val s = ServerSocket().apply { reuseAddress = true }
         s.bind(InetSocketAddress("127.0.0.1", port))
         server = s
         Thread.ofVirtual().start {

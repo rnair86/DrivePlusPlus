@@ -88,13 +88,15 @@ class OutboxRepository(
      * Schedules the next attempt base * 2^(failed attempts so far), capped at max. The delay starts when the
      * failure is recorded (clock_timestamp), not when the transaction began, so a slow send still waits.
      * The exponent is capped at 20 to keep the bigint arithmetic from overflowing.
+     * Rows that were published or suppressed in the meantime are left alone: the failure may be recorded after
+     * the claim lock was released, and another relay can have finished the row by then.
      */
     fun markFailed(
         id: Long,
         error: String,
         backoffBase: Duration,
         backoffMax: Duration,
-    ) {
+    ): Int =
         em
             .createNativeQuery(
                 """
@@ -104,16 +106,15 @@ class OutboxRepository(
                     last_error = ?2,
                     next_attempt_at = clock_timestamp() +
                         least(?3 * (cast(1 as bigint) << least(attempts, 20)), ?4) * interval '1 millisecond'
-                where id = ?1
+                where id = ?1 and published_at is null and suppressed_at is null
                 """.trimIndent(),
             ).setParameter(1, id)
             .setParameter(2, error)
             .setParameter(3, backoffBase.toMillis())
             .setParameter(4, backoffMax.toMillis())
             .executeUpdate()
-    }
 
-    /** Deletes up to limit published or suppressed rows that finished before the cutoff. Returns how many. */
+    /** Deletes up to limit published or suppressed rows that finished before the cutoff, skipping rows another transaction holds. Returns how many. */
     fun deleteFinishedBefore(
         cutoff: Instant,
         limit: Int,
@@ -124,7 +125,9 @@ class OutboxRepository(
                 delete from outbox_events where id in (
                     select id from outbox_events
                     where published_at < ?1 or suppressed_at < ?1
+                    order by id
                     limit ?2
+                    for update skip locked
                 )
                 """.trimIndent(),
             ).setParameter(1, Timestamp.from(cutoff))

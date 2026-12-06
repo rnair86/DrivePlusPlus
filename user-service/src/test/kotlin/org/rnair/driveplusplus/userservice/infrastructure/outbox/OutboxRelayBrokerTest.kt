@@ -69,10 +69,13 @@ class OutboxRelayBrokerTest {
 
     @AfterEach
     fun tearDown() {
-        startProxy()
-        probe.close()
-        support.deleteOutbox(eventIds)
-        support.deleteUsers(userIds)
+        try {
+            startProxy()
+        } finally {
+            probe.close()
+            support.deleteOutbox(eventIds)
+            support.deleteUsers(userIds)
+        }
     }
 
     private fun registerStudent(): UUID {
@@ -168,13 +171,18 @@ class OutboxRelayBrokerTest {
         assertEquals(false, support.row(eventId)[0])
 
         // A new instance has no memory of the earlier send. Only the database row survives.
-        val restarted =
-            OutboxRelay(repository, newSender(), SendEveryEvent(), mapper, Duration.ofSeconds(10), 50, Duration.ZERO, Duration.ZERO)
-        startProxy()
-        assertEquals(1, restarted.drain())
+        val restartedSender = newSender()
+        try {
+            val restarted =
+                OutboxRelay(repository, restartedSender, SendEveryEvent(), mapper, Duration.ofSeconds(10), 50, Duration.ZERO, Duration.ZERO)
+            startProxy()
+            assertEquals(1, restarted.drain())
 
-        assertRecoveredContract(eventId, probe.receive(eventId).single())
-        assertEquals(true, support.row(eventId)[0])
+            assertRecoveredContract(eventId, probe.receive(eventId).single())
+            assertEquals(true, support.row(eventId)[0])
+        } finally {
+            restartedSender.close()
+        }
     }
 
     @Test
@@ -183,15 +191,19 @@ class OutboxRelayBrokerTest {
         TestRabbitProxy.stop()
         val coldStart = newSender()
 
-        val started = System.nanoTime()
-        val failed = runCatching { coldStart.send(envelopeFor(eventId)).get() }
-        assertTrue(failed.isFailure, "cold start with the broker down fails")
-        assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(5), "failure is bounded")
+        try {
+            val started = System.nanoTime()
+            val failed = runCatching { coldStart.send(envelopeFor(eventId)).get() }
+            assertTrue(failed.isFailure, "cold start with the broker down fails")
+            assertTrue(Duration.ofNanos(System.nanoTime() - started) < Duration.ofSeconds(5), "failure is bounded")
 
-        startProxy()
-        coldStart.send(envelopeFor(eventId)).get()
+            startProxy()
+            coldStart.send(envelopeFor(eventId)).get()
 
-        assertRecoveredContract(eventId, probe.receive(eventId).single())
+            assertRecoveredContract(eventId, probe.receive(eventId).single())
+        } finally {
+            coldStart.close()
+        }
     }
 
     private fun newSender(clientName: String = "outbox-test"): RabbitMqOutboxSender {

@@ -15,8 +15,12 @@ import java.util.concurrent.CompletableFuture
 
 /**
  * Publishes one event at a time on a confirm-mode channel and returns only after the broker confirmed it.
- * Every wait is bounded by the confirm timeout. After any failure the connection is closed and discarded,
- * so the next attempt connects from scratch and nothing from a failed attempt can be delivered later.
+ * The confirm timeout bounds the confirmation wait only. Connect, handshake, channel setup, the channel close
+ * that follows a confirm timeout (client default 10 seconds) and the connection close are separate waits, so a
+ * send can take several times the confirm timeout, and a write blocked on a full socket has no bound here.
+ * After any failure the connection is closed and discarded, so the next attempt connects from scratch and the
+ * client holds no buffered copy. A failed or timed-out send may still have reached the broker, so a retry can
+ * duplicate it; consumers must be idempotent.
  * The SmallRye emitter cannot be used here: it caches a failed first connection for good and buffers
  * abandoned sends that arrive after recovery.
  */
