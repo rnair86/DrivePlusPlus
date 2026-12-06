@@ -35,3 +35,6 @@ hs_err_pid*
 
 # Local project documentation
 **/docs/private/
+
+# per-machine compose settings
+local/.env

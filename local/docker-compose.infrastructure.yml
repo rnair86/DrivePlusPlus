@@ -16,6 +16,9 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     container_name: dpp_rabbitmq
+    # RabbitMQ names its data directory after the hostname, so it must not change between containers.
+    # A volume created before this line needs a step first: see local/rabbitmq/node-identity.md.
+    hostname: ${RABBITMQ_HOSTNAME:-dpp-rabbitmq}
     ports: ["5672:5672", "15672:15672"]
     volumes:
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro

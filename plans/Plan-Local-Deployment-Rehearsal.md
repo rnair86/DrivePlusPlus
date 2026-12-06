@@ -104,3 +104,16 @@ Risk: a wrong override would write test rows into local data, so isolation is pr
 - [x] Runbook roll-forward: loopback with rollback overlay, fresh token first
 - [x] System design: listener signatures and rehearsal status
 - [x] Affected suites uncached, formatting, build, fingerprints; commit (no push, no PR)
+
+Follow-up: stable RabbitMQ node identity
+
+- Description: the local broker names its data directory after the container ID, so recreating the container hides every queued message.
+- Strategy: `hostname: ${RABBITMQ_HOSTNAME:-dpp-rabbitmq}` in the infrastructure compose file. The variable lets an existing volume keep its old identity. Prove on a separate project, container, port and volumes, publishing with confirms through the project's own AMQP client jar.
+- Impacted: `local/docker-compose.infrastructure.yml`, a migration note with an operational gate, proof script, report. `.gitignore` for the per-machine `local/.env`. No service or dependency change.
+- Justification: a fixed hostname is what RabbitMQ documents for retaining data; the override is the only way to adopt an existing node without moving files.
+- Risk: the first `up` after this change recreates an existing broker under a new node name. The live broker and its volume are not touched in this task.
+
+- [x] Extend this plan before edits
+- [x] Compose change and standard config render
+- [x] Prove on disposable broker: defect, fix, keeping an old identity, and that the fixed name alone recovers nothing
+- [x] Migration note and gate, report; confirm the live broker is unchanged; commit (no push, no PR)

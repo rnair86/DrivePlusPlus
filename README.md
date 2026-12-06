@@ -59,6 +59,8 @@ From the repo root, start Postgres and RabbitMQ:
 docker compose -f local/docker-compose.infrastructure.yml up -d
 ```
 
+If your RabbitMQ volume predates the fixed broker hostname, read [node identity](local/rabbitmq/node-identity.md) before `up`, or queued messages become invisible.
+
 Postgres listens on `localhost:5432`. RabbitMQ listens on `5672`, and its management UI is on `http://localhost:15672`. Database names, users, and the broker accounts are in `local/docker-compose.infrastructure.yml` and `local/rabbitmq/definitions.json`. Each service's `application.properties` points at its own database and broker user.
 
 If the Postgres databases are missing, the data volume may have been created while the init script still had CRLF line endings. First confirm `git ls-files --eol local/db-bootstrap/init.sh` shows `w/lf`. If it shows `w/crlf`, refresh the file first (PowerShell): `Remove-Item local/db-bootstrap/init.sh; git checkout -- local/db-bootstrap/init.sh`. Then recreate only the Postgres volume, which erases all Postgres data and leaves RabbitMQ alone:

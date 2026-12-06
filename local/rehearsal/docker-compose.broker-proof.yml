@@ -1,0 +1,8 @@
+# Disposable broker for broker-identity-proof.ps1: own project, container, port and volume. Use with -p.
+services:
+  rabbitmq:
+    container_name: dpp_rabbitmq_proof
+    ports: !override ["127.0.0.1:35672:5672"]
+volumes:
+  rabbitmq_data:
+    name: ${PROOF_VOLUME:?set PROOF_VOLUME}

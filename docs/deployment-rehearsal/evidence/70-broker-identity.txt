@@ -1,0 +1,42 @@
+== 1 old compose file: publish, then force-recreate (the defect)
+  container 817e40bd17b9 node rabbit@817e40bd17b9
+confirmed old-volume-message
+id=old-volume-message deliveryMode=2 body={"eventId":"3f1c9a52-0000-4000-8000-000000000001","eventType":"preference.updated","payload":{"enabled":false}}
+  container 468859f4cd20 node rabbit@468859f4cd20
+queue proof.durable does not exist
+  directories: rabbit@468859f4cd20 rabbit@817e40bd17b9
+== 2 new compose file with the default hostname on that old volume: recovers nothing
+  container 4c8929d25142 node 'rabbit@dpp-rabbitmq'
+queue proof.durable does not exist
+  directories: rabbit@468859f4cd20 rabbit@817e40bd17b9 rabbit@dpp-rabbitmq
+== 3 new compose file keeping the old identity (RABBITMQ_HOSTNAME=817e40bd17b9), recreated twice
+  container 8b043404afb4 node rabbit@817e40bd17b9
+id=old-volume-message deliveryMode=2 body={"eventId":"3f1c9a52-0000-4000-8000-000000000001","eventType":"preference.updated","payload":{"enabled":false}}
+  container f10ded34f787 node rabbit@817e40bd17b9
+id=old-volume-message deliveryMode=2 body={"eventId":"3f1c9a52-0000-4000-8000-000000000001","eventType":"preference.updated","payload":{"enabled":false}}
+== 4 new compose file on a fresh volume: publish, then force-recreate twice
+  container eb0867c566e4 node 'rabbit@dpp-rabbitmq'
+confirmed fresh-volume-message
+  container 84714c8eb81b node 'rabbit@dpp-rabbitmq'
+id=fresh-volume-message deliveryMode=2 body={"eventId":"3f1c9a52-0000-4000-8000-000000000001","eventType":"preference.updated","payload":{"enabled":false}}
+  container 23ff1b13d397 node 'rabbit@dpp-rabbitmq'
+id=fresh-volume-message deliveryMode=2 body={"eventId":"3f1c9a52-0000-4000-8000-000000000001","eventType":"preference.updated","payload":{"enabled":false}}
+  directories: rabbit@dpp-rabbitmq
+== remove the proof container and network; the proof volumes are kept
+  down exit 0
+
+# live broker after the proof
+id=e8ea83dd3836d00e6f2b7319d1c04cbd55501bc89cda13bc52da5f308d61d8a2 started=2026-12-06T21:53:38.816696363Z restarts=0 hostname=e8ea83dd3836 volume=local_rabbitmq_data
+node directories: rabbit@09247bbed52f rabbit@0fe9279d2944 rabbit@60c8b6965b6f rabbit@6687343ad9ab rabbit@7e18c207e719 rabbit@91bbd39ce932 rabbit@b398651d0bcc rabbit@e8ea83dd3836 rabbit@eec7891c8b98
+queues: notif.q.appointment-events=0; notif.q.class-events=0; notif.q.payment-events=0; notif.q.preference-updates=0; notif.q.test-events=0; notif.q.user-events=0; payment.q.enrollment-events=0; preferences.q.user-events=0
+
+== option A, as written (temporary local/.env)
+hostname: e8ea83dd3836
+local/.env ignored by git: True
+without local/.env: hostname: dpp-rabbitmq
+== option B gate, read-only on the live broker
+gate passed: every queue empty
+== listing without a broker, on a proof volume
+drwxr-xr-x 6 rabbitmq rabbitmq 4096 Dec  6 22:02 rabbit@817e40bd17b9
+drwxr-xr-x 6 rabbitmq rabbitmq 4096 Dec  6 22:01 rabbit@dpp-rabbitmq
+drwxr-xr-x 6 rabbitmq rabbitmq 4096 Dec  6 22:01 rabbit@468859f4cd20

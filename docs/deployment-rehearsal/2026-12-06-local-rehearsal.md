@@ -77,11 +77,23 @@ Evidence: [phase 1](evidence/40-fixed-phase1.txt), [cutover](evidence/41-fixed-p
 
 Seven services deployed on the existing volumes; identity migrated 1.1.0 to 1.2.0 (`suppressed_at`) through normal Flyway. Registration seeded nothing, the cache stayed empty and enrollment created no invoice. The original `old-release` images were rolled back to and forward from with the Flyway overlay.
 
+## Fixed: queued messages were lost on broker recreation
+
+- Cause: the compose file set no hostname, so RabbitMQ used a new `rabbit@<container id>` data directory for every container. The original volume holds nine of them. This predates the branch; the rehearsal recreated the broker several times, and the first inventory had shown no queued messages.
+- Fix: `hostname: ${RABBITMQ_HOSTNAME:-dpp-rabbitmq}`.
+- Proved on a disposable broker (own project, container, port and volumes), with a persistent message published to a durable queue and confirmed ([evidence](evidence/70-broker-identity.txt)):
+  - old compose file: after recreation the queue does not exist;
+  - fresh volume with the fix: same node name, and the same message survives two recreations;
+  - old volume, default hostname: nothing is recovered, and the old directory stays;
+  - old volume, `RABBITMQ_HOSTNAME` set to the old hostname: the old message is back and survives two recreations.
+- Not applied to the running broker. Its next infrastructure `up` from this branch moves it to a new node unless [node identity](../../local/rabbitmq/node-identity.md) is followed first. All its queues were empty.
+- Not proved: a RabbitMQ version upgrade on a kept identity, or more than one message and queue.
+
 ## Remaining limits
 
 - `payment-service` can log `SRMSG00019` once at startup (`PaymentReminderJob` runs before the emitter is wired). Seen twice, predates this change, not fixed.
 - A failed message is still discarded: there is no dead-letter queue.
-- Recreating the RabbitMQ container starts an empty broker: the compose file sets no hostname, so each container uses a new node directory on the volume. Queued messages do not survive recreation. This predates the branch and is not changed. The rehearsal recreated the broker; the first inventory had shown no queued messages.
+- When a brand-new RabbitMQ volume is initialising, `docker exec rabbitmqctl` runs as root and can create a root-owned Erlang cookie that stops the broker. Wait for `Server startup complete` in the log first. The rehearsal scripts' queue wait does not.
 - A fresh checkout has no `privateKey.pem` (gitignored), so login returns 500 until it is provided as `user-service/README.md` describes.
 - Delivery uses the logging stubs; no real provider was contacted.
 
