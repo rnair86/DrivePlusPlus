@@ -1,0 +1,18 @@
+# Overlay for the DPP-28 cutover (local/preference-revision-rollout.md): publishes every service's direct
+# port on the loopback interface only, so just the operator's host can reach them during the window.
+# Use it as the second -f file together with docker-compose.services.yml.
+services:
+  user-service:
+    ports: !override ["127.0.0.1:8080:8080"]
+  course-service:
+    ports: !override ["127.0.0.1:8081:8081"]
+  appointment-service:
+    ports: !override ["127.0.0.1:8082:8082"]
+  test-service:
+    ports: !override ["127.0.0.1:8083:8083"]
+  payment-service:
+    ports: !override ["127.0.0.1:8084:8084"]
+  notification-preference-service:
+    ports: !override ["127.0.0.1:8085:8085"]
+  notification-service:
+    ports: !override ["127.0.0.1:8086:8086"]

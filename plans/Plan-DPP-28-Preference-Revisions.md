@@ -17,7 +17,7 @@ Producer (`notification-preference-service`):
 Consumer (`notification-service`):
 - Flyway `V3.0.0` (V1/V2 already exist in this service): `ALTER TABLE preference_cache ADD COLUMN revision BIGINT NOT NULL DEFAULT 0`. All existing cache rows (including opt-outs) become revision 0 and stay in effect.
 - `PreferenceUpdatedPayload.revision` defaults to 0, so legacy events deserialise as revision 0.
-- `PreferenceCacheRepository.upsert` becomes a single `INSERT ... ON CONFLICT DO UPDATE ... WHERE EXCLUDED.revision > cache.revision OR (EXCLUDED.revision = 0 AND cache.revision = 0)` and returns whether it applied. Revisioned entries are never overwritten by legacy events; legacy events keep today's arrival-order behaviour only for keys that have never seen a revision, so a rolling deployment does not lose them. Duplicate and older revisions are no-ops; concurrent deliveries resolve in SQL to the highest revision.
+- `PreferenceCacheRepository.upsert` becomes a single `INSERT ... ON CONFLICT DO UPDATE ... WHERE EXCLUDED.revision > cache.revision OR (EXCLUDED.revision = 0 AND cache.revision = 0)` and returns whether it applied. Revisioned entries are never overwritten by legacy events; legacy events keep today's arrival-order behaviour only for keys that have never seen a revision, so legacy events are not lost before the bootstrap inside the maintenance cutover. Duplicate and older revisions are no-ops; concurrent deliveries resolve in SQL to the highest revision.
 
 Rollout (documented in `local/`): a maintenance cutover, not a rolling deploy. Pause preference mutations and all event producers, drain the queues, deploy both services, bootstrap with the snapshot, verify exact keys/revisions/state by checksum, then resume. Coordinated rollback and roll-forward-after-rollback (monotonic revision bump, never a column reset) are defined there. Database compatibility (additive columns) is distinguished from runtime compatibility (mixed old/new versions are unsafe).
 
@@ -27,18 +27,26 @@ Rollout (documented in `local/`): a maintenance cutover, not a rolling deploy. P
 2. P1 rollout: replace the rolling-deploy instructions with a maintenance cutover, coordinated rollback and replay rules; add regression tests for the legacy/rollout contract (legacy event before bootstrap, snapshot at an unchanged revision is ignored, monotonic bump repairs it, column defaults for pre-migration rows).
 3. Low: fix the snapshot HTTP test pre-snapshot wait (2 events, assert count); remove unused `NotificationPreferenceMapper.toEntity`; correct plan facts (consumer migration V3.0.0, snapshot is service-direct port 8085).
 
+## Follow-up Review Fixes, round 2 (after commit 179952d)
+
+1. High: the publisher dispatched directly whenever the status was not ACTIVE, which leaked from MARKED_ROLLBACK, ROLLING_BACK and ROLLEDBACK transactions. Now: NO_TRANSACTION sends directly, ACTIVE buffers until commit, every other state drops the event with a log line. New real JTA/broker tests mark the transaction rollback-only before the use case runs and before a direct publisher call, and prove no message and no committed row; the four earlier tests stay. The new tests are shown failing against the 179952d publisher and passing with the fix.
+2. High: runbook deadlock. `notification-preference-service` is the only consumer of `preferences.q.user-events`, so it stays running (mutations blocked) while the upstream producers (user, course, appointment, test, payment) are stopped and the registration queue drains; `notification-service` is the only consumer of the `notif.q.*` queues and stays running until those drain. The pre-cutover drain (old delivery still active) is separated from the paused interval that starts only when both old services are stopped and every queue is verified empty. Mechanism for no processing against unbootstrapped state: all upstream producers stay stopped, the domain queues are re-checked empty immediately before the new `notification-service` starts, the new `notification-preference-service` publishes the snapshot first so the new consumer's first and only work is the snapshot; if any domain queue is non-empty at that point the procedure aborts and rolls back. Same structure for rollback.
+3. Medium: rollback verification. A final authoritative snapshot is run while both new services are healthy and paused, before the stop, so seeded keys without cache events do not cause a false mismatch; the full count/checksum comparison is then valid. The roll-forward bump stays monotonic.
+4. Medium: operator-only snapshot access. `local/docker-compose.maintenance.yml` re-binds the direct service ports to 127.0.0.1; the runbook requires an operator-only host, quiesced publisher ports, the ADMIN token fetched before `user-service` stops (15 minute TTL, checked before use, safe renewal by a brief gateway-blocked `user-service` start), and PowerShell functions instead of string shorthands. Commands were executed against the running local broker and database.
+5. Low: stale plan wording and checklist corrected (V3.0.0, ADMIN endpoint accepted).
+
 ## Impacted Services
 
 - `notification-preference-service`: migration, entity, mapper, model, repository, use cases, new snapshot use case and ADMIN endpoint, event payload, tests.
 - `notification-service`: migration, entity, model, repository, `UpdatePreferenceCacheUseCase`, listener payload, tests.
-- `docs/system-design/driving-school-system-design.md` (event contract and rollout), `local/` rollout script.
+- `docs/system-design/driving-school-system-design.md` (event contract and rollout), `local/preference-revision-rollout.md` and `local/docker-compose.maintenance.yml` (loopback-only port binding for the window).
 - Not touched: `dpp-commons`, `dpp-outbox`, other services, DPP-9 outbox adoption, quiet hours.
 
 ## Architecture Justification
 
 - A conditional upsert in the database is the only approach that is correct under concurrency without optimistic-lock retry loops or application locks; it needs no new dependency.
 - A per-key revision (not a global sequence or timestamp) matches the cache key and is monotonic by construction from the row lock; timestamps could tie or skew across instances.
-- Bootstrap through the producer's own authoritative data respects database-per-service; the alternative of reading the producer DB from the consumer is forbidden. A trigger endpoint was chosen over a startup hook because the direct emitter is not guaranteed ready at startup, and the endpoint is explicit and repeatable. This is an unresolved rollout decision and is flagged for the parent.
+- Bootstrap through the producer's own authoritative data respects database-per-service; the alternative of reading the producer DB from the consumer is forbidden. A trigger endpoint was chosen over a startup hook because the direct emitter is not guaranteed ready at startup, and the endpoint is explicit and repeatable. The parent accepted the ADMIN endpoint as the bootstrap mechanism.
 - Legacy-as-revision-0 keeps one rule for both formats and preserves existing opt-outs.
 
 ## Risk Assessment
@@ -51,6 +59,15 @@ Rollout (documented in `local/`): a maintenance cutover, not a rolling deploy. P
 - ADMIN role must be present in the JWT `groups` claim (user-service issues it).
 
 ## Execution Checklist
+
+Round 2:
+- [x] Publisher: dispatch only on NO_TRANSACTION, buffer on ACTIVE, drop otherwise
+- [x] Rollback-only real JTA/broker tests; run against 179952d publisher (fail) then fixed (pass)
+- [x] Rewrite runbook (queue ownership, drain vs pause, rollback, snapshot-before-stop, token, operator-only ports, PowerShell functions) and run its commands against the local stack
+- [x] `local/docker-compose.maintenance.yml` loopback ports, validated with `docker compose config`
+- [x] System design text matches the runbook
+- [x] Uncached suites, spotless/build, diff check; save evidence
+- [x] Commit
 
 Follow-up:
 - [x] After-commit event dispatch in producer `RabbitMqEventPublisher`
@@ -69,7 +86,7 @@ Original:
 - [x] Producer: use cases publish stored revision/state; toggle uses `setEnabled`
 - [x] Producer: snapshot use case and ADMIN endpoint
 - [x] Producer tests: use case, repository (concurrent distinct revisions), snapshot, resource
-- [x] Consumer: migration V1.1.0, entity/model, conditional upsert, use case, listener payload
+- [x] Consumer: migration V3.0.0, entity/model, conditional upsert, use case, listener payload
 - [x] Consumer tests: out-of-order, duplicate, concurrent, legacy-event safety, bootstrap of existing opt-out
 - [x] Docs: system design update and `local/` rollout script/instructions
 - [x] Run `cleanTest` + `test` for both services, spotless, build, `git diff --check`; save evidence

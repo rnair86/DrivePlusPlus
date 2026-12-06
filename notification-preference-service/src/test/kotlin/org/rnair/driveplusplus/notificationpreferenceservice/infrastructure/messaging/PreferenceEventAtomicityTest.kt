@@ -1,6 +1,8 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -8,6 +10,7 @@ import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
+import jakarta.transaction.Status
 import jakarta.transaction.Synchronization
 import jakarta.transaction.TransactionSynchronizationRegistry
 import org.junit.jupiter.api.AfterEach
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.PreferenceUpdatedPayload
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
@@ -36,6 +40,9 @@ class PreferenceEventAtomicityTest {
 
     @Inject
     lateinit var repository: NotificationPreferenceRepository
+
+    @Inject
+    lateinit var publisher: DomainEventPublisher
 
     @Inject
     lateinit var registry: TransactionSynchronizationRegistry
@@ -104,6 +111,59 @@ class PreferenceEventAtomicityTest {
 
         assertTrue(probe.receivePayloads(expected = 0).isEmpty())
         assertTrue(repository.findAllForUser(user).isEmpty())
+    }
+
+    @Test
+    fun aTransactionMarkedRollbackOnlyBeforeTheWriteEmitsNothingAndStoresNothing() {
+        val user = newUser()
+
+        runCatching {
+            QuarkusTransaction.requiringNew().run {
+                registry.transactionStatus.let { assertEquals(Status.STATUS_ACTIVE, it) }
+                registry.setRollbackOnly()
+                toggle.execute(user, type, channel, false)
+                upsert.execute(user, listOf(preference(user, type, enabled = false)))
+            }
+        }
+
+        assertTrue(probe.receivePayloads(expected = 0).isEmpty(), "an event escaped from a rollback-only transaction")
+        assertTrue(repository.findAllForUser(user).isEmpty())
+    }
+
+    @Test
+    fun aPublisherCallInARollbackOnlyTransactionSendsNothing() {
+        val user = newUser()
+
+        runCatching {
+            QuarkusTransaction.requiringNew().run {
+                registry.setRollbackOnly()
+                assertEquals(Status.STATUS_MARKED_ROLLBACK, registry.transactionStatus)
+                publisher.publish(
+                    EventEnvelope(
+                        eventType = "preference.updated",
+                        source = "notification-preference-service",
+                        payload = PreferenceUpdatedPayload(user, type.name, channel.name, false, 1),
+                    ),
+                )
+            }
+        }
+
+        assertTrue(probe.receivePayloads(expected = 0).isEmpty(), "an event escaped from a rollback-only transaction")
+    }
+
+    @Test
+    fun outsideAnyTransactionTheEventIsSentDirectly() {
+        val user = newUser()
+
+        publisher.publish(
+            EventEnvelope(
+                eventType = "preference.updated",
+                source = "notification-preference-service",
+                payload = PreferenceUpdatedPayload(user, type.name, channel.name, true, 1),
+            ),
+        )
+
+        assertEquals(1, probe.receivePayloads(expected = 1).size)
     }
 
     @Test

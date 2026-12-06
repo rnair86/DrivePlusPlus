@@ -22,12 +22,19 @@ class RabbitMqEventPublisher(
 ) : AbstractRabbitMqEventPublisher(emitter) {
     private val log = Logger.getLogger(RabbitMqEventPublisher::class.java)
 
-    @Suppress("UNCHECKED_CAST")
     override fun publish(envelope: EventEnvelope<*>) {
-        if (transactions.transactionStatus != Status.STATUS_ACTIVE) {
-            super.publish(envelope)
-            return
+        when (transactions.transactionStatus) {
+            Status.STATUS_NO_TRANSACTION -> super.publish(envelope)
+
+            Status.STATUS_ACTIVE -> buffer(envelope)
+
+            // Marked for rollback, rolling back or already rolled back: the write will not commit, so the event must not leave.
+            else -> log.warnf("Event %s dropped: the transaction can no longer commit", envelope.eventId)
         }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun buffer(envelope: EventEnvelope<*>) {
         var pending = transactions.getResource(PENDING_KEY) as MutableList<EventEnvelope<*>>?
         if (pending == null) {
             pending = mutableListOf()
