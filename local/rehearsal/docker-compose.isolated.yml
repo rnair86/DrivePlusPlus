@@ -1,0 +1,9 @@
+# Rehearsal only: the same infrastructure (container names, ports, network) on separate, disposable volumes,
+# so the runbook helpers work unchanged and the normal local_pgdata / local_rabbitmq_data volumes are never touched.
+#   docker compose -f local/docker-compose.infrastructure.yml -f local/rehearsal/docker-compose.isolated.yml up -d
+# Return to the normal data with the first file alone.
+volumes:
+  pgdata:
+    name: dpp_rehearsal_pgdata
+  rabbitmq_data:
+    name: dpp_rehearsal_rabbitmq_data
