@@ -1,0 +1,9 @@
+# Only while the pre-DPP-28 images run against the migrated databases. Without this, Flyway validation stops them
+# at startup ("Detected applied migration not resolved locally"). See preference-revision-rollout.md.
+services:
+  notification-service:
+    environment:
+      QUARKUS_FLYWAY_IGNORE_FUTURE_MIGRATIONS: "true"
+  notification-preference-service:
+    environment:
+      QUARKUS_FLYWAY_IGNORE_FUTURE_MIGRATIONS: "true"

@@ -28,7 +28,7 @@ class NotificationListenerTest {
                 .put("studentId", studentId.toString())
                 .put("email", "student@example.com")
 
-        DomainEventListener(process).onUserEvent(domainEnvelope(eventId, "user.student.registered", payload))
+        DomainEventListener(process).dispatch(domainEnvelope(eventId, "user.student.registered", payload))
 
         verify(exactly = 1) {
             process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "student@example.com")))
@@ -40,7 +40,7 @@ class NotificationListenerTest {
         val process = mockk<ProcessDomainEventUseCase>()
         every { process.execute(any(), any(), any()) } just runs
 
-        DomainEventListener(process).onClassEvent(
+        DomainEventListener(process).dispatch(
             domainEnvelope(UUID.randomUUID(), "class.session.scheduled", JsonNodeFactory.instance.objectNode()),
         )
 

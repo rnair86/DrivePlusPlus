@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
 
 import io.smallrye.common.annotation.RunOnVirtualThread
+import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferencesUseCase
@@ -31,6 +32,8 @@ class UserRegisteredListener(
 ) {
     @Incoming("user-events")
     @RunOnVirtualThread
+    fun onMessage(message: JsonObject) = onMessage(message.mapTo(UserRegisteredEnvelope::class.java))
+
     fun onMessage(envelope: UserRegisteredEnvelope) {
         when (envelope.eventType) {
             "user.student.registered" -> {

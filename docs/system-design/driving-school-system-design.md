@@ -1414,10 +1414,14 @@ class PanachePaymentRepository : PaymentRepository, PanacheRepositoryBase<Paymen
 class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
     AbstractRabbitMqEventPublisher(emitter)
 
+// Consumers take a Vert.x JsonObject and map it to their envelope. The RabbitMQ connector converts an
+// application/json message only for String, JsonObject or JsonArray parameters; a typed parameter receives a Buffer.
 @ApplicationScoped
 class EnrollmentCreatedListener(private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollmentUseCase) {
     @Incoming("course-enrollment-events") @RunOnVirtualThread
-    fun onMessage(envelope: EventEnvelope<EnrollmentCreatedPayload>) = generateInvoiceOnEnrollmentUseCase.execute(envelope.payload)
+    fun onMessage(message: JsonObject) = onMessage(message.mapTo(EnrollmentCreatedEnvelope::class.java))
+
+    fun onMessage(envelope: EnrollmentCreatedEnvelope) = generateInvoiceOnEnrollmentUseCase.execute(envelope.payload)
 }
 
 @ApplicationScoped
@@ -1543,14 +1547,19 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
 @ApplicationScoped
 class UserRegisteredListener(private val seedDefaultPreferencesUseCase: SeedDefaultPreferencesUseCase) {
     @Incoming("user-events") @RunOnVirtualThread
-    fun onStudentRegistered(envelope: EventEnvelope<StudentRegisteredPayload>) =
-        seedDefaultPreferencesUseCase.execute(envelope.payload.studentId, "STUDENT")
-    @Incoming("user-events") @RunOnVirtualThread
-    fun onInstructorRegistered(envelope: EventEnvelope<InstructorRegisteredPayload>) =
-        seedDefaultPreferencesUseCase.execute(envelope.payload.instructorId, "INSTRUCTOR")
+    fun onMessage(message: JsonObject) = onMessage(message.mapTo(UserRegisteredEnvelope::class.java))
+
+    fun onMessage(envelope: UserRegisteredEnvelope) {
+        when (envelope.eventType) {
+            "user.student.registered" -> envelope.payload.studentId?.let { seedDefaultPreferencesUseCase.execute(it, "STUDENT") }
+            "user.instructor.registered" -> envelope.payload.instructorId?.let { seedDefaultPreferencesUseCase.execute(it, "INSTRUCTOR") }
+        }
+    }
 }
-data class StudentRegisteredPayload(val studentId: UUID, val email: String, val firstName: String, val lastName: String)
-data class InstructorRegisteredPayload(val instructorId: UUID, val email: String, val firstName: String, val lastName: String)
+data class UserRegisteredPayload(
+    val studentId: UUID? = null, val instructorId: UUID? = null,
+    val email: String? = null, val firstName: String? = null, val lastName: String? = null,
+)
 ```
 
 **Presentation:** `PreferenceResource` + DTOs, `PreferenceExceptionMapper : BaseExceptionMapper()`.
@@ -1742,40 +1751,45 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
 
 @ApplicationScoped
 class DomainEventListener(private val processDomainEventUseCase: ProcessDomainEventUseCase) {
-    @Incoming("appointment-events") @RunOnVirtualThread
-    fun onAppointmentEvent(envelope: EventEnvelope<Map<String, Any>>) {
-        val (eventType, recipients) = DomainEventMapping.map(envelope) // infra-only routing-key -> recipients mapping
-        processDomainEventUseCase.execute(envelope.eventId, eventType, recipients)
-    }
-    @Incoming("test-events") @RunOnVirtualThread
-    fun onTestEvent(envelope: EventEnvelope<Map<String, Any>>) {
-        val (eventType, recipients) = DomainEventMapping.map(envelope)
-        processDomainEventUseCase.execute(envelope.eventId, eventType, recipients)
-    }
-    @Incoming("payment-events") @RunOnVirtualThread
-    fun onPaymentEvent(envelope: EventEnvelope<Map<String, Any>>) {
-        val (eventType, recipients) = DomainEventMapping.map(envelope)
-        processDomainEventUseCase.execute(envelope.eventId, eventType, recipients)
-    }
+    @Incoming("user-events") @RunOnVirtualThread
+    fun onUserEvent(message: JsonObject) = dispatch(decode(message))
+
     @Incoming("class-events") @RunOnVirtualThread
-    fun onClassEvent(envelope: EventEnvelope<Map<String, Any>>) {
-        val (eventType, recipients) = DomainEventMapping.map(envelope)
+    fun onClassEvent(message: JsonObject) = dispatch(decode(message))
+
+    @Incoming("appointment-events") @RunOnVirtualThread
+    fun onAppointmentEvent(message: JsonObject) = dispatch(decode(message))
+
+    @Incoming("test-events") @RunOnVirtualThread
+    fun onTestEvent(message: JsonObject) = dispatch(decode(message))
+
+    @Incoming("payment-events") @RunOnVirtualThread
+    fun onPaymentEvent(message: JsonObject) = dispatch(decode(message))
+
+    private fun decode(message: JsonObject) = message.mapTo(DomainEventEnvelope::class.java)
+
+    fun dispatch(envelope: DomainEventEnvelope) {
+        // unmapped event types are acknowledged and ignored
+        val (eventType, recipients) = DomainEventMapping.map(envelope.eventType, envelope.payload) ?: return
         processDomainEventUseCase.execute(envelope.eventId, eventType, recipients)
     }
 }
 object DomainEventMapping {
-    fun map(envelope: EventEnvelope<Map<String, Any>>): Pair<NotificationEventType, List<Recipient>> {
-        // routing-key -> NotificationEventType + recipient extraction lives here, kept out of the use case deliberately
-        TODO("maps envelope.eventType string + payload fields to (NotificationEventType, recipients)")
-    }
+    // routing-key -> NotificationEventType + recipient extraction lives here, kept out of the use case deliberately
+    fun map(eventType: String, payload: JsonNode): Pair<NotificationEventType, List<Recipient>>? = TODO()
 }
 
 @ApplicationScoped
 class PreferenceUpdatedListener(private val updatePreferenceCacheUseCase: UpdatePreferenceCacheUseCase) {
     @Incoming("preference-updates") @RunOnVirtualThread
-    fun onMessage(envelope: EventEnvelope<PreferenceUpdatedPayload>) {
+    fun onMessage(message: JsonObject) = onMessage(message.mapTo(PreferenceUpdatedEnvelope::class.java))
+
+    fun onMessage(envelope: PreferenceUpdatedEnvelope) {
         val p = envelope.payload
-        updatePreferenceCacheUseCase.execute(p.userId, NotificationEventType.valueOf(p.eventType), NotificationChannel.valueOf(p.channel), p.enabled)
+        // unknown event types or channels are ignored in the implementation
+        updatePreferenceCacheUseCase.execute(
+            p.userId, NotificationEventType.valueOf(p.eventType), NotificationChannel.valueOf(p.channel), p.enabled, p.revision,
+        )
     }
 }
 ```
@@ -1791,7 +1805,7 @@ class PreferenceUpdatedListener(private val updatePreferenceCacheUseCase: Update
 - `preference_cache.revision` (consumer, default 0) is gated by one conditional upsert: apply only if `incoming > cached`, or if both are 0 (legacy events keep arrival-order behaviour for keys that never held a revision). Duplicate, older and concurrent deliveries therefore leave the highest revision and its state; a legacy event cannot overwrite a revisioned entry.
 - Quiet hours are not part of the revisioned event yet; they join it under DPP-26 / DPP-47.
 - Events leave the service only after the write transaction commits (`RabbitMqEventPublisher` holds them in the JTA transaction and sends them from the after-completion callback; outside any transaction it sends directly; in a transaction that can no longer commit it drops the event). A rolled-back or commit-failed write emits nothing, so a revision that never committed is never seen by the consumer and cannot collide with the next committed write. The send itself is not durable until DPP-9; a lost event is repaired by the next write (higher revision) or by the snapshot.
-- Rollout is a maintenance cutover: drain with the old consumers still running (preference service for `preferences.q.user-events`, payment-service for `payment.q.enrollment-events`, notification-service for `notif.q.*`), then a paused interval with all producers and both old services stopped, then the new preference service, the ADMIN snapshot (`POST /api/v1/preferences/snapshot`, direct on port 8085 and operator-only, not gateway-routed), a re-check that the domain queues are empty, the new notification-service, and a count and checksum comparison of keys, revisions and state across the two databases before resuming. Mixed old/new runtime is unsafe: additive columns give database compatibility, not runtime compatibility. Rollback is coordinated, takes a final snapshot before stopping, never resets a revision, and roll-forward after an old-producer window first bumps every revision by one. The release images are built from fresh fast-jars before the window and the previously running images are tagged so rollback restores them without a checkout; the identity outbox is drained while `user-service` still runs. Steps and PowerShell (individually exercised helpers; the full cutover and rollback are untested): `local/preference-revision-rollout.md`.
+- Rollout is a maintenance cutover: drain with the old consumers still running (preference service for `preferences.q.user-events`, payment-service for `payment.q.enrollment-events`, notification-service for `notif.q.*`), then a paused interval with all producers and both old services stopped, then the new preference service, the ADMIN snapshot (`POST /api/v1/preferences/snapshot`, direct on port 8085 and operator-only, not gateway-routed), a re-check that the domain queues are empty, the new notification-service, and a count and checksum comparison of keys, revisions and state across the two databases before resuming. Mixed old/new runtime is unsafe: additive columns give database compatibility, not runtime compatibility. Rollback is coordinated, takes a final snapshot before stopping, never resets a revision, and roll-forward after an old-producer window first bumps every revision by one. The release images are built from fresh fast-jars before the window and the previously running images are tagged so rollback restores them without a checkout; the identity outbox is drained while `user-service` still runs. Steps (PowerShell 7): `local/preference-revision-rollout.md`. Cutover, rollback and roll-forward passed a local rehearsal on disposable data whose old release was a patched baseline (pre-DPP-28 plus the listener decoding fix), see `docs/deployment-rehearsal/2026-12-06-local-rehearsal.md`; with the original pre-DPP-28 build only image restore and startup were exercised, and its consumers cannot decode messages.
 ---
 
 ## 5. API Gateway

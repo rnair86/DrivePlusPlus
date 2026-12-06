@@ -1,0 +1,37 @@
+volumes:  local_pgdata    local_rabbitmq_data
+8080 ready
+8081 ready
+8082 ready
+8083 ready
+8084 ready
+8085 ready
+8086 ready
+identity flyway: 1.0.0,1.1.0,1.2.0
+course flyway: 1.0.0
+appointment flyway: 1.0.0
+test flyway: 1.0.0
+payment flyway: 1.0.0
+preferences flyway: 1.0.0,1.1.0
+notification flyway: 1.0.0,2.0.0,3.0.0
+notif.q.test-events ready=0 unacked=0
+notif.q.user-events ready=0 unacked=0
+notif.q.preference-updates ready=0 unacked=0
+payment.q.enrollment-events ready=0 unacked=0
+notif.q.payment-events ready=0 unacked=0
+notif.q.class-events ready=0 unacked=0
+notif.q.appointment-events ready=0 unacked=0
+preferences.q.user-events ready=0 unacked=0
+/api/v1/students unauthenticated: 401
+/api/v1/courses unauthenticated: 401
+/api/v1/invoices unauthenticated: 401
+admin env in user-service: 0 non-empty
+dpp_local_services-appointment-service-1 image=d9ed95708f37 restarts=0 errorLines=0
+dpp_local_services-course-service-1 image=7aca56fdddf2 restarts=0 errorLines=0
+dpp_local_services-notification-service-1 image=201b2f267358 restarts=0 errorLines=0
+dpp_local_services-payment-service-1 image=6faacd5d99db restarts=0 errorLines=1
+dpp_local_services-test-service-1 image=a100a5dd44b2 restarts=0 errorLines=0
+dpp_local_services-user-service-1 image=48159a05f597 restarts=0 errorLines=0
+dpp_local_services-notification-preference-service-1 image=32841efc2566 restarts=0 errorLines=0
+dpp_rabbitmq image=d74949457982 restarts=0 errorLines=0
+dpp_postgres image=64c8b0d31e4a restarts=0 errorLines=0
+dpp_traefik image=1336e85aaed2 restarts=0 errorLines=0

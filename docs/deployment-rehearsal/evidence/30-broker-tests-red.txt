@@ -1,0 +1,28 @@
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedEnvelope (io.vertx.core.buffer.impl.Buffer
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging.UserRegisteredEnvelope (io.vertx.core.buffer
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.PreferenceUpdatedEnvelope (io.vertx.core.buffer.impl.B
+NotificationConsumersBrokerTest > classEventsAreConsumed() FAILED
+EnrollmentCreatedBrokerTest > anEnrollmentEventCreatesTheInvoice() FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging.UserRegisteredEnvelope (io.vertx.core.buffer
+UserRegisteredBrokerTest > anInstructorRegistrationFromTheEmitterSeedsTheInstructorDefaults() FAILED
+1 test completed, 1 failed
+> Task :payment-service:test FAILED
+NotificationConsumersBrokerTest > aRevisionedPreferenceUpdateReachesTheCache() FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+UserRegisteredBrokerTest > aStudentRegistrationFromTheOutboxRelaySeedsTheStudentDefaults() FAILED
+2 tests completed, 2 failed
+> Task :notification-preference-service:test FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+NotificationConsumersBrokerTest > userEventsFromTheOutboxRelayAreNotified() FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+NotificationConsumersBrokerTest > testEventsAreNotified() FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.DomainEventEnvelope (io.vertx.core.buffer.impl.BufferI
+NotificationConsumersBrokerTest > appointmentEventsAreNotified() FAILED
+java.lang.ClassCastException: class io.vertx.core.buffer.impl.BufferImpl cannot be cast to class org.rnair.driveplusplus.notificationservice.infrastructure.messaging.PreferenceUpdatedEnvelope (io.vertx.core.buffer.impl.B
+NotificationConsumersBrokerTest > paymentEventsAreNotified() FAILED
+NotificationConsumersBrokerTest > aLegacyPreferenceUpdateIsStoredAsRevisionZero() FAILED
+7 tests completed, 7 failed
+> Task :notification-service:test FAILED
+BUILD FAILED in 3m 13s

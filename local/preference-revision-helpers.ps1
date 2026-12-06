@@ -1,3 +1,4 @@
+#requires -Version 7.0
 # Helpers for local/preference-revision-rollout.md. Dot-source from the repository root:  . .\local\preference-revision-helpers.ps1
 # Every native command is checked: a failure throws, so a broken check can never read as "equal" or "empty".
 
@@ -81,21 +82,18 @@ function Get-ServicePortLines {
   $out
 }
 
-# Bounded wait for a service to listen (Quarkus opens the port only after Flyway has migrated) and for the expected migration.
+# Bounded wait for the service to report ready, then require the expected migration. A TCP connect is not enough:
+# Docker accepts connections on a published port before the application inside is listening.
 function Wait-ServiceReady([int]$Port, [string]$Db, [string]$FlywayVersion, [int]$TimeoutSeconds = 180) {
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   while ((Get-Date) -lt $deadline) {
-    $client = [System.Net.Sockets.TcpClient]::new()
-    try {
-      $client.Connect('127.0.0.1', $Port)
+    $status = try { (Invoke-WebRequest "http://127.0.0.1:$Port/q/health/ready" -TimeoutSec 3 -SkipHttpErrorCheck).StatusCode } catch { 0 }
+    if ($status -eq 200) {
       $latest = Invoke-Psql $Db 'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1'
       if ($latest -ne $FlywayVersion) { throw "Expected Flyway $FlywayVersion in '$Db' but found '$latest'." }
       return
-    } catch [System.Net.Sockets.SocketException] {
-      Start-Sleep -Seconds 3
-    } finally {
-      $client.Dispose()
     }
+    Start-Sleep -Seconds 3
   }
   throw "Service on port $Port did not become ready within $TimeoutSeconds seconds."
 }

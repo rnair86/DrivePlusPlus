@@ -1,0 +1,47 @@
+
+=== 16:24:43 rollback 1: loopback overlay, token and drain
+ready: 8080,8081,8082,8083,8084,8085,8086
+
+=== 16:25:24 rollback 2: final snapshot and comparison
+published=24
+DIGESTS EQUAL (rows 24, revisions included)
+source opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r3 94049d98/APPOINTMENT_REMINDER/r2 94049d98/TEST_REMINDER/r1
+cache  opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r3 94049d98/APPOINTMENT_REMINDER/r2 94049d98/TEST_REMINDER/r1
+
+=== 16:25:33 rollback 3-4: pause, restore kept images
+notification-service container=05d559de2229 latest=05d559de2229 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=04b7f7916c50 latest=04b7f7916c50 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
+
+=== 16:25:47 rollback 5: comparison without revisions
+DIGESTS EQUAL (rows 24, revisions excluded)
+
+=== 16:25:56 rollback 6: resume on the old release
+ready: 8080,8081,8082,8083,8084,8085,8086
+notification-service container=05d559de2229 latest=05d559de2229 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=04b7f7916c50 latest=04b7f7916c50 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
+s1 (opted out) PAYMENT_RECEIVED: SUPPRESSED_BY_PREFERENCE
+s2 PAYMENT_RECEIVED: SENT
+source opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r3 94049d98/APPOINTMENT_REMINDER/r2 94049d98/TEST_REMINDER/r1 94049d98/TEST_SCHEDULED/r1
+cache  opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r3 94049d98/APPOINTMENT_REMINDER/r2 94049d98/TEST_REMINDER/r1 94049d98/TEST_SCHEDULED/r1
+DIGESTS EQUAL (rows 24, revisions excluded)
+consumer failures in running containers: 0
+
+=== 16:26:23 roll forward: drain, pause, advance revisions, restore new images
+ready: 8080,8081,8082,8083,8084,8085,8086
+UPDATE 24
+
+=== 16:27:13 cutover 6-10 again
+published=24
+notification-service container=201b2f267358 latest=201b2f267358 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=32841efc2566 latest=32841efc2566 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
+DIGESTS EQUAL (rows 24, revisions included)
+source opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r2 0b3dcb60/PAYMENT_RECEIVED/r4 94049d98/APPOINTMENT_REMINDER/r3 94049d98/TEST_REMINDER/r2 94049d98/TEST_SCHEDULED/r2
+cache  opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r2 0b3dcb60/PAYMENT_RECEIVED/r4 94049d98/APPOINTMENT_REMINDER/r3 94049d98/TEST_REMINDER/r2 94049d98/TEST_SCHEDULED/r2
+
+=== 16:27:49 cutover 11: resume
+ready: 8080,8081,8082,8083,8084,8085,8086
+s1 (opted out) PAYMENT_RECEIVED: SUPPRESSED_BY_PREFERENCE
+s2 PAYMENT_RECEIVED: SENT
+consumer failures in running containers: 0
+notification-service container=201b2f267358 latest=201b2f267358 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=32841efc2566 latest=32841efc2566 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
