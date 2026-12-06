@@ -50,3 +50,9 @@ An evidence-based decision grounded in the DPP-6 pilot prevents duplicating subt
 - [x] Update `docs/system-design/driving-school-system-design.md` and `docs/system-design/user-service-outbox-pilot.md`
 - [x] File any required prerequisite ticket(s) for shared implementation if selected by the decision (filed [DPP-54](https://rnair86.atlassian.net/browse/DPP-54))
 - [x] Run `git diff --check`, verify all acceptance criteria, update plan checklist, and commit changes
+
+- [x] Correct review findings: rollout gates, ordering, transaction wiring, pilot isolation, and deduplication key
+- [x] Add and verify DPP-54 blocker links to all five migrations
+- [x] Verify review corrections and prepare a PR for the proposed decision
+
+Review corrections: added DPP-14 enrollment replay and DPP-28 preference revision rollout gates and regression checks; verified five DPP-54 Blocks links in Jira. Corrected current Jakarta wiring, proposed adopter atomicity, pilot test isolation, and notification deduplication key. Saved XML reports independently verified: 263 tests across 47 suites, zero failures/errors/skips. Documentation-only corrections checked with `git diff --check`; runtime suites were not repeated. Decision remains proposed for review in a draft PR.

@@ -13,7 +13,7 @@ Extract the proven transactional outbox runtime from `user-service` into a **thi
 
 - **Zero new third-party dependencies:** `dpp-outbox` uses only libraries already managed by the Quarkus BOM and `dpp.kotlin-library` (`quarkus-hibernate-orm-panache-kotlin`, `quarkus-messaging-rabbitmq` / `com.rabbitmq:amqp-client`, `quarkus-narayana-jta`, `quarkus-rest-jackson`).
 - **Incremental, collision-free rollout:** Because `dpp-outbox` is an explicit dependency (`implementation(project(":dpp-outbox"))`), non-migrated services and `notification-service` keep using `AbstractRabbitMqEventPublisher` without CDI `AmbiguousResolutionException`.
-- **Clean Architecture intact:** Service `core` and `application` layers continue to depend only on `DomainEventPublisher` and `EventEnvelope` in `dpp-commons`, with zero outbox or framework imports.
+- **Architecture boundary:** Adoption adds no outbox runtime dependency to service `core` or `application` code; these layers use the `DomainEventPublisher` and `EventEnvelope` contracts. Application use cases currently import Jakarta CDI and JTA annotations. Moving framework wiring and transaction decorators into adapters remains the target of the separate framework-independence tickets.
 - **Prerequisite before service migrations:** [DPP-54](https://rnair86.atlassian.net/browse/DPP-54) extracts `:dpp-outbox`, adds small operational hardening (configurable client name, per-row backoff, and bounded published-row cleanup), and migrates `user-service` onto `:dpp-outbox` before DPP-9, DPP-17, DPP-19, DPP-22, and DPP-24 begin.
 
 ---
@@ -55,7 +55,7 @@ The `user-service` pilot comprises six small infrastructure classes totaling ~35
 | Concurrent relay safety | `OutboxRelayTest`: 4 concurrent relays draining 40 rows dispatched every row once (`maxConcurrentPerEvent == 1`, `maxConcurrentSends > 1`) via `FOR UPDATE SKIP LOCKED`. Removing `FOR UPDATE SKIP LOCKED` caused 160 sends for 40 rows. |
 | Consumer replay idempotency | Confirmed in DPP-6/DPP-7: replaying a relayed `user.student.registered` event to `notification-preference-service` preserved user opt-outs and quiet hours. |
 | PII-safe logging | `OutboxRelayTest`: log output contained `eventId` and exception class name only; no email, name, or exception message text appeared in logs or `last_error`. |
-| Test isolation | `DisposableSchemaResource` + `DisposableExchangeResource` isolated every `@QuarkusTest` to a temporary PostgreSQL schema and throwaway topic exchange. |
+| Test isolation | `DisposableSchemaResource` isolates the pilot Quarkus tests to temporary PostgreSQL schemas; `DisposableExchangeResource` provides a throwaway topic exchange specifically for the broker tests. |
 
 ### 2.3 Adopting Service Codebase Evidence (Observed)
 
@@ -132,8 +132,8 @@ CREATE INDEX idx_outbox_events_published
 
 ### 5.2 Transaction & Publisher Boundaries
 
-- **(Observed in DPP-6)** `OutboxEventPublisher` is the sole `DomainEventPublisher` bean in an adopting service. Its `publish(envelope)` method is annotated with `@Transactional(Transactional.TxType.MANDATORY, rollbackOn = [JsonProcessingException::class])`. Calling it without an active transaction fails fast (`TransactionalException` / `TransactionRequiredException`).
-- **(Observed in DPP-6)** Every use case that publishes one or more events runs inside `@Transactional`. Multi-event loops (e.g., `UpsertPreferencesUseCase`, scheduled reminder/overdue use cases) insert all outbox rows in the same transaction as the domain mutations (`upsert`, `markReminderSent`, `markOverdue`).
+- **(Observed in DPP-6; required for future adopters)** `OutboxEventPublisher` is the sole `DomainEventPublisher` bean in `user-service`. Its `publish(envelope)` method is annotated with `@Transactional(Transactional.TxType.MANDATORY, rollbackOn = [JsonProcessingException::class])`. Calling it without an active transaction fails fast (`TransactionalException` / `TransactionRequiredException`).
+- **(Observed)** The pilot and the five future adopters currently place publishing calls inside `@Transactional` use cases. Only `user-service` currently writes outbox rows. **(Proposed for migrations)** Multi-event loops (e.g., `UpsertPreferencesUseCase`, scheduled reminder/overdue use cases) must insert all outbox rows in the same transaction as the domain mutations (`upsert`, `markReminderSent`, `markOverdue`). Preserve service-local transaction boundaries during adoption; the later adapter work must move these annotations out of application code without changing atomicity.
 - Adopting services delete their local `RabbitMqEventPublisher` class and `mp.messaging.outgoing.dpp-events-out.*` properties. Services with `@Incoming` listeners (`notification-preference-service`, `payment-service`) keep `mp.messaging.incoming.*`.
 
 ### 5.3 Broker Confirmation & Wire Contract
@@ -145,7 +145,7 @@ CREATE INDEX idx_outbox_events_published
 ### 5.4 Stable IDs & Delivery Semantics
 
 - **(Observed in DPP-6)** `EventEnvelope.eventId` is generated once by the caller, persisted with a `UNIQUE` constraint, and reused verbatim on every relay retry. `occurredAt` is truncated to `ChronoUnit.MICROS` before insert so stored and relayed timestamps match.
-- **(Observed in DPP-6)** Delivery is **at-least-once**: if the broker confirms a publish and the subsequent DB commit (`markPublished`) fails, the row stays pending and is re-sent with the same `eventId`, `occurredAt`, and `payload`. Downstream consumers must remain idempotent (as already verified for `notification-preference-service` in DPP-7 and `notification-service`'s `UNIQUE (source_event_id, channel)`).
+- **(Observed in DPP-6)** Delivery is **at-least-once**: if the broker confirms a publish and the subsequent DB commit (`markPublished`) fails, the row stays pending and is re-sent with the same `eventId`, `occurredAt`, and `payload`. Downstream consumers must remain idempotent (as already verified for `notification-preference-service` in DPP-7 and `notification-service`'s `UNIQUE (source_event_id, user_id, channel)`).
 
 ### 5.5 Retry, Backoff, Head-of-Line Isolation, and Cleanup Behavior
 
@@ -196,11 +196,16 @@ dpp.outbox.cleanup.batch-size=500
 
 | Ticket | Service | DB / RabbitMQ User | Outbound Events | Publishing Use Cases (All Already `@Transactional`) | Keep `@Incoming`? |
 |---|---|---|---|---|---|
-| [DPP-9](https://rnair86.atlassian.net/browse/DPP-9) | `notification-preference-service` | `preferences` / `preferences_user` | `preference.updated` | `UpsertPreferencesUseCase` (multi-event loop), `TogglePreferenceUseCase` | Yes (`user-events`) |
+| [DPP-9](https://rnair86.atlassian.net/browse/DPP-9) | `notification-preference-service` | `preferences` / `preferences_user` | `preference.updated` | `UpsertPreferencesUseCase` (multi-event loop), `TogglePreferenceUseCase` | Yes (`user-events`); DPP-28 rollout gate below |
 | [DPP-17](https://rnair86.atlassian.net/browse/DPP-17) | `payment-service` | `payment` / `payment_user` | `payment.invoice.created`, `payment.received`, `payment.reminder.due`, `payment.overdue` | `CreateInvoiceUseCase` (also called by `GenerateInvoiceOnEnrollmentUseCase`), `RecordPaymentUseCase`, `FindDueReminderInvoicesUseCase`, `MarkOverdueInvoicesUseCase` | Yes (`course-enrollment-events`) |
-| [DPP-19](https://rnair86.atlassian.net/browse/DPP-19) | `course-service` | `course` / `course_user` | `class.batch.created`, `class.session.scheduled`, `class.session.rescheduled`, `class.session.cancelled`, `course.enrollment.created`, `course.enrollment.withdrawn` | `CreateClassBatchUseCase`, `ScheduleSessionUseCase`, `RescheduleSessionUseCase`, `CancelSessionUseCase`, `EnrollStudentUseCase`, `WithdrawEnrollmentUseCase` | No |
+| [DPP-19](https://rnair86.atlassian.net/browse/DPP-19) | `course-service` | `course` / `course_user` | `class.batch.created`, `class.session.scheduled`, `class.session.rescheduled`, `class.session.cancelled`, `course.enrollment.created`, `course.enrollment.withdrawn` | `CreateClassBatchUseCase`, `ScheduleSessionUseCase`, `RescheduleSessionUseCase`, `CancelSessionUseCase`, `EnrollStudentUseCase`, `WithdrawEnrollmentUseCase` | No; DPP-14 rollout gate below |
 | [DPP-22](https://rnair86.atlassian.net/browse/DPP-22) | `appointment-service` | `appointment` / `appointment_user` | `appointment.created`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.reminder.due` | `BookAppointmentUseCase`, `RescheduleAppointmentUseCase`, `CancelAppointmentUseCase`, `FindDueReminderAppointmentsUseCase` | No |
 | [DPP-24](https://rnair86.atlassian.net/browse/DPP-24) | `test-service` | `test` / `test_user` | `test.scheduled`, `test.rescheduled`, `test.cancelled`, `test.result.published`, `test.reminder.due` | `ScheduleTestUseCase`, `RescheduleTestUseCase`, `CancelTestUseCase`, `RecordTestResultUseCase`, `FindDueReminderTestsUseCase` | No |
+
+**Service-specific rollout gates:**
+
+- **DPP-19 / course-service:** DPP-14 (one invoice per enrollment) must be complete before enrollment-event retries are enabled in a shared deployment. Replay a relayed `course.enrollment.created` event and verify exactly one invoice exists for that enrollment.
+- **DPP-9 / notification-preference-service:** Coordinate rollout with DPP-28 (revision-aware preference updates). Enable consumer revision checks before producer retries/backoff. Deliver an older enable event after a newer opt-out and verify the cached preference and notification delivery remain disabled. Registration replay coverage from DPP-7 does not cover this path.
 
 **Concrete adoption checklist for each migration ticket:**
 1. Add `implementation(project(":dpp-outbox"))` to `<service>/build.gradle.kts`.
@@ -217,5 +222,5 @@ dpp.outbox.cleanup.batch-size=500
 
 - **In-flight broker drop mid-publish:** The pilot tested broker unavailability via proxy stop between ticks; a TCP drop mid-`basicPublish` relies on `waitForConfirmsOrDie(confirmTimeout)` + `retire()` and should be exercised in DPP-54 if practical.
 - **Unroutable messages:** Publishing without AMQP `mandatory=true` means RabbitMQ confirms messages even if no queue binding matches. Today all event prefixes (`user.#`, `class.#`, `course.enrollment.#`, `appointment.#`, `test.#`, `payment.#`, `preference.updated`) have durable bindings in `local/rabbitmq/definitions.json`.
-- **Ordering across concurrent relays:** `FOR UPDATE SKIP LOCKED` guarantees single-in-flight delivery per row, not strict global ordering across multiple service replicas. No current consumer requires strict cross-event ordering.
+- **Ordering across concurrent relays:** `FOR UPDATE SKIP LOCKED` guarantees single-in-flight delivery per row, not strict global ordering across multiple service replicas. The current notification preference cache overwrites values on arrival and is vulnerable to stale events. DPP-28 must make it reject older revisions before DPP-9 enables retries or backoff in a shared deployment. DPP-7 protects registration replay, not preference update ordering.
 - **DB connection hold time during broker slowness:** Each relay tick holds one DB connection for up to `confirm-timeout` (default `10s`) while waiting for broker confirmation. Keeping `confirm-timeout` bounded and using per-row backoff limits connection pressure during outages.
