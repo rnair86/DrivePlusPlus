@@ -1967,6 +1967,8 @@ CREATE INDEX idx_student_profiles_name ON student_profiles (lower(first_name), l
 -- Per DPP-49 (design/outbox-reuse-decision.md), prerequisite ticket DPP-54 extracts the outbox runtime
 -- into an opt-in `:dpp-outbox` module and adds `next_attempt_at` + published cleanup index for all
 -- adopting producer services; each adopting service owns its own local `outbox_events` table via Flyway.
+-- The DDL below is the current pilot schema. For proposed fresh/upgrade DDL see section 5.1
+-- of design/outbox-reuse-decision.md; do not replay CREATE TABLE against the pilot table.
 CREATE TABLE outbox_events (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,   -- relay order
     event_id UUID NOT NULL UNIQUE,
