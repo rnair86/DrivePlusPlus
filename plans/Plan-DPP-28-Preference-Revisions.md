@@ -35,6 +35,21 @@ Rollout (documented in `local/`): a maintenance cutover, not a rolling deploy. P
 4. Medium: operator-only snapshot access. `local/docker-compose.maintenance.yml` re-binds the direct service ports to 127.0.0.1; the runbook requires an operator-only host, quiesced publisher ports, the ADMIN token fetched before `user-service` stops (15 minute TTL, checked before use, safe renewal by a brief gateway-blocked `user-service` start), and PowerShell functions instead of string shorthands. Commands were executed against the running local broker and database.
 5. Low: stale plan wording and checklist corrected (V3.0.0, ADMIN endpoint accepted).
 
+## Follow-up Review Fixes, round 3 (after commit b832ce5; runbook and plan only, no runtime change)
+
+Product code is cleared; these are documentation corrections found by the parent and the Antigravity review.
+
+1. Fail-open verification: `Invoke-Psql` now uses `ON_ERROR_STOP` and throws on a non-zero native exit code; `Get-StateDigest` requires exactly one `count hash` result with a non-zero count; digest comparison goes through `Assert-SameDigest`. Validated with a missing database, a failing query, an empty table and a valid live comparison.
+2. Packaging: `local/Dockerfile.service` copies `build/quarkus-app`, so the runbook builds both fast-jars (`quarkusBuild -x test`) for the intended release before the window. Rollback never checks out an old revision: the images running before the cutover are tagged `pre-dpp28` by image ID and restored with `--no-build`, and the new images are tagged `dpp28` so roll-forward is deliberate. The maintenance overlay stays in place because no checkout is needed.
+3. user-service runs `dpp-outbox` every 2 seconds, so it can publish without an HTTP request. The runbook drains the identity outbox (pending, unsuppressed rows) while user-service still runs, before stopping it, and token renewal applies the domain-queue gate again.
+4. Port check restricted to the compose project's containers (not Traefik 8088); native docker commands fail closed; bounded readiness waits check the port and the expected Flyway version.
+5. Status distinction (see Verification status below): only individual helper commands, the overlay and the packaging were exercised; the full cutover and rollback were never run.
+
+## Verification status of the runbook
+
+- Exercised individually against the live local broker and database: the helpers, the digest comparison, the overlay (`docker compose config`), the Flyway version query.
+- Not exercised: stopping/starting services, building and retagging images, the snapshot call against a running service, the full cutover, the full rollback and roll-forward. These remain unverified.
+
 ## Impacted Services
 
 - `notification-preference-service`: migration, entity, mapper, model, repository, use cases, new snapshot use case and ADMIN endpoint, event payload, tests.
@@ -59,6 +74,12 @@ Rollout (documented in `local/`): a maintenance cutover, not a rolling deploy. P
 - ADMIN role must be present in the JWT `groups` claim (user-service issues it).
 
 ## Execution Checklist
+
+Round 3 (docs only):
+- [x] Runbook helpers fail closed; helper validation run and saved
+- [x] Packaging, image retag, rollback-by-image, outbox drain, port check, readiness waits in the runbook
+- [x] System design wording matches; verification status stated honestly
+- [x] Commit
 
 Round 2:
 - [x] Publisher: dispatch only on NO_TRANSACTION, buffer on ACTIVE, drop otherwise
