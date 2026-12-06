@@ -1,0 +1,29 @@
+
+=== 16:20:08 stop application services and gateway on the normal data (containers only)
+
+=== 16:20:11 switch infrastructure to disposable rehearsal volumes
+
+=== 16:20:32 start all services with the old notification and preference images
+old image tag: old-patched
+ready: 8080,8081,8082,8083,8084,8085,8086
+notification-service container=05d559de2229 latest=05d559de2229 dpp28=b1cf9d206526 old-release=792ef2d35eeb
+notification-preference-service container=04b7f7916c50 latest=04b7f7916c50 dpp28=4c7e0cc82784 old-release=325d3ccb84c1
+identity flyway: 1.0.0,1.1.0,1.2.0
+preferences flyway: 1.0.0
+notification flyway: 1.0.0,2.0.0
+
+=== 16:20:56 register users through the gateway
+preference rows: 16 (7 per student, 2 per instructor)
+welcome log: INSTRUCTOR_REGISTERED:SENT:1 STUDENT_REGISTERED:SENT:2
+
+=== 16:21:00 opt-outs on the old release
+s1 PAYMENT_RECEIVED notification on old release: SUPPRESSED_BY_PREFERENCE
+s2 PAYMENT_RECEIVED notification on old release: SENT
+
+=== 16:21:12 lose one opt-out event on purpose (disposable data): source has it, cache does not
+ready: 8086
+source opt-outs: 0b3dcb60/APPOINTMENT_REMINDER 0b3dcb60/PAYMENT_RECEIVED 94049d98/TEST_REMINDER
+cache  opt-outs: 0b3dcb60/APPOINTMENT_REMINDER 0b3dcb60/PAYMENT_RECEIVED
+VERIFICATION FAILED: Cache differs from source: '17 f831adbfa995588eff6512c72d52b06c' vs '2 383a819ab7402b74c34239c8dcb89840'
+consumer failures in running containers: 0
+mounts:  dpp_rehearsal3_pgdata    dpp_rehearsal3_rabbitmq_data

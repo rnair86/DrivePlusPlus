@@ -1,0 +1,12 @@
+dpp_local_services-notification-preference-service-1 | Restarting (1) 33 seconds ago | dpp/notification-preference-service
+dpp_local_services-notification-service-1 | Restarting (1) 33 seconds ago | dpp/notification-service
+--- notification-preference-service image=325d3ccb84c1
+Caused by: org.flywaydb.core.api.exception.FlywayValidateException: Validate failed: Migrations have failed validation
+Detected applied migration not resolved locally: 1.1.0.
+--- notification-service image=792ef2d35eeb
+2026-12-06 20:56:37,344 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://dpp_postgres:5432/notification (PostgreSQL 18.7)
+Caused by: org.flywaydb.core.api.exception.FlywayValidateException: Validate failed: Migrations have failed validation
+Detected applied migration not resolved locally: 3.0.0.
+2026-12-06 20:56:43,000 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://dpp_postgres:5432/notification (PostgreSQL 18.7)
+8085 No connection could be made because the target machine actively refused it. (127.0.0.1:8085)
+8086 No connection could be made because the target machine actively refused it. (127.0.0.1:8086)

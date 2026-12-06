@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import io.smallrye.common.annotation.RunOnVirtualThread
+import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase
@@ -25,25 +26,27 @@ class DomainEventListener(
 ) {
     @Incoming("user-events")
     @RunOnVirtualThread
-    fun onUserEvent(envelope: DomainEventEnvelope) = dispatch(envelope)
+    fun onUserEvent(message: JsonObject) = dispatch(decode(message))
 
     @Incoming("class-events")
     @RunOnVirtualThread
-    fun onClassEvent(envelope: DomainEventEnvelope) = dispatch(envelope)
+    fun onClassEvent(message: JsonObject) = dispatch(decode(message))
 
     @Incoming("appointment-events")
     @RunOnVirtualThread
-    fun onAppointmentEvent(envelope: DomainEventEnvelope) = dispatch(envelope)
+    fun onAppointmentEvent(message: JsonObject) = dispatch(decode(message))
 
     @Incoming("test-events")
     @RunOnVirtualThread
-    fun onTestEvent(envelope: DomainEventEnvelope) = dispatch(envelope)
+    fun onTestEvent(message: JsonObject) = dispatch(decode(message))
 
     @Incoming("payment-events")
     @RunOnVirtualThread
-    fun onPaymentEvent(envelope: DomainEventEnvelope) = dispatch(envelope)
+    fun onPaymentEvent(message: JsonObject) = dispatch(decode(message))
 
-    private fun dispatch(envelope: DomainEventEnvelope) {
+    private fun decode(message: JsonObject) = message.mapTo(DomainEventEnvelope::class.java)
+
+    fun dispatch(envelope: DomainEventEnvelope) {
         val mapped = DomainEventMapping.map(envelope.eventType, envelope.payload) ?: return
         processDomainEventUseCase.execute(envelope.eventId, mapped.first, mapped.second)
     }

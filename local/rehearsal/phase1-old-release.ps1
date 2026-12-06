@@ -1,4 +1,6 @@
 # Disposable volumes, old (pre-DPP-28) notification and preference images, seeded users and opt-outs.
+# REHEARSAL_OLD_TAG: 'old-release' is the unmodified 15f53d3 build; 'old-patched' is 15f53d3 plus the listener
+# decoding fix, a patched baseline and not the original release.
 . .\local\rehearsal\common.ps1
 
 Step 'stop application services and gateway on the normal data (containers only)'
@@ -12,7 +14,9 @@ Wait-Until 'rabbitmq queues' { try { (Get-QueueDepth).Name -contains 'notif.q.pr
 "volumes: $((docker inspect --format '{{range .Mounts}}{{.Name}} {{end}}' dpp_postgres dpp_rabbitmq) -join ' ')"
 
 Step 'start all services with the old notification and preference images'
-foreach ($s in 'notification-service','notification-preference-service') { Invoke-Docker tag "dpp/${s}:old-release" "dpp/${s}:latest" }
+$OldTag = if ($env:REHEARSAL_OLD_TAG) { $env:REHEARSAL_OLD_TAG } else { 'old-release' }
+"old image tag: $OldTag"
+foreach ($s in 'notification-service','notification-preference-service') { Invoke-Docker tag "dpp/${s}:$OldTag" "dpp/${s}:latest" }
 Invoke-Docker compose -f local/docker-compose.services.yml up -d --no-build --force-recreate
 Invoke-Docker compose -f local/docker-compose.gateway.yml up -d
 Wait-AllReady
@@ -20,10 +24,8 @@ Show-Images
 foreach ($db in 'identity','preferences','notification') { "$db flyway: $(Invoke-Psql $db 'select string_agg(version, '','' order by installed_rank) from flyway_schema_history')" }
 
 # Private copy of every preference.updated event, to replay a legacy message after the cutover.
-# $env:REHEARSAL_RABBIT_AUTH is 'user:password' of the local broker.
-$mgmt = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($env:REHEARSAL_RABBIT_AUTH)) }
-Invoke-RestMethod -Method Put -Headers $mgmt -ContentType application/json -Uri 'http://127.0.0.1:15672/api/queues/%2F/rehearsal.capture' -Body '{"durable":true}' | Out-Null
-Invoke-RestMethod -Method Post -Headers $mgmt -ContentType application/json -Uri 'http://127.0.0.1:15672/api/bindings/%2F/e/dpp.events/q/rehearsal.capture' -Body '{"routing_key":"preference.updated"}' | Out-Null
+Invoke-Management Put 'queues/%2F/rehearsal.capture' @{ durable = $true } | Out-Null
+Invoke-Management Post 'bindings/%2F/e/dpp.events/q/rehearsal.capture' @{ routing_key = 'preference.updated' } | Out-Null
 
 Step 'register users through the gateway'
 Wait-Until 'admin login' { try { Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL } catch { $false } }
@@ -37,7 +39,7 @@ $ids | ConvertTo-Json | Set-Content $IdsFile
 Wait-Until 'seeded preferences' { [int](Invoke-Psql 'preferences' 'select count(*) from notification_preferences') -eq 16 }
 Wait-Until 'welcome notifications' { [int](Invoke-Psql 'notification' 'select count(*) from notification_log') -ge 3 }
 "preference rows: $(Invoke-Psql 'preferences' 'select count(*) from notification_preferences') (7 per student, 2 per instructor)"
-"welcome log: $((Invoke-Psql 'notification' 'select event_type || '':'' || status || '':'' || count(*) from notification_log group by 1, status order by 1') -join ' ')"
+"welcome log: $((Invoke-Psql 'notification' 'select event_type || '':'' || status || '':'' || count(*) from notification_log group by event_type, status order by 1') -join ' ')"
 
 Step 'opt-outs on the old release'
 $s1 = Login 's1@rehearsal.test'
@@ -58,3 +60,5 @@ Invoke-Docker compose -f local/docker-compose.services.yml start notification-se
 Wait-AllReady 8086
 "source opt-outs: $((Invoke-Psql 'preferences' 'select left(user_id::text,8) || ''/'' || event_type from notification_preferences where not enabled order by 1') -join ' ')"
 "cache  opt-outs: $((Invoke-Psql 'notification' 'select left(user_id::text,8) || ''/'' || event_type from preference_cache where not enabled order by 1') -join ' ')"
+Compare-State $false
+Show-ConsumerFailures

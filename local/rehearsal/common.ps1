@@ -72,3 +72,42 @@ function Show-Images {
     "$s container=$running $($tags -join ' ')"
   }
 }
+
+function Show-OptOuts {
+  "source opt-outs (user/event/revision): $((Invoke-Psql 'preferences' 'select left(user_id::text,8) || ''/'' || event_type || ''/r'' || revision from notification_preferences where not enabled order by 1') -join ' ')"
+  "cache  opt-outs (user/event/revision): $((Invoke-Psql 'notification' 'select left(user_id::text,8) || ''/'' || event_type || ''/r'' || revision from preference_cache where not enabled order by 1') -join ' ')"
+}
+
+function Compare-State([bool]$WithRevision = $true) {
+  try {
+    $source = Get-StateDigest 'preferences' 'notification_preferences' $WithRevision
+    $cache = Get-StateDigest 'notification' 'preference_cache' $WithRevision
+    Assert-SameDigest $source $cache
+    "DIGESTS EQUAL (rows $($source.Split(' ')[0]), revisions $(if ($WithRevision) { 'included' } else { 'excluded' }))"
+  } catch { "VERIFICATION FAILED: $($_.Exception.Message)" }
+}
+
+# Counts deserialization or processing failures in every running application container.
+function Show-ConsumerFailures {
+  $hits = foreach ($c in (docker ps --filter 'label=com.docker.compose.project=dpp_local_services' --format '{{.Names}}')) {
+    docker logs $c 2>&1 | Select-String 'SRMSG00200|ClassCastException|SRMSG17013' | ForEach-Object { "$c $($_.Line)" }
+  }
+  "consumer failures in running containers: $(@($hits).Count)"
+  @($hits) | Select-Object -First 3
+}
+
+function Set-Preference([string]$Name, [string]$UserId, [string]$EventType, [bool]$Enabled) {
+  Api Put "/api/v1/users/$UserId/preferences/$EventType/EMAIL" (Login "$Name@rehearsal.test") @{ enabled = $Enabled } | Out-Null
+}
+
+function Get-CacheRow([string]$UserId, [string]$EventType) {
+  Invoke-Psql 'notification' "SELECT enabled || '/r' || revision FROM preference_cache WHERE user_id = '$UserId' AND event_type = '$EventType'"
+}
+
+function Invoke-Management([string]$Method, [string]$Path, $Body) {
+  # $env:REHEARSAL_RABBIT_AUTH is 'user:password' of the local broker.
+  $p = @{ Method = $Method; Uri = "http://127.0.0.1:15672/api/$Path"; ContentType = 'application/json'
+    Headers = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($env:REHEARSAL_RABBIT_AUTH)) } }
+  if ($null -ne $Body) { $p.Body = ($Body | ConvertTo-Json -Depth 6) }
+  Invoke-RestMethod @p
+}

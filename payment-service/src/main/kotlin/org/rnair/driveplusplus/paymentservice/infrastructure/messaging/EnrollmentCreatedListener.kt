@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
 import io.smallrye.common.annotation.RunOnVirtualThread
+import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
@@ -24,5 +25,7 @@ class EnrollmentCreatedListener(
 ) {
     @Incoming("course-enrollment-events")
     @RunOnVirtualThread
+    fun onMessage(message: JsonObject) = onMessage(message.mapTo(EnrollmentCreatedEnvelope::class.java))
+
     fun onMessage(envelope: EnrollmentCreatedEnvelope) = generateInvoiceOnEnrollmentUseCase.execute(envelope.payload)
 }

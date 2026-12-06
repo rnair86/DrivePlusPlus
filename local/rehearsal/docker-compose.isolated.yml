@@ -4,6 +4,6 @@
 # Return to the normal data with the first file alone.
 volumes:
   pgdata:
-    name: dpp_rehearsal_pgdata
+    name: ${REHEARSAL_VOLUMES:-dpp_rehearsal}_pgdata
   rabbitmq_data:
-    name: dpp_rehearsal_rabbitmq_data
+    name: ${REHEARSAL_VOLUMES:-dpp_rehearsal}_rabbitmq_data

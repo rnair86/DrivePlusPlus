@@ -1,0 +1,75 @@
+package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
+
+import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+import com.rnair.drivingplusplus.commons.event.EventEnvelope
+import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.common.QuarkusTestResource
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import jakarta.persistence.EntityManager
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.Duration
+import java.util.UUID
+
+@QuarkusTest
+@QuarkusTestResource(value = BrokerTopologyResource::class, restrictToAnnotatedClass = true)
+class EnrollmentCreatedBrokerTest {
+    @Inject
+    lateinit var publisher: DomainEventPublisher
+
+    @Inject
+    lateinit var entityManager: EntityManager
+
+    @Test
+    fun anEnrollmentEventCreatesTheInvoice() {
+        val studentId = UUID.randomUUID()
+        val enrollmentId = UUID.randomUUID()
+
+        publisher.publish(
+            EventEnvelope(
+                eventType = "course.enrollment.created",
+                source = "course-service",
+                payload =
+                    mapOf(
+                        "enrollmentId" to enrollmentId,
+                        "studentId" to studentId,
+                        "batchId" to UUID.randomUUID(),
+                        "courseId" to UUID.randomUUID(),
+                        // The largest NUMERIC(10,2): decimals pass through JsonObject as doubles and must stay exact.
+                        "coursePrice" to "99999999.99".toBigDecimal(),
+                    ),
+            ),
+        )
+
+        awaitRows(
+            listOf("$studentId:99999999.99"),
+            "SELECT student_id || ':' || amount FROM invoices WHERE enrollment_id = ?1",
+            enrollmentId,
+        )
+    }
+
+    private fun query(
+        sql: String,
+        vararg parameters: Any,
+    ): List<String> =
+        QuarkusTransaction.requiringNew().call {
+            val query = entityManager.createNativeQuery(sql)
+            parameters.forEachIndexed { index, value -> query.setParameter(index + 1, value) }
+            query.resultList.map { it.toString() }
+        }
+
+    private fun awaitRows(
+        expected: List<String>,
+        sql: String,
+        vararg parameters: Any,
+    ) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        var actual = query(sql, *parameters)
+        while (actual != expected && System.nanoTime() < deadline) {
+            Thread.sleep(200)
+            actual = query(sql, *parameters)
+        }
+        assertEquals(expected, actual, "dead-lettered messages: ${BrokerTopologyResource.deadLettered()}")
+    }
+}

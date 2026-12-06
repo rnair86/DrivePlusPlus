@@ -1,84 +1,83 @@
-# Local deployment rehearsal, 2026-12-06 (merged main `f12401f`)
+# Local deployment rehearsal, 2026-12-06
+
+Base: merged main `f12401f`, plus the listener fix on branch `t3/local-deployment-rehearsal`.
 
 ## Verdict
 
-The platform deploys but does not work: all seven services start and answer HTTP, and no event consumer can process a message. Do not treat DPP-28, or any event-driven feature, as deployed.
+The local deployment works end to end with the fix: seven services ready, event consumers processing, cutover, rollback and roll-forward verified on disposable data. Without the fix no consumer can process a message.
 
-## Blockers
+The old release used for the passing run is a **patched baseline** (`15f53d3` plus the same decoding change), not the original pre-DPP-28 build. Rolling back to the original build still starts, but none of its consumers work.
 
-### 1. Every consumer fails to deserialize (open, runtime defect, not changed)
+## Fixed: consumers could not decode messages
 
-Each typed `@Incoming` method receives `io.vertx.core.buffer.impl.BufferImpl` and throws `ClassCastException`. The message is rejected. No dead-letter queue is configured, so it is lost.
+- Symptom: every typed `@Incoming` method received `io.vertx.core.buffer.impl.BufferImpl`, threw `ClassCastException`, and the message was rejected and lost (no dead-letter queue).
+- Cause: in `smallrye-reactive-messaging-rabbitmq` 4.36.0 the incoming payload is always the raw `Buffer`. Its `JsonValueMessageConverter` converts only for `application/json` messages and a `String`, `JsonObject` or `JsonArray` parameter.
+- Fix: the eight listener methods take `JsonObject` and `mapTo` their envelope. Producers, topology and envelope classes are unchanged.
+- Predates DPP-28 (`c6c4691`). Unit tests called the listeners directly, so they never crossed the broker.
+- Tests: broker tests publish with each service's own `DomainEventPublisher` (and, for user events, the outbox relay's raw wire format) into disposable queues and assert the stored result. They failed before the fix ([evidence](evidence/30-broker-tests-red.txt)).
+- `JsonObject` holds decimals as doubles; the invoice test uses `99999999.99`, the largest `NUMERIC(10,2)`, to show amounts stay exact.
+- `notification-service` maps no class or enrollment event. Its class-events test uses a mapped event type to observe the method.
+- Not repaired by the fix: messages rejected earlier. The original local data had no users, so nothing was lost there.
 
-| Listener | Observed live | Effect |
+Test results: preference 42, notification 39, payment 22 tests, no failures or skips. `spotlessCheck quarkusBuild` passed.
+
+## Also found and fixed (local operations files)
+
+| Problem | Fix | Verified |
 |---|---|---|
-| preference `UserRegisteredListener` | old release | registration seeds no preferences |
-| notification `DomainEventListener` (user, class) | old and new | no notification sent or logged |
-| notification `DomainEventListener` (appointment, test, payment) | not triggered, same signature | same |
-| notification `PreferenceUpdatedListener` | old and new | preference cache stays empty |
-| payment `EnrollmentCreatedListener` | new | enrollment creates no invoice |
+| Old images crash-looped after migration: Flyway `Detected applied migration not resolved locally` ([evidence](evidence/17-rollback-startup.txt)) | `local/docker-compose.rollback.yml` sets `quarkus.flyway.ignore-future-migrations` | old images ready and processing |
+| `Wait-ServiceReady` passed on a bare TCP connect, before Quarkus listened | waits for `/q/health/ready` | cutover steps 6 and 9 |
+| A retry of "Before the window" overwrote the `pre-dpp28` rollback tags | step 3 refuses an existing tag | guard tripped on repeat |
 
-- Published messages carry `content_type=application/json`. The repository has no `MessageConverter`, and Quarkus requires a `JsonObject` parameter plus `mapTo` for custom classes.
-- Not introduced by DPP-28: the signatures date to `c6c4691`. Unit tests call the listeners directly, so they never cross the broker.
-- Proposed fix (needs approval): change the eight listener methods to take `JsonObject`, and add one broker-backed test per service. After the fix, a snapshot repairs the preference cache. Rows never seeded and invoices never created are not repaired by it.
+## Repeat run with the fix
 
-### 2. Rollback by image failed at startup (fixed in local files)
+Scripts in `local/rehearsal/`, on disposable volumes `dpp_rehearsal3_*`.
 
-Both pre-DPP-28 images crash-looped: `FlywayValidateException: Detected applied migration not resolved locally` (1.1.0 for preferences, 3.0.0 for notification). `quarkus.flyway.ignore-future-migrations` defaults to false. `local/docker-compose.rollback.yml` sets it for those two services; with it both old images became ready.
+| Check | Result |
+|---|---|
+| Registration on old release | 16 default preferences, 3 welcome notifications sent |
+| Opted-out vs other student | `SUPPRESSED_BY_PREFERENCE` vs `SENT` |
+| One opt-out event purged on purpose | in source, missing from cache until bootstrap |
+| Cutover steps 1 to 11 | 17 rows, source and cache digests equal including revisions |
+| Legacy event replay (no revision, opposite value) | routed, cache unchanged |
+| Repeated snapshot | digests still equal |
+| After resume | new registration seeds 7 rows; enrollment creates a 249.99 invoice; re-enable reaches the cache |
+| Another student's preferences, registering a student | 403 |
+| Rollback | digests equal (24 rows) before and after image restore; opt-out made on the old release reached the cache |
+| Roll-forward with revision bump | digests equal including revisions; all five opt-outs kept |
+| Appointment and test events | appointment notified to both parties; test notification suppressed by the opt-out made on the old release |
+| Consumer failures in application logs | 0 |
 
-### 3. Readiness helper passed before the service was up (fixed)
+Evidence: [phase 1](evidence/40-fixed-phase1.txt), [cutover](evidence/41-fixed-phase2.txt), [rollback and roll-forward](evidence/42-fixed-phase3.txt), [appointment and test](evidence/43-appointment-test-events.txt).
 
-`Wait-ServiceReady` treated a TCP connect as ready, but Docker accepts connections before Quarkus listens. Cutover step 6 failed with `Expected Flyway 1.1.0 ... found '1.0.0'`. It now waits for HTTP 200 from `/q/health/ready`.
+## Image IDs (notification / preference)
 
-### 4. A retry overwrote the rollback target (fixed)
-
-Re-running "Before the window" after a failed cutover tagged the new images as `pre-dpp28`. This happened during the rehearsal; the tags were restored from `old-release`. Runbook step 3 now refuses to overwrite an existing tag.
-
-### Smaller items
-
-- A fresh checkout has no `privateKey.pem` (gitignored), so login returns 500. It was copied from the primary checkout, as `user-service/README.md` describes. The key is baked into the local user-service image.
-- Once, `payment-service` logged `SRMSG00019` at startup (`PaymentReminderJob` ran before the emitter was wired). Not reproduced.
-
-## What was run
-
-| Step | Command | Result |
+| Tag | IDs | What |
 |---|---|---|
-| Build | `.\gradlew.bat quarkusBuild -x test`, `docker compose -f local/docker-compose.services.yml build` | success, seven images |
-| Deploy on existing volumes | `docker compose ... up -d` (services, gateway) | seven `/q/health/ready` 200; identity migrated 1.1.0 to 1.2.0 (`suppressed_at`) |
-| Gateway negatives | unauthenticated GETs, unknown login, snapshot | 401, 422, 404 (not routed) |
-| Old release | `local/rehearsal/phase1-old-release.ps1` | admin login and three registrations succeeded; stopped waiting for seeded preferences (blocker 1) |
-| Cutover | `local/rehearsal/phase2-cutover.ps1` | first run stopped at step 6 (blocker 3); second run completed 1 to 9, step 10 failed: source 1 row, cache 0 |
-| Rollback, roll-forward | `local/rehearsal/phase3-rollback-rollforward.ps1` (second run: `from-rollback-4`) | see below |
+| `old-release` | `792ef2d35eeb` / `325d3ccb84c1` | original `15f53d3`, consumers broken |
+| `old-patched` | `05d559de2229` / `04b7f7916c50` | `15f53d3` plus decoding fix; `pre-dpp28` in the passing run |
+| `dpp28-unfixed` | `b6510736b1ab` / `3c95ec572f01` | merged main, consumers broken |
+| `dpp28`, `latest` | `201b2f267358` / `32841efc2566` | with fix; running now |
 
-Authenticated gateway writes that succeeded: admin and student login, student and instructor registration, preference updates, course, batch and enrollment creation.
+`payment-service` `latest` (`6faacd5d99db`) includes the fix.
 
-Phase scripts need `REHEARSAL_PASSWORD`, `REHEARSAL_STATE` (a directory outside the repository) and, for phase 1, `REHEARSAL_RABBIT_AUTH`. Phases 1 to 3 run on disposable volumes through `local/rehearsal/docker-compose.isolated.yml`.
+## Earlier run without the fix
 
-## Rollback and roll-forward results
+Seven services deployed on the existing volumes; identity migrated 1.1.0 to 1.2.0 (`suppressed_at`) through normal Flyway. Registration seeded nothing, the cache stayed empty and enrollment created no invoice. The original `old-release` images were rolled back to and forward from with the Flyway overlay.
 
-| Stage | notification / preference image | Source opt-outs (revision) | Cache rows | Comparison |
-|---|---|---|---|---|
-| New release | `b6510736b1ab` / `3c95ec572f01` | 3 (r1) | 0 | failed |
-| Rolled back | `792ef2d35eeb` / `325d3ccb84c1` | 3 (r1) | 0 | failed |
-| Opt-out added on old release | same | 4 (r1) | 0 | not run |
-| Rolled forward, revisions advanced | `b6510736b1ab` / `3c95ec572f01` | 4 (r2) | 0 | failed (snapshot published 4) |
+## Remaining limits
 
-The first cutover run built the new images as `f35f3b72bc93` / `83fcc282ea67`; the second rebuilt the same commit as the IDs above. The old images were built from `15f53d3`.
-
-## Not verified
-
-- Cache equals source, at any stage.
-- Opt-out retention in the cache across replay or bootstrap, and the legacy-event replay.
-- Any notification delivery or log entry (senders are logging stubs; no real provider was contacted).
-- Invoice and payment calls, preference re-enable, and authenticated authorization negatives (one user acting on another).
-- Resume after cutover or rollback (step 11) as written.
+- `payment-service` can log `SRMSG00019` once at startup (`PaymentReminderJob` runs before the emitter is wired). Seen twice, predates this change, not fixed.
+- A failed message is still discarded: there is no dead-letter queue.
+- A fresh checkout has no `privateKey.pem` (gitignored), so login returns 500 until it is provided as `user-service/README.md` describes.
+- Delivery uses the logging stubs; no real provider was contacted.
 
 ## Environment left behind
 
-- Running on the original volumes `local_pgdata` and `local_rabbitmq_data`: PostgreSQL, RabbitMQ, Traefik and all seven services (new release), no bootstrap admin configured.
-- Original data unchanged: a sorted data-only dump of all seven databases hashes the same before and after (identity, course, appointment, test, payment 0 rows; preferences 21; notification 11). Schema changes: Flyway migrations only.
-- Restarts: `dpp_postgres` and `dpp_rabbitmq` were recreated twice (to the disposable volumes and back); application containers were recreated several times.
-- Kept for inspection: volumes `dpp_rehearsal_pgdata` and `dpp_rehearsal_rabbitmq_data`, image tags `old-release`, `pre-dpp28`, `dpp28`, and the detached worktree `.t3/worktrees/DrivePlusPlus/dpp-old`.
+- Running on the original volumes `local_pgdata` and `local_rabbitmq_data`: PostgreSQL, RabbitMQ, Traefik, seven services with the fix, no bootstrap admin ([evidence](evidence/44-restore-normal.txt)).
+- Original data unchanged: sorted data-only dumps hash the same before and after ([evidence](evidence/45-existing-data-after.txt)).
+- `dpp_postgres` and `dpp_rabbitmq` were recreated several times to switch volumes.
+- Kept: volumes `dpp_rehearsal_*`, `dpp_rehearsal2_*`, `dpp_rehearsal3_*`; the image tags above; the worktree `.t3/worktrees/DrivePlusPlus/dpp-old` (detached at `15f53d3`, with the baseline patch uncommitted).
 
 | What | URL |
 |---|---|

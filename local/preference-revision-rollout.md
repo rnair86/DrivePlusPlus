@@ -169,9 +169,9 @@ Then continue with cutover step 6. Never lower a revision.
 
 Rehearsed on disposable data, see [the report](../docs/deployment-rehearsal/2026-12-06-local-rehearsal.md).
 
-- **Do not run this cutover yet.** No `@Incoming` consumer can deserialize its messages, so the cache never fills and step 10 fails closed. Rejected messages are discarded, and an empty queue does not prove that anything was processed.
-- **Executed:** before-the-window steps, cutover steps 1 to 9, image restore with the rollback overlay, roll-forward, and retention of opt-outs in the source database.
-- **Not verified:** any cache comparison (steps 10, rollback 2 and 5), retention in the cache across replay or bootstrap, delivery, and cutover step 11.
+- **Precondition:** both releases, including the one you may roll back to, must have listeners that take `JsonObject`. Without that no consumer can decode its messages, rejected messages are lost, and an empty queue does not prove that anything was processed.
+- **Executed:** before-the-window steps, cutover steps 1 to 11, rollback steps 1 to 6 and roll-forward, with source and cache digests equal at each comparison, a legacy event replay, and opt-outs retained.
+- **Limit:** the old release in that run was a patched baseline (pre-DPP-28 plus the listener fix). With the original build, only image restore and startup were exercised.
 
 ## Remaining limits
 

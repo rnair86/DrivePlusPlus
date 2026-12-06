@@ -4,6 +4,8 @@
 
 Deploy the merged `main` (PR 14, `f12401f`) locally: all seven services, Traefik, PostgreSQL and RabbitMQ. Exercise real HTTP, authentication, registration, preference updates, the snapshot/cache comparison and notification processing with the built-in stub senders. Rehearse the DPP-28 old-to-new maintenance cutover, coordinated rollback and roll-forward. Report concrete blockers. This is deployment verification, not a code review.
 
+Follow-up (authorized after `b53e59f`): fix the blocker the rehearsal found, so that all eight `@Incoming` methods in the preference, notification and payment services can decode real broker messages, then repeat the full-stack scenario.
+
 ## Implementation Strategy
 
 1. Inventory first, read-only: containers, images, volumes, networks, ports, database schema versions, queue state, key files. Report blockers.
@@ -12,6 +14,13 @@ Deploy the merged `main` (PR 14, `f12401f`) locally: all seven services, Traefik
 4. Old images are built from the pre-DPP-28 merge base (`15f53d3`) in a temporary git worktree outside the primary checkout; new images from this worktree. Image IDs are recorded at each step.
 5. Evidence is written to `docs/deployment-rehearsal/` with secrets (passwords, tokens, keys) scrubbed.
 
+Follow-up:
+
+6. Reproduce through the real SmallRye connector first: a Quarkus test publishes with the service's own `DomainEventPublisher` to a disposable exchange, and the listener consumes a disposable queue. It must fail with the current signatures.
+7. Choose the decoding from what the broker test observes (content type, payload type), preferring the connector's documented one. Envelope fields, the legacy `revision` default and listener behavior stay as they are.
+8. Cover every affected method with a broker test that asserts the stored effect, for both producer paths (emitter and the outbox's raw client).
+9. Tests run against the disposable volumes with application services stopped, never against the original data.
+
 ## Impacted Services
 
 - All seven services (built and run, not modified), Traefik, PostgreSQL, RabbitMQ.
@@ -19,12 +28,19 @@ Deploy the merged `main` (PR 14, `f12401f`) locally: all seven services, Traefik
 - Changed local operations files, for defects the rehearsal proved: `local/preference-revision-helpers.ps1`, `local/preference-revision-rollout.md`.
 - No source, migration or runtime change. A runtime defect is reported with evidence before any change.
 
+Follow-up scope: the listener classes of `notification-preference-service`, `notification-service`, `payment-service`, their tests, and the existing rehearsal scripts and docs. No dead-letter queue, new dependency, topology or producer change.
+
 ## Architecture Justification
 
 - An isolated disposable stack is the only way to rehearse rollback and revision bumps without risking existing local data.
 - Using the merged runbook and helper functions as they are written tests the documents themselves; deviations needed to run on the isolated stack are listed in the report.
 - Building old artifacts from the pre-merge commit gives a real old-to-new transition instead of simulating it.
 - No new dependency: Docker Compose, PowerShell and the existing Gradle build.
+
+Follow-up:
+
+- Decoding at the listener keeps the typed envelopes and use cases unchanged, and keeps framework types out of `core` and `application`.
+- A broker test is needed because direct method calls are what hid the defect.
 
 ## Risk Assessment
 
@@ -36,6 +52,12 @@ Deploy the merged `main` (PR 14, `f12401f`) locally: all seven services, Traefik
 - Secrets could leak into logs or evidence; scrub before saving.
 - Stop after two failed attempts on one blocker.
 
+Follow-up:
+
+- A decoder that differs from the application `ObjectMapper` (Kotlin defaults, `Instant`) could drop the legacy `revision` default.
+- Disposable test queues need broker admin credentials, as the existing `DisposableExchangeResource` does.
+- Messages rejected before the fix are gone; the fix does not recover them.
+
 ## Execution Checklist
 
 - [x] Read current AGENTS, system design section and merged runbook
@@ -46,12 +68,25 @@ Deploy the merged `main` (PR 14, `f12401f`) locally: all seven services, Traefik
 - [x] Build all seven service artifacts and images from merged main
 - [x] Deploy seven services plus gateway on the existing stack; Flyway migrates normally (identity `suppressed_at`)
 - [x] Verify seven-service readiness and migration versions
-- [ ] Gateway: admin login, student and instructor registration, preference update and toggle, authorization negatives (partial: re-enable and cross-user negatives not run)
-- [ ] Queue outcomes, notification log, source/cache comparison, snapshot (run; processing fails, blocker 1)
+- [x] Gateway: admin login, student and instructor registration, preference update and toggle, authorization negatives (completed in the repeat run)
+- [x] Queue outcomes, notification log, source/cache comparison, snapshot (completed in the repeat run)
 - [x] Build old (pre-DPP-28) images; bring up isolated disposable stack with old versions
 - [x] Seed opt-outs and record image IDs (seeded on both releases; old-release seeding of defaults impossible, blocker 1)
-- [ ] Rehearse cutover per runbook; verify digests, retained opt-outs, replayed legacy event (steps 1-9 run; digest fails, replay not run)
-- [ ] Rehearse coordinated rollback with preserved images; verify image IDs and state (images and source state verified; cache state not)
-- [ ] Rehearse roll-forward with revision bump; verify (images, revisions and source state verified; cache state not)
+- [x] Rehearse cutover per runbook; verify digests, retained opt-outs, replayed legacy event (repeat run, patched baseline)
+- [x] Rehearse coordinated rollback with preserved images; verify image IDs and state (repeat run, patched baseline)
+- [x] Rehearse roll-forward with revision bump; verify (repeat run)
 - [x] Write scrubbed evidence report; list remaining running stack and URLs
 - [x] Commit (no push, no PR)
+
+Follow-up: consumer deserialization
+
+- [x] Update this plan before edits
+- [x] Reproduce through the real connector with failing broker tests on disposable volumes
+- [x] Record observed content type and payload type; choose the decoding
+- [x] Fix the eight listener methods
+- [x] Broker tests green for every method; existing listener tests adjusted only where signatures changed
+- [x] Affected suites, formatting check and build
+- [x] Repeat the disposable full-stack scenario: cache, notifications, enrollment invoice, cutover, rollback, roll-forward
+- [x] Verify the Flyway rollback overlay, readiness helper and tag guard in that run
+- [x] Restore the normal stack; confirm original data unchanged
+- [x] Update the report and runbook status; commit (no push, no PR)

@@ -1,0 +1,81 @@
+
+=== 16:21:35 before 1: build the release fast-jars
+
+=== 16:21:38 before 2: loopback overlay
+loopback only: ok
+ready: 8080,8081,8082,8083,8084,8085,8086
+
+=== 16:21:54 before 3: keep the running images by ID
+
+=== 16:21:56 before 4: build and tag the new images
+notification-service container=05d559de2229 latest=201b2f267358 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=04b7f7916c50 latest=32841efc2566 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
+
+=== 16:22:10 before 5: ADMIN token on the direct port
+
+=== 16:22:11 1: block user traffic
+
+=== 16:22:12 2: drain identity outbox, stop leaf producers
+
+=== 16:22:18 3: drain registrations and enrollments, stop payment
+
+=== 16:22:28 4: drain delivery queues
+
+=== 16:22:38 5: pause
+
+=== 16:22:51 6: new preference service
+preference service ready, flyway 1.1.0
+
+=== 16:23:04 7: snapshot
+ready: 8085
+published=17; queued=17
+
+=== 16:23:08 8: domain queue gate
+domain queues empty
+
+=== 16:23:16 9: new notification service
+notification service ready, flyway 3.0.0, preference queue empty
+notification-service container=201b2f267358 latest=201b2f267358 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=32841efc2566 latest=32841efc2566 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1
+
+=== 16:23:36 10: verify source against cache
+DIGESTS EQUAL (rows 17, revisions included)
+source opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r1 94049d98/TEST_REMINDER/r1
+cache  opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r1 94049d98/TEST_REMINDER/r1
+
+=== 16:23:37 replay a legacy event (revision absent) captured on the old release
+legacy payload says enabled=true; cache before: false/r1
+replayed routed=True
+cache after: false/r1
+
+=== 16:23:48 repeat the bootstrap snapshot
+published=17
+DIGESTS EQUAL (rows 17, revisions included)
+source opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r1 94049d98/TEST_REMINDER/r1
+cache  opt-outs (user/event/revision): 0b3dcb60/APPOINTMENT_REMINDER/r1 0b3dcb60/PAYMENT_RECEIVED/r1 94049d98/TEST_REMINDER/r1
+
+=== 16:23:58 rollback target guard on a repeat of before-the-window step 3
+guard: dpp/notification-service:pre-dpp28 already exists; do not overwrite the rollback target
+guard: dpp/notification-preference-service:pre-dpp28 already exists; do not overwrite the rollback target
+
+=== 16:23:59 11: resume
+ready: 8080,8081,8082,8083,8084,8085,8086
+
+=== 16:24:14 delivery outcomes on the resumed stack
+s1 (opted out) PAYMENT_RECEIVED: SUPPRESSED_BY_PREFERENCE
+s2 PAYMENT_RECEIVED: SENT
+
+=== 16:24:18 registration after resume
+s3 preference rows: 7; STUDENT_REGISTERED log rows: 1
+
+=== 16:24:21 enrollment creates an invoice
+invoice: 249.99 PENDING
+
+=== 16:24:23 preference re-enable and cross-user authorization
+s1 re-enabled: cache true/r2; PAYMENT_RECEIVED now: SENT
+s2 reading s1 preferences: 403
+s2 writing s1 preference: 403
+s2 registering a student: 403
+consumer failures in running containers: 0
+notification-service container=201b2f267358 latest=201b2f267358 pre-dpp28=05d559de2229 dpp28=201b2f267358 old-release=792ef2d35eeb
+notification-preference-service container=32841efc2566 latest=32841efc2566 pre-dpp28=04b7f7916c50 dpp28=32841efc2566 old-release=325d3ccb84c1

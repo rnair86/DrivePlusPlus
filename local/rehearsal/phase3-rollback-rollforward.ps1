@@ -1,31 +1,6 @@
-# Rollback and roll-forward per the runbook, on the disposable volumes. The cache comparisons are reported, not
-# assumed: while consumers cannot deserialize events they fail, so this proves image and source-data mechanics only.
+# Rollback and roll-forward per the runbook, on the disposable volumes, after phase 2 resumed the stack.
 . .\local\rehearsal\common.ps1
 $ids = Get-Content $IdsFile | ConvertFrom-Json
-$FromRollback4 = $args -contains 'from-rollback-4'
-
-function Show-OptOuts {
-  "source opt-outs (user/event/revision): $((Invoke-Psql 'preferences' 'select left(user_id::text,8) || ''/'' || event_type || ''/r'' || revision from notification_preferences where not enabled order by 1') -join ' ')"
-  "cache rows: $(Invoke-Psql 'notification' 'select count(*) from preference_cache')"
-}
-
-function Compare-State([bool]$WithRevision) {
-  try {
-    Assert-SameDigest (Get-StateDigest 'preferences' 'notification_preferences' $WithRevision) (Get-StateDigest 'notification' 'preference_cache' $WithRevision)
-    'DIGESTS EQUAL'
-  } catch { "VERIFICATION FAILED: $($_.Exception.Message)" }
-}
-
-function Show-ConsumerFailures([string]$Service) {
-  docker logs "dpp_local_services-$Service-1" 2>&1 |
-    Select-String 'SRMSG00200: The method (\S+) has thrown an exception: java.lang.ClassCastException: class (\S+)' |
-    ForEach-Object { "$($_.Matches[0].Groups[1].Value -replace 'org\.rnair\.driveplusplus\.','') <- $($_.Matches[0].Groups[2].Value)" } |
-    Group-Object | ForEach-Object { "consumer failure: $($_.Count) x $($_.Name)" }
-}
-
-function Set-OptOut([string]$Name, [string]$UserId, [string]$EventType) {
-  Api Put "/api/v1/users/$UserId/preferences/$EventType/EMAIL" (Login "$Name@rehearsal.test") @{ enabled = $false } | Out-Null
-}
 
 function Start-Release([string[]]$Overlay = @()) {
   Invoke-Services @Overlay up -d --no-build
@@ -48,33 +23,24 @@ function Invoke-Drain {
   Wait-QueuesEmpty $AllQueues
 }
 
-if (-not $FromRollback4) {
-Step 'new release up: seed opt-outs through the gateway'
+function Send-BothPayments {
+  $admin = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL
+  "s1 (opted out) PAYMENT_RECEIVED: $(Send-PaymentNotification $admin $ids.s1)"
+  "s2 PAYMENT_RECEIVED: $(Send-PaymentNotification $admin $ids.s2)"
+}
+
+Step 'rollback 1: loopback overlay, token and drain'
 Start-Release
-Set-OptOut 's1' $ids.s1 'APPOINTMENT_REMINDER'
-Set-OptOut 's2' $ids.s2 'TEST_REMINDER'
-Show-OptOuts
-
-Step 'enrollment through the gateway (payment-service consumer)'
-$admin = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL
-$course = Api Post '/api/v1/courses' $admin @{ title = 'Rehearsal'; description = 'Rehearsal'; courseType = 'THEORY'; durationHours = 1; price = 100 }
-$batch = Api Post '/api/v1/batches' $admin @{ courseId = $course.id; instructorId = $ids.i1; startDate = '2030-01-01'; endDate = '2030-02-01'; capacity = 5 }
-Api Post '/api/v1/enrollments' $admin @{ studentId = $ids.s1; batchId = $batch.id } | Out-Null
-Start-Sleep -Seconds 15
-"invoices after enrollment: $(Invoke-Psql 'payment' 'select count(*) from invoices')"
-Show-ConsumerFailures 'payment-service'
-Show-ConsumerFailures 'notification-service'
-
-Step 'rollback 1: token and drain'
+Set-Preference 's2' $ids.s2 'APPOINTMENT_REMINDER' $false
 Get-AdminToken
 Invoke-Drain
 Step 'rollback 2: final snapshot and comparison'
 "published=$((Invoke-Snapshot).published)"
 Wait-QueuesEmpty $AllQueues
-Compare-State $true
-'runbook stops here; steps 3 to 5 below are image and startup mechanics on disposable data only'
+$result = Compare-State; $result
+if ($result -notlike 'DIGESTS EQUAL*') { throw 'Do not roll back on a mismatch.' }
+Show-OptOuts
 
-}
 Step 'rollback 3-4: pause, restore kept images'
 Invoke-Services stop notification-service notification-preference-service
 foreach ($s in 'notification-service','notification-preference-service') {
@@ -87,15 +53,23 @@ Wait-ServiceReady 8086 'notification' '3.0.0'
 Show-Images
 Step 'rollback 5: comparison without revisions'
 Compare-State $false
-Show-OptOuts
+Wait-QueuesEmpty $AllQueues
 
-Step 'old release running again: one more opt-out through the gateway'
-Start-Release -Overlay '-f','local/docker-compose.rollback.yml'
+Step 'rollback 6: resume on the old release'
+Invoke-Docker compose -f local/docker-compose.services.yml -f local/docker-compose.rollback.yml up -d --no-build
+Invoke-Docker compose -f local/docker-compose.gateway.yml start
+Wait-AllReady
+Wait-Until 'gateway login' { try { Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL } catch { $false } }
 Show-Images
-Set-OptOut 's2' $ids.s2 'APPOINTMENT_REMINDER'
+Set-Preference 's2' $ids.s2 'TEST_SCHEDULED' $false
+Wait-Until 'old consumer applied the opt-out' { (Get-CacheRow $ids.s2 'TEST_SCHEDULED') -like 'false*' }
+Send-BothPayments
 Show-OptOuts
+Compare-State $false
+Show-ConsumerFailures
 
 Step 'roll forward: drain, pause, advance revisions, restore new images'
+Start-Release -Overlay '-f','local/docker-compose.rollback.yml'
 Get-AdminToken
 Invoke-Drain
 Invoke-Services stop notification-service notification-preference-service
@@ -112,6 +86,27 @@ Invoke-Services up -d --no-build --force-recreate notification-service
 Wait-ServiceReady 8086 'notification' '3.0.0'
 Wait-QueuesEmpty 'notif.q.preference-updates'
 Show-Images
-Compare-State $true
+$result = Compare-State; $result
+if ($result -notlike 'DIGESTS EQUAL*') { throw 'Do not resume.' }
 Show-OptOuts
-Show-ConsumerFailures 'notification-service'
+
+Step 'cutover 11: resume'
+Invoke-Docker compose -f local/docker-compose.services.yml up -d --no-build
+Invoke-Docker compose -f local/docker-compose.gateway.yml start
+Wait-AllReady
+Wait-Until 'gateway login' { try { Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL } catch { $false } }
+Send-BothPayments
+Wait-QueuesEmpty $AllQueues
+Show-ConsumerFailures
+Show-Images
+
+Step 'appointment and test events through the gateway'
+$admin = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL
+# 2030-01-07 is a Monday.
+Api Post '/api/v1/availability' $admin @{ instructorId = $ids.i1; dayOfWeek = 'MONDAY'; startTime = '08:00'; endTime = '18:00' } | Out-Null
+Api Post '/api/v1/appointments' $admin @{ studentId = $ids.s2; instructorId = $ids.i1; startAt = '2030-01-07T10:00:00Z'; endAt = '2030-01-07T11:00:00Z' } | Out-Null
+Api Post '/api/v1/tests' $admin @{ studentId = $ids.s2; testType = 'MOCK_THEORY'; scheduledAt = '2030-01-08T10:00:00Z' } | Out-Null
+Wait-Until 'appointment and test notifications' { (Get-LogCount $ids.s2 'APPOINTMENT_CREATED') -ge 1 -and (Get-LogCount $ids.i1 'APPOINTMENT_CREATED') -ge 1 -and (Get-LogCount $ids.s2 'TEST_SCHEDULED') -ge 1 }
+"notification log: $((Invoke-Psql 'notification' 'select event_type || '':'' || status || '':'' || count(*) from notification_log group by event_type, status order by 1') -join ' ')"
+Wait-QueuesEmpty $AllQueues
+Show-ConsumerFailures
