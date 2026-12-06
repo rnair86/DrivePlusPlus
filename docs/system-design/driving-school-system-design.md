@@ -57,7 +57,8 @@ object RabbitTopology {
     const val DLX = "ds.dlx"
 }
 
-// Shared publisher base — every service's publisher is a 3-line subclass of this
+// Shared publisher base — transitional for services not yet migrated to the opt-in `:dpp-outbox` module
+// (see design/outbox-reuse-decision.md and prerequisite ticket DPP-54).
 abstract class AbstractRabbitMqEventPublisher(
     private val emitter: Emitter<EventEnvelope<*>>
 ) : DomainEventPublisher {
@@ -440,7 +441,8 @@ class SmallRyeTokenIssuer : TokenIssuer {
 
 // Transactional outbox pilot (DPP-6). The three identity events above are written to `outbox_events`
 // in the same transaction as the business change, then relayed after commit. See
-// docs/system-design/user-service-outbox-pilot.md for behavior and findings.
+// docs/system-design/user-service-outbox-pilot.md for pilot evidence and
+// design/outbox-reuse-decision.md (DPP-49) for the cross-service `:dpp-outbox` reuse decision (DPP-54).
 @ApplicationScoped
 class OutboxEventPublisher(private val repository: OutboxRepository, private val objectMapper: ObjectMapper) :
     DomainEventPublisher {
@@ -1962,6 +1964,11 @@ CREATE TABLE instructor_specialties (
 CREATE INDEX idx_student_profiles_name ON student_profiles (lower(first_name), lower(last_name));
 
 -- V1.1.0: transactional outbox pilot (DPP-6). Retains the event envelope and its stable event ID.
+-- Per DPP-49 (design/outbox-reuse-decision.md), prerequisite ticket DPP-54 extracts the outbox runtime
+-- into an opt-in `:dpp-outbox` module and adds `next_attempt_at` + published cleanup index for all
+-- adopting producer services; each adopting service owns its own local `outbox_events` table via Flyway.
+-- The DDL below is the current pilot schema. For proposed fresh/upgrade DDL see section 5.1
+-- of design/outbox-reuse-decision.md; do not replay CREATE TABLE against the pilot table.
 CREATE TABLE outbox_events (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,   -- relay order
     event_id UUID NOT NULL UNIQUE,
