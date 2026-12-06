@@ -1,6 +1,6 @@
 # user-service transactional outbox pilot (DPP-6)
 
-Scope: `user.student.registered`, `user.instructor.registered`, `user.status.changed`. Nothing is shared yet. DPP-49 decides whether and how to extract.
+Scope: `user.student.registered`, `user.instructor.registered`, `user.status.changed`. Nothing is shared in runtime code yet. [DPP-49](../../design/outbox-reuse-decision.md) decided to extract these six classes into an opt-in shared `:dpp-outbox` Gradle module (tracked in prerequisite ticket DPP-54) while keeping `outbox_events` Flyway migrations, AMQP credentials, and use-case transaction boundaries service-local.
 
 ## How it works
 
