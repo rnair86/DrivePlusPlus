@@ -5,6 +5,7 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
+import io.smallrye.common.annotation.Identifier
 import io.vertx.core.json.Json
 import io.vertx.core.json.JsonObject
 import jakarta.inject.Inject
@@ -15,7 +16,7 @@ import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
-@QuarkusTestResource(value = BrokerTopologyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class NotificationConsumersBrokerTest {
     @Inject
     lateinit var publisher: DomainEventPublisher
@@ -23,26 +24,39 @@ class NotificationConsumersBrokerTest {
     @Inject
     lateinit var entityManager: EntityManager
 
+    @Inject
+    @field:Identifier("class-events")
+    lateinit var classEvents: SettlementProbe
+
+    @Test
+    fun runsInADisposableSchema() = assertEquals(listOf(true), query("SELECT current_schema() LIKE 'dpp_test_%'").map { it.toBoolean() })
+
     @Test
     fun userEventsFromTheOutboxRelayAreNotified() {
-        val envelope = event("user.student.registered")
+        val registered = event("user.student.registered")
+        val envelope = registered.copy(payload = registered.payload + ("email" to "student@example.test"))
 
-        BrokerTopologyResource.publishAsOutboxRelay(envelope)
+        DisposableInfrastructureResource.publishAsOutboxRelay(envelope)
 
         awaitNotification(envelope, "STUDENT_REGISTERED")
     }
 
     @Test
-    fun classEventsAreConsumed() {
+    fun anUnmappedClassEventIsAcknowledgedWithoutANotification() {
         val unmapped = event("course.enrollment.created")
-        val mapped = event("payment.overdue")
 
         publisher.publish(unmapped)
-        publisher.publish(mapped)
 
-        awaitNotification(mapped, "PAYMENT_OVERDUE")
-        assertEquals(0L, BrokerTopologyResource.deadLettered())
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        while (unmapped.eventType !in classEvents.acknowledged && System.nanoTime() < deadline) Thread.sleep(100)
+        assertEquals(true, unmapped.eventType in classEvents.acknowledged)
+        assertEquals(emptyList<String>(), classEvents.rejected)
+        assertEquals(0L, DisposableInfrastructureResource.deadLettered())
+        assertEquals(emptyList<String>(), query("SELECT status FROM notification_log WHERE source_event_id = ?1", unmapped.eventId))
     }
+
+    @Test
+    fun aClassQueueMessageIsDecodedAndDispatched() = publishAndAwait("payment.overdue", "PAYMENT_OVERDUE")
 
     @Test
     fun appointmentEventsAreNotified() = publishAndAwait("appointment.created", "APPOINTMENT_CREATED")
@@ -93,7 +107,7 @@ class NotificationConsumersBrokerTest {
     }
 
     private fun event(eventType: String) =
-        EventEnvelope(eventType = eventType, source = "broker-test", payload = mapOf("studentId" to UUID.randomUUID()))
+        EventEnvelope(eventType = eventType, source = "broker-test", payload = mapOf<String, Any>("studentId" to UUID.randomUUID()))
 
     private fun preferenceUpdate(
         userId: UUID,
@@ -134,7 +148,7 @@ class NotificationConsumersBrokerTest {
             Thread.sleep(200)
             actual = query(sql, *parameters)
         }
-        assertEquals(expected, actual, "dead-lettered messages: ${BrokerTopologyResource.deadLettered()}")
+        assertEquals(expected, actual, "dead-lettered messages: ${DisposableInfrastructureResource.deadLettered()}")
     }
 
     private companion object {

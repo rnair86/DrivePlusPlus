@@ -13,7 +13,7 @@ import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
-@QuarkusTestResource(value = BrokerTopologyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class UserRegisteredBrokerTest {
     @Inject
     lateinit var publisher: DomainEventPublisher
@@ -22,10 +22,13 @@ class UserRegisteredBrokerTest {
     lateinit var entityManager: EntityManager
 
     @Test
+    fun runsInADisposableSchema() = assertEquals(listOf(true), query("SELECT current_schema() LIKE 'dpp_test_%'").map { it.toBoolean() })
+
+    @Test
     fun aStudentRegistrationFromTheOutboxRelaySeedsTheStudentDefaults() {
         val studentId = UUID.randomUUID()
 
-        BrokerTopologyResource.publishAsOutboxRelay(registration("user.student.registered", "studentId", studentId))
+        DisposableInfrastructureResource.publishAsOutboxRelay(registration("user.student.registered", "studentId", studentId))
 
         awaitRows(listOf("7"), "SELECT count(*) FROM notification_preferences WHERE user_id = ?1", studentId)
     }
@@ -70,6 +73,6 @@ class UserRegisteredBrokerTest {
             Thread.sleep(200)
             actual = query(sql, *parameters)
         }
-        assertEquals(expected, actual, "dead-lettered messages: ${BrokerTopologyResource.deadLettered()}")
+        assertEquals(expected, actual, "dead-lettered messages: ${DisposableInfrastructureResource.deadLettered()}")
     }
 }

@@ -19,9 +19,12 @@ A consumer must stay running until its queue is empty, or the drain never finish
 - **Pre-cutover drain.** The old services keep running and the old `notification-service` keeps delivering what is already queued. Nothing here is paused.
 - **Paused interval.** Starts only when both old services are stopped and every queue is verified empty. During it no producer runs, so nothing can be queued or delivered. The new `notification-service` is started only after the snapshot is queued and the domain queues are verified empty again, so its first and only work is the snapshot and it never processes a domain event against an unbootstrapped cache. If a domain queue is not empty at that check, abort and roll back; do not start the new consumer.
 
-## Helpers (PowerShell, run from the repository root)
+## Helpers (PowerShell 7, run from the repository root)
+
+Every command below needs PowerShell 7 or later (`pwsh`). Windows PowerShell 5.1 (`powershell.exe`) is not supported and the helper file refuses to load there. Start one session and run the whole window in it:
 
 ```powershell
+pwsh
 . .\local\preference-revision-helpers.ps1
 ```
 
@@ -156,14 +159,23 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
 
 ## Roll forward again after a rollback
 
-While the old producer ran, state changed without revision changes, so stored revisions are stale. In a window with both services stopped (cutover steps 1 to 5), advance every revision once. This is monotonic, so nothing already sent can outrank it. Restore the new images from their tags (no rebuild of a different release):
+While the old producer ran, state changed without revision changes, so stored revisions are stale. This is another window:
 
-```powershell
-Invoke-Psql 'preferences' 'UPDATE notification_preferences SET revision = revision + 1' | Out-Null
-foreach ($s in 'notification-service','notification-preference-service') { Invoke-Docker tag "dpp/${s}:dpp28" "dpp/${s}:latest" }
-```
+1. **Operator-only access again, keeping the rollback overlay** (without it the running old images would restart into the Flyway failure):
+   ```powershell
+   Invoke-Services -f local/docker-compose.rollback.yml up -d --no-build
+   Assert-LoopbackOnly (Get-ServicePortLines)
+   ```
+2. **Fresh ADMIN token while `user-service` is still running**: repeat Before-the-window step 5.
+3. Run cutover steps 1 to 5, so both services are stopped and every queue is empty.
+4. Advance every revision once. This is monotonic, so nothing already sent can outrank it. Restore the new images from their tags (no rebuild of a different release):
+   ```powershell
+   Invoke-Psql 'preferences' 'UPDATE notification_preferences SET revision = revision + 1' | Out-Null
+   foreach ($s in 'notification-service','notification-preference-service') { Invoke-Docker tag "dpp/${s}:dpp28" "dpp/${s}:latest" }
+   ```
+5. Continue with cutover steps 6 to 11. The new images run without the rollback overlay.
 
-Then continue with cutover step 6. Never lower a revision.
+Never lower a revision.
 
 ## Verification status
 

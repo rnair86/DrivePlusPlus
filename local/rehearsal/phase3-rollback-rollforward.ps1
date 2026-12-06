@@ -1,3 +1,4 @@
+#requires -Version 7.0
 # Rollback and roll-forward per the runbook, on the disposable volumes, after phase 2 resumed the stack.
 . .\local\rehearsal\common.ps1
 $ids = Get-Content $IdsFile | ConvertFrom-Json

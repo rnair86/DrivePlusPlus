@@ -1,0 +1,23 @@
+supported: pwsh 7.7.0
+--- 5.1: local\preference-revision-helpers.ps1
+    . : The script 'preference-revision-helpers.ps1' cannot be run because it contained a "#requires" statement for
+    + . .\local\preference-revision-helpers.ps1; 'LOADED'; if (Get-Command  ...
+        + CategoryInfo          : ResourceUnavailable: (preference-revision-helpers.ps1:String) [], ScriptRequiresExceptio
+    helper not defined
+--- 5.1: local\rehearsal\common.ps1
+    . : The script 'common.ps1' cannot be run because it contained a "#requires" statement for Windows PowerShell 7.0. The
+    helper not defined
+--- 5.1: local\rehearsal\phase1-old-release.ps1
+    . : The script 'phase1-old-release.ps1' cannot be run because it contained a "#requires" statement for Windows
+    helper not defined
+--- 5.1: local\rehearsal\phase2-cutover.ps1
+    . : The script 'phase2-cutover.ps1' cannot be run because it contained a "#requires" statement for Windows PowerShell
+    helper not defined
+--- 5.1: local\rehearsal\phase3-rollback-rollforward.ps1
+    . : The script 'phase3-rollback-rollforward.ps1' cannot be run because it contained a "#requires" statement for
+    helper not defined
+--- 5.1: -File on a phase script
+The script 'phase1-old-release.ps1' cannot be run because it contained a "#requires" statement for Windows PowerShell
+7.0. The version of Windows PowerShell that is required by the script does not match the currently running version of
+Windows PowerShell 5.1.26100.10068.
+    exit 0

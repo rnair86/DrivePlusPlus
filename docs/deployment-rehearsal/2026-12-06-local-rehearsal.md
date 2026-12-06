@@ -15,11 +15,23 @@ The old release used for the passing run is a **patched baseline** (`15f53d3` pl
 - Fix: the eight listener methods take `JsonObject` and `mapTo` their envelope. Producers, topology and envelope classes are unchanged.
 - Predates DPP-28 (`c6c4691`). Unit tests called the listeners directly, so they never crossed the broker.
 - Tests: broker tests publish with each service's own `DomainEventPublisher` (and, for user events, the outbox relay's raw wire format) into disposable queues and assert the stored result. They failed before the fix ([evidence](evidence/30-broker-tests-red.txt)).
-- `JsonObject` holds decimals as doubles; the invoice test uses `99999999.99`, the largest `NUMERIC(10,2)`, to show amounts stay exact.
-- `notification-service` maps no class or enrollment event. Its class-events test uses a mapped event type to observe the method.
+- `JsonObject` holds decimals as doubles, exact only up to about 15 significant digits. `courses.price` and `invoices.amount` are `NUMERIC(10,2)`, and the invoice test uses `99999999.99`. A wider money type would need a different decoding.
+- `notification-service` maps no class or enrollment event. One test observes that such an event is acknowledged and stores nothing; another uses a mapped type to show the class-events method decodes and dispatches.
 - Not repaired by the fix: messages rejected earlier. The original local data had no users, so nothing was lost there.
 
-Test results: preference 42, notification 39, payment 22 tests, no failures or skips. `spotlessCheck quarkusBuild` passed.
+Test results: preference 43, notification 41, payment 23 tests, no failures or skips, run uncached. `spotlessCheck quarkusBuild` passed.
+
+## Broker test isolation
+
+Each broker test creates its own database schema, exchange and queues, and removes them afterwards. Measured on disposable volumes that already held rows ([evidence](evidence/50-test-isolation.txt)):
+
+- Two uncached runs left every schema, table, row, queue and exchange unchanged.
+- A failing assertion, an application that cannot boot, a `start()` that throws halfway and a failing cleanup step left nothing behind.
+- A failing cleanup step is logged but does not fail the build.
+- A killed test JVM skips cleanup and leaves `dpp_test_*` objects.
+- Older Quarkus tests in these services still use the `public` schema and the real queue names. The full suites left data unchanged in the measured run, but they are not isolated.
+
+The helper and rehearsal scripts require PowerShell 7; Windows PowerShell 5.1 refuses them ([evidence](evidence/55-powershell-prerequisite.txt)), although `-File` there still exits 0. Readiness was rechecked under PowerShell 7 ([evidence](evidence/60-restore-and-readiness.txt)).
 
 ## Also found and fixed (local operations files)
 
@@ -69,6 +81,7 @@ Seven services deployed on the existing volumes; identity migrated 1.1.0 to 1.2.
 
 - `payment-service` can log `SRMSG00019` once at startup (`PaymentReminderJob` runs before the emitter is wired). Seen twice, predates this change, not fixed.
 - A failed message is still discarded: there is no dead-letter queue.
+- Recreating the RabbitMQ container starts an empty broker: the compose file sets no hostname, so each container uses a new node directory on the volume. Queued messages do not survive recreation. This predates the branch and is not changed. The rehearsal recreated the broker; the first inventory had shown no queued messages.
 - A fresh checkout has no `privateKey.pem` (gitignored), so login returns 500 until it is provided as `user-service/README.md` describes.
 - Delivery uses the logging stubs; no real provider was contacted.
 

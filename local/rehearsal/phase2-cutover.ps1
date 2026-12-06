@@ -1,3 +1,4 @@
+#requires -Version 7.0
 # The runbook, "Before the window" and cutover steps 1-11, run as written, then checks on the resumed stack.
 # Substitution: Get-Credential (interactive) is replaced by the rehearsal password.
 . .\local\rehearsal\common.ps1

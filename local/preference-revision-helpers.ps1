@@ -1,3 +1,4 @@
+#requires -Version 7.0
 # Helpers for local/preference-revision-rollout.md. Dot-source from the repository root:  . .\local\preference-revision-helpers.ps1
 # Every native command is checked: a failure throws, so a broken check can never read as "equal" or "empty".
 

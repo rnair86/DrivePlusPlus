@@ -90,3 +90,17 @@ Follow-up: consumer deserialization
 - [x] Verify the Flyway rollback overlay, readiness helper and tag guard in that run
 - [x] Restore the normal stack; confirm original data unchanged
 - [x] Update the report and runbook status; commit (no push, no PR)
+
+Follow-up: review findings at `05d1b39` (Antigravity)
+
+Approach: each broker test resource creates a disposable PostgreSQL schema and disposable broker objects, records an undo step per object, and runs them all on `stop()` or on a failed `start()`. The schema is selected with `currentSchema`, so Flyway and the application never see `public`. The helper and rehearsal scripts require PowerShell 7. Runtime code does not change; the double-based decimal decoding stays, limited to `NUMERIC(10,2)`.
+
+Risk: a wrong override would write test rows into local data, so isolation is proven on disposable volumes that hold rows, not on the original data.
+
+- [x] Update this plan before fixes
+- [x] Schema and broker isolation for the three broker tests; unused helper removed; class-events test observes the ack
+- [x] Prove: two uncached runs leave data unchanged; failing assertion, failed start and failed stop leave nothing behind
+- [x] `#requires -Version 7.0` and runbook `pwsh` instructions; prove 5.1 fails at once and 7 readiness works
+- [x] Runbook roll-forward: loopback with rollback overlay, fresh token first
+- [x] System design: listener signatures and rehearsal status
+- [x] Affected suites uncached, formatting, build, fingerprints; commit (no push, no PR)

@@ -13,13 +13,16 @@ import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
-@QuarkusTestResource(value = BrokerTopologyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class EnrollmentCreatedBrokerTest {
     @Inject
     lateinit var publisher: DomainEventPublisher
 
     @Inject
     lateinit var entityManager: EntityManager
+
+    @Test
+    fun runsInADisposableSchema() = assertEquals(listOf(true), query("SELECT current_schema() LIKE 'dpp_test_%'").map { it.toBoolean() })
 
     @Test
     fun anEnrollmentEventCreatesTheInvoice() {
@@ -70,6 +73,6 @@ class EnrollmentCreatedBrokerTest {
             Thread.sleep(200)
             actual = query(sql, *parameters)
         }
-        assertEquals(expected, actual, "dead-lettered messages: ${BrokerTopologyResource.deadLettered()}")
+        assertEquals(expected, actual, "dead-lettered messages: ${DisposableInfrastructureResource.deadLettered()}")
     }
 }

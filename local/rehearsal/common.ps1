@@ -1,4 +1,6 @@
-# Shared by the rehearsal phases. Run from the repository root with:
+#requires -Version 7.0
+# Shared by the rehearsal phases. Run from the repository root in PowerShell 7 (pwsh), for example
+# pwsh -File local/rehearsal/phase1-old-release.ps1, with:
 #   $env:REHEARSAL_PASSWORD   password for every rehearsal account (generated per run, never committed)
 #   $env:REHEARSAL_STATE      directory outside the repository for ids and tokens
 $ErrorActionPreference = 'Stop'

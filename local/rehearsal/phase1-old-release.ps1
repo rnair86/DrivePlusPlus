@@ -1,3 +1,4 @@
+#requires -Version 7.0
 # Disposable volumes, old (pre-DPP-28) notification and preference images, seeded users and opt-outs.
 # REHEARSAL_OLD_TAG: 'old-release' is the unmodified 15f53d3 build; 'old-patched' is 15f53d3 plus the listener
 # decoding fix, a patched baseline and not the original release.

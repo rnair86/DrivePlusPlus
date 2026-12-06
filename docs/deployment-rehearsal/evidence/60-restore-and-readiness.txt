@@ -1,0 +1,22 @@
+volumes: local_pgdata    local_rabbitmq_data
+helper: preference ready, flyway 1.1.0
+helper: notification ready, flyway 3.0.0
+helper, wrong version: Expected Flyway 9.9.9 in 'preferences' but found '1.1.0'.
+helper, nothing listening: Service on port 8999 did not become ready within 6 seconds.
+8080 ready
+8081 ready
+8082 ready
+8083 ready
+8084 ready
+gateway unauthenticated: 401
+admin env in user-service: 0 non-empty
+dpp_local_services-course-service-1 Up 23 seconds
+dpp_local_services-user-service-1 Up 26 seconds
+dpp_local_services-notification-preference-service-1 Up 26 seconds
+dpp_local_services-appointment-service-1 Up 24 seconds
+dpp_local_services-payment-service-1 Up 25 seconds
+dpp_local_services-notification-service-1 Up 24 seconds
+dpp_local_services-test-service-1 Up 25 seconds
+dpp_rabbitmq Up 47 seconds
+dpp_postgres Up 46 seconds
+dpp_traefik Up 22 seconds

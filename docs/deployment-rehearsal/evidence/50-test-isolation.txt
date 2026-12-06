@@ -1,0 +1,13 @@
+# disposable volumes dpp_rehearsal3_*: fingerprint before, after two uncached broker-test runs
+preferences: sha=a729d5e64159529e rows=26 schemas=public
+notification: sha=e5abc5250792a3e8 rows=54 schemas=public
+payment: sha=1e79e542ddffae9e rows=20 schemas=public
+queues: notif.q.appointment-events notif.q.class-events notif.q.payment-events notif.q.preference-updates notif.q.test-events notif.q.user-events payment.q.enrollment-events preferences.q.user-events
+exchanges: dpp.events
+after run 1 identical: yes
+after run 2 identical: yes
+failing assertion: nothing left behind: yes
+application cannot boot: nothing left behind: yes
+start throws after creating objects: nothing left behind: yes
+one cleanup step fails: nothing left behind: yes
+full affected suites identical before and after: yes
