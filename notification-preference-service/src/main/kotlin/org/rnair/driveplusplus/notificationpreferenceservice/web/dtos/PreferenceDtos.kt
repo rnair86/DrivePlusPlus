@@ -29,3 +29,7 @@ data class PreferenceResponse(
     val quietHoursStart: LocalTime?,
     val quietHoursEnd: LocalTime?,
 )
+
+data class SnapshotResponse(
+    val published: Int,
+)

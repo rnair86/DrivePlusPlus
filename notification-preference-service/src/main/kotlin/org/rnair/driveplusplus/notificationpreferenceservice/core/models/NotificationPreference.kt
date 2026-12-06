@@ -12,4 +12,6 @@ data class NotificationPreference(
     val enabled: Boolean = true,
     val quietHoursStart: LocalTime? = null,
     val quietHoursEnd: LocalTime? = null,
+    // 0 until the row is stored; the database advances it on every explicit write.
+    val revision: Long = 0,
 )

@@ -29,6 +29,8 @@ data class PreferenceCacheEntry(
     val eventType: NotificationEventType,
     val channel: NotificationChannel,
     val enabled: Boolean,
+    // 0 for entries that predate revisions and for legacy events that carry none.
+    val revision: Long = 0,
 )
 
 data class NotificationTemplate(

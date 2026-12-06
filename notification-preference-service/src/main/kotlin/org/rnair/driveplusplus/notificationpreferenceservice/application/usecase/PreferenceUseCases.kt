@@ -15,6 +15,7 @@ data class PreferenceUpdatedPayload(
     val eventType: String,
     val channel: String,
     val enabled: Boolean,
+    val revision: Long,
 )
 
 @ApplicationScoped
@@ -38,15 +39,32 @@ class UpsertPreferencesUseCase(
             EventEnvelope(
                 eventType = "preference.updated",
                 source = "notification-preference-service",
-                payload =
-                    PreferenceUpdatedPayload(
-                        saved.userId,
-                        saved.eventType.name,
-                        saved.channel.name,
-                        saved.enabled,
-                    ),
+                payload = saved.toPayload(),
             ),
         )
+    }
+}
+
+internal fun NotificationPreference.toPayload() = PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision)
+
+@ApplicationScoped
+class PublishPreferenceSnapshotUseCase(
+    private val repository: NotificationPreferenceRepository,
+    private val eventPublisher: DomainEventPublisher,
+) {
+    /**
+     * Republishes every stored preference with its current revision so consumers can rebuild their cache
+     * from the authoritative records. Consumers ignore revisions they already hold, so repeating it is safe.
+     */
+    @Transactional
+    fun execute(): Int {
+        val all = repository.findAllPreferences()
+        all.forEach {
+            eventPublisher.publish(
+                EventEnvelope(eventType = "preference.updated", source = "notification-preference-service", payload = it.toPayload()),
+            )
+        }
+        return all.size
     }
 }
 
@@ -69,23 +87,12 @@ class TogglePreferenceUseCase(
         channel: NotificationChannel,
         enabled: Boolean,
     ): NotificationPreference {
-        val existing = repository.findOne(userId, eventType, channel)
-        val saved =
-            repository.upsert(
-                NotificationPreference(
-                    userId = userId,
-                    eventType = eventType,
-                    channel = channel,
-                    enabled = enabled,
-                    quietHoursStart = existing?.quietHoursStart,
-                    quietHoursEnd = existing?.quietHoursEnd,
-                ),
-            )
+        val saved = repository.setEnabled(userId, eventType, channel, enabled)
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "preference.updated",
                 source = "notification-preference-service",
-                payload = PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled),
+                payload = saved.toPayload(),
             ),
         )
         return saved

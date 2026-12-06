@@ -14,6 +14,8 @@ data class PreferenceUpdatedPayload(
     val eventType: String,
     val channel: String,
     val enabled: Boolean,
+    // Absent on events from producers that predate revisions.
+    val revision: Long = 0,
 )
 
 data class PreferenceUpdatedEnvelope(
@@ -35,6 +37,12 @@ class PreferenceUpdatedListener(
     fun onMessage(envelope: PreferenceUpdatedEnvelope) {
         val eventType = runCatching { NotificationEventType.valueOf(envelope.payload.eventType) }.getOrNull() ?: return
         val channel = runCatching { NotificationChannel.valueOf(envelope.payload.channel) }.getOrNull() ?: return
-        updatePreferenceCacheUseCase.execute(envelope.payload.userId, eventType, channel, envelope.payload.enabled)
+        updatePreferenceCacheUseCase.execute(
+            envelope.payload.userId,
+            eventType,
+            channel,
+            envelope.payload.enabled,
+            envelope.payload.revision,
+        )
     }
 }

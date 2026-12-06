@@ -1784,6 +1784,14 @@ class PreferenceUpdatedListener(private val updatePreferenceCacheUseCase: Update
 
 **Tables:** `notification_log`, `preference_cache`, `templates` in `notification_schema` (DDL §7).
 
+**Preference revisions (DPP-28).** The code sketches above predate revisions; the implemented contract is:
+
+- `notification_preferences.revision` (producer) is advanced by exactly one in the same SQL statement as each explicit write (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`). Concurrent writers serialise on the row lock, so revisions are distinct and increasing, and the `preference.updated` event is built from the returned row. Registration seeding inserts revision 1 and never overwrites.
+- `PreferenceUpdatedPayload` carries `revision`. Events from producers that predate revisions deserialise as revision 0.
+- `preference_cache.revision` (consumer, default 0) is gated by one conditional upsert: apply only if `incoming > cached`, or if both are 0 (legacy events keep arrival-order behaviour for keys that never held a revision). Duplicate, older and concurrent deliveries therefore leave the highest revision and its state; a legacy event cannot overwrite a revisioned entry.
+- Quiet hours are not part of the revisioned event yet; they join it under DPP-26 / DPP-47.
+- Events leave the service only after the write transaction commits (`RabbitMqEventPublisher` holds them in the JTA transaction and sends them from the after-completion callback; outside any transaction it sends directly; in a transaction that can no longer commit it drops the event). A rolled-back or commit-failed write emits nothing, so a revision that never committed is never seen by the consumer and cannot collide with the next committed write. The send itself is not durable until DPP-9; a lost event is repaired by the next write (higher revision) or by the snapshot.
+- Rollout is a maintenance cutover: drain with the old consumers still running (preference service for `preferences.q.user-events`, payment-service for `payment.q.enrollment-events`, notification-service for `notif.q.*`), then a paused interval with all producers and both old services stopped, then the new preference service, the ADMIN snapshot (`POST /api/v1/preferences/snapshot`, direct on port 8085 and operator-only, not gateway-routed), a re-check that the domain queues are empty, the new notification-service, and a count and checksum comparison of keys, revisions and state across the two databases before resuming. Mixed old/new runtime is unsafe: additive columns give database compatibility, not runtime compatibility. Rollback is coordinated, takes a final snapshot before stopping, never resets a revision, and roll-forward after an old-producer window first bumps every revision by one. The release images are built from fresh fast-jars before the window and the previously running images are tagged so rollback restores them without a checkout; the identity outbox is drained while `user-service` still runs. Steps and PowerShell (individually exercised helpers; the full cutover and rollback are untested): `local/preference-revision-rollout.md`.
 ---
 
 ## 5. API Gateway
@@ -2121,6 +2129,7 @@ CREATE TABLE notification_preferences (
     enabled BOOLEAN NOT NULL DEFAULT true,
     quiet_hours_start TIME,
     quiet_hours_end TIME,
+    revision BIGINT NOT NULL DEFAULT 1,   -- V1.1.0 (DPP-28); advanced on every explicit write
     PRIMARY KEY (user_id, event_type, channel)
 );
 ```
@@ -2145,6 +2154,7 @@ CREATE TABLE preference_cache (
     event_type VARCHAR(50) NOT NULL,
     channel VARCHAR(10) NOT NULL,
     enabled BOOLEAN NOT NULL DEFAULT true,
+    revision BIGINT NOT NULL DEFAULT 0,   -- V3.0.0 (DPP-28); 0 = predates revisions
     PRIMARY KEY (user_id, event_type, channel)
 );
 

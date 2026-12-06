@@ -28,7 +28,7 @@ class PreferenceUseCasesTest {
                 NotificationEventType.PAYMENT_RECEIVED,
                 NotificationChannel.SMS,
             )
-        repo.upsert(kept)
+        val storedKept = repo.upsert(kept)
         val publisher = mockk<DomainEventPublisher>()
         val published = mutableListOf<EventEnvelope<*>>()
         every { publisher.publish(capture(published)) } just runs
@@ -51,7 +51,7 @@ class PreferenceUseCasesTest {
         assertEquals("TEST_REMINDER", payloads[1].eventType)
         assertEquals(false, payloads[1].enabled)
         assertEquals(3, repo.findAllForUser(userId).size)
-        assertEquals(kept, repo.findOne(userId, NotificationEventType.PAYMENT_RECEIVED, NotificationChannel.SMS))
+        assertEquals(storedKept, repo.findOne(userId, NotificationEventType.PAYMENT_RECEIVED, NotificationChannel.SMS))
     }
 
     @Test
@@ -140,6 +140,56 @@ class PreferenceUseCasesTest {
     }
 
     @Test
+    fun everyEventCarriesTheRevisionAndStateStoredByItsWrite() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val publisher = mockk<DomainEventPublisher>()
+        val published = mutableListOf<EventEnvelope<*>>()
+        every { publisher.publish(capture(published)) } just runs
+        val upsert = UpsertPreferencesUseCase(repo, publisher)
+        val toggle = TogglePreferenceUseCase(repo, publisher)
+        val type = NotificationEventType.PAYMENT_DUE
+        val channel = NotificationChannel.EMAIL
+
+        upsert.execute(
+            userId,
+            listOf(preference(userId, type, channel, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0))),
+        )
+        toggle.execute(userId, type, channel, false)
+        upsert.execute(
+            userId,
+            listOf(preference(userId, type, channel, enabled = true), preference(userId, type, channel, enabled = false)),
+        )
+
+        val payloads = published.map { it.payload as PreferenceUpdatedPayload }
+        assertEquals(listOf(1L, 2L, 3L, 4L), payloads.map { it.revision })
+        assertEquals(listOf(true, false, true, false), payloads.map { it.enabled })
+        assertEquals(4L, repo.findOne(userId, type, channel)?.revision)
+    }
+
+    @Test
+    fun snapshotPublishesEveryStoredRowWithItsCurrentRevisionAndState() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val publisher = mockk<DomainEventPublisher>()
+        val published = mutableListOf<EventEnvelope<*>>()
+        every { publisher.publish(capture(published)) } just runs
+        repo.upsert(preference(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+        repo.upsert(preference(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled = false))
+        repo.upsert(preference(UUID.randomUUID(), NotificationEventType.TEST_REMINDER, NotificationChannel.SMS))
+
+        val count = PublishPreferenceSnapshotUseCase(repo, publisher).execute()
+
+        assertEquals(2, count)
+        assertTrue(published.all { it.eventType == "preference.updated" })
+        val payloads = published.map { it.payload as PreferenceUpdatedPayload }
+        val optedOut = payloads.single { it.eventType == "PAYMENT_DUE" }
+        assertEquals(2L, optedOut.revision)
+        assertEquals(false, optedOut.enabled)
+        assertEquals(1L, payloads.single { it.eventType == "TEST_REMINDER" }.revision)
+    }
+
+    @Test
     fun studentSeedWritesSevenEmailRowsAndASecondSeedDoesNotDuplicateThem() {
         val userId = UUID.randomUUID()
         val repo = InMemoryPreferenceRepository()
@@ -194,13 +244,13 @@ class PreferenceUseCasesTest {
                 quietHoursStart = LocalTime.of(21, 30),
                 quietHoursEnd = LocalTime.of(6, 15),
             )
-        repo.upsert(optedOut)
+        val storedOptedOut = repo.upsert(optedOut)
 
         seed.execute(userId, "STUDENT")
 
         assertEquals(7, repo.findAllForUser(userId).size)
         assertEquals(
-            optedOut,
+            storedOptedOut,
             repo.findOne(userId, NotificationEventType.APPOINTMENT_REMINDER, NotificationChannel.EMAIL),
         )
         val others =
@@ -222,13 +272,13 @@ class PreferenceUseCasesTest {
                 quietHoursStart = LocalTime.of(22, 0),
                 quietHoursEnd = LocalTime.of(7, 0),
             )
-        repo.upsert(saved)
+        val storedSaved = repo.upsert(saved)
 
         SeedDefaultPreferencesUseCase(repo).execute(userId, "STUDENT")
 
         val rows = repo.findAllForUser(userId)
         assertEquals(7, rows.size)
-        assertEquals(saved, repo.findOne(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+        assertEquals(storedSaved, repo.findOne(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
         val filled = rows.filter { it.eventType != NotificationEventType.PAYMENT_DUE }
         assertEquals(6, filled.size)
         assertTrue(filled.all { it.channel == NotificationChannel.EMAIL && it.enabled && it.quietHoursStart == null })
@@ -248,13 +298,32 @@ private class InMemoryPreferenceRepository : NotificationPreferenceRepository {
     private val rows = linkedMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, NotificationPreference>()
 
     override fun upsert(preference: NotificationPreference): NotificationPreference {
-        rows[Triple(preference.userId, preference.eventType, preference.channel)] = preference
-        return preference
+        val key = Triple(preference.userId, preference.eventType, preference.channel)
+        val stored = preference.copy(revision = (rows[key]?.revision ?: 0) + 1)
+        rows[key] = stored
+        return stored
     }
+
+    override fun setEnabled(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+        enabled: Boolean,
+    ): NotificationPreference {
+        val key = Triple(userId, eventType, channel)
+        val existing = rows[key]
+        val stored =
+            existing?.copy(enabled = enabled, revision = existing.revision + 1)
+                ?: NotificationPreference(userId, eventType, channel, enabled, revision = 1)
+        rows[key] = stored
+        return stored
+    }
+
+    override fun findAllPreferences() = rows.values.toList()
 
     override fun insertIfAbsent(preference: NotificationPreference): Boolean {
         val key = Triple(preference.userId, preference.eventType, preference.channel)
-        return rows.putIfAbsent(key, preference) == null
+        return rows.putIfAbsent(key, preference.copy(revision = 1)) == null
     }
 
     override fun findAllForUser(userId: UUID) = rows.values.filter { it.userId == userId }
