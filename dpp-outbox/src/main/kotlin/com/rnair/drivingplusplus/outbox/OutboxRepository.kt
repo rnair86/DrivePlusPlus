@@ -1,8 +1,9 @@
-package org.rnair.driveplusplus.userservice.infrastructure.outbox
+package com.rnair.drivingplusplus.outbox
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.EntityManager
 import java.sql.Timestamp
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -39,14 +40,14 @@ class OutboxRepository(
             .executeUpdate()
     }
 
-    /** Locks the oldest unpublished row that no other transaction holds. */
+    /** Locks the oldest unpublished row that is due and that no other transaction holds. Backed-off rows are skipped. */
     fun claimNext(): OutboxRow? =
         em
             .createNativeQuery(
                 """
                 select id, event_id, event_type, occurred_at, version, source, correlation_id, cast(payload as text)
                 from outbox_events
-                where published_at is null
+                where published_at is null and suppressed_at is null and next_attempt_at <= clock_timestamp()
                 order by id
                 limit 1
                 for update skip locked
@@ -75,15 +76,58 @@ class OutboxRepository(
             .executeUpdate()
     }
 
+    /** Terminal outcome for an event the owning service chose not to send. It is never recorded as published. */
+    fun markSuppressed(id: Long) {
+        em
+            .createNativeQuery("update outbox_events set suppressed_at = clock_timestamp(), last_error = null where id = ?1")
+            .setParameter(1, id)
+            .executeUpdate()
+    }
+
+    /**
+     * Schedules the next attempt base * 2^(failed attempts so far), capped at max. The delay starts when the
+     * failure is recorded (clock_timestamp), not when the transaction began, so a slow send still waits.
+     * The exponent is capped at 20 to keep the bigint arithmetic from overflowing.
+     */
     fun markFailed(
         id: Long,
         error: String,
+        backoffBase: Duration,
+        backoffMax: Duration,
     ) {
         em
             .createNativeQuery(
-                "update outbox_events set attempts = attempts + 1, last_attempt_at = now(), last_error = ?2 where id = ?1",
+                """
+                update outbox_events
+                set attempts = attempts + 1,
+                    last_attempt_at = clock_timestamp(),
+                    last_error = ?2,
+                    next_attempt_at = clock_timestamp() +
+                        least(?3 * (cast(1 as bigint) << least(attempts, 20)), ?4) * interval '1 millisecond'
+                where id = ?1
+                """.trimIndent(),
             ).setParameter(1, id)
             .setParameter(2, error)
+            .setParameter(3, backoffBase.toMillis())
+            .setParameter(4, backoffMax.toMillis())
             .executeUpdate()
     }
+
+    /** Deletes up to limit published or suppressed rows that finished before the cutoff. Returns how many. */
+    fun deleteFinishedBefore(
+        cutoff: Instant,
+        limit: Int,
+    ): Int =
+        em
+            .createNativeQuery(
+                """
+                delete from outbox_events where id in (
+                    select id from outbox_events
+                    where published_at < ?1 or suppressed_at < ?1
+                    limit ?2
+                )
+                """.trimIndent(),
+            ).setParameter(1, Timestamp.from(cutoff))
+            .setParameter(2, limit)
+            .executeUpdate()
 }

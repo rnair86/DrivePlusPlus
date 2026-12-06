@@ -1,4 +1,4 @@
-package org.rnair.driveplusplus.userservice.infrastructure.messaging
+package com.rnair.drivingplusplus.outbox
 
 import com.rabbitmq.client.AMQP
 import com.rabbitmq.client.Channel
@@ -9,8 +9,8 @@ import io.vertx.core.json.Json
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Singleton
 import org.eclipse.microprofile.config.inject.ConfigProperty
-import org.rnair.driveplusplus.userservice.infrastructure.outbox.OutboxSender
 import java.time.Duration
+import java.util.Optional
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -27,8 +27,12 @@ class RabbitMqOutboxSender(
     @ConfigProperty(name = "dpp.outbox.rabbitmq.username") username: String,
     @ConfigProperty(name = "dpp.outbox.rabbitmq.password") password: String,
     @ConfigProperty(name = "dpp.outbox.rabbitmq.exchange") private val exchange: String,
+    // @ConfigProperty defaults are not expression-expanded, so the application-name fallback is built below
+    @ConfigProperty(name = "dpp.outbox.rabbitmq.client-name") configuredClientName: Optional<String>,
+    @ConfigProperty(name = "quarkus.application.name", defaultValue = "dpp-outbox") applicationName: String,
     @ConfigProperty(name = "dpp.outbox.relay.confirm-timeout", defaultValue = "10s") confirmTimeout: Duration,
 ) : OutboxSender {
+    private val clientName = configuredClientName.orElse("$applicationName-outbox")
     private val confirmTimeoutMillis = confirmTimeout.toMillis()
     private val factory =
         ConnectionFactory().apply {
@@ -68,7 +72,7 @@ class RabbitMqOutboxSender(
     private fun openChannel(): Channel {
         channel?.takeIf { it.isOpen }?.let { return it }
         retire()
-        val opened = factory.newConnection("user-service-outbox")
+        val opened = factory.newConnection(clientName)
         connection = opened
         return opened.createChannel().also {
             it.confirmSelect()

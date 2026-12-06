@@ -88,7 +88,15 @@ class OutboxBrokerTestProfile : QuarkusTestProfile {
             "dpp.outbox.rabbitmq.host" to "127.0.0.1",
             "dpp.outbox.rabbitmq.port" to ServerSocket(0).use { it.localPort }.toString(),
             "dpp.outbox.relay.confirm-timeout" to "3s",
+            // Retry tests drive the relay back to back. Backoff itself is covered by OutboxHardeningTest.
+            "dpp.outbox.relay.backoff-base" to "0s",
+            "dpp.outbox.relay.backoff-max" to "0s",
         )
 
     override fun testResources() = listOf(QuarkusTestProfile.TestResourceEntry(DisposableExchangeResource::class.java))
+}
+
+/** Enables the service-supplied eligibility check in the application this profile starts. */
+class OutboxEligibilityTestProfile : QuarkusTestProfile {
+    override fun getEnabledAlternatives(): Set<Class<*>> = setOf(ServiceEligibility::class.java)
 }

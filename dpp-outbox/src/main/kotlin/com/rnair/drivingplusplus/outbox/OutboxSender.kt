@@ -1,4 +1,4 @@
-package org.rnair.driveplusplus.userservice.infrastructure.outbox
+package com.rnair.drivingplusplus.outbox
 
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import java.util.concurrent.CompletableFuture

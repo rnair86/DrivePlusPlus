@@ -1,6 +1,6 @@
 # Transactional Outbox Reuse Decision (DPP-49)
 
-- **Status:** Proposed for review (architecture decision note for [DPP-49](https://rnair86.atlassian.net/browse/DPP-49))
+- **Status:** Decision approved (DPP-49, PR 12). Extraction and hardening implemented in [DPP-54](https://rnair86.atlassian.net/browse/DPP-54); the items marked "Proposed for DPP-54" below are now implemented, with the deviations listed in section 8.
 - **Pilot Reference:** [DPP-6](https://rnair86.atlassian.net/browse/DPP-6) (`user-service` transactional outbox pilot, Done) — see [user-service-outbox-pilot.md](../docs/system-design/user-service-outbox-pilot.md)
 - **Prerequisite Implementation Ticket:** [DPP-54](https://rnair86.atlassian.net/browse/DPP-54) — *Extract shared dpp-outbox module from user-service pilot*
 - **Unblocks:** [DPP-9](https://rnair86.atlassian.net/browse/DPP-9) (`notification-preference-service`), [DPP-17](https://rnair86.atlassian.net/browse/DPP-17) (`payment-service`), [DPP-19](https://rnair86.atlassian.net/browse/DPP-19) (`course-service`), [DPP-22](https://rnair86.atlassian.net/browse/DPP-22) (`appointment-service`), [DPP-24](https://rnair86.atlassian.net/browse/DPP-24) (`test-service`)
@@ -14,7 +14,7 @@ Extract the proven transactional outbox runtime from `user-service` into a **thi
 - **Existing platform dependencies:** Use `dpp.kotlin-library` and explicitly import the existing Quarkus BOM following `dpp-commons/build.gradle.kts`; the convention plugin does not import it. Declare the APIs actually used by the extracted code (JPA/JTA/CDI, Jackson, AMQP client and Vert.x JSON) without introducing a new third-party library. Preserve the `Json.encode(envelope)` wire serializer.
 - **Incremental, collision-free rollout:** Because `dpp-outbox` is an explicit dependency (`implementation(project(":dpp-outbox"))`), non-migrated services and `notification-service` keep using `AbstractRabbitMqEventPublisher` without CDI `AmbiguousResolutionException`.
 - **Architecture boundary:** Adoption adds no outbox runtime dependency to service `core` or `application` code; these layers use the `DomainEventPublisher` and `EventEnvelope` contracts. Application use cases currently import Jakarta CDI and JTA annotations. Moving framework wiring and transaction decorators into adapters remains the target of the separate framework-independence tickets.
-- **Prerequisite before service migrations:** [DPP-54](https://rnair86.atlassian.net/browse/DPP-54) extracts `:dpp-outbox`, adds small operational hardening (configurable client name, per-row backoff, and bounded published-row cleanup), and migrates `user-service` onto `:dpp-outbox` before DPP-9, DPP-17, DPP-19, DPP-22, and DPP-24 begin.
+- **Prerequisite before service migrations (done in DPP-54):** [DPP-54](https://rnair86.atlassian.net/browse/DPP-54) extracts `:dpp-outbox`, adds small operational hardening (configurable client name, per-row backoff, and bounded published-row cleanup), and migrates `user-service` onto `:dpp-outbox` before DPP-9, DPP-17, DPP-19, DPP-22, and DPP-24 begin.
 
 ---
 
@@ -117,34 +117,43 @@ CREATE TABLE outbox_events (
     published_at TIMESTAMPTZ,
     attempts INT NOT NULL DEFAULT 0,
     last_attempt_at TIMESTAMPTZ,
-    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(), -- Proposed for DPP-54
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(), -- per-row retry backoff (DPP-54)
+    suppressed_at TIMESTAMPTZ,                          -- terminal: the owning service chose not to send (DPP-54)
     last_error VARCHAR(200)
 );
 
 CREATE INDEX idx_outbox_events_pending
     ON outbox_events (next_attempt_at, id)
-    WHERE published_at IS NULL;
+    WHERE published_at IS NULL AND suppressed_at IS NULL;
 
 CREATE INDEX idx_outbox_events_published
     ON outbox_events (published_at)
     WHERE published_at IS NOT NULL;
+
+CREATE INDEX idx_outbox_events_suppressed
+    ON outbox_events (suppressed_at)
+    WHERE suppressed_at IS NOT NULL;
 ```
 
-For the existing `user-service` table, add a new Flyway migration (next unused version) that preserves all rows and replaces the existing pending index:
+For the existing `user-service` table, DPP-54 added `V1.2.0__Add_outbox_backoff_and_cleanup_indexes.sql`, which preserves all rows and replaces the existing pending index:
 
 ```sql
 ALTER TABLE outbox_events
-    ADD COLUMN next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now();
+    ADD COLUMN next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN suppressed_at TIMESTAMPTZ;
 DROP INDEX idx_outbox_events_pending;
 CREATE INDEX idx_outbox_events_pending
     ON outbox_events (next_attempt_at, id)
-    WHERE published_at IS NULL;
+    WHERE published_at IS NULL AND suppressed_at IS NULL;
 CREATE INDEX idx_outbox_events_published
     ON outbox_events (published_at)
     WHERE published_at IS NOT NULL;
+CREATE INDEX idx_outbox_events_suppressed
+    ON outbox_events (suppressed_at)
+    WHERE suppressed_at IS NOT NULL;
 ```
 
-Use the owning service schema/search path for both forms. Verify both fresh-table and pilot-upgrade paths, including preservation of pending rows and event IDs.
+Use the owning service schema/search path for both forms. `OutboxSchemaUpgradeTest` in `user-service` applies the real scripts to a fresh schema and to a pilot-version schema holding pending and published rows, and checks that rows and event IDs survive, the old pending index is replaced, and both paths end with identical columns and indexes. Other services copy the fresh-table DDL.
 
 ### 5.2 Transaction & Publisher Boundaries
 
@@ -156,8 +165,8 @@ Use the owning service schema/search path for both forms. Verify both fresh-tabl
 
 - **(Observed in DPP-6)** `RabbitMqOutboxSender` uses the RabbitMQ AMQP Java client directly on a single confirm-mode channel (`confirmSelect()`), publishing persistent messages (`deliveryMode = 2`, `contentType = "application/json"`) to `dpp.events` with `routingKey = envelope.eventType`, waiting for `waitForConfirmsOrDie(confirmTimeoutMillis)`.
 - **(Observed in DPP-6)** Automatic/topology recovery is disabled; on any exception or timeout the connection is closed and retired (`retire()`) so the next attempt reconnects rather than retaining connector-buffered work. A failed or timed-out send may already have reached the broker; retirement cannot retract it.
-- **(Proposed for DPP-54)** Preserve payload numeric precision when reconstructing stored JSON: the pilot's untyped `Map<String, Any?>` can decode decimals as `Double`. Use lossless numeric handling and compare the final AMQP JSON with the original contract for high-precision `BigDecimal` (e.g. `0.1234567890123456789`), nested numbers and temporal values. Preserve `Json.encode(envelope)` serialization; passing the existing identity payload tests is insufficient evidence for payment payloads.
-- **(Proposed for DPP-54)** Replace the hardcoded `"user-service-outbox"` connection name with `dpp.outbox.rabbitmq.client-name` (defaulting to `${quarkus.application.name:dpp-outbox}-outbox`).
+- **(Implemented in DPP-54)** Preserve payload numeric precision when reconstructing stored JSON: the pilot's untyped `Map<String, Any?>` can decode decimals as `Double`. Use lossless numeric handling and compare the final AMQP JSON with the original contract for high-precision `BigDecimal` (e.g. `0.1234567890123456789`), nested numbers and temporal values. Preserve `Json.encode(envelope)` serialization; passing the existing identity payload tests is insufficient evidence for payment payloads. The relay now rebuilds the payload as a Jackson tree read with `USE_BIG_DECIMAL_FOR_FLOATS` and without `STRIP_TRAILING_BIGDECIMAL_ZEROES` (Jackson strips trailing zeros by default, turning `1.50` into `1.5`). `OutboxBrokerHardeningTest` compares the message received from a real broker with `Json.encode` of the original typed envelope for a 19-digit decimal, a 30-digit integer, scale-preserving decimals, nested values, `LocalDate` and `Instant`.
+- **(Implemented in DPP-54)** The hardcoded `"user-service-outbox"` connection name is now `dpp.outbox.rabbitmq.client-name`, defaulting to `<quarkus.application.name or dpp-outbox>-outbox`. `@ConfigProperty(defaultValue = "${...}")` is not expression-expanded (the broker showed a connection literally named `${quarkus.application.name:dpp-outbox}-outbox`), so the fallback is built in code. The broker connection list confirms both the configured and the default name.
 
 ### 5.4 Stable IDs & Delivery Semantics
 
@@ -167,8 +176,8 @@ Use the owning service schema/search path for both forms. Verify both fresh-tabl
 ### 5.5 Retry, Backoff, Head-of-Line Isolation, and Cleanup Behavior
 
 - **(Observed in DPP-6 baseline)** `OutboxRelay.drain()` claims one pending row per transaction (`QuarkusTransaction.requiringNew()`) with `FOR UPDATE SKIP LOCKED`, waits for broker confirmation, and increments `attempts` on success as well as failure. Success marks `published_at = now()`; failure records `last_error` (exception simple class name only, never payload or message text).
-- **(Proposed for DPP-54 — Backoff & head-of-line isolation)** `claimNext()` filters `WHERE published_at IS NULL AND next_attempt_at <= now() ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`. On failure, `markFailed` sets `next_attempt_at = clock_timestamp() + backoff`, where `backoff = min(baseBackoff * 2^(attempts - 1), maxBackoff)` (default `base = 2s`, `max = 60s`). Calculate the delay from failure recording, not transaction-start `now()`: a slow failed send can outlast the base delay ([PostgreSQL time semantics](https://www.postgresql.org/docs/18/functions-datetime.html)). Keep exponent calculation bounded. The pilot stops the drain on its first failure; with this change, later ticks skip the backed-off row and can progress newer rows, not necessarily within the same tick. Backoff can reorder events even with one replica. Verify a failure lasting longer than the base delay and subsequent progress past a poison row.
-- **(Proposed for DPP-54 — Retention cleanup)** `OutboxRelayScheduler` periodically deletes old published rows in bounded batches (`DELETE FROM outbox_events WHERE id IN (SELECT id FROM outbox_events WHERE published_at < ?1 LIMIT ?2)`), controlled by `dpp.outbox.cleanup.enabled` (default `true`), `dpp.outbox.cleanup.retention` (default `7d`), `dpp.outbox.cleanup.interval` (default `1h`), and `dpp.outbox.cleanup.batch-size` (default `500`).
+- **(Implemented in DPP-54 — Backoff & head-of-line isolation)** `claimNext()` filters `WHERE published_at IS NULL AND suppressed_at IS NULL AND next_attempt_at <= clock_timestamp() ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`. On failure, `markFailed` sets `next_attempt_at = clock_timestamp() + backoff`, where `backoff = min(baseBackoff * 2^(attempts - 1), maxBackoff)` (default `base = 2s`, `max = 60s`). Calculate the delay from failure recording, not transaction-start `now()`: a slow failed send can outlast the base delay ([PostgreSQL time semantics](https://www.postgresql.org/docs/18/functions-datetime.html)). The exponent is capped at 20 in SQL (`least(attempts, 20)` shifted into a bigint) so large attempt counts cannot overflow; a test sets 1,000,000 attempts. The pilot stops the drain on its first failure; with this change, later ticks skip the backed-off row and can progress newer rows, not necessarily within the same tick. Backoff can reorder events even with one replica. Verify a failure lasting longer than the base delay and subsequent progress past a poison row.
+- **(Implemented in DPP-54 — Retention cleanup)** `OutboxCleanup`, run by `OutboxRelayScheduler` on its own thread, deletes published and suppressed rows older than the retention in bounded batches, each in its own transaction, until a batch comes back short (`DELETE FROM outbox_events WHERE id IN (SELECT id FROM outbox_events WHERE published_at < ?1 OR suppressed_at < ?1 LIMIT ?2)`), controlled by `dpp.outbox.cleanup.enabled` (default `true`), `dpp.outbox.cleanup.retention` (default `7d`), `dpp.outbox.cleanup.interval` (default `1h`), and `dpp.outbox.cleanup.batch-size` (default `500`).
 
 ### 5.6 Configuration Contract
 
@@ -180,6 +189,7 @@ dpp.outbox.rabbitmq.port=5672
 dpp.outbox.rabbitmq.username=<service_rabbitmq_user>
 dpp.outbox.rabbitmq.password=<service_rabbitmq_password>
 dpp.outbox.rabbitmq.exchange=dpp.events
+# Optional. Defaults to ${quarkus.application.name}-outbox.
 dpp.outbox.rabbitmq.client-name=<service-name>-outbox
 
 dpp.outbox.relay.enabled=false
@@ -198,10 +208,14 @@ dpp.outbox.cleanup.batch-size=500
 %test.dpp.outbox.relay.enabled=false
 ```
 
-### 5.7 Test Strategy
+### 5.7 Service-Supplied Eligibility Check (Implemented in DPP-54)
+
+`OutboxEligibility.evaluate(row: OutboxRow): Eligibility` (`SEND` or `SUPPRESS`) is the boundary for stale-reminder checks. The module ships a `@DefaultBean` that always returns `SEND`; an adopting service replaces it by declaring its own bean. The relay calls it inside the claim transaction before sending, so the service can lock and read its current state in the same transaction as the bookkeeping. It sees only the stored row (`eventType`, `occurredAt`, `payloadJson`, ...), so the shared module imports no service domain types. `SUPPRESS` sets `suppressed_at`, never `published_at`, makes no send attempt, is terminal and does not stop the drain. An exception from the check is treated as a failed attempt with backoff and recorded by class name only. Suppression only stops this relay from sending; it does not recall an already published copy, so DPP-35/DPP-37 must still revalidate downstream. DPP-22/DPP-24 own the actual checks.
+
+### 5.8 Test Strategy
 
 - **Unit tests (`core`/`application`):** Continue running plain JUnit 5 + fake/mock `DomainEventPublisher` with zero Quarkus or database startup.
-- **Kotlin extraction compatibility (DPP-54):** Apply the existing Kotlin all-open plugin and the relevant annotation configuration from `dpp.quarkus-service` to shared infrastructure beans. `dpp.kotlin-library` alone does not open classes/methods. Preserve `OutboxRelayTest`'s `OutboxRepository` subclass and `markPublished` override for failure injection. Compile shared and service test sources, then verify CDI resolution, mandatory transaction interception and rollback after extraction.
+- **Kotlin extraction compatibility (DPP-54):** `dpp-outbox` applies the new `dpp.cdi-library` convention plugin (`dpp.kotlin-library` plus Kotlin all-open on `ApplicationScoped`, the same annotation `dpp.quarkus-service` configures) to shared infrastructure beans. `dpp.kotlin-library` alone does not open classes/methods. Preserve `OutboxRelayTest`'s `OutboxRepository` subclass and `markPublished` override for failure injection. Compile shared and service test sources, then verify CDI resolution, mandatory transaction interception and rollback after extraction.
 - **Shared outbox runtime tests (`dpp-outbox` / `user-service`):** Cover `FOR UPDATE SKIP LOCKED` concurrency, interrupted confirmation replay, PII-safe logging, broker outage/recovery via `TestRabbitProxy`, backoff/head-of-line isolation, client name config, and bounded retention cleanup, lossless payload round-trips, a failure longer than the base backoff, and both Flyway upgrade paths. Stalled/mid-write I/O coverage must distinguish confirm wait from total row-lock hold time.
 - **Per-service migration tests (DPP-9, DPP-17, DPP-19, DPP-22, DPP-24):** Each adopting service adds:
   1. Disposable PostgreSQL schema isolation (following `user-service`'s `DisposableSchemaResource` pattern) so tests never mutate shared dev tables.
@@ -246,7 +260,18 @@ dpp.outbox.cleanup.batch-size=500
 
 ## 7. Residual Risks & Known Limitations
 
-- **In-flight broker drop mid-publish:** The pilot tested broker unavailability via proxy stop between ticks; a TCP drop mid-`basicPublish` relies on `waitForConfirmsOrDie(confirmTimeout)` + `retire()` and should be exercised in DPP-54 if practical.
+- **Broker that stalls instead of failing (measured in DPP-54, `OutboxBrokerHardeningTest`, confirm timeout 3 s, local RabbitMQ behind a forwarding proxy):** a broker that never answers a new connection fails the send after about 1.5 s (half the handshake timeout). A broker that stops answering after the connection is established holds the row for about 14 s: `waitForConfirmsOrDie` times out at 3 s, then closes the channel, which waits for the AMQP client's default channel shutdown timeout (10 s, not configured by the sender), then the connection close adds up to 1 s. With the default `confirm-timeout=10s` the same sequence would be about 21 s (computed from the same components, not measured). A broker that answers every step slowly but inside each timeout (1.2 s per reply) held the row for about 7 s with no timeout firing, and the row stayed locked (a skip-locked claim saw nothing) the whole time. The 10-second confirm timeout is therefore not a bound on row-lock or database-connection hold time.
+- **Not measured:** a write blocked on a full socket buffer (a very large message and a peer that stops reading). The sender sets no write timeout, so the bound would come from AMQP heartbeats; this was not tested.
 - **Unroutable messages:** Publishing without AMQP `mandatory=true` means RabbitMQ confirms messages even if no queue binding matches. Verify every intended destination queue binding at rollout, not just whether some queue matches; for example a notification wildcard can accept an enrollment event while billing misses it. In the local definitions all event prefixes (`user.#`, `class.#`, `course.enrollment.#`, `appointment.#`, `test.#`, `payment.#`, `preference.updated`) have durable bindings in `local/rabbitmq/definitions.json`.
 - **Ordering across concurrent relays:** `FOR UPDATE SKIP LOCKED` guarantees single-in-flight delivery per row, not strict global ordering across multiple service replicas; per-row backoff also allows reordering within one replica. The current notification preference cache overwrites values on arrival and is vulnerable to stale events. DPP-28 must make it reject older revisions before DPP-9 enables retries or backoff in a shared deployment. DPP-7 protects registration replay, not preference update ordering.
-- **DB connection hold time during broker slowness:** The row transaction holds a DB connection during synchronous channel setup, publish, confirmation and connection retirement. `confirm-timeout` bounds the confirm wait; the future returned by `send()` is already completed when the relay calls `.get()`, so that timeout is not an end-to-end I/O deadline. Connection/handshake/RPC waits have separate bounds and socket back pressure can stall publication. DPP-54 must measure stalled/mid-write behavior and document the actual bounds; do not claim a 10-second maximum transaction hold time.
+- **DB connection hold time during broker slowness:** The row transaction holds a DB connection during synchronous channel setup, publish, confirmation and connection retirement. `confirm-timeout` bounds the confirm wait; the future returned by `send()` is already completed when the relay calls `.get()`, so that timeout is not an end-to-end I/O deadline. The measured bounds are in the previous item. Do not claim a 10-second maximum transaction hold time. Lowering the hold time (for example by configuring the client channel shutdown timeout) is a possible follow-up and was not done in DPP-54.
+
+---
+
+## 8. DPP-54 Implementation Notes and Deviations
+
+- Package `com.rnair.drivingplusplus.outbox` in module `dpp-outbox`. The module uses the new build-logic convention `dpp.cdi-library` because the all-open plugin cannot be applied by id from a project build script. CI treats `dpp-outbox/*` like `dpp-commons/*`: any change builds and tests every module, including `:dpp-outbox:test`.
+- Beyond the DDL proposed in DPP-49, the table has a nullable `suppressed_at` column and a matching cleanup index. A suppressed outcome must not look broker-published, and reusing `published_at` would do that.
+- `OutboxRelay` takes an `OutboxEligibility` and the backoff settings (`dpp.outbox.relay.backoff-base`, `backoff-max`); `OutboxRepository.markFailed` takes the backoff durations. The drain still stops at its first failure so an outage costs one attempt per tick, and the next tick skips the backed-off row.
+- Tests that retry back to back (`OutboxRelayBrokerTest`) set the backoff to 0 in their profile. Backoff itself is covered by `OutboxHardeningTest`.
+- Relay enablement gates, destination-binding checks and consumer-side prerequisites in section 6 are unchanged and still apply to every adopter.

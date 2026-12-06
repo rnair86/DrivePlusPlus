@@ -3,6 +3,10 @@ package org.rnair.driveplusplus.userservice.infrastructure.outbox
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
+import com.rnair.drivingplusplus.outbox.OutboxRelay
+import com.rnair.drivingplusplus.outbox.OutboxRepository
+import com.rnair.drivingplusplus.outbox.OutboxSender
+import com.rnair.drivingplusplus.outbox.SendEveryEvent
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.junit.TestProfile
@@ -27,7 +31,7 @@ import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 
-private class RecordingSender(
+internal class RecordingSender(
     private val delayMs: Long = 0,
     private val failure: Throwable? = null,
 ) : OutboxSender {
@@ -75,7 +79,7 @@ class OutboxRelayTest {
         sender: OutboxSender,
         repo: OutboxRepository = repository,
         batch: Int = 50,
-    ) = OutboxRelay(repo, sender, mapper, Duration.ofSeconds(5), batch)
+    ) = OutboxRelay(repo, sender, SendEveryEvent(), mapper, Duration.ofSeconds(5), batch, Duration.ZERO, Duration.ZERO)
 
     private fun record(
         count: Int,

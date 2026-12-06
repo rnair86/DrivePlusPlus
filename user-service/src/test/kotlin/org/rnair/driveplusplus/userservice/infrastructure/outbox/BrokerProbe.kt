@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
+import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.util.UUID
@@ -7,6 +8,7 @@ import java.util.UUID
 data class ReceivedMessage(
     val routingKey: String,
     val json: JsonNode,
+    val body: String,
     val deliveryMode: Int?,
     val contentType: String?,
 )
@@ -15,7 +17,8 @@ data class ReceivedMessage(
 class BrokerProbe(
     exchange: String,
 ) : AutoCloseable {
-    private val mapper = ObjectMapper()
+    // Decimals stay BigDecimal so precision loss in the relay would show up here
+    private val mapper = ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
     private val connection = brokerAdminConnection()
     private val channel = connection.createChannel()
     private val queue = channel.queueDeclare("", false, true, true, null).queue
@@ -41,7 +44,14 @@ class BrokerProbe(
                 Thread.sleep(100)
                 continue
             }
-            val message = ReceivedMessage(got.envelope.routingKey, mapper.readTree(got.body), got.props.deliveryMode, got.props.contentType)
+            val message =
+                ReceivedMessage(
+                    got.envelope.routingKey,
+                    mapper.readTree(got.body),
+                    String(got.body),
+                    got.props.deliveryMode,
+                    got.props.contentType,
+                )
             received += message
             if (message.json["eventId"].asText() == eventId.toString()) deadline = System.currentTimeMillis() + settleMs
         }

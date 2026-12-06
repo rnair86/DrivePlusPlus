@@ -41,6 +41,27 @@ class OutboxTestSupport(
                 .singleResult as Array<*>
         }
 
+    /** First row of an arbitrary query, read in its own transaction. */
+    fun single(
+        sql: String,
+        vararg params: Any,
+    ): Array<*> =
+        QuarkusTransaction.requiringNew().call {
+            val q = em.createNativeQuery(sql)
+            params.forEachIndexed { i, p -> q.setParameter(i + 1, p) }
+            // Hibernate returns a bare value, not an array, for a one-column query
+            q.singleResult.let { if (it is Array<*>) it else arrayOf(it) }
+        }
+
+    fun execute(
+        sql: String,
+        vararg params: Any,
+    ) = QuarkusTransaction.requiringNew().run {
+        val q = em.createNativeQuery(sql)
+        params.forEachIndexed { i, p -> q.setParameter(i + 1, p) }
+        q.executeUpdate()
+    }
+
     fun eventIdsByPayload(
         payloadKey: String,
         payloadValue: String,

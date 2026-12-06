@@ -53,7 +53,7 @@ jobs:
                 *.md) continue ;;
                 local/docker-compose.infrastructure.yml | local/db-bootstrap/* | local/rabbitmq/*)
                   infra_changed=true ;;
-                build-logic/* | dpp-commons/* | gradle/* | build.gradle.kts | settings.gradle.kts | gradle.properties | gradlew | .gitattributes | .github/workflows/ci.yml)
+                build-logic/* | dpp-commons/* | dpp-outbox/* | gradle/* | build.gradle.kts | settings.gradle.kts | gradle.properties | gradlew | .gitattributes | .github/workflows/ci.yml)
                   run_all=true
                   has_build_changes=true ;;
                 appointment-service/* | course-service/* | notification-preference-service/* | notification-service/* | payment-service/* | test-service/* | user-service/*)
@@ -201,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$RUN_ALL" = "true" ] || [ "$INFRA_CHANGED" = "true" ]; then
-            tasks=(:dpp-commons:test :appointment-service:test :course-service:test :notification-preference-service:test :notification-service:test :payment-service:test :test-service:test :user-service:test)
+            tasks=(:dpp-commons:test :dpp-outbox:test :appointment-service:test :course-service:test :notification-preference-service:test :notification-service:test :payment-service:test :test-service:test :user-service:test)
           else
             tasks=()
             for svc in $SERVICES; do
