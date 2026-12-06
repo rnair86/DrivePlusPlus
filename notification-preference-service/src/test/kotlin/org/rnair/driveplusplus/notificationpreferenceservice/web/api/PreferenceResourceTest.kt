@@ -375,7 +375,7 @@ class PreferenceResourceHttpTest {
             .then()
             .statusCode(200)
         seed(other)
-        probe.receivePayloads(expected = 3)
+        assertEquals(2, probe.receivePayloads(expected = 2).size)
 
         given()
             .auth()
@@ -476,7 +476,7 @@ class PreferenceResourceHttpTest {
 }
 
 /** Private queue bound to every routing key on the disposable test exchange, read with the broker admin user. */
-private class PreferenceEventProbe : AutoCloseable {
+internal class PreferenceEventProbe : AutoCloseable {
     private val mapper = ObjectMapper()
     private val connection =
         ConnectionFactory()

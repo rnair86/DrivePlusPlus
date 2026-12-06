@@ -192,6 +192,23 @@ class PanacheNotificationRepositoriesTest {
         assertFalse(repo.isEnabled(optedOut, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
     }
 
+    // Runtime incompatibility of mixed versions: an old producer changes state without advancing the
+    // revision, so a snapshot at the same revision is ignored. This is why the rollout is a maintenance
+    // cutover, and why roll-forward after an old-producer window must first bump revisions monotonically.
+    @Test
+    @TestTransaction
+    fun aSnapshotAtAnUnchangedRevisionIsIgnoredUntilTheRevisionIsBumped() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(cacheEntry(userId, enabled = false, revision = 1))
+
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 1)))
+        assertEquals(false to 1L, stored(repo, userId))
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = true, revision = 2)))
+        assertEquals(true to 2L, stored(repo, userId))
+    }
+
     @Test
     fun concurrentOutOfOrderDeliveriesLeaveTheHighestRevisionAndItsState() {
         val repo = PanachePreferenceCacheRepository()

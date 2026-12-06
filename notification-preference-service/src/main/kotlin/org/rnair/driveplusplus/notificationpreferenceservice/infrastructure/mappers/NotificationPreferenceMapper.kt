@@ -14,14 +14,4 @@ object NotificationPreferenceMapper {
             quietHoursEnd = entity.quietHoursEnd,
             revision = entity.revision,
         )
-
-    fun toEntity(preference: NotificationPreference) =
-        NotificationPreferenceJpaEntity().apply {
-            userId = preference.userId
-            eventType = preference.eventType
-            channel = preference.channel
-            enabled = preference.enabled
-            quietHoursStart = preference.quietHoursStart
-            quietHoursEnd = preference.quietHoursEnd
-        }
 }

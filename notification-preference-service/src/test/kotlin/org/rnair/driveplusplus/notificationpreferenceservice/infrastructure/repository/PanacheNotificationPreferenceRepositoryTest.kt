@@ -81,6 +81,31 @@ class PanacheNotificationPreferenceRepositoryTest {
         assertEquals(third, repo.findOne(userId, type, channel))
     }
 
+    // Database compatibility only: code that predates the column still inserts and updates (the column defaults
+    // to 1) but never advances it. Runtime compatibility is not provided; see local/preference-revision-rollout.md.
+    @Test
+    @TestTransaction
+    fun theColumnDefaultKeepsPreRevisionStatementsWorkingButTheyDoNotAdvanceTheRevision() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+        val em = repo.getEntityManager()
+        em
+            .createNativeQuery(
+                "INSERT INTO notification_preferences (user_id, event_type, channel, enabled) VALUES (?1, 'PAYMENT_DUE', 'EMAIL', true)",
+            ).setParameter(1, userId)
+            .executeUpdate()
+        em
+            .createNativeQuery("UPDATE notification_preferences SET enabled = false WHERE user_id = ?1")
+            .setParameter(1, userId)
+            .executeUpdate()
+        repo.getSession().clear()
+
+        val row = repo.findOne(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL)!!
+
+        assertEquals(false, row.enabled)
+        assertEquals(1L, row.revision)
+    }
+
     @Test
     @TestTransaction
     fun setEnabledOnAMissingRowInsertsRevisionOneWithNoQuietHours() {
