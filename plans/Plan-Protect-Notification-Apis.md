@@ -39,5 +39,5 @@ Identity and role belong at the REST adapter. Putting them in the use case would
 - [x] Enforce history scoping and admin-only template access at the REST boundary
 - [x] Re-run the new tests and confirm they pass
 - [x] Run `:notification-service:test` with local Postgres and RabbitMQ
-- [ ] Codex review of `git diff origin/main...HEAD`, then a second reviewer because this is auth
-- [ ] Fix valid findings and open the pull request
+- [x] Codex review of `git diff origin/main...HEAD`, then a second reviewer because this is auth
+- [x] Fix valid findings and open the pull request
