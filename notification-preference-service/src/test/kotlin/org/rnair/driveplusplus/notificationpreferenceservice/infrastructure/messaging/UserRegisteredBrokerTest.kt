@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
 
-import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
@@ -15,9 +14,6 @@ import java.util.UUID
 @QuarkusTest
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class UserRegisteredBrokerTest {
-    @Inject
-    lateinit var publisher: DomainEventPublisher
-
     @Inject
     lateinit var entityManager: EntityManager
 
@@ -34,10 +30,10 @@ class UserRegisteredBrokerTest {
     }
 
     @Test
-    fun anInstructorRegistrationFromTheEmitterSeedsTheInstructorDefaults() {
+    fun anInstructorRegistrationFromTheOutboxRelaySeedsTheInstructorDefaults() {
         val instructorId = UUID.randomUUID()
 
-        publisher.publish(registration("user.instructor.registered", "instructorId", instructorId))
+        DisposableInfrastructureResource.publishAsOutboxRelay(registration("user.instructor.registered", "instructorId", instructorId))
 
         awaitRows(listOf("2"), "SELECT count(*) FROM notification_preferences WHERE user_id = ?1", instructorId)
     }

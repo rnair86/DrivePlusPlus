@@ -75,7 +75,10 @@ services:
       <<: *build
       args:
         SERVICE: notification-preference-service
-    environment: *java
+    environment:
+      <<: *java
+      # Needs a notification-service that applies revisions (DPP-28). Set false to queue events during a cutover.
+      DPP_OUTBOX_RELAY_ENABLED: ${PREFERENCE_OUTBOX_RELAY_ENABLED:-true}
     ports: ["8085:8085"]
     networks: [infrastructure]
     restart: on-failure

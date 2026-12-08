@@ -2,8 +2,10 @@ package org.rnair.driveplusplus.notificationpreferenceservice.web.api
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
+import com.rabbitmq.client.GetResponse
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
+import com.rnair.drivingplusplus.outbox.OutboxRelay
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -189,11 +191,16 @@ class PreferenceResourceHttpTest {
     @Inject
     lateinit var entityManager: EntityManager
 
+    @Inject
+    lateinit var relay: OutboxRelay
+
     private val userIds = mutableListOf<UUID>()
     private lateinit var probe: PreferenceEventProbe
 
     @BeforeEach
     fun openProbe() {
+        // Rows left by other tests would be relayed into this test's probe.
+        QuarkusTransaction.requiringNew().run { entityManager.createNativeQuery("DELETE FROM outbox_events").executeUpdate() }
         probe = PreferenceEventProbe()
     }
 
@@ -227,7 +234,7 @@ class PreferenceResourceHttpTest {
                 .then()
                 .statusCode(200)
                 .body("[0].userId", equalTo(owner.toString()))
-            assertEquals(listOf("preference.updated" to owner), probe.receive(expected = 1), "$role upsert event")
+            assertEquals(listOf("preference.updated" to owner), relayed(expected = 1), "$role upsert event")
 
             given()
                 .auth()
@@ -239,7 +246,7 @@ class PreferenceResourceHttpTest {
                 .then()
                 .statusCode(200)
                 .body("enabled", equalTo(false))
-            assertEquals(listOf("preference.updated" to owner), probe.receive(expected = 1), "$role toggle event")
+            assertEquals(listOf("preference.updated" to owner), relayed(expected = 1), "$role toggle event")
 
             given()
                 .auth()
@@ -268,7 +275,7 @@ class PreferenceResourceHttpTest {
         }
 
         assertEquals(before, repository.findAllForUser(victim))
-        assertTrue(probe.receive(expected = 0).isEmpty(), "rejected writes published no event")
+        assertTrue(relayed(expected = 0).isEmpty(), "rejected writes published no event")
     }
 
     @Test
@@ -280,7 +287,7 @@ class PreferenceResourceHttpTest {
         assertAllRoutesForbidden(token("not-a-uuid", "ADMIN"), target)
 
         assertEquals(before, repository.findAllForUser(target))
-        assertTrue(probe.receive(expected = 0).isEmpty())
+        assertTrue(relayed(expected = 0).isEmpty())
     }
 
     @Test
@@ -304,7 +311,7 @@ class PreferenceResourceHttpTest {
         assertAllRoutesForbidden(token(shortSegment, "STUDENT"), target)
 
         assertEquals(before, repository.findAllForUser(target))
-        assertTrue(probe.receive(expected = 0).isEmpty())
+        assertTrue(relayed(expected = 0).isEmpty())
     }
 
     @Test
@@ -345,7 +352,7 @@ class PreferenceResourceHttpTest {
         }
 
         assertEquals(before, repository.findAllForUser(target))
-        assertTrue(probe.receive(expected = 0).isEmpty())
+        assertTrue(relayed(expected = 0).isEmpty())
     }
 
     @Test
@@ -375,7 +382,7 @@ class PreferenceResourceHttpTest {
             .then()
             .statusCode(200)
         seed(other)
-        assertEquals(2, probe.receivePayloads(expected = 2).size)
+        assertEquals(2, relayedPayloads(expected = 2).size)
 
         given()
             .auth()
@@ -399,7 +406,7 @@ class PreferenceResourceHttpTest {
             .statusCode(200)
 
         val snapshot =
-            probe.receivePayloads(expected = 2).map { it.second }.filter {
+            relayedPayloads(expected = 2).map { it.second }.filter {
                 it["userId"].asText() in
                     setOf(owner.toString(), other.toString())
             }
@@ -407,6 +414,20 @@ class PreferenceResourceHttpTest {
         assertEquals(2L, ownerEvent["revision"].asLong())
         assertEquals(false, ownerEvent["enabled"].asBoolean())
         assertEquals(1L, snapshot.single { it["userId"].asText() == other.toString() }["revision"].asLong())
+    }
+
+    private fun relayed(expected: Int): List<Pair<String, UUID>> {
+        drain()
+        return probe.receive(expected)
+    }
+
+    private fun relayedPayloads(expected: Int): List<Pair<String, com.fasterxml.jackson.databind.JsonNode>> {
+        drain()
+        return probe.receivePayloads(expected)
+    }
+
+    private fun drain() {
+        while (relay.drain() > 0) Unit
     }
 
     private fun assertAllRoutesForbidden(
@@ -489,7 +510,7 @@ internal class PreferenceEventProbe : AutoCloseable {
     private val queue = channel.queueDeclare("", false, true, true, null).queue
 
     init {
-        val exchange = ConfigProvider.getConfig().getValue("mp.messaging.outgoing.dpp-events-out.exchange.name", String::class.java)
+        val exchange = ConfigProvider.getConfig().getValue("dpp.outbox.rabbitmq.exchange", String::class.java)
         channel.queueBind(queue, exchange, "#")
     }
 
@@ -528,6 +549,16 @@ internal class PreferenceEventProbe : AutoCloseable {
             }
         }
         return seen
+    }
+
+    /** The next whole message, for checks on routing and message properties. */
+    fun next(timeoutMs: Long = 10_000): GetResponse? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            channel.basicGet(queue, true)?.let { return it }
+            Thread.sleep(100)
+        }
+        return null
     }
 
     override fun close() {

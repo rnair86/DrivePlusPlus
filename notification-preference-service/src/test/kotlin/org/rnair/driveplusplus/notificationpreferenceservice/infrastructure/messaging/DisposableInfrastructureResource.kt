@@ -7,11 +7,10 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager
 import io.vertx.core.json.Json
 import org.eclipse.microprofile.config.ConfigProvider
-import java.sql.DriverManager
 import java.util.UUID
 
 /**
- * Gives a broker test its own database schema, exchange and queues, so it crosses the real connector without
+ * Gives a broker test its own exchange and queues, so it crosses the real connector without
  * touching local data or the shared topology. Queues are bound like local/rabbitmq/definitions.json and
  * dead-letter only so that a rejected message is visible. Every object has an undo step, run on stop and
  * on a failed start.
@@ -26,17 +25,14 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
 
     override fun start(): Map<String, String> =
         try {
-            val url = createSchema()
             createTopology()
             // The service accounts may not read or write disposable names, so the test channels use the broker admin.
-            val prefixes = bindings.keys.map { "mp.messaging.incoming.$it" } + "mp.messaging.outgoing.dpp-events-out"
+            val prefixes = bindings.keys.map { "mp.messaging.incoming.$it" }
             prefixes
                 .flatMap { listOf("$it.username" to "admin_user", "$it.password" to "AdminPassword123") }
                 .toMap() +
                 bindings.keys.associate { "mp.messaging.incoming.$it.queue.name" to "$run.$it" } +
                 mapOf(
-                    "mp.messaging.outgoing.dpp-events-out.exchange.name" to run,
-                    "quarkus.datasource.jdbc.url" to "$url?currentSchema=$run",
                     "test.run" to run,
                 )
         } catch (failure: Throwable) {
@@ -50,20 +46,6 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
         val first = failures.firstOrNull() ?: return
         failures.drop(1).forEach(first::addSuppressed)
         throw first
-    }
-
-    private fun createSchema(): String {
-        val config = ConfigProvider.getConfig()
-        val url = config.getValue("quarkus.datasource.jdbc.url", String::class.java)
-
-        fun execute(sql: String) {
-            val user = config.getValue("quarkus.datasource.username", String::class.java)
-            val password = config.getValue("quarkus.datasource.password", String::class.java)
-            DriverManager.getConnection(url, user, password).use { it.createStatement().use { statement -> statement.execute(sql) } }
-        }
-        undo.addLast { execute("DROP SCHEMA IF EXISTS $run CASCADE") }
-        execute("CREATE SCHEMA $run")
-        return url
     }
 
     private fun createTopology() {
