@@ -1,6 +1,9 @@
 package org.rnair.driveplusplus.notificationservice.web.api
 
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
@@ -12,17 +15,23 @@ import org.rnair.driveplusplus.notificationservice.web.dtos.TemplateRequest
 import org.rnair.driveplusplus.notificationservice.web.dtos.TemplateResponse
 
 @Path("/api/v1/templates")
+@RolesAllowed("ADMIN")
 class TemplateResource(
     private val listTemplatesUseCase: ListTemplatesUseCase,
     private val updateTemplateUseCase: UpdateTemplateUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @GET
     @RunOnVirtualThread
-    fun list(): Response = Response.ok(listTemplatesUseCase.execute().map(::toResponse)).build()
+    fun list(): Response {
+        requireAdmin()
+        return Response.ok(listTemplatesUseCase.execute().map(::toResponse)).build()
+    }
 
     @PUT
     @RunOnVirtualThread
     fun save(request: TemplateRequest): Response {
+        requireAdmin()
         val saved =
             updateTemplateUseCase.execute(
                 request.eventType,
@@ -31,6 +40,10 @@ class TemplateResource(
                 request.bodyTemplate,
             )
         return Response.ok(toResponse(saved)).build()
+    }
+
+    private fun requireAdmin() {
+        if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
     private fun toResponse(template: NotificationTemplate) =
