@@ -1,18 +1,23 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
+import com.rnair.drivingplusplus.outbox.OutboxRelay
+import com.rnair.drivingplusplus.outbox.OutboxRepository
+import com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender
+import com.rnair.drivingplusplus.outbox.SendEveryEvent
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
-import jakarta.transaction.Status
 import jakarta.transaction.Synchronization
 import jakarta.transaction.TransactionSynchronizationRegistry
+import jakarta.transaction.TransactionalException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,12 +31,15 @@ import org.rnair.driveplusplus.notificationpreferenceservice.core.models.Notific
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.DisposableExchangeResource
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.PreferenceEventProbe
+import java.net.ServerSocket
+import java.time.Duration
+import java.util.Optional
 import java.util.UUID
 
-/** Real use-case beans, the real publisher, real JTA and a real broker exchange. */
+/** Real use-case beans, real JTA, the real outbox table and a real broker exchange. */
 @QuarkusTest
 @QuarkusTestResource(value = DisposableExchangeResource::class, restrictToAnnotatedClass = true)
-class PreferenceEventAtomicityTest {
+class PreferenceOutboxIntegrationTest {
     @Inject
     lateinit var upsert: UpsertPreferencesUseCase
 
@@ -50,55 +58,62 @@ class PreferenceEventAtomicityTest {
     @Inject
     lateinit var entityManager: EntityManager
 
-    private val users = mutableListOf<UUID>()
+    @Inject
+    lateinit var relay: OutboxRelay
+
+    @Inject
+    lateinit var outbox: OutboxRepository
+
+    @Inject
+    lateinit var mapper: ObjectMapper
+
     private lateinit var probe: PreferenceEventProbe
+    private val user = UUID.randomUUID()
     private val type = NotificationEventType.PAYMENT_DUE
     private val channel = NotificationChannel.EMAIL
 
     @BeforeEach
-    fun openProbe() {
+    fun setUp() {
+        execute("DELETE FROM outbox_events")
         probe = PreferenceEventProbe()
     }
 
     @AfterEach
-    fun cleanup() {
+    fun tearDown() {
         probe.close()
-        QuarkusTransaction.requiringNew().run {
-            users.forEach {
-                entityManager
-                    .createNativeQuery(
-                        "DELETE FROM notification_preferences WHERE user_id = ?1",
-                    ).setParameter(1, it)
-                    .executeUpdate()
-            }
-        }
     }
 
     @Test
-    fun aRolledBackMultiItemWriteEmitsNothingAndStoresNothing() {
-        val user = newUser()
+    fun aCommittedBulkEditAndToggleStorePendingEventsWithoutSendingThem() {
+        upsert.execute(user, listOf(preference(type, true), preference(NotificationEventType.TEST_REMINDER, false)))
+        toggle.execute(user, type, channel, false)
 
-        assertThrows<IllegalStateException> {
-            QuarkusTransaction.requiringNew().run {
-                upsert.execute(
-                    user,
-                    listOf(preference(user, type, enabled = true), preference(user, NotificationEventType.TEST_REMINDER, enabled = false)),
-                )
-                throw IllegalStateException("rollback after both items were written")
-            }
-        }
-
+        assertEquals(3L, pending())
         assertTrue(probe.receivePayloads(expected = 0).isEmpty())
-        assertTrue(repository.findAllForUser(user).isEmpty())
     }
 
     @Test
-    fun aCommitTimeFailureEmitsNothingAndStoresNothing() {
-        val user = newUser()
+    fun aFailureOnTheSecondItemRollsBackEveryChangeAndEvent() {
+        execute(
+            "ALTER TABLE outbox_events ADD CONSTRAINT reject_second_item " +
+                "CHECK (payload ->> 'userId' <> '$user' OR payload ->> 'eventType' <> 'TEST_REMINDER')",
+        )
+        try {
+            assertThrows<RuntimeException> {
+                upsert.execute(user, listOf(preference(type, true), preference(NotificationEventType.TEST_REMINDER, false)))
+            }
+        } finally {
+            execute("ALTER TABLE outbox_events DROP CONSTRAINT reject_second_item")
+        }
 
+        assertNothingStoredOrSent()
+    }
+
+    @Test
+    fun aCommitTimeFailureLeavesNoChangeAndNoEvent() {
         assertThrows<RuntimeException> {
             QuarkusTransaction.requiringNew().run {
-                upsert.execute(user, listOf(preference(user, type, enabled = true)))
+                upsert.execute(user, listOf(preference(type, true)))
                 registry.registerInterposedSynchronization(
                     object : Synchronization {
                         override fun beforeCompletion() = throw IllegalStateException("commit-time failure")
@@ -109,107 +124,107 @@ class PreferenceEventAtomicityTest {
             }
         }
 
-        assertTrue(probe.receivePayloads(expected = 0).isEmpty())
-        assertTrue(repository.findAllForUser(user).isEmpty())
+        assertNothingStoredOrSent()
     }
 
     @Test
-    fun aTransactionMarkedRollbackOnlyBeforeTheWriteEmitsNothingAndStoresNothing() {
-        val user = newUser()
-
-        runCatching {
-            QuarkusTransaction.requiringNew().run {
-                registry.transactionStatus.let { assertEquals(Status.STATUS_ACTIVE, it) }
-                registry.setRollbackOnly()
-                toggle.execute(user, type, channel, false)
-                upsert.execute(user, listOf(preference(user, type, enabled = false)))
-            }
-        }
-
-        assertTrue(probe.receivePayloads(expected = 0).isEmpty(), "an event escaped from a rollback-only transaction")
-        assertTrue(repository.findAllForUser(user).isEmpty())
-    }
-
-    @Test
-    fun aPublisherCallInARollbackOnlyTransactionSendsNothing() {
-        val user = newUser()
-
-        runCatching {
-            QuarkusTransaction.requiringNew().run {
-                registry.setRollbackOnly()
-                assertEquals(Status.STATUS_MARKED_ROLLBACK, registry.transactionStatus)
-                publisher.publish(
-                    EventEnvelope(
-                        eventType = "preference.updated",
-                        source = "notification-preference-service",
-                        payload = PreferenceUpdatedPayload(user, type.name, channel.name, false, 1),
-                    ),
-                )
-            }
-        }
-
-        assertTrue(probe.receivePayloads(expected = 0).isEmpty(), "an event escaped from a rollback-only transaction")
-    }
-
-    @Test
-    fun outsideAnyTransactionTheEventIsSentDirectly() {
-        val user = newUser()
-
-        publisher.publish(
-            EventEnvelope(
-                eventType = "preference.updated",
-                source = "notification-preference-service",
-                payload = PreferenceUpdatedPayload(user, type.name, channel.name, true, 1),
-            ),
-        )
-
-        assertEquals(1, probe.receivePayloads(expected = 1).size)
-    }
-
-    @Test
-    fun nothingIsSentBeforeCommitAndEveryItemIsSentInOrderAfterIt() {
-        val user = newUser()
-
-        QuarkusTransaction.requiringNew().run {
-            upsert.execute(
-                user,
-                listOf(preference(user, type, enabled = true), preference(user, NotificationEventType.TEST_REMINDER, enabled = false)),
-            )
-            assertTrue(probe.receivePayloads(expected = 0, settleMs = 1_000).isEmpty(), "event escaped before commit")
-        }
-
-        val events = probe.receivePayloads(expected = 2).map { it.second }
-        assertEquals(listOf("PAYMENT_DUE", "TEST_REMINDER"), events.map { it["eventType"].asText() })
-        assertEquals(listOf(true, false), events.map { it["enabled"].asBoolean() })
-        assertEquals(listOf(1L, 1L), events.map { it["revision"].asLong() })
-    }
-
-    @Test
-    fun aCommittedOptOutAfterARolledBackEnableIsAcceptedByTheConsumerRule() {
-        val user = newUser()
-        QuarkusTransaction.requiringNew().run { toggle.execute(user, type, channel, false) }
-        val received = probe.receivePayloads(expected = 1).map { it.second }.toMutableList()
-
+    fun aRolledBackToggleLeavesNoChangeAndNoEvent() {
         assertThrows<IllegalStateException> {
             QuarkusTransaction.requiringNew().run {
-                toggle.execute(user, type, channel, true)
-                throw IllegalStateException("rolled back enable")
+                toggle.execute(user, type, channel, false)
+                throw IllegalStateException("rolled back")
             }
         }
-        assertTrue(probe.receivePayloads(expected = 0).isEmpty(), "the rolled-back enable escaped")
 
-        QuarkusTransaction.requiringNew().run { toggle.execute(user, type, channel, false) }
+        assertNothingStoredOrSent()
+    }
+
+    @Test
+    fun publishingOutsideATransactionFails() {
+        assertThrows<TransactionalException> {
+            publisher.publish(
+                EventEnvelope(
+                    eventType = "preference.updated",
+                    source = "notification-preference-service",
+                    payload = PreferenceUpdatedPayload(user, type.name, channel.name, true, 1),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun anEventSurvivesABrokerOutageAndIsRelayedWithTheSameIdentityAndContract() {
+        toggle.execute(user, type, channel, false)
+        val eventId = single("SELECT event_id FROM outbox_events") as UUID
+
+        val unreachable = senderTo(port = ServerSocket(0).use { it.localPort })
+        try {
+            val duringOutage =
+                OutboxRelay(outbox, unreachable, SendEveryEvent(), mapper, Duration.ofSeconds(3), 50, Duration.ZERO, Duration.ZERO)
+            assertEquals(0, duringOutage.drain())
+        } finally {
+            unreachable.close()
+        }
+        assertEquals(1L, pending())
+
+        assertEquals(1, relay.drain())
+
+        val message = probe.next()!!
+        assertEquals("preference.updated", message.envelope.routingKey)
+        assertEquals(2, message.props.deliveryMode)
+        assertEquals("application/json", message.props.contentType)
+        val json = mapper.readTree(message.body)
+        assertEquals(eventId.toString(), json["eventId"].asText())
+        assertEquals("preference.updated", json["eventType"].asText())
+        assertEquals("notification-preference-service", json["source"].asText())
+        val expected = PreferenceUpdatedPayload(user, type.name, channel.name, false, 1)
+        assertEquals(mapper.readTree(mapper.writeValueAsString(expected)), json["payload"])
+        assertEquals(0L, pending())
+    }
+
+    @Test
+    fun anOlderEnableRelayedAfterANewerOptOutCannotReEnable() {
+        toggle.execute(user, type, channel, true)
+        toggle.execute(user, type, channel, false)
+        execute("UPDATE outbox_events SET next_attempt_at = now() + interval '1 hour' WHERE payload ->> 'revision' = '1'")
+        relay.drain()
+        val received = probe.receivePayloads(expected = 1).map { it.second }.toMutableList()
+        execute("UPDATE outbox_events SET next_attempt_at = now() WHERE published_at IS NULL")
+        relay.drain()
         received += probe.receivePayloads(expected = 1).map { it.second }
 
-        assertEquals(listOf(1L, 2L), received.map { it["revision"].asLong() })
-        assertEquals(listOf(false, false), received.map { it["enabled"].asBoolean() })
-        val stored = QuarkusTransaction.requiringNew().call { repository.findOne(user, type, channel) }!!
-        assertEquals(2L, stored.revision)
-        assertEquals(false, stored.enabled)
+        assertEquals(listOf(2L, 1L), received.map { it["revision"].asLong() })
         val (applied, finalState) = replayThroughConsumerRule(received)
-        assertEquals(listOf(true, true), applied)
+        assertEquals(listOf(true, false), applied)
         assertEquals(false to 2L, finalState)
     }
+
+    private fun assertNothingStoredOrSent() {
+        assertTrue(repository.findAllForUser(user).isEmpty())
+        assertEquals(0L, pending())
+        assertEquals(0, relay.drain())
+        assertTrue(probe.receivePayloads(expected = 0).isEmpty())
+    }
+
+    private fun pending() = (single("SELECT count(*) FROM outbox_events WHERE published_at IS NULL") as Number).toLong()
+
+    private fun single(sql: String): Any = QuarkusTransaction.requiringNew().call { entityManager.createNativeQuery(sql).singleResult }
+
+    private fun execute(sql: String) {
+        QuarkusTransaction.requiringNew().run { entityManager.createNativeQuery(sql).executeUpdate() }
+    }
+
+    private fun senderTo(port: Int) =
+        RabbitMqOutboxSender(
+            "127.0.0.1",
+            port,
+            "unused",
+            "unused",
+            "unused",
+            Optional.empty(),
+            "outage-test",
+            Duration.ofSeconds(3),
+        )
 
     // The consumer's statement from PanachePreferenceCacheRepository, run on a temporary table so the
     // producer suite can prove the producer/consumer revision contract without touching another service's data.
@@ -249,10 +264,7 @@ class PreferenceEventAtomicityTest {
             applied to ((row[0] as Boolean) to (row[1] as Number).toLong())
         }
 
-    private fun newUser(): UUID = UUID.randomUUID().also { users += it }
-
     private fun preference(
-        user: UUID,
         eventType: NotificationEventType,
         enabled: Boolean,
     ) = NotificationPreference(user, eventType, channel, enabled)

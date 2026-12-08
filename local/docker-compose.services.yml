@@ -75,7 +75,10 @@ services:
       <<: *build
       args:
         SERVICE: notification-preference-service
-    environment: *java
+    environment:
+      <<: *java
+      # Off until checked, events wait in the outbox. See local/preference-revision-rollout.md, "Enable the preference relay".
+      DPP_OUTBOX_RELAY_ENABLED: ${PREFERENCE_OUTBOX_RELAY_ENABLED:-false}
     ports: ["8085:8085"]
     networks: [infrastructure]
     restart: on-failure

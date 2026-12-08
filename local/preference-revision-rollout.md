@@ -1,5 +1,7 @@
 # Preference revision rollout (DPP-28)
 
+Since DPP-9 the preference service sends through the `dpp-outbox` relay, so its database is at migration `1.2.0` and queued events must drain from its outbox before queues are checked.
+
 This is a maintenance cutover, not a rolling deploy. Old and new versions must never handle live preference changes together.
 
 **Database compatibility is not runtime compatibility.** The new columns are additive (`revision` has defaults), but old code starts against them only with the rollback overlay (see Rollback step 4). But an old producer changes state without advancing the revision, and a revisioned consumer ignores an event at a revision it already holds, so a mixed deployment can lose an opt-out. Legacy events (no revision) are also accepted by a revision-0 cache row, so before the bootstrap they can flip a value.
@@ -77,6 +79,24 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
    ```
    Before the pause (cutover steps 1 to 4) the consumers are alive and the final check drains. Inside the paused interval the consumers are stopped, so a non-empty domain queue there means abort and roll back. If you cannot renew, abort without having changed anything: resume as in cutover step 11.
 
+## Enable the preference relay
+
+The relay is off by default, so preference changes are stored but not delivered. Enable it once per environment, after both checks:
+
+1. The `notification-service` that will consume applies revisions (DPP-28). In the cutover below this is the image tagged `:dpp28`.
+2. The destination binding exists. A publish with no matching binding is still confirmed and the event is lost:
+   ```powershell
+   $bindings = Invoke-Docker exec dpp_rabbitmq rabbitmqctl -q list_bindings source_name destination_name routing_key
+   if (-not ($bindings -match '^dpp\.events\s+notif\.q\.preference-updates\s+preference\.updated$')) { throw 'preference.updated is not bound' }
+   ```
+
+Then add `PREFERENCE_OUTBOX_RELAY_ENABLED=true` to `local/.env`, so every later `up` keeps it, and recreate the service. Outside a cutover:
+
+```powershell
+Invoke-Services up -d --no-build --force-recreate notification-preference-service
+Wait-OutboxDrained 'preferences'
+```
+
 ## Cutover
 
 1. **Block user traffic:** `Invoke-Docker compose -f local/docker-compose.gateway.yml stop`.
@@ -98,14 +118,17 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
    Invoke-Services stop notification-service notification-preference-service
    Wait-QueuesEmpty $AllQueues
    ```
-6. **Start only the new `notification-preference-service`** and wait for it and its migration:
+6. **Start only the new `notification-preference-service`** with its relay enabled (both checks and the `local/.env` line from "Enable the preference relay") and wait for it and its migration:
    ```powershell
    Invoke-Services up -d --no-build --force-recreate notification-preference-service
-   Wait-ServiceReady 8085 'preferences' '1.1.0'
+   Wait-ServiceReady 8085 'preferences' '1.2.0'
    ```
 7. **Bootstrap snapshot** (events queue durably in `notif.q.preference-updates`; no consumer is running):
-   `Invoke-Snapshot`
-   The returned count only proves the events were submitted.
+   ```powershell
+   Invoke-Snapshot
+   Wait-OutboxDrained 'preferences'
+   ```
+   The returned count only proves the events were stored in the outbox. The relay sends about 25 per second, so pass `-TimeoutSeconds` for more than about 2000 preferences.
 8. **Gate before the new consumer starts.** The domain queues must still be empty. If this fails, abort and roll back:
    `Wait-QueuesEmpty $DomainQueues`
 9. **Start the new `notification-service`** and let it consume the snapshot:
@@ -131,6 +154,7 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
 2. **Final authoritative snapshot while both new services are healthy**, so seeded keys without cache events do not cause a false mismatch:
    ```powershell
    Invoke-Snapshot
+   Wait-OutboxDrained 'preferences'
    Wait-QueuesEmpty $AllQueues
    Assert-SameDigest (Get-StateDigest 'preferences' 'notification_preferences') (Get-StateDigest 'notification' 'preference_cache')
    ```
@@ -142,7 +166,7 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
      Invoke-Docker tag "dpp/${s}:pre-dpp28" "dpp/${s}:latest"
    }
    Invoke-Services -f local/docker-compose.rollback.yml up -d --no-build --force-recreate notification-service notification-preference-service
-   Wait-ServiceReady 8085 'preferences' '1.1.0'
+   Wait-ServiceReady 8085 'preferences' (Invoke-Psql 'preferences' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
    Wait-ServiceReady 8086 'notification' '3.0.0'
    ```
    Flyway history is not rolled back, so the expected versions are unchanged; a ready health check proves the old code started against the newer history. Do not drop columns and do not reset any revision: a reset would let any replayed revisioned event overwrite current state.
@@ -187,5 +211,6 @@ Rehearsed on disposable data, see [the report](../docs/deployment-rehearsal/2026
 
 ## Remaining limits
 
-- Events are sent after the write commits, but the send is not durable: a broker or process failure right after commit loses the event. Later writes carry a higher revision and the snapshot repairs the cache. Durable delivery is DPP-9.
+- Delivery is asynchronous: a change normally reaches the cache within a few seconds of the API response, up to about a minute after a broker outage, and longer for a large backlog.
+- Never restore an image without the outbox while `outbox_events` in `preferences` has pending rows; they would not be sent.
 - Quiet hours are not part of the revisioned event (DPP-26 and DPP-47).
