@@ -79,6 +79,24 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
    ```
    Before the pause (cutover steps 1 to 4) the consumers are alive and the final check drains. Inside the paused interval the consumers are stopped, so a non-empty domain queue there means abort and roll back. If you cannot renew, abort without having changed anything: resume as in cutover step 11.
 
+## Enable the preference relay
+
+The relay is off by default, so preference changes are stored but not delivered. Enable it once per environment, after both checks:
+
+1. The `notification-service` that will consume applies revisions (DPP-28). In the cutover below this is the image tagged `:dpp28`.
+2. The destination binding exists. A publish with no matching binding is still confirmed and the event is lost:
+   ```powershell
+   $bindings = Invoke-Docker exec dpp_rabbitmq rabbitmqctl -q list_bindings source_name destination_name routing_key
+   if (-not ($bindings -match '^dpp\.events\s+notif\.q\.preference-updates\s+preference\.updated$')) { throw 'preference.updated is not bound' }
+   ```
+
+Then add `PREFERENCE_OUTBOX_RELAY_ENABLED=true` to `local/.env`, so every later `up` keeps it, and recreate the service. Outside a cutover:
+
+```powershell
+Invoke-Services up -d --no-build --force-recreate notification-preference-service
+Wait-OutboxDrained 'preferences'
+```
+
 ## Cutover
 
 1. **Block user traffic:** `Invoke-Docker compose -f local/docker-compose.gateway.yml stop`.
@@ -100,7 +118,7 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
    Invoke-Services stop notification-service notification-preference-service
    Wait-QueuesEmpty $AllQueues
    ```
-6. **Start only the new `notification-preference-service`** and wait for it and its migration:
+6. **Start only the new `notification-preference-service`** with its relay enabled (both checks and the `local/.env` line from "Enable the preference relay") and wait for it and its migration:
    ```powershell
    Invoke-Services up -d --no-build --force-recreate notification-preference-service
    Wait-ServiceReady 8085 'preferences' '1.2.0'
@@ -148,7 +166,7 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
      Invoke-Docker tag "dpp/${s}:pre-dpp28" "dpp/${s}:latest"
    }
    Invoke-Services -f local/docker-compose.rollback.yml up -d --no-build --force-recreate notification-service notification-preference-service
-   Wait-ServiceReady 8085 'preferences' '1.2.0'
+   Wait-ServiceReady 8085 'preferences' (Invoke-Psql 'preferences' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
    Wait-ServiceReady 8086 'notification' '3.0.0'
    ```
    Flyway history is not rolled back, so the expected versions are unchanged; a ready health check proves the old code started against the newer history. Do not drop columns and do not reset any revision: a reset would let any replayed revisioned event overwrite current state.

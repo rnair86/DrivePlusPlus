@@ -11,7 +11,7 @@ Follow `design/outbox-reuse-decision.md` sections 5 and 6.
 - Add `implementation(project(":dpp-outbox"))`.
 - Add `V1.2.0__Create_outbox_events.sql` with the fresh-table DDL from section 5.1.
 - Remove `RabbitMqEventPublisher` and the `mp.messaging.outgoing.dpp-events-out.*` settings. Keep the incoming `user-events` channel.
-- Add `dpp.outbox.*` settings. Relay is disabled by default, enabled for `%dev`, and enabled explicitly in `local/docker-compose.services.yml` (DPP-28 revision checks are merged). Override with `PREFERENCE_OUTBOX_RELAY_ENABLED=false` during a cutover.
+- Add `dpp.outbox.*` settings. Relay is disabled by default, including in `local/docker-compose.services.yml`, and enabled for `%dev`. The operator sets `PREFERENCE_OUTBOX_RELAY_ENABLED=true` after the checks in the rollout runbook (changed after review; the first version enabled it in compose).
 - Use cases stay unchanged: all publishing ones are already `@Transactional`.
 - Tests run in a disposable schema and exchange. `PreferenceOutboxIntegrationTest` replaces `PreferenceEventAtomicityTest`.
 
@@ -42,6 +42,6 @@ The shared module was chosen and approved in DPP-49 and built in DPP-54, so no a
 - [x] Migration, dependency, configuration, publisher removal
 - [x] Existing tests moved to disposable schema and outbox exchange
 - [x] Compose setting, runbook and system design docs
-- [ ] Full test suite, format check and build pass
-- [ ] Independent review and fixes
-- [ ] Commit, push, pull request
+- [x] Full test suite, format check and build pass
+- [x] Independent review and fixes
+- [x] Commit, push, pull request

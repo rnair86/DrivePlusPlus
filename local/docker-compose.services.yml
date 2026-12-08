@@ -77,8 +77,8 @@ services:
         SERVICE: notification-preference-service
     environment:
       <<: *java
-      # Needs a notification-service that applies revisions (DPP-28). Set false to queue events during a cutover.
-      DPP_OUTBOX_RELAY_ENABLED: ${PREFERENCE_OUTBOX_RELAY_ENABLED:-true}
+      # Off until checked, events wait in the outbox. See local/preference-revision-rollout.md, "Enable the preference relay".
+      DPP_OUTBOX_RELAY_ENABLED: ${PREFERENCE_OUTBOX_RELAY_ENABLED:-false}
     ports: ["8085:8085"]
     networks: [infrastructure]
     restart: on-failure

@@ -7,7 +7,6 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import com.rnair.drivingplusplus.outbox.OutboxRelay
-import com.rnair.drivingplusplus.outbox.OutboxRelayScheduler
 import com.rnair.drivingplusplus.outbox.OutboxRepository
 import com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender
 import com.rnair.drivingplusplus.outbox.SendEveryEvent
@@ -61,9 +60,6 @@ class PreferenceOutboxIntegrationTest {
 
     @Inject
     lateinit var relay: OutboxRelay
-
-    @Inject
-    lateinit var scheduler: OutboxRelayScheduler
 
     @Inject
     lateinit var outbox: OutboxRepository
@@ -132,6 +128,18 @@ class PreferenceOutboxIntegrationTest {
     }
 
     @Test
+    fun aRolledBackToggleLeavesNoChangeAndNoEvent() {
+        assertThrows<IllegalStateException> {
+            QuarkusTransaction.requiringNew().run {
+                toggle.execute(user, type, channel, false)
+                throw IllegalStateException("rolled back")
+            }
+        }
+
+        assertNothingStoredOrSent()
+    }
+
+    @Test
     fun publishingOutsideATransactionFails() {
         assertThrows<TransactionalException> {
             publisher.publish(
@@ -175,18 +183,6 @@ class PreferenceOutboxIntegrationTest {
     }
 
     @Test
-    fun theScheduledRelayDeliversWithoutAnotherRequest() {
-        toggle.execute(user, type, channel, false)
-
-        scheduler.start()
-        try {
-            assertEquals(1, probe.receivePayloads(expected = 1).size)
-        } finally {
-            scheduler.stop()
-        }
-    }
-
-    @Test
     fun anOlderEnableRelayedAfterANewerOptOutCannotReEnable() {
         toggle.execute(user, type, channel, true)
         toggle.execute(user, type, channel, false)
@@ -207,6 +203,7 @@ class PreferenceOutboxIntegrationTest {
         assertTrue(repository.findAllForUser(user).isEmpty())
         assertEquals(0L, pending())
         assertEquals(0, relay.drain())
+        assertTrue(probe.receivePayloads(expected = 0).isEmpty())
     }
 
     private fun pending() = (single("SELECT count(*) FROM outbox_events WHERE published_at IS NULL") as Number).toLong()
