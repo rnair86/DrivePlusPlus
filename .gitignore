@@ -38,3 +38,6 @@ hs_err_pid*
 
 # per-machine compose settings
 local/.env
+
+# IntelliJ module files, regenerated from Gradle
+*.iml
