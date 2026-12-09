@@ -56,11 +56,44 @@ object DomainEventMapping {
                     typed(payload, NotificationEventType.PAYMENT_RECEIVED, "studentId")
                 }
 
+                "class.session.scheduled" -> {
+                    NotificationEventType.CLASS_SESSION_SCHEDULED to roster(payload)
+                }
+
+                "class.session.rescheduled" -> {
+                    NotificationEventType.CLASS_SESSION_RESCHEDULED to roster(payload)
+                }
+
+                "class.session.cancelled" -> {
+                    NotificationEventType.CLASS_SESSION_CANCELLED to roster(payload)
+                }
+
                 else -> {
                     null
                 }
             }
         return mapped?.takeIf { it.second.isNotEmpty() }
+    }
+
+    fun templateValues(
+        eventType: String,
+        payload: JsonNode,
+    ): Map<String, String> {
+        val fields =
+            when (eventType) {
+                "class.session.scheduled", "class.session.cancelled" -> {
+                    listOf("sessionDate", "startTime", "endTime")
+                }
+
+                "class.session.rescheduled" -> {
+                    listOf("oldDate", "newDate", "oldStartTime", "newStartTime", "oldEndTime", "newEndTime")
+                }
+
+                else -> {
+                    emptyList()
+                }
+            }
+        return fields.mapNotNull { field -> text(payload, field)?.let { field to it } }.toMap()
     }
 
     private fun typed(
@@ -75,6 +108,26 @@ object DomainEventMapping {
     ): Recipient? {
         val userId = uuid(payload, idField) ?: return null
         return Recipient(userId, "")
+    }
+
+    private fun roster(payload: JsonNode): List<Recipient> {
+        val ids = payload.path("recipientIds")
+        if (!ids.isArray) return emptyList()
+        return ids
+            .mapNotNull { element ->
+                if (!element.isTextual) return@mapNotNull null
+                runCatching { UUID.fromString(element.asText()) }.getOrNull()
+            }.distinct()
+            .map { Recipient(it, "") }
+    }
+
+    private fun text(
+        payload: JsonNode,
+        field: String,
+    ): String? {
+        val node = payload.path(field)
+        if (!node.isValueNode || node.isNull) return null
+        return node.asText().ifEmpty { null }
     }
 
     private fun uuid(

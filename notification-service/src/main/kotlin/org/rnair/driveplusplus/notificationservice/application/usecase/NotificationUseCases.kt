@@ -54,6 +54,7 @@ class ProcessDomainEventUseCase(
         sourceEventId: UUID,
         eventType: NotificationEventType,
         recipients: List<Recipient>,
+        templateValues: Map<String, String> = emptyMap(),
     ) {
         val channel = NotificationChannel.EMAIL
         val ready = mutableListOf<ReadyDelivery>()
@@ -85,8 +86,8 @@ class ProcessDomainEventUseCase(
                                 notificationSender.send(
                                     channel,
                                     addressed.address,
-                                    delivery.template.subjectTemplate,
-                                    delivery.template.render(addressed),
+                                    delivery.template.renderSubject(addressed, templateValues),
+                                    delivery.template.render(addressed, templateValues),
                                     ownedEntry.providerKey,
                                 )
                             if (!result.success && result.retryable) {

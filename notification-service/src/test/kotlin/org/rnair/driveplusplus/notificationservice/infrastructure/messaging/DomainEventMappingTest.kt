@@ -76,6 +76,58 @@ class DomainEventMappingTest {
         assertNull(DomainEventMapping.map("payment.invoice.created", payload("studentId" to userId)))
     }
 
+    @Test
+    fun mapsEachClassSessionToItsRecordedRosterOnce() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d011")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d012")
+        val recipients = listOf(Recipient(studentId, ""), Recipient(instructorId, ""))
+        val payload =
+            JsonNodeFactory.instance.objectNode().apply {
+                putArray("recipientIds")
+                    .add(studentId.toString())
+                    .add("not-a-uuid")
+                    .add(instructorId.toString())
+                    .add(studentId.toString())
+                put("sessionDate", "2026-11-03")
+                put("startTime", "09:00")
+                put("endTime", "11:00")
+                put("oldDate", "2026-11-03")
+                put("newDate", "2026-11-10")
+                put("oldStartTime", "09:00")
+                put("newStartTime", "13:00")
+                put("oldEndTime", "11:00")
+                put("newEndTime", "15:00")
+            }
+
+        assertEquals(
+            NotificationEventType.CLASS_SESSION_SCHEDULED to recipients,
+            DomainEventMapping.map("class.session.scheduled", payload),
+        )
+        assertEquals(
+            NotificationEventType.CLASS_SESSION_RESCHEDULED to recipients,
+            DomainEventMapping.map("class.session.rescheduled", payload),
+        )
+        assertEquals(
+            NotificationEventType.CLASS_SESSION_CANCELLED to recipients,
+            DomainEventMapping.map("class.session.cancelled", payload),
+        )
+        assertEquals(
+            mapOf("sessionDate" to "2026-11-03", "startTime" to "09:00", "endTime" to "11:00"),
+            DomainEventMapping.templateValues("class.session.scheduled", payload),
+        )
+        assertEquals(
+            mapOf(
+                "oldDate" to "2026-11-03",
+                "newDate" to "2026-11-10",
+                "oldStartTime" to "09:00",
+                "newStartTime" to "13:00",
+                "oldEndTime" to "11:00",
+                "newEndTime" to "15:00",
+            ),
+            DomainEventMapping.templateValues("class.session.rescheduled", payload),
+        )
+    }
+
     private fun payload(vararg fields: Pair<String, Any>) =
         JsonNodeFactory.instance.objectNode().apply {
             fields.forEach { (name, value) -> put(name, value.toString()) }

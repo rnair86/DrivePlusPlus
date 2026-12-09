@@ -48,6 +48,11 @@ class DomainEventListener(
 
     fun dispatch(envelope: DomainEventEnvelope) {
         val mapped = DomainEventMapping.map(envelope.eventType, envelope.payload) ?: return
-        processDomainEventUseCase.execute(envelope.eventId, mapped.first, mapped.second)
+        processDomainEventUseCase.execute(
+            envelope.eventId,
+            mapped.first,
+            mapped.second,
+            DomainEventMapping.templateValues(envelope.eventType, envelope.payload),
+        )
     }
 }

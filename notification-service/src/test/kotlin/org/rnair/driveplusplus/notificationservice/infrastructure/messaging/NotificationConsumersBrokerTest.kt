@@ -42,6 +42,116 @@ class NotificationConsumersBrokerTest {
     }
 
     @Test
+    fun classSessionChangesNotifyTheRecordedRoster() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d311")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d312")
+        val roster = listOf(studentId.toString(), instructorId.toString(), studentId.toString())
+        listOf(
+            "class.session.scheduled" to "CLASS_SESSION_SCHEDULED",
+            "class.session.rescheduled" to "CLASS_SESSION_RESCHEDULED",
+            "class.session.cancelled" to "CLASS_SESSION_CANCELLED",
+        ).forEach { (routingKey, notificationType) ->
+            val envelope =
+                EventEnvelope(
+                    eventType = routingKey,
+                    source = "course-service",
+                    payload =
+                        mapOf(
+                            "sessionId" to UUID.randomUUID(),
+                            "batchId" to UUID.randomUUID(),
+                            "recipientIds" to roster,
+                            "sessionDate" to "2026-11-03",
+                            "startTime" to "09:00",
+                            "endTime" to "11:00",
+                            "oldDate" to "2026-11-03",
+                            "newDate" to "2026-11-10",
+                            "oldStartTime" to "09:00",
+                            "newStartTime" to "13:00",
+                            "oldEndTime" to "11:00",
+                            "newEndTime" to "15:00",
+                        ),
+                )
+            publisher.publish(envelope)
+            awaitRows(
+                listOf("$notificationType:SENT", "$notificationType:SENT"),
+                "SELECT event_type || ':' || status FROM notification_log WHERE source_event_id = ?1 ORDER BY user_id",
+                envelope.eventId,
+            )
+        }
+    }
+
+    @Test
+    fun aClassSessionWithoutARosterIsAcknowledgedWithoutANotification() {
+        val envelope =
+            EventEnvelope(
+                eventType = "class.session.scheduled",
+                source = "course-service",
+                payload = mapOf("sessionId" to UUID.randomUUID(), "batchId" to UUID.randomUUID()),
+            )
+        val acknowledged = classEvents.acknowledged.size
+
+        publisher.publish(envelope)
+
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        while (classEvents.acknowledged.size == acknowledged && System.nanoTime() < deadline) Thread.sleep(100)
+        assertEquals(acknowledged + 1, classEvents.acknowledged.size)
+        assertEquals("class.session.scheduled", classEvents.acknowledged.last())
+        assertEquals(emptyList<String>(), classEvents.rejected)
+        assertEquals(0L, DisposableInfrastructureResource.deadLettered())
+        assertEquals(emptyList<String>(), query("SELECT status FROM notification_log WHERE source_event_id = ?1", envelope.eventId))
+    }
+
+    @Test
+    fun aClassSessionOptOutSuppressesOnlyThatRecipient() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d321")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d322")
+        publisher.publish(
+            EventEnvelope(
+                eventType = "preference.updated",
+                source = "notification-preference-service",
+                payload =
+                    mapOf(
+                        "userId" to studentId,
+                        "eventType" to "CLASS_SESSION_CANCELLED",
+                        "channel" to "EMAIL",
+                        "enabled" to false,
+                        "revision" to 1,
+                    ),
+            ),
+        )
+        awaitRows(listOf("false:1"), CACHE_ROW, studentId)
+        val envelope =
+            EventEnvelope(
+                eventType = "class.session.cancelled",
+                source = "course-service",
+                payload =
+                    mapOf(
+                        "sessionId" to UUID.randomUUID(),
+                        "batchId" to UUID.randomUUID(),
+                        "recipientIds" to listOf(studentId.toString(), instructorId.toString()),
+                        "sessionDate" to "2026-11-03",
+                        "startTime" to "09:00",
+                        "endTime" to "11:00",
+                    ),
+            )
+
+        publisher.publish(envelope)
+
+        val expected =
+            listOf(studentId, instructorId)
+                .sortedBy { it.toString() }
+                .map { id ->
+                    val status = if (id == studentId) "SUPPRESSED_BY_PREFERENCE" else "SENT"
+                    "$id:$status"
+                }
+        awaitRows(
+            expected,
+            "SELECT user_id || ':' || status FROM notification_log WHERE source_event_id = ?1 ORDER BY user_id",
+            envelope.eventId,
+        )
+    }
+
+    @Test
     fun anUnmappedClassEventIsAcknowledgedWithoutANotification() {
         val unmapped = event("course.enrollment.created")
 

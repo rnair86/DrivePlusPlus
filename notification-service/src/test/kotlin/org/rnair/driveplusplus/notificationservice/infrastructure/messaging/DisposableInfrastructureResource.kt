@@ -21,9 +21,15 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
     private val bindings =
         mapOf(
             "user-events" to listOf("user.student.registered"),
-            // payment.overdue is a stand-in: no class or enrollment event is mapped, so a mapped type shows what the
-            // class-events method does with a message.
-            "class-events" to listOf("course.enrollment.created", "payment.overdue"),
+            // payment.overdue stays as a mapped type on this queue. The class.session keys are the real roster events.
+            "class-events" to
+                listOf(
+                    "course.enrollment.created",
+                    "payment.overdue",
+                    "class.session.scheduled",
+                    "class.session.rescheduled",
+                    "class.session.cancelled",
+                ),
             "appointment-events" to listOf("appointment.created"),
             "test-events" to listOf("test.scheduled"),
             "payment-events" to listOf("payment.received"),

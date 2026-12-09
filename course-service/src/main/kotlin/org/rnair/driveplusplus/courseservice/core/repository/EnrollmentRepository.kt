@@ -11,6 +11,8 @@ interface EnrollmentRepository {
 
     fun countActiveForBatch(batchId: BatchId): Long
 
+    fun listActiveStudentIds(batchId: BatchId): List<UUID>
+
     fun existsActive(
         studentId: UUID,
         batchId: BatchId,
