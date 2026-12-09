@@ -1,7 +1,11 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
+import com.rnair.drivingplusplus.commons.paging.PageRequest
+import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
@@ -11,8 +15,27 @@ import io.vertx.core.json.JsonObject
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
+import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
+import org.rnair.driveplusplus.courseservice.core.models.ClassSession
+import org.rnair.driveplusplus.courseservice.core.models.CourseId
+import org.rnair.driveplusplus.courseservice.core.models.Enrollment
+import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
+import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
+import org.rnair.driveplusplus.courseservice.core.models.SessionId
+import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
+import org.rnair.driveplusplus.courseservice.core.repository.ClassSessionRepository
+import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
+import org.rnair.driveplusplus.notificationservice.infrastructure.sender.LoggingEmailSender
 import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 @QuarkusTest
@@ -27,6 +50,12 @@ class NotificationConsumersBrokerTest {
     @Inject
     @field:Identifier("class-events")
     lateinit var classEvents: SettlementProbe
+
+    @Inject
+    lateinit var loggingEmailSender: LoggingEmailSender
+
+    @Inject
+    lateinit var objectMapper: ObjectMapper
 
     @Test
     fun runsInADisposableSchema() = assertEquals(listOf(true), query("SELECT current_schema() LIKE 'dpp_test_%'").map { it.toBoolean() })
@@ -45,39 +74,88 @@ class NotificationConsumersBrokerTest {
     fun classSessionChangesNotifyTheRecordedRoster() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d311")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d312")
-        val roster = listOf(studentId.toString(), instructorId.toString(), studentId.toString())
+        val batchId = BatchId(UUID.fromString("00000000-0000-0000-0000-00000000d310"))
+        val batch =
+            ClassBatch(
+                id = batchId,
+                courseId = CourseId(UUID.randomUUID()),
+                instructorId = instructorId,
+                startDate = LocalDate.of(2026, 11, 2),
+                endDate = LocalDate.of(2026, 12, 11),
+            )
+        val sessions = StoredSessions()
+        val enrollments = ActiveStudents(batchId, listOf(studentId, studentId))
+        val relay = RelayingPublisher(publisher)
+        val schedule = ScheduleSessionUseCase(StoredBatches(batch), sessions, enrollments, relay)
+        val reschedule = RescheduleSessionUseCase(StoredBatches(batch), sessions, enrollments, relay)
+        val cancel = CancelSessionUseCase(StoredBatches(batch), sessions, enrollments, relay)
+        val sentBefore = loggingEmailSender.delivered.size
+
+        val session =
+            schedule.execute(batchId, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+        reschedule.execute(session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        cancel.execute(session.id)
+
+        val scheduled = relay.sent.single { it.eventType == "class.session.scheduled" }
+        val rescheduled = relay.sent.single { it.eventType == "class.session.rescheduled" }
+        val cancelled = relay.sent.single { it.eventType == "class.session.cancelled" }
+        val recipients = listOf(studentId, instructorId).sortedBy { it.toString() }.map { it.toString() }
         listOf(
-            "class.session.scheduled" to "CLASS_SESSION_SCHEDULED",
-            "class.session.rescheduled" to "CLASS_SESSION_RESCHEDULED",
-            "class.session.cancelled" to "CLASS_SESSION_CANCELLED",
-        ).forEach { (routingKey, notificationType) ->
-            val envelope =
-                EventEnvelope(
-                    eventType = routingKey,
-                    source = "course-service",
-                    payload =
-                        mapOf(
-                            "sessionId" to UUID.randomUUID(),
-                            "batchId" to UUID.randomUUID(),
-                            "recipientIds" to roster,
-                            "sessionDate" to "2026-11-03",
-                            "startTime" to "09:00",
-                            "endTime" to "11:00",
-                            "oldDate" to "2026-11-03",
-                            "newDate" to "2026-11-10",
-                            "oldStartTime" to "09:00",
-                            "newStartTime" to "13:00",
-                            "oldEndTime" to "11:00",
-                            "newEndTime" to "15:00",
-                        ),
-                )
-            publisher.publish(envelope)
+            scheduled to "CLASS_SESSION_SCHEDULED",
+            rescheduled to "CLASS_SESSION_RESCHEDULED",
+            cancelled to "CLASS_SESSION_CANCELLED",
+        ).forEach { (envelope, notificationType) ->
             awaitRows(
                 listOf("$notificationType:SENT", "$notificationType:SENT"),
                 "SELECT event_type || ':' || status FROM notification_log WHERE source_event_id = ?1 ORDER BY user_id",
                 envelope.eventId,
             )
+            assertEquals(
+                recipients,
+                query(
+                    "SELECT user_id::text FROM notification_log WHERE source_event_id = ?1 ORDER BY user_id",
+                    envelope.eventId,
+                ),
+            )
         }
+        awaitDelivered(sentBefore + 6)
+        val sent = loggingEmailSender.delivered.drop(sentBefore)
+        val address = "student@example.test"
+        assertEquals(
+            listOf("Class scheduled", "Class scheduled"),
+            sent.filter { it.subject == "Class scheduled" }.map { it.subject },
+        )
+        assertEquals(
+            List(2) {
+                rendered(
+                    "Hi $address, a class is scheduled for {{sessionDate}} from {{startTime}} to {{endTime}}.",
+                    scheduled.payload as Any,
+                    address,
+                )
+            },
+            sent.filter { it.subject == "Class scheduled" }.map { it.body },
+        )
+        assertEquals(
+            List(2) {
+                rendered(
+                    "Hi $address, a class moved from {{oldDate}} {{oldStartTime}}-{{oldEndTime}} to {{newDate}} {{newStartTime}}-{{newEndTime}}.",
+                    rescheduled.payload as Any,
+                    address,
+                )
+            },
+            sent.filter { it.subject == "Class rescheduled" }.map { it.body },
+        )
+        assertEquals(
+            List(2) {
+                rendered(
+                    "Hi $address, the class on {{sessionDate}} from {{startTime}} to {{endTime}} was cancelled.",
+                    cancelled.payload as Any,
+                    address,
+                )
+            },
+            sent.filter { it.subject == "Class cancelled" }.map { it.body },
+        )
+        assertFalse(sent.any { "{{" in it.body })
     }
 
     @Test
@@ -88,14 +166,11 @@ class NotificationConsumersBrokerTest {
                 source = "course-service",
                 payload = mapOf("sessionId" to UUID.randomUUID(), "batchId" to UUID.randomUUID()),
             )
-        val acknowledged = classEvents.acknowledged.size
-
         publisher.publish(envelope)
 
         val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
-        while (classEvents.acknowledged.size == acknowledged && System.nanoTime() < deadline) Thread.sleep(100)
-        assertEquals(acknowledged + 1, classEvents.acknowledged.size)
-        assertEquals("class.session.scheduled", classEvents.acknowledged.last())
+        while (envelope.eventId.toString() !in classEvents.acknowledgedEventIds && System.nanoTime() < deadline) Thread.sleep(100)
+        assertEquals(true, envelope.eventId.toString() in classEvents.acknowledgedEventIds)
         assertEquals(emptyList<String>(), classEvents.rejected)
         assertEquals(0L, DisposableInfrastructureResource.deadLettered())
         assertEquals(emptyList<String>(), query("SELECT status FROM notification_log WHERE source_event_id = ?1", envelope.eventId))
@@ -158,8 +233,10 @@ class NotificationConsumersBrokerTest {
         publisher.publish(unmapped)
 
         val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
-        while (unmapped.eventType !in classEvents.acknowledged && System.nanoTime() < deadline) Thread.sleep(100)
-        assertEquals(true, unmapped.eventType in classEvents.acknowledged)
+        while (unmapped.eventId.toString() !in classEvents.acknowledgedEventIds && System.nanoTime() < deadline) {
+            Thread.sleep(100)
+        }
+        assertEquals(true, unmapped.eventId.toString() in classEvents.acknowledgedEventIds)
         assertEquals(emptyList<String>(), classEvents.rejected)
         assertEquals(0L, DisposableInfrastructureResource.deadLettered())
         assertEquals(emptyList<String>(), query("SELECT status FROM notification_log WHERE source_event_id = ?1", unmapped.eventId))
@@ -228,6 +305,23 @@ class NotificationConsumersBrokerTest {
         payload = mapOf("userId" to userId, "eventType" to "PAYMENT_DUE", "channel" to "EMAIL", "enabled" to false) + revision,
     )
 
+    private fun rendered(
+        template: String,
+        payload: Any,
+        address: String,
+    ): String {
+        val fields = objectMapper.valueToTree<JsonNode>(payload)
+        val withRecipient = template.replace("{{recipient}}", address)
+        return fields.properties().fold(withRecipient) { text, (name, value) ->
+            if (!value.isValueNode || value.isNull) text else text.replace("{{$name}}", value.asText())
+        }
+    }
+
+    private fun awaitDelivered(size: Int) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        while (loggingEmailSender.delivered.size < size && System.nanoTime() < deadline) Thread.sleep(100)
+    }
+
     private fun awaitNotification(
         envelope: EventEnvelope<*>,
         notificationType: String,
@@ -264,4 +358,70 @@ class NotificationConsumersBrokerTest {
     private companion object {
         const val CACHE_ROW = "SELECT enabled || ':' || revision FROM preference_cache WHERE user_id = ?1"
     }
+}
+
+private class RelayingPublisher(
+    private val delegate: DomainEventPublisher,
+) : DomainEventPublisher {
+    val sent = mutableListOf<EventEnvelope<*>>()
+
+    override fun publish(envelope: EventEnvelope<*>) {
+        sent += envelope
+        delegate.publish(envelope)
+    }
+}
+
+private class StoredBatches(
+    private val batch: ClassBatch,
+) : ClassBatchRepository {
+    override fun save(batch: ClassBatch) = batch
+
+    override fun findByBatchId(id: BatchId) = batch.takeIf { it.id == id }
+
+    override fun findByIdForUpdate(id: BatchId) = findByBatchId(id)
+
+    override fun list(
+        courseId: CourseId?,
+        instructorId: UUID?,
+        status: BatchStatus?,
+        page: PageRequest,
+    ) = PageResult(emptyList<ClassBatch>(), page.page, page.size, 0)
+}
+
+private class StoredSessions : ClassSessionRepository {
+    private val rows = mutableMapOf<SessionId, ClassSession>()
+
+    override fun save(session: ClassSession): ClassSession {
+        rows[session.id] = session
+        return session
+    }
+
+    override fun findBySessionId(id: SessionId) = rows[id]
+
+    override fun listByBatch(batchId: BatchId) = rows.values.filter { it.batchId == batchId }
+}
+
+private class ActiveStudents(
+    private val batchId: BatchId,
+    private val studentIds: List<UUID>,
+) : EnrollmentRepository {
+    override fun save(enrollment: Enrollment) = enrollment
+
+    override fun countActiveForBatch(batchId: BatchId) = if (batchId == this.batchId) studentIds.distinct().size.toLong() else 0
+
+    override fun listActiveStudentIds(batchId: BatchId) = if (batchId == this.batchId) studentIds else emptyList()
+
+    override fun existsActive(
+        studentId: UUID,
+        batchId: BatchId,
+    ) = false
+
+    override fun findByEnrollmentId(id: EnrollmentId) = null
+
+    override fun listByStudent(studentId: UUID) = emptyList<Enrollment>()
+
+    override fun updateStatus(
+        id: EnrollmentId,
+        status: EnrollmentStatus,
+    ) = Unit
 }

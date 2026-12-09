@@ -37,3 +37,4 @@ The audience is copied into the event at publish time. Notification-service neve
 - [x] Cover routing and the consumer, including a missing roster and an opt-out
 - [x] Update the event catalog for the cancelled payload
 - [x] Run the affected tests, then the full test suite
+- [x] Address the review: publish the course-service session events through RabbitMQ and acknowledge by event id

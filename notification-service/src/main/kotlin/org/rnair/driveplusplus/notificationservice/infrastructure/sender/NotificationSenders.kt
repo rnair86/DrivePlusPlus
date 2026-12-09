@@ -13,6 +13,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.Optional
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 interface EmailSender {
     fun send(
@@ -25,13 +26,27 @@ interface EmailSender {
 
 @ApplicationScoped
 class LoggingEmailSender : EmailSender {
+    @ConfigProperty(name = "dpp.notification.email.record-deliveries", defaultValue = "false")
+    var recordDeliveries: Boolean = false
+
+    val delivered: MutableList<LoggedEmail> = CopyOnWriteArrayList()
+
     override fun send(
         to: String,
         subject: String?,
         body: String,
         providerKey: UUID,
-    ): SendResult = SendResult(true, UUID.randomUUID().toString(), null)
+    ): SendResult {
+        if (recordDeliveries) delivered += LoggedEmail(to, subject, body)
+        return SendResult(true, UUID.randomUUID().toString(), null)
+    }
 }
+
+data class LoggedEmail(
+    val to: String,
+    val subject: String?,
+    val body: String,
+)
 
 class ResendEmailSender(
     private val baseUrl: String,
