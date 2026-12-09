@@ -15,9 +15,15 @@ class PanacheClassSessionRepository :
     ClassSessionRepository,
     PanacheRepositoryBase<ClassSessionJpaEntity, UUID> {
     override fun save(session: ClassSession): ClassSession {
-        val e = ClassSessionMapper.toEntity(session)
-        persist(e)
-        return ClassSessionMapper.toDomain(e)
+        val entity = ClassSessionMapper.toEntity(session)
+        val managed =
+            if (findById(entity.id) == null) {
+                persist(entity)
+                entity
+            } else {
+                getEntityManager().merge(entity)
+            }
+        return ClassSessionMapper.toDomain(managed)
     }
 
     override fun findBySessionId(id: SessionId) = findById(id.value)?.let(ClassSessionMapper::toDomain)

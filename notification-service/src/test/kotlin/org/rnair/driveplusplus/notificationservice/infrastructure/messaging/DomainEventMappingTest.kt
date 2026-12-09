@@ -126,6 +126,10 @@ class DomainEventMappingTest {
             ),
             DomainEventMapping.templateValues("class.session.rescheduled", payload),
         )
+        assertEquals(
+            mapOf("sessionDate" to "2026-11-03", "startTime" to "09:00", "endTime" to "11:00"),
+            DomainEventMapping.templateValues("class.session.cancelled", payload),
+        )
     }
 
     private fun payload(vararg fields: Pair<String, Any>) =

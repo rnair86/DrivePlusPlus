@@ -1,0 +1,129 @@
+package org.rnair.driveplusplus.courseservice.application.usecase
+
+import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+import com.rnair.drivingplusplus.commons.event.EventEnvelope
+import io.quarkus.test.TestTransaction
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.annotation.Priority
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.inject.Alternative
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
+import org.rnair.driveplusplus.courseservice.core.models.Course
+import org.rnair.driveplusplus.courseservice.core.models.CourseId
+import org.rnair.driveplusplus.courseservice.core.models.CourseType
+import org.rnair.driveplusplus.courseservice.core.models.Enrollment
+import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
+import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
+import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheClassBatchRepository
+import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheClassSessionRepository
+import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheCourseRepository
+import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheEnrollmentRepository
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+
+@QuarkusTest
+class SessionChangeRepositoryTest {
+    @Inject
+    lateinit var courses: PanacheCourseRepository
+
+    @Inject
+    lateinit var batches: PanacheClassBatchRepository
+
+    @Inject
+    lateinit var enrollments: PanacheEnrollmentRepository
+
+    @Inject
+    lateinit var sessions: PanacheClassSessionRepository
+
+    @Inject
+    lateinit var schedule: ScheduleSessionUseCase
+
+    @Inject
+    lateinit var reschedule: RescheduleSessionUseCase
+
+    @Inject
+    lateinit var cancel: CancelSessionUseCase
+
+    @Inject
+    lateinit var events: RecordingEventPublisher
+
+    @Test
+    @TestTransaction
+    fun rescheduleAndCancelUpdateTheStoredSession() {
+        events.sent.clear()
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004302")
+        val activeStudentId = UUID.fromString("00000000-0000-0000-0000-000000004301")
+        val course =
+            courses.save(
+                Course(
+                    id = CourseId(UUID.randomUUID()),
+                    title = "Roster",
+                    description = "Roster",
+                    courseType = CourseType.THEORY,
+                    durationHours = 10,
+                    price = BigDecimal("100.00"),
+                ),
+            )
+        val batch =
+            batches.save(
+                ClassBatch(
+                    id = BatchId(UUID.randomUUID()),
+                    courseId = course.id,
+                    instructorId = instructorId,
+                    startDate = LocalDate.of(2026, 11, 2),
+                    endDate = LocalDate.of(2026, 12, 11),
+                ),
+            )
+        val withdrawn = enrollments.save(Enrollment.create(UUID.randomUUID(), batch.id))
+        val completed = enrollments.save(Enrollment.create(UUID.randomUUID(), batch.id))
+        enrollments.save(Enrollment.create(activeStudentId, batch.id))
+        enrollments.updateStatus(withdrawn.id, EnrollmentStatus.WITHDRAWN)
+        enrollments.updateStatus(completed.id, EnrollmentStatus.COMPLETED)
+
+        val session =
+            schedule.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+        val moved =
+            reschedule.execute(session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        cancel.execute(session.id)
+
+        val stored = sessions.listByBatch(batch.id).single()
+        assertEquals(session.id, stored.id)
+        assertEquals(moved.sessionDate, stored.sessionDate)
+        assertEquals(LocalTime.of(13, 0), stored.startTime)
+        assertEquals(LocalTime.of(15, 0), stored.endTime)
+        assertEquals(SessionStatus.CANCELLED, stored.status)
+        assertEquals(listOf(activeStudentId, instructorId), roster(events.sent[0]))
+        assertEquals(listOf(activeStudentId, instructorId), roster(events.sent[1]))
+        assertEquals(listOf(activeStudentId, instructorId), roster(events.sent[2]))
+        assertEquals(
+            listOf("class.session.scheduled", "class.session.rescheduled", "class.session.cancelled"),
+            events.sent.map { it.eventType },
+        )
+    }
+
+    private fun roster(envelope: EventEnvelope<*>): List<UUID> =
+        when (val payload = envelope.payload) {
+            is SessionScheduledPayload -> payload.recipientIds
+            is SessionRescheduledPayload -> payload.recipientIds
+            is SessionCancelledPayload -> payload.recipientIds
+            else -> error(envelope.eventType)
+        }
+}
+
+@Alternative
+@Priority(1)
+@ApplicationScoped
+class RecordingEventPublisher : DomainEventPublisher {
+    val sent: MutableList<EventEnvelope<*>> = CopyOnWriteArrayList()
+
+    override fun publish(envelope: EventEnvelope<*>) {
+        sent += envelope
+    }
+}
