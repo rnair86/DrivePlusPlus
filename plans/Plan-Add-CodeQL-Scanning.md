@@ -6,7 +6,7 @@ DPP-55 adds a GitHub Actions workflow that scans the Kotlin services with CodeQL
 
 ## Implementation Strategy
 
-Add `.github/workflows/codeql.yml`. It uses `github/codeql-action` v4 for `java-kotlin` with a manual build, because Kotlin is not analyzed when the build mode is `none`. The compile step is `./gradlew classes` on Temurin 25, after CodeQL init, using the same setup-java and setup-gradle actions as CI. The query suite is `security-extended`.
+Add `.github/workflows/codeql.yml`. It uses `github/codeql-action` v4 for `java-kotlin` with a manual build, because Kotlin is not analyzed when the build mode is `none`. The compile step is `./gradlew classes --no-build-cache` on Temurin 25, after CodeQL init, using the same setup-java and setup-gradle actions as CI. The build cache stays off because a restored cache entry skips the compiler and CodeQL then sees no source. The query suite is `security-extended`.
 
 The workflow runs on pull requests to `main`, pushes to `main`, a weekly schedule, and manual dispatch. A pull request that changes only Markdown succeeds without compiling or analyzing. The workflow permissions are `actions: read`, `contents: read`, and `security-events: write`. `ci.yml` is not modified.
 
@@ -33,5 +33,5 @@ A separate workflow keeps the scan off the Postgres and RabbitMQ test job and le
 
 - [x] Add `.github/workflows/codeql.yml`
 - [x] Confirm `./gradlew classes` resolves and actionlint accepts the workflow
-- [ ] Read-only review of `git diff origin/main...HEAD`
-- [ ] Open the pull request
+- [x] Read-only review of `git diff origin/main...HEAD`
+- [x] Open the pull request
