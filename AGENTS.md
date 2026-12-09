@@ -43,6 +43,10 @@ Review the [system design](docs/system-design/driving-school-system-design.md) b
 - For the services there have been some deviation to the project strcture and naming conventions from those mentioned in the design document, so please update the system design document to reflect the changes 
 
 
+## Issue Tracking
+- Follow `work-issue` (`~/.agents/skills/work-issue/SKILL.md`) for every Jira ticket.
+- Transition the ticket to `In Progress` as soon as work begins, and to `Done` once its PR is merged.
+
 # MANDATORY TASK PLANNING PROTOCOL
 
 Before writing, modifying, or executing any code for a new task, you MUST halt execution and complete the planning phase. 
