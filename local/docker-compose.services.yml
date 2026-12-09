@@ -93,6 +93,10 @@ services:
       <<: *java
       USER_SERVICE_URL: http://user-service:8080
       NOTIFICATION_SERVICE_CREDENTIAL: ${NOTIFICATION_SERVICE_CREDENTIAL:-local-notification-credential}
+      NOTIFICATION_EMAIL_PROVIDER: ${NOTIFICATION_EMAIL_PROVIDER:-logging}
+      NOTIFICATION_EMAIL_BASE_URL: ${NOTIFICATION_EMAIL_BASE_URL:-https://api.resend.com}
+      NOTIFICATION_EMAIL_API_KEY: ${NOTIFICATION_EMAIL_API_KEY:-}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-no-reply@driveplusplus.local}
     ports: ["8086:8086"]
     networks: [infrastructure]
     restart: on-failure
