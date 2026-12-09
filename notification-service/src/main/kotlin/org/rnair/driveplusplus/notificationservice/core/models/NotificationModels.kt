@@ -49,4 +49,5 @@ data class SendResult(
     val success: Boolean,
     val providerMessageId: String?,
     val error: String?,
+    val retryable: Boolean = false,
 )

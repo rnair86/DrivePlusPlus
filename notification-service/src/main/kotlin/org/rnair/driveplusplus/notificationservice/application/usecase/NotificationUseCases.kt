@@ -34,6 +34,10 @@ data class NotificationOutcomePayload(
 
 class RecipientLookupUnavailable : RuntimeException()
 
+class ProviderDeliveryUnavailable(
+    message: String? = null,
+) : RuntimeException(message)
+
 @ApplicationScoped
 class ProcessDomainEventUseCase(
     private val preferenceCacheRepository: PreferenceCacheRepository,
@@ -72,17 +76,25 @@ class ProcessDomainEventUseCase(
             owned(claim.entry) { ownedEntry ->
                 when (val lookedUp = delivery.lookup) {
                     is EmailLookup.Found -> {
-                        val addressed = delivery.recipient.copy(address = lookedUp.email)
-                        val result =
-                            notificationSender.send(
-                                channel,
-                                addressed.address,
-                                delivery.template.subjectTemplate,
-                                delivery.template.render(addressed),
-                                ownedEntry.providerKey,
-                            )
-                        val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-                        ClaimOutcome(status, result.providerMessageId, result.error)
+                        val email = lookedUp.email.trim()
+                        if (!isUsableEmail(email)) {
+                            ClaimOutcome(DeliveryStatus.FAILED, null, ADDRESS_UNAVAILABLE)
+                        } else {
+                            val addressed = delivery.recipient.copy(address = email)
+                            val result =
+                                notificationSender.send(
+                                    channel,
+                                    addressed.address,
+                                    delivery.template.subjectTemplate,
+                                    delivery.template.render(addressed),
+                                    ownedEntry.providerKey,
+                                )
+                            if (!result.success && result.retryable) {
+                                throw ProviderDeliveryUnavailable(result.error)
+                            }
+                            val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
+                            ClaimOutcome(status, result.providerMessageId, result.error)
+                        }
                     }
 
                     EmailLookup.Missing -> {
@@ -146,6 +158,14 @@ class ProcessDomainEventUseCase(
     companion object {
         const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
         const val LOOKUP_REJECTED = "recipient lookup rejected"
+
+        private fun isUsableEmail(email: String): Boolean {
+            if (email.isEmpty() || email.any { it.isWhitespace() || it.isISOControl() }) return false
+            val at = email.indexOf('@')
+            if (at <= 0 || at != email.lastIndexOf('@')) return false
+            val domain = email.substring(at + 1)
+            return domain.contains('.') && !domain.startsWith('.') && !domain.endsWith('.') && !domain.contains("..")
+        }
     }
 
     private fun logEntry(

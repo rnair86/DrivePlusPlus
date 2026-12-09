@@ -176,6 +176,76 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun unusableAddressIsAFailedDeliveryAndDoesNotCallTheSender() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val userId = UUID.randomUUID()
+        harness.lookup.byUser[userId] = EmailLookup.Found("not-an-email")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(Recipient(userId, "")),
+        )
+
+        assertTrue(harness.sender.addresses.isEmpty())
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.FAILED, entry.status)
+        assertEquals(ProcessDomainEventUseCase.ADDRESS_UNAVAILABLE, entry.errorMessage)
+        assertEquals("notification.failed", harness.published.single().eventType)
+    }
+
+    @Test
+    fun temporaryProviderFailureIsRetryableAndReusesTheSameProviderKey() {
+        val logs = InMemoryNotificationLog()
+        val publisher = mockk<DomainEventPublisher>()
+        val published = mutableListOf<EventEnvelope<*>>()
+        every { publisher.publish(capture(published)) } just runs
+        var nextResult = SendResult(false, null, "email provider temporarily unavailable", retryable = true)
+        val keys = mutableListOf<UUID>()
+        val sender =
+            object : NotificationSender {
+                override fun send(
+                    channel: NotificationChannel,
+                    recipient: String,
+                    subject: String?,
+                    body: String,
+                    providerKey: UUID,
+                ): SendResult {
+                    keys += providerKey
+                    return nextResult
+                }
+            }
+        val process =
+            ProcessDomainEventUseCase(
+                InMemoryPreferenceCache(),
+                templatesForRecovery(),
+                logs,
+                sender,
+                publisher,
+                ScriptedEmailLookup(),
+                Duration.ofHours(24),
+            )
+        val sourceEventId = UUID.randomUUID()
+        val recipient = Recipient(UUID.randomUUID(), "")
+
+        assertThrows<ProviderDeliveryUnavailable> {
+            process.execute(sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+        }
+        assertEquals(DeliveryStatus.CLAIMED, logs.entries.single().status)
+        assertTrue(published.isEmpty())
+
+        nextResult = SendResult(true, "re_recovered_1", null)
+        process.execute(sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+
+        assertEquals(2, keys.size)
+        assertEquals(keys[0], keys[1])
+        val entry = logs.entries.single()
+        assertEquals(DeliveryStatus.SENT, entry.status)
+        assertEquals("re_recovered_1", entry.providerMessageId)
+        assertEquals("notification.sent", published.single().eventType)
+    }
+
+    @Test
     fun unavailableLookupIsRetryableAndStoresNothing() {
         val harness = harness(SendResult(true, "provider-1", null))
         val userId = UUID.randomUUID()
