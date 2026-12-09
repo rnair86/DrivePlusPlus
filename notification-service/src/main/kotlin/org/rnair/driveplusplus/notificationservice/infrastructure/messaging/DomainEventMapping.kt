@@ -13,11 +13,11 @@ object DomainEventMapping {
         val mapped =
             when (eventType) {
                 "user.student.registered" -> {
-                    typed(payload, NotificationEventType.STUDENT_REGISTERED, "studentId", useEmail = true)
+                    typed(payload, NotificationEventType.STUDENT_REGISTERED, "studentId")
                 }
 
                 "user.instructor.registered" -> {
-                    typed(payload, NotificationEventType.INSTRUCTOR_REGISTERED, "instructorId", useEmail = true)
+                    typed(payload, NotificationEventType.INSTRUCTOR_REGISTERED, "instructorId")
                 }
 
                 "appointment.created" -> {
@@ -67,18 +67,14 @@ object DomainEventMapping {
         payload: JsonNode,
         eventType: NotificationEventType,
         vararg idFields: String,
-        useEmail: Boolean = false,
-    ): Pair<NotificationEventType, List<Recipient>> = eventType to idFields.mapNotNull { recipient(payload, it, useEmail) }
+    ): Pair<NotificationEventType, List<Recipient>> = eventType to idFields.mapNotNull { recipient(payload, it) }
 
     private fun recipient(
         payload: JsonNode,
         idField: String,
-        useEmail: Boolean,
     ): Recipient? {
         val userId = uuid(payload, idField) ?: return null
-        val email = payload.path("email").asText("")
-        val address = if (useEmail && email.isNotEmpty()) email else userId.toString()
-        return Recipient(userId, address)
+        return Recipient(userId, "")
     }
 
     private fun uuid(

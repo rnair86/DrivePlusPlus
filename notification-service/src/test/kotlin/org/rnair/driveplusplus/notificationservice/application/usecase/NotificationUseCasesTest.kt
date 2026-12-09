@@ -13,15 +13,18 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import org.rnair.driveplusplus.notificationservice.core.models.SendResult
+import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationSender
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
+import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
 import java.time.Instant
 import java.util.UUID
@@ -128,6 +131,67 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun sendsTheAddressFromTheLookupRatherThanTheUserId() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val userId = UUID.randomUUID()
+        harness.lookup.byUser[userId] = EmailLookup.Found("current@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(Recipient(userId, userId.toString())),
+        )
+
+        assertEquals(listOf("current@example.com"), harness.sender.addresses)
+        assertEquals("Hi current@example.com", harness.sender.bodies.single())
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+    }
+
+    @Test
+    fun missingAddressIsAFailedDeliveryAndDoesNotCallTheSender() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val userId = UUID.randomUUID()
+        harness.lookup.byUser[userId] = EmailLookup.Missing
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(Recipient(userId, userId.toString())),
+        )
+
+        assertTrue(harness.sender.addresses.isEmpty())
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.FAILED, entry.status)
+        assertEquals(ProcessDomainEventUseCase.ADDRESS_UNAVAILABLE, entry.errorMessage)
+        assertFalse(entry.errorMessage!!.contains("@"))
+        assertEquals("notification.failed", harness.published.single().eventType)
+    }
+
+    @Test
+    fun unavailableLookupIsRetryableAndStoresNothing() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val userId = UUID.randomUUID()
+        harness.lookup.byUser[userId] = EmailLookup.Unavailable
+
+        assertThrows<RecipientLookupUnavailable> {
+            harness.process.execute(
+                harness.sourceEventId,
+                NotificationEventType.TEST_SCHEDULED,
+                listOf(Recipient(userId, "student@example.com")),
+            )
+        }
+
+        assertTrue(harness.sender.addresses.isEmpty())
+        assertTrue(harness.logs.entries.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
     fun cacheUpsertChangesIsEnabled() {
         val cache = InMemoryPreferenceCache()
         val userId = UUID.randomUUID()
@@ -210,14 +274,16 @@ class NotificationUseCasesTest {
         val sender = RecordingSender(result)
         val publisher = mockk<DomainEventPublisher>()
         val published = mutableListOf<EventEnvelope<*>>()
+        val lookup = ScriptedEmailLookup()
         every { publisher.publish(capture(published)) } just runs
         return Harness(
-            ProcessDomainEventUseCase(cache, templates, logs, sender, publisher),
+            ProcessDomainEventUseCase(cache, templates, logs, sender, publisher, lookup),
             logs,
             cache,
             templates,
             sender,
             published,
+            lookup,
             UUID.randomUUID(),
         )
     }
@@ -229,8 +295,16 @@ class NotificationUseCasesTest {
         val templates: InMemoryTemplates,
         val sender: RecordingSender,
         val published: MutableList<EventEnvelope<*>>,
+        val lookup: ScriptedEmailLookup,
         val sourceEventId: UUID,
     )
+}
+
+private class ScriptedEmailLookup : RecipientEmailLookup {
+    var result: EmailLookup = EmailLookup.Found("student@example.com")
+    val byUser = mutableMapOf<UUID, EmailLookup>()
+
+    override fun lookup(userId: UUID) = byUser[userId] ?: result
 }
 
 private class RecordingSender(
@@ -238,6 +312,7 @@ private class RecordingSender(
 ) : NotificationSender {
     val channels = mutableListOf<NotificationChannel>()
     val bodies = mutableListOf<String>()
+    val addresses = mutableListOf<String>()
 
     override fun send(
         channel: NotificationChannel,
@@ -247,6 +322,7 @@ private class RecordingSender(
     ): SendResult {
         channels += channel
         bodies += body
+        addresses += recipient
         return result
     }
 }
