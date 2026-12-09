@@ -43,25 +43,25 @@ class HttpRecipientEmailLookup(
                 return EmailLookup.Unavailable
             }
         return when (response.statusCode()) {
-            200 -> {
-                val email =
-                    json
-                        .readTree(response.body())
-                        .path("email")
-                        .asText("")
-                        .trim()
-                if (email.isEmpty()) EmailLookup.Missing else EmailLookup.Found(email)
-            }
-
-            404 -> {
-                EmailLookup.Missing
-            }
-
-            else -> {
-                EmailLookup.Unavailable
-            }
+            200 -> readEmail(response.body())
+            404 -> EmailLookup.Missing
+            401, 403 -> EmailLookup.Rejected
+            else -> EmailLookup.Unavailable
         }
     }
+
+    private fun readEmail(body: String): EmailLookup =
+        try {
+            val email =
+                json
+                    .readTree(body)
+                    .path("email")
+                    .asText("")
+                    .trim()
+            if (email.isEmpty()) EmailLookup.Missing else EmailLookup.Found(email)
+        } catch (_: Exception) {
+            EmailLookup.Rejected
+        }
 
     private fun credential(): String = Base64.getEncoder().encodeToString("$username:$password".toByteArray(Charsets.UTF_8))
 

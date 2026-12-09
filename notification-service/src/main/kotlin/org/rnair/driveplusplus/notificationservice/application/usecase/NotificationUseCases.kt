@@ -46,6 +46,7 @@ class ProcessDomainEventUseCase(
         recipients: List<Recipient>,
     ) {
         val channel = NotificationChannel.EMAIL
+        val ready = mutableListOf<ReadyDelivery>()
         recipients.forEach { recipient ->
             if (notificationLogRepository.existsFor(sourceEventId, recipient.userId, channel)) return@forEach
             if (!preferenceCacheRepository.isEnabled(recipient.userId, eventType, channel)) {
@@ -55,15 +56,20 @@ class ProcessDomainEventUseCase(
                 return@forEach
             }
             val template = templateRepository.find(eventType, channel) ?: return@forEach
+            val lookedUp = recipientEmailLookup.lookup(recipient.userId)
+            if (lookedUp is EmailLookup.Unavailable) throw RecipientLookupUnavailable()
+            ready += ReadyDelivery(recipient, template, lookedUp)
+        }
+        ready.forEach { delivery ->
             val email =
-                when (val lookedUp = recipientEmailLookup.lookup(recipient.userId)) {
+                when (val lookedUp = delivery.lookup) {
                     is EmailLookup.Found -> {
                         lookedUp.email
                     }
 
                     EmailLookup.Missing -> {
                         record(
-                            recipient,
+                            delivery.recipient,
                             sourceEventId,
                             eventType,
                             channel,
@@ -74,20 +80,45 @@ class ProcessDomainEventUseCase(
                         return@forEach
                     }
 
+                    EmailLookup.Rejected -> {
+                        record(
+                            delivery.recipient,
+                            sourceEventId,
+                            eventType,
+                            channel,
+                            DeliveryStatus.FAILED,
+                            null,
+                            LOOKUP_REJECTED,
+                        )
+                        return@forEach
+                    }
+
                     EmailLookup.Unavailable -> {
                         throw RecipientLookupUnavailable()
                     }
                 }
-            val addressed = recipient.copy(address = email)
+            val addressed = delivery.recipient.copy(address = email)
             val result =
-                notificationSender.send(channel, addressed.address, template.subjectTemplate, template.render(addressed))
+                notificationSender.send(
+                    channel,
+                    addressed.address,
+                    delivery.template.subjectTemplate,
+                    delivery.template.render(addressed),
+                )
             val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-            record(recipient, sourceEventId, eventType, channel, status, result.providerMessageId, result.error)
+            record(delivery.recipient, sourceEventId, eventType, channel, status, result.providerMessageId, result.error)
         }
     }
 
+    private data class ReadyDelivery(
+        val recipient: Recipient,
+        val template: NotificationTemplate,
+        val lookup: EmailLookup,
+    )
+
     companion object {
         const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
+        const val LOOKUP_REJECTED = "recipient lookup rejected"
     }
 
     private fun record(

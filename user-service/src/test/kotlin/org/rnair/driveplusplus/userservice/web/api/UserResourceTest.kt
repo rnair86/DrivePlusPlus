@@ -255,6 +255,14 @@ class UserResourceTest {
             .get("/internal/recipients/not-a-uuid/email")
             .then()
             .statusCode(400)
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "local-notification-credential")
+            .`when`()
+            .get("/internal/recipients/0-0-0-0-1/email")
+            .then()
+            .statusCode(400)
 
         given()
             .auth()
@@ -266,13 +274,16 @@ class UserResourceTest {
             .statusCode(404)
 
         val blank = fixtures.createUser(UserRole.STUDENT, email = " ").also { createdUserIds += it.id.value }
-        given()
-            .auth()
-            .preemptive()
-            .basic("notification-service", "local-notification-credential")
-            .`when`()
-            .get("/internal/recipients/${blank.id.value}/email")
-            .then()
-            .statusCode(404)
+        val unusable = fixtures.createUser(UserRole.STUDENT, email = "invalid-address").also { createdUserIds += it.id.value }
+        listOf(blank, unusable).forEach { account ->
+            given()
+                .auth()
+                .preemptive()
+                .basic("notification-service", "local-notification-credential")
+                .`when`()
+                .get("/internal/recipients/${account.id.value}/email")
+                .then()
+                .statusCode(404)
+        }
     }
 }

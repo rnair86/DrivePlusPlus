@@ -16,13 +16,14 @@ class RecipientEmailLookupTest {
         val server =
             HttpServer.create(InetSocketAddress(0), 0).apply {
                 createContext("/internal/recipients/$userId/email") { exchange ->
-                    val status =
+                    val (status, body) =
                         when (calls.getAndIncrement()) {
-                            0 -> 200
-                            1 -> 404
-                            else -> 503
+                            0 -> 200 to """{"email":"current@example.com"}"""
+                            1 -> 404 to ""
+                            2 -> 503 to ""
+                            3 -> 401 to ""
+                            else -> 200 to "not-json"
                         }
-                    val body = if (status == 200) """{"email":"current@example.com"}""" else ""
                     exchange.sendResponseHeaders(status, body.length.toLong())
                     exchange.responseBody.use { it.write(body.toByteArray()) }
                 }
@@ -34,6 +35,8 @@ class RecipientEmailLookupTest {
             assertEquals(EmailLookup.Found("current@example.com"), lookup.lookup(userId))
             assertEquals(EmailLookup.Missing, lookup.lookup(userId))
             assertEquals(EmailLookup.Unavailable, lookup.lookup(userId))
+            assertEquals(EmailLookup.Rejected, lookup.lookup(userId))
+            assertEquals(EmailLookup.Rejected, lookup.lookup(userId))
         } finally {
             server.stop(0)
         }

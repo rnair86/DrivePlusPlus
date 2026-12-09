@@ -10,6 +10,8 @@ sealed interface EmailLookup {
     data object Missing : EmailLookup
 
     data object Unavailable : EmailLookup
+
+    data object Rejected : EmailLookup
 }
 
 interface RecipientEmailLookup {

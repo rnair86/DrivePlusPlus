@@ -16,7 +16,11 @@ class GetRecipientEmailUseCase(
                 ?.email
                 ?.trim()
                 .orEmpty()
-        if (email.isEmpty()) throw UserNotFoundException(id)
+        if (!USABLE_EMAIL.matches(email)) throw UserNotFoundException(id)
         return email
+    }
+
+    private companion object {
+        val USABLE_EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     }
 }

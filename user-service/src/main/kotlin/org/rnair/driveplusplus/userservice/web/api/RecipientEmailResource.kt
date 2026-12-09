@@ -43,7 +43,7 @@ class RecipientEmailResource(
                 expected.toByteArray(Charsets.UTF_8),
             )
         if (!matches) throw NotAuthorizedException("Basic")
-        val id = runCatching { UUID.fromString(userId) }.getOrElse { throw BadRequestException() }
+        val id = runCatching { UUID.fromString(userId) }.getOrNull()?.takeIf { it.toString() == userId } ?: throw BadRequestException()
         return RecipientEmailResponse(getRecipientEmailUseCase.execute(UserId(id)))
     }
 }

@@ -192,6 +192,53 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun unavailableLookupForALaterRecipientDoesNotSendTheEarlierOne() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        harness.lookup.byUser[first] = EmailLookup.Found("first@example.com")
+        harness.lookup.byUser[second] = EmailLookup.Unavailable
+
+        assertThrows<RecipientLookupUnavailable> {
+            harness.process.execute(
+                harness.sourceEventId,
+                NotificationEventType.APPOINTMENT_CREATED,
+                listOf(Recipient(first, ""), Recipient(second, "")),
+            )
+        }
+
+        assertTrue(harness.sender.addresses.isEmpty())
+        assertTrue(harness.logs.entries.isEmpty())
+    }
+
+    @Test
+    fun rejectedLookupIsAFailedDeliveryAndDoesNotThrow() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val userId = UUID.randomUUID()
+        harness.lookup.byUser[userId] = EmailLookup.Rejected
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(Recipient(userId, "")),
+        )
+
+        assertTrue(harness.sender.addresses.isEmpty())
+        assertEquals(
+            ProcessDomainEventUseCase.LOOKUP_REJECTED,
+            harness.logs.entries
+                .single()
+                .errorMessage,
+        )
+        assertEquals(
+            DeliveryStatus.FAILED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+    }
+
+    @Test
     fun cacheUpsertChangesIsEnabled() {
         val cache = InMemoryPreferenceCache()
         val userId = UUID.randomUUID()
