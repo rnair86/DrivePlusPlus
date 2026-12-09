@@ -11,9 +11,11 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEn
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationSender
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
+import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
 import java.time.Instant
 import java.util.UUID
@@ -26,6 +28,8 @@ data class NotificationOutcomePayload(
     val error: String?,
 )
 
+class RecipientLookupUnavailable : RuntimeException()
+
 @ApplicationScoped
 class ProcessDomainEventUseCase(
     private val preferenceCacheRepository: PreferenceCacheRepository,
@@ -33,6 +37,7 @@ class ProcessDomainEventUseCase(
     private val notificationLogRepository: NotificationLogRepository,
     private val notificationSender: NotificationSender,
     private val eventPublisher: DomainEventPublisher,
+    private val recipientEmailLookup: RecipientEmailLookup,
 ) {
     @Transactional
     fun execute(
@@ -41,6 +46,7 @@ class ProcessDomainEventUseCase(
         recipients: List<Recipient>,
     ) {
         val channel = NotificationChannel.EMAIL
+        val ready = mutableListOf<ReadyDelivery>()
         recipients.forEach { recipient ->
             if (notificationLogRepository.existsFor(sourceEventId, recipient.userId, channel)) return@forEach
             if (!preferenceCacheRepository.isEnabled(recipient.userId, eventType, channel)) {
@@ -50,27 +56,98 @@ class ProcessDomainEventUseCase(
                 return@forEach
             }
             val template = templateRepository.find(eventType, channel) ?: return@forEach
-            val result =
-                notificationSender.send(channel, recipient.address, template.subjectTemplate, template.render(recipient))
-            val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-            notificationLogRepository.save(
-                logEntry(recipient, sourceEventId, eventType, channel, status, result.providerMessageId, result.error),
-            )
-            eventPublisher.publish(
-                EventEnvelope(
-                    eventType = if (result.success) "notification.sent" else "notification.failed",
-                    source = "notification-service",
-                    payload =
-                        NotificationOutcomePayload(
-                            recipient.userId,
-                            eventType.name,
-                            channel.name,
-                            result.providerMessageId,
-                            result.error,
-                        ),
-                ),
-            )
+            val lookedUp = recipientEmailLookup.lookup(recipient.userId)
+            if (lookedUp is EmailLookup.Unavailable) throw RecipientLookupUnavailable()
+            ready += ReadyDelivery(recipient, template, lookedUp)
         }
+        ready.forEach { delivery ->
+            val email =
+                when (val lookedUp = delivery.lookup) {
+                    is EmailLookup.Found -> {
+                        lookedUp.email
+                    }
+
+                    EmailLookup.Missing -> {
+                        record(
+                            delivery.recipient,
+                            sourceEventId,
+                            eventType,
+                            channel,
+                            DeliveryStatus.FAILED,
+                            null,
+                            ADDRESS_UNAVAILABLE,
+                        )
+                        return@forEach
+                    }
+
+                    EmailLookup.Rejected -> {
+                        record(
+                            delivery.recipient,
+                            sourceEventId,
+                            eventType,
+                            channel,
+                            DeliveryStatus.FAILED,
+                            null,
+                            LOOKUP_REJECTED,
+                        )
+                        return@forEach
+                    }
+
+                    EmailLookup.Unavailable -> {
+                        throw RecipientLookupUnavailable()
+                    }
+                }
+            val addressed = delivery.recipient.copy(address = email)
+            val result =
+                notificationSender.send(
+                    channel,
+                    addressed.address,
+                    delivery.template.subjectTemplate,
+                    delivery.template.render(addressed),
+                )
+            val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
+            record(delivery.recipient, sourceEventId, eventType, channel, status, result.providerMessageId, result.error)
+        }
+    }
+
+    private data class ReadyDelivery(
+        val recipient: Recipient,
+        val template: NotificationTemplate,
+        val lookup: EmailLookup,
+    )
+
+    companion object {
+        const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
+        const val LOOKUP_REJECTED = "recipient lookup rejected"
+    }
+
+    private fun record(
+        recipient: Recipient,
+        sourceEventId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+        status: DeliveryStatus,
+        providerMessageId: String?,
+        errorMessage: String?,
+    ) {
+        notificationLogRepository.save(
+            logEntry(recipient, sourceEventId, eventType, channel, status, providerMessageId, errorMessage),
+        )
+        if (status == DeliveryStatus.SUPPRESSED_BY_PREFERENCE) return
+        eventPublisher.publish(
+            EventEnvelope(
+                eventType = if (status == DeliveryStatus.SENT) "notification.sent" else "notification.failed",
+                source = "notification-service",
+                payload =
+                    NotificationOutcomePayload(
+                        recipient.userId,
+                        eventType.name,
+                        channel.name,
+                        providerMessageId,
+                        errorMessage,
+                    ),
+            ),
+        )
     }
 
     private fun logEntry(

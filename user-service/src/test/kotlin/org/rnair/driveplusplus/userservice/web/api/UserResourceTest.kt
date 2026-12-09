@@ -10,6 +10,7 @@ import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import jakarta.inject.Inject
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -197,5 +198,92 @@ class UserResourceTest {
             .statusCode(403)
 
         assertEquals(AccountStatus.ACTIVE, fixtures.findAccount(instructor.id.value)?.status)
+    }
+
+    @Test
+    fun notificationServiceReceivesOnlyTheCurrentEmail() {
+        val account = fixtures.createUser(UserRole.STUDENT).also { createdUserIds += it.id.value }
+
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "local-notification-credential")
+            .`when`()
+            .get("/internal/recipients/${account.id.value}/email")
+            .then()
+            .statusCode(200)
+            .body("email", equalTo(account.email))
+            .body("size()", equalTo(1))
+    }
+
+    @Test
+    fun anonymousAndUserTokensCannotReadRecipientEmail() {
+        val account = fixtures.createUser(UserRole.INSTRUCTOR).also { createdUserIds += it.id.value }
+        val path = "/internal/recipients/${account.id.value}/email"
+
+        given()
+            .`when`()
+            .get(path)
+            .then()
+            .statusCode(401)
+        listOf(UserRole.ADMIN, UserRole.STUDENT, UserRole.INSTRUCTOR).forEach { role ->
+            given()
+                .auth()
+                .oauth2(TestJwtTokens.tokenFor(account.id.value, role))
+                .`when`()
+                .get(path)
+                .then()
+                .statusCode(403)
+        }
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "wrong-credential")
+            .`when`()
+            .get(path)
+            .then()
+            .statusCode(401)
+    }
+
+    @Test
+    fun malformedUuidIsAClientErrorAndUnknownOrBlankAddressIs404() {
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "local-notification-credential")
+            .`when`()
+            .get("/internal/recipients/not-a-uuid/email")
+            .then()
+            .statusCode(400)
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "local-notification-credential")
+            .`when`()
+            .get("/internal/recipients/0-0-0-0-1/email")
+            .then()
+            .statusCode(400)
+
+        given()
+            .auth()
+            .preemptive()
+            .basic("notification-service", "local-notification-credential")
+            .`when`()
+            .get("/internal/recipients/${UUID.randomUUID()}/email")
+            .then()
+            .statusCode(404)
+
+        val blank = fixtures.createUser(UserRole.STUDENT, email = " ").also { createdUserIds += it.id.value }
+        val unusable = fixtures.createUser(UserRole.STUDENT, email = "invalid-address").also { createdUserIds += it.id.value }
+        listOf(blank, unusable).forEach { account ->
+            given()
+                .auth()
+                .preemptive()
+                .basic("notification-service", "local-notification-credential")
+                .`when`()
+                .get("/internal/recipients/${account.id.value}/email")
+                .then()
+                .statusCode(404)
+        }
     }
 }

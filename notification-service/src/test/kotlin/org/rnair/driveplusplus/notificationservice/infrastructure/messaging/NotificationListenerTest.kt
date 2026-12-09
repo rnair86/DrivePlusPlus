@@ -31,7 +31,7 @@ class NotificationListenerTest {
         DomainEventListener(process).dispatch(domainEnvelope(eventId, "user.student.registered", payload))
 
         verify(exactly = 1) {
-            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "student@example.com")))
+            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "")))
         }
     }
 

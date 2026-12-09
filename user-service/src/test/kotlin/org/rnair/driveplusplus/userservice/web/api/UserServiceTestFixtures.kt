@@ -65,12 +65,13 @@ class UserServiceTestFixtures(
         role: UserRole,
         status: AccountStatus = AccountStatus.ACTIVE,
         passwordHash: String = "stored-hash",
+        email: String? = null,
     ): UserAccount {
         val id = UUID.randomUUID()
         return userAccountRepository.save(
             UserAccount(
                 id = UserId(id),
-                email = "test-$id@example.com",
+                email = email ?: "test-$id@example.com",
                 passwordHash = passwordHash,
                 role = role,
                 status = status,

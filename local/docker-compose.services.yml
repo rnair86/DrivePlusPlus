@@ -26,6 +26,7 @@ services:
       # First admin. Export both in your shell (or a .env file) before `up`
       DPP_BOOTSTRAP_ADMIN_EMAIL: ${DPP_BOOTSTRAP_ADMIN_EMAIL:-}
       DPP_BOOTSTRAP_ADMIN_PASSWORD: ${DPP_BOOTSTRAP_ADMIN_PASSWORD:-}
+      NOTIFICATION_SERVICE_CREDENTIAL: ${NOTIFICATION_SERVICE_CREDENTIAL:-local-notification-credential}
     ports: ["8080:8080"]
     networks: [infrastructure]
     restart: on-failure
@@ -88,7 +89,10 @@ services:
       <<: *build
       args:
         SERVICE: notification-service
-    environment: *java
+    environment:
+      <<: *java
+      USER_SERVICE_URL: http://user-service:8080
+      NOTIFICATION_SERVICE_CREDENTIAL: ${NOTIFICATION_SERVICE_CREDENTIAL:-local-notification-credential}
     ports: ["8086:8086"]
     networks: [infrastructure]
     restart: on-failure

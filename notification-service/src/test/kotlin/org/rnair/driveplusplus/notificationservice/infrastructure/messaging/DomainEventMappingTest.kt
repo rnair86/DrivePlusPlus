@@ -15,11 +15,11 @@ class DomainEventMappingTest {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d002")
 
         assertEquals(
-            NotificationEventType.STUDENT_REGISTERED to listOf(Recipient(studentId, "student@example.com")),
+            NotificationEventType.STUDENT_REGISTERED to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("user.student.registered", payload("studentId" to studentId, "email" to "student@example.com")),
         )
         assertEquals(
-            NotificationEventType.INSTRUCTOR_REGISTERED to listOf(Recipient(instructorId, "instructor@example.com")),
+            NotificationEventType.INSTRUCTOR_REGISTERED to listOf(Recipient(instructorId, "")),
             DomainEventMapping.map(
                 "user.instructor.registered",
                 payload("instructorId" to instructorId, "email" to "instructor@example.com"),
@@ -27,40 +27,40 @@ class DomainEventMappingTest {
         )
         assertEquals(
             NotificationEventType.APPOINTMENT_CREATED to
-                listOf(Recipient(studentId, studentId.toString()), Recipient(instructorId, instructorId.toString())),
+                listOf(Recipient(studentId, ""), Recipient(instructorId, "")),
             DomainEventMapping.map("appointment.created", payload("studentId" to studentId, "instructorId" to instructorId)),
         )
         assertEquals(
             NotificationEventType.APPOINTMENT_REMINDER to
-                listOf(Recipient(studentId, studentId.toString()), Recipient(instructorId, instructorId.toString())),
+                listOf(Recipient(studentId, ""), Recipient(instructorId, "")),
             DomainEventMapping.map("appointment.reminder.due", payload("studentId" to studentId, "instructorId" to instructorId)),
         )
         assertEquals(
-            NotificationEventType.APPOINTMENT_CANCELLED to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.APPOINTMENT_CANCELLED to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("appointment.cancelled", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.TEST_SCHEDULED to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.TEST_SCHEDULED to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("test.scheduled", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.TEST_REMINDER to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.TEST_REMINDER to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("test.reminder.due", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.TEST_RESULT_PUBLISHED to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.TEST_RESULT_PUBLISHED to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("test.result.published", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.PAYMENT_DUE to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.PAYMENT_DUE to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("payment.reminder.due", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.PAYMENT_OVERDUE to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.PAYMENT_OVERDUE to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("payment.overdue", payload("studentId" to studentId)),
         )
         assertEquals(
-            NotificationEventType.PAYMENT_RECEIVED to listOf(Recipient(studentId, studentId.toString())),
+            NotificationEventType.PAYMENT_RECEIVED to listOf(Recipient(studentId, "")),
             DomainEventMapping.map("payment.received", payload("studentId" to studentId)),
         )
     }
