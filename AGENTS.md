@@ -47,6 +47,13 @@ Review the [system design](docs/system-design/driving-school-system-design.md) b
 - Follow `work-issue` (`~/.agents/skills/work-issue/SKILL.md`) for every Jira ticket.
 - Transition the ticket to `In Progress` as soon as work begins, and to `Done` once its PR is merged.
 
+## Flyway and local service images
+Local Gradle and Docker share one PostgreSQL. A service image copies `build/quarkus-app` and does not compile. Flyway refuses to start when that image is behind the database, or when an applied migration file was edited and its checksum changed.
+
+- After adding a migration, build that service and recreate its container before calling local startup done. From the repo root, in PowerShell: `.\gradlew.bat :<service>:quarkusBuild -x test` then `docker compose -f local/docker-compose.services.yml up -d --build --no-deps <service>`.
+- Quarkus tests run with `quarkus.flyway.migrate-at-start` against this same database unless the test sets another schema. A test run can apply a new migration before the image has it. Rebuild the image in that same session.
+- Do not edit a Flyway file after it has been applied. Put the change in the next version. Update a checksum only for a local database that applied a file you then changed, and only after checking `flyway_schema_history`.
+
 # MANDATORY TASK PLANNING PROTOCOL
 
 Before writing, modifying, or executing any code for a new task, you MUST halt execution and complete the planning phase. 
