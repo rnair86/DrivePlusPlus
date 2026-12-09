@@ -21,7 +21,7 @@ class NotificationListenerTest {
         val process = mockk<ProcessDomainEventUseCase>()
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d101")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d102")
-        every { process.execute(any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
@@ -31,20 +31,57 @@ class NotificationListenerTest {
         DomainEventListener(process).dispatch(domainEnvelope(eventId, "user.student.registered", payload))
 
         verify(exactly = 1) {
-            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "")))
+            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "")), emptyMap())
         }
     }
 
     @Test
     fun ignoresAnUnmappedDomainEvent() {
         val process = mockk<ProcessDomainEventUseCase>()
-        every { process.execute(any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any()) } just runs
 
         DomainEventListener(process).dispatch(
             domainEnvelope(UUID.randomUUID(), "class.session.scheduled", JsonNodeFactory.instance.objectNode()),
         )
 
-        verify(exactly = 0) { process.execute(any(), any(), any()) }
+        verify(exactly = 0) { process.execute(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun forwardsAClassSessionToEachRecordedRecipientOnce() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d111")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d112")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d113")
+        every { process.execute(any(), any(), any(), any()) } just runs
+        val payload =
+            JsonNodeFactory.instance.objectNode().apply {
+                putArray("recipientIds").add(studentId.toString()).add(instructorId.toString()).add(studentId.toString())
+                put("oldDate", "2026-11-03")
+                put("newDate", "2026-11-10")
+                put("oldStartTime", "09:00")
+                put("newStartTime", "13:00")
+                put("oldEndTime", "11:00")
+                put("newEndTime", "15:00")
+            }
+
+        DomainEventListener(process).dispatch(domainEnvelope(eventId, "class.session.rescheduled", payload))
+
+        verify(exactly = 1) {
+            process.execute(
+                eventId,
+                NotificationEventType.CLASS_SESSION_RESCHEDULED,
+                listOf(Recipient(studentId, ""), Recipient(instructorId, "")),
+                mapOf(
+                    "oldDate" to "2026-11-03",
+                    "newDate" to "2026-11-10",
+                    "oldStartTime" to "09:00",
+                    "newStartTime" to "13:00",
+                    "oldEndTime" to "11:00",
+                    "newEndTime" to "15:00",
+                ),
+            )
+        }
     }
 
     @Test

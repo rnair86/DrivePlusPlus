@@ -23,6 +23,12 @@ class PanacheEnrollmentRepository :
 
     override fun countActiveForBatch(batchId: BatchId) = count("batchId = ?1 and status = ?2", batchId.value, EnrollmentStatus.ACTIVE)
 
+    override fun listActiveStudentIds(batchId: BatchId) =
+        find("batchId = ?1 and status = ?2 order by studentId", batchId.value, EnrollmentStatus.ACTIVE)
+            .list()
+            .map { it.studentId }
+            .distinct()
+
     override fun existsActive(
         studentId: UUID,
         batchId: BatchId,

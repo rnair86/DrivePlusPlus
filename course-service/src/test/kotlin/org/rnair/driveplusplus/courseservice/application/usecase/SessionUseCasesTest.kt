@@ -21,6 +21,7 @@ import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.core.repository.ClassSessionRepository
+import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -32,16 +33,22 @@ class SessionUseCasesTest {
         val date = LocalDate.of(2026, 11, 3)
         val start = LocalTime.of(9, 0)
         val end = LocalTime.of(11, 0)
+        val studentId = UUID.fromString("00000000-0000-0000-0000-000000004101")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
         val envelope = slot<EventEnvelope<*>>()
         val batchRepository = mockk<ClassBatchRepository>()
         val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
 
-        every { batchRepository.findByBatchId(batchId) } returns batch(batchId)
+        every { batchRepository.findByBatchId(batchId) } returns batch(batchId, instructorId)
+        every { enrollmentRepository.listActiveStudentIds(batchId) } returns listOf(studentId, studentId)
         every { sessionRepository.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
-        val saved = ScheduleSessionUseCase(batchRepository, sessionRepository, publisher).execute(batchId, date, start, end, "Room 1")
+        val saved =
+            ScheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+                .execute(batchId, date, start, end, "Room 1")
 
         assertEquals(batchId, saved.batchId)
         assertEquals(date, saved.sessionDate)
@@ -54,6 +61,10 @@ class SessionUseCasesTest {
         assertEquals(saved.id.value, payload.sessionId)
         assertEquals(batchId.value, payload.batchId)
         assertEquals(date, payload.sessionDate)
+        assertEquals(start, payload.startTime)
+        assertEquals(end, payload.endTime)
+        assertEquals(listOf(studentId, instructorId), payload.recipientIds)
+        verify(exactly = 1) { enrollmentRepository.listActiveStudentIds(batchId) }
         verify(exactly = 1) { publisher.publish(any()) }
     }
 
@@ -62,11 +73,12 @@ class SessionUseCasesTest {
         val batchId = BatchId(UUID.randomUUID())
         val batchRepository = mockk<ClassBatchRepository>()
         val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { batchRepository.findByBatchId(batchId) } returns null
 
         assertThrows<BatchNotFoundException> {
-            ScheduleSessionUseCase(batchRepository, sessionRepository, publisher).execute(
+            ScheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
                 batchId,
                 LocalDate.of(2026, 11, 3),
                 LocalTime.of(9, 0),
@@ -80,17 +92,23 @@ class SessionUseCasesTest {
 
     @Test
     fun reschedulesSessionAndPublishesRescheduledEvent() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-000000004101")
         val session = session()
         val newDate = LocalDate.of(2026, 11, 10)
         val envelope = slot<EventEnvelope<*>>()
+        val batchRepository = mockk<ClassBatchRepository>()
         val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { sessionRepository.findBySessionId(session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+        every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns listOf(studentId)
         every { sessionRepository.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
         val updated =
-            RescheduleSessionUseCase(sessionRepository, publisher).execute(
+            RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
                 session.id,
                 newDate,
                 LocalTime.of(13, 0),
@@ -102,19 +120,27 @@ class SessionUseCasesTest {
         assertEquals("class.session.rescheduled", envelope.captured.eventType)
         val payload = envelope.captured.payload as SessionRescheduledPayload
         assertEquals(session.id.value, payload.sessionId)
+        assertEquals(session.batchId.value, payload.batchId)
         assertEquals(session.sessionDate, payload.oldDate)
         assertEquals(newDate, payload.newDate)
+        assertEquals(session.startTime, payload.oldStartTime)
+        assertEquals(LocalTime.of(13, 0), payload.newStartTime)
+        assertEquals(session.endTime, payload.oldEndTime)
+        assertEquals(LocalTime.of(15, 0), payload.newEndTime)
+        assertEquals(listOf(studentId, instructorId), payload.recipientIds)
     }
 
     @Test
     fun throwsWhenReschedulingMissingSession() {
         val sessionId = SessionId(UUID.randomUUID())
+        val batchRepository = mockk<ClassBatchRepository>()
         val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { sessionRepository.findBySessionId(sessionId) } returns null
 
         assertThrows<SessionNotFoundException> {
-            RescheduleSessionUseCase(sessionRepository, publisher).execute(
+            RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
                 sessionId,
                 LocalDate.of(2026, 11, 10),
                 LocalTime.of(13, 0),
@@ -127,22 +153,48 @@ class SessionUseCasesTest {
 
     @Test
     fun cancelsSessionAndPublishesCancelledEvent() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val withdrawnOnly = emptyList<UUID>()
         val session = session()
         val envelope = slot<EventEnvelope<*>>()
+        val batchRepository = mockk<ClassBatchRepository>()
         val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { sessionRepository.findBySessionId(session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+        every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns withdrawnOnly
         every { sessionRepository.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
-        CancelSessionUseCase(sessionRepository, publisher).execute(session.id)
+        CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(session.id)
 
         assertEquals("class.session.cancelled", envelope.captured.eventType)
-        @Suppress("UNCHECKED_CAST")
-        val payload = envelope.captured.payload as Map<String, UUID>
-        assertEquals(session.id.value, payload["sessionId"])
-        assertEquals(session.batchId.value, payload["batchId"])
+        val payload = envelope.captured.payload as SessionCancelledPayload
+        assertEquals(session.id.value, payload.sessionId)
+        assertEquals(session.batchId.value, payload.batchId)
+        assertEquals(session.sessionDate, payload.sessionDate)
+        assertEquals(session.startTime, payload.startTime)
+        assertEquals(session.endTime, payload.endTime)
+        assertEquals(listOf(instructorId), payload.recipientIds)
         verify(exactly = 1) { sessionRepository.save(match { it.status == SessionStatus.CANCELLED }) }
+    }
+
+    @Test
+    fun doesNotPublishWhenTheBatchForASessionIsGone() {
+        val session = session()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { sessionRepository.findBySessionId(session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns null
+
+        assertThrows<BatchNotFoundException> {
+            CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(session.id)
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
     }
 
     @Test
@@ -155,14 +207,16 @@ class SessionUseCasesTest {
         assertEquals(expected, ListSessionsForBatchUseCase(repo).execute(batchId))
     }
 
-    private fun batch(id: BatchId) =
-        ClassBatch(
-            id = id,
-            courseId = CourseId(UUID.randomUUID()),
-            instructorId = UUID.randomUUID(),
-            startDate = LocalDate.of(2026, 11, 2),
-            endDate = LocalDate.of(2026, 12, 11),
-        )
+    private fun batch(
+        id: BatchId,
+        instructorId: UUID = UUID.randomUUID(),
+    ) = ClassBatch(
+        id = id,
+        courseId = CourseId(UUID.randomUUID()),
+        instructorId = instructorId,
+        startDate = LocalDate.of(2026, 11, 2),
+        endDate = LocalDate.of(2026, 12, 11),
+    )
 
     private fun session(batchId: BatchId = BatchId(UUID.randomUUID())) =
         ClassSession(

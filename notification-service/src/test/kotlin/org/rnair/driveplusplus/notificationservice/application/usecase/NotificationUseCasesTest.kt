@@ -81,6 +81,48 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun classSessionMessageUsesTimingAndSkipsAnOptOut() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d211")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d212")
+        harness.templates.save(
+            NotificationTemplate(
+                UUID.randomUUID(),
+                NotificationEventType.CLASS_SESSION_SCHEDULED,
+                NotificationChannel.EMAIL,
+                "Class scheduled",
+                "Hi {{recipient}}, a class is scheduled for {{sessionDate}} from {{startTime}} to {{endTime}}.",
+            ),
+        )
+        harness.cache.disabled.add(Triple(studentId, NotificationEventType.CLASS_SESSION_SCHEDULED, NotificationChannel.EMAIL))
+        harness.lookup.byUser[instructorId] = EmailLookup.Found("instructor@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.CLASS_SESSION_SCHEDULED,
+            listOf(Recipient(studentId, ""), Recipient(instructorId, "")),
+            mapOf("sessionDate" to "2026-11-03", "startTime" to "09:00", "endTime" to "11:00"),
+        )
+
+        assertEquals(
+            listOf("Hi instructor@example.com, a class is scheduled for 2026-11-03 from 09:00 to 11:00."),
+            harness.sender.bodies,
+        )
+        assertEquals(
+            DeliveryStatus.SUPPRESSED_BY_PREFERENCE,
+            harness.logs.entries
+                .single { it.userId == studentId }
+                .status,
+        )
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single { it.userId == instructorId }
+                .status,
+        )
+    }
+
+    @Test
     fun missingTemplateStoresNothing() {
         val harness = harness(SendResult(true, "provider-1", null))
         harness.templates.rows.clear()

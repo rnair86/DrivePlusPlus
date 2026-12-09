@@ -92,6 +92,35 @@ class PanacheCourseRepositoriesTest {
         assertFalse(enrollments.existsActive(studentId, batch.id))
     }
 
+    @Test
+    @TestTransaction
+    fun activeStudentIdsExcludeWithdrawnAndCompleted() {
+        val courses = PanacheCourseRepository()
+        val batches = PanacheClassBatchRepository()
+        val enrollments = PanacheEnrollmentRepository()
+        val course = courses.save(course("Roster"))
+        val batch =
+            batches.save(
+                ClassBatch(
+                    BatchId(UUID.randomUUID()),
+                    course.id,
+                    UUID.randomUUID(),
+                    LocalDate.of(2026, 11, 2),
+                    LocalDate.of(2026, 12, 11),
+                ),
+            )
+        val activeId = UUID.fromString("00000000-0000-0000-0000-000000004201")
+        val laterActiveId = UUID.fromString("00000000-0000-0000-0000-000000004202")
+        val withdrawn = enrollments.save(Enrollment.create(UUID.randomUUID(), batch.id))
+        enrollments.save(Enrollment.create(laterActiveId, batch.id))
+        enrollments.save(Enrollment.create(activeId, batch.id))
+        val completed = enrollments.save(Enrollment.create(UUID.randomUUID(), batch.id))
+        enrollments.updateStatus(withdrawn.id, EnrollmentStatus.WITHDRAWN)
+        enrollments.updateStatus(completed.id, EnrollmentStatus.COMPLETED)
+
+        assertEquals(listOf(activeId, laterActiveId), enrollments.listActiveStudentIds(batch.id))
+    }
+
     private fun course(
         title: String,
         type: CourseType = CourseType.THEORY,

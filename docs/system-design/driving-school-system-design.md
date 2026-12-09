@@ -1840,7 +1840,7 @@ Unchanged — Kong or Traefik, edge-only, path-routes to each service, no busine
 | `class.batch.created` | course-service | `BatchCreatedPayload` |
 | `class.session.scheduled` | course-service | `SessionScheduledPayload` |
 | `class.session.rescheduled` | course-service | `SessionRescheduledPayload` |
-| `class.session.cancelled` | course-service | `Map` (sessionId, batchId) |
+| `class.session.cancelled` | course-service | `SessionCancelledPayload` (sessionId, batchId, sessionDate, startTime, endTime, recipientIds) |
 | `course.enrollment.created` | course-service | `EnrollmentCreatedPayload` (includes `coursePrice` so payment-service never needs a sync call) |
 | `course.enrollment.withdrawn` | course-service | `Map` (enrollmentId, studentId, batchId) |
 | `appointment.created` | appointment-service | `AppointmentCreatedPayload` |

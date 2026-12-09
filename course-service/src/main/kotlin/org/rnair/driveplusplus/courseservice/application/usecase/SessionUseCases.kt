@@ -7,11 +7,13 @@ import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.core.repository.ClassSessionRepository
+import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -22,12 +24,14 @@ data class SessionScheduledPayload(
     val sessionDate: LocalDate,
     val startTime: LocalTime,
     val endTime: LocalTime,
+    val recipientIds: List<UUID>,
 )
 
 @ApplicationScoped
 class ScheduleSessionUseCase(
     private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
     @Transactional
@@ -38,7 +42,7 @@ class ScheduleSessionUseCase(
         end: LocalTime,
         location: String?,
     ): ClassSession {
-        batchRepository.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
+        val batch = batchRepository.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
         val session =
             sessionRepository.save(
                 ClassSession(
@@ -54,7 +58,15 @@ class ScheduleSessionUseCase(
             EventEnvelope(
                 eventType = "class.session.scheduled",
                 source = "course-service",
-                payload = SessionScheduledPayload(session.id.value, batchId.value, date, start, end),
+                payload =
+                    SessionScheduledPayload(
+                        session.id.value,
+                        batchId.value,
+                        date,
+                        start,
+                        end,
+                        sessionAudience(batch, enrollmentRepository),
+                    ),
             ),
         )
         return session
@@ -63,13 +75,21 @@ class ScheduleSessionUseCase(
 
 data class SessionRescheduledPayload(
     val sessionId: UUID,
+    val batchId: UUID,
     val oldDate: LocalDate,
     val newDate: LocalDate,
+    val oldStartTime: LocalTime,
+    val newStartTime: LocalTime,
+    val oldEndTime: LocalTime,
+    val newEndTime: LocalTime,
+    val recipientIds: List<UUID>,
 )
 
 @ApplicationScoped
 class RescheduleSessionUseCase(
+    private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
     @Transactional
@@ -80,36 +100,73 @@ class RescheduleSessionUseCase(
         newEnd: LocalTime,
     ): ClassSession {
         val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
+        val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
         val updated = sessionRepository.save(existing.copy(sessionDate = newDate, startTime = newStart, endTime = newEnd))
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "class.session.rescheduled",
                 source = "course-service",
-                payload = SessionRescheduledPayload(sessionId.value, existing.sessionDate, newDate),
+                payload =
+                    SessionRescheduledPayload(
+                        sessionId.value,
+                        existing.batchId.value,
+                        existing.sessionDate,
+                        newDate,
+                        existing.startTime,
+                        newStart,
+                        existing.endTime,
+                        newEnd,
+                        sessionAudience(batch, enrollmentRepository),
+                    ),
             ),
         )
         return updated
     }
 }
 
+data class SessionCancelledPayload(
+    val sessionId: UUID,
+    val batchId: UUID,
+    val sessionDate: LocalDate,
+    val startTime: LocalTime,
+    val endTime: LocalTime,
+    val recipientIds: List<UUID>,
+)
+
 @ApplicationScoped
 class CancelSessionUseCase(
+    private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
+    private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
     @Transactional
     fun execute(sessionId: SessionId) {
         val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
+        val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
         sessionRepository.save(existing.copy(status = SessionStatus.CANCELLED))
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "class.session.cancelled",
                 source = "course-service",
-                payload = mapOf("sessionId" to sessionId.value, "batchId" to existing.batchId.value),
+                payload =
+                    SessionCancelledPayload(
+                        sessionId.value,
+                        existing.batchId.value,
+                        existing.sessionDate,
+                        existing.startTime,
+                        existing.endTime,
+                        sessionAudience(batch, enrollmentRepository),
+                    ),
             ),
         )
     }
 }
+
+private fun sessionAudience(
+    batch: ClassBatch,
+    enrollmentRepository: EnrollmentRepository,
+): List<UUID> = (enrollmentRepository.listActiveStudentIds(batch.id) + batch.instructorId).distinct()
 
 @ApplicationScoped
 class ListSessionsForBatchUseCase(

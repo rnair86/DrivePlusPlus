@@ -42,7 +42,24 @@ data class NotificationTemplate(
     val subjectTemplate: String?,
     val bodyTemplate: String,
 ) {
-    fun render(recipient: Recipient): String = bodyTemplate.replace("{{recipient}}", recipient.address)
+    fun render(
+        recipient: Recipient,
+        values: Map<String, String> = emptyMap(),
+    ): String = apply(bodyTemplate, recipient, values)
+
+    fun renderSubject(
+        recipient: Recipient,
+        values: Map<String, String> = emptyMap(),
+    ): String? = subjectTemplate?.let { apply(it, recipient, values) }
+
+    private fun apply(
+        template: String,
+        recipient: Recipient,
+        values: Map<String, String>,
+    ): String {
+        val withRecipient = template.replace("{{recipient}}", recipient.address)
+        return values.entries.fold(withRecipient) { text, (key, value) -> text.replace("{{$key}}", value) }
+    }
 }
 
 data class SendResult(
