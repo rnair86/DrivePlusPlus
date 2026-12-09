@@ -10,6 +10,7 @@ import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
+import org.rnair.driveplusplus.notificationservice.core.repository.ClaimOutcome
 import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
@@ -49,8 +50,6 @@ class PanacheNotificationLogRepository :
     override fun beginClaim(
         draft: NotificationLogEntry,
         now: Instant,
-        lease: Duration,
-        dedupWindow: Duration,
     ): DeliveryClaim {
         val inserted =
             getEntityManager()
@@ -77,41 +76,45 @@ class PanacheNotificationLogRepository :
                 draft.sourceEventId,
                 draft.userId,
                 draft.channel,
-            ).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return DeliveryClaim.Skip
+            ).firstResult() ?: return DeliveryClaim.Skip
         if (existing.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
-        if (now.isAfter(existing.claimedAt.plus(dedupWindow))) {
-            existing.status = DeliveryStatus.UNCERTAIN
-            existing.errorMessage = "acceptance unknown after deduplication window"
-            return DeliveryClaim.RecordedUncertain
-        }
-        if (now.isBefore(existing.claimedAt.plus(lease))) return DeliveryClaim.Skip
-        val taken =
-            getEntityManager()
-                .createNativeQuery(
-                    """
-                    UPDATE notification_log SET claimed_at = ?1
-                    WHERE id = ?2 AND status = 'CLAIMED' AND claimed_at = ?3
-                    """.trimIndent(),
-                ).setParameter(1, now)
-                .setParameter(2, existing.id)
-                .setParameter(3, existing.claimedAt)
-                .executeUpdate() == 1
-        if (!taken) return DeliveryClaim.Skip
-        existing.claimedAt = now
         return DeliveryClaim.Ready(NotificationLogMapper.toDomain(existing))
     }
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
-    override fun finishClaim(
+    override fun withOwnedClaim(
         id: UUID,
-        status: DeliveryStatus,
-        providerMessageId: String?,
-        errorMessage: String?,
-    ) {
-        val entity = findById(id) ?: return
-        entity.status = status
-        entity.providerMessageId = providerMessageId
-        entity.errorMessage = errorMessage
+        now: Instant,
+        dedupWindow: Duration,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ): ClaimOutcome? {
+        val entity = find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return null
+        if (entity.status != DeliveryStatus.CLAIMED) return null
+        if (now.isAfter(entity.claimedAt.plus(dedupWindow))) {
+            entity.status = DeliveryStatus.UNCERTAIN
+            entity.errorMessage = "acceptance unknown after deduplication window"
+            return null
+        }
+        val outcome = action(NotificationLogMapper.toDomain(entity))
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    UPDATE notification_log
+                    SET status = ?2, provider_message_id = ?3, error_message = ?4
+                    WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
+                    """.trimIndent(),
+                ).setParameter(1, id)
+                .setParameter(2, outcome.status.name)
+                .setParameter(3, outcome.providerMessageId)
+                .setParameter(4, outcome.errorMessage)
+                .setParameter(5, entity.claimedAt)
+                .executeUpdate() == 1
+        if (!updated) return null
+        entity.status = outcome.status
+        entity.providerMessageId = outcome.providerMessageId
+        entity.errorMessage = outcome.errorMessage
+        return outcome
     }
 
     override fun history(

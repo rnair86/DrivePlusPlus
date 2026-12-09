@@ -12,6 +12,7 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEn
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import org.rnair.driveplusplus.notificationservice.core.repository.ClaimOutcome
 import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
@@ -41,8 +42,6 @@ class ProcessDomainEventUseCase(
     private val notificationSender: NotificationSender,
     private val eventPublisher: DomainEventPublisher,
     private val recipientEmailLookup: RecipientEmailLookup,
-    @param:ConfigProperty(name = "dpp.notification.claim-lease", defaultValue = "PT30S")
-    private val claimLease: Duration,
     @param:ConfigProperty(name = "dpp.notification.dedup-window", defaultValue = "PT24H")
     private val dedupWindow: Duration,
 ) {
@@ -58,7 +57,7 @@ class ProcessDomainEventUseCase(
             if (!preferenceCacheRepository.isEnabled(recipient.userId, eventType, channel)) {
                 val claimed = claim(recipient, sourceEventId, eventType, channel)
                 if (claimed is DeliveryClaim.Ready) {
-                    finish(claimed.entry, recipient, eventType, channel, DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null)
+                    owned(claimed.entry) { ClaimOutcome(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null) }
                 }
                 return@forEach
             }
@@ -70,38 +69,59 @@ class ProcessDomainEventUseCase(
         ready.forEach { delivery ->
             val claim = claim(delivery.recipient, sourceEventId, eventType, channel)
             if (claim !is DeliveryClaim.Ready) return@forEach
-            val email =
+            owned(claim.entry) { ownedEntry ->
                 when (val lookedUp = delivery.lookup) {
                     is EmailLookup.Found -> {
-                        lookedUp.email
+                        val addressed = delivery.recipient.copy(address = lookedUp.email)
+                        val result =
+                            notificationSender.send(
+                                channel,
+                                addressed.address,
+                                delivery.template.subjectTemplate,
+                                delivery.template.render(addressed),
+                                ownedEntry.providerKey,
+                            )
+                        val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
+                        ClaimOutcome(status, result.providerMessageId, result.error)
                     }
 
                     EmailLookup.Missing -> {
-                        finish(claim.entry, delivery.recipient, eventType, channel, DeliveryStatus.FAILED, null, ADDRESS_UNAVAILABLE)
-                        return@forEach
+                        ClaimOutcome(DeliveryStatus.FAILED, null, ADDRESS_UNAVAILABLE)
                     }
 
                     EmailLookup.Rejected -> {
-                        finish(claim.entry, delivery.recipient, eventType, channel, DeliveryStatus.FAILED, null, LOOKUP_REJECTED)
-                        return@forEach
+                        ClaimOutcome(DeliveryStatus.FAILED, null, LOOKUP_REJECTED)
                     }
 
                     EmailLookup.Unavailable -> {
                         throw RecipientLookupUnavailable()
                     }
                 }
-            val addressed = delivery.recipient.copy(address = email)
-            val result =
-                notificationSender.send(
-                    channel,
-                    addressed.address,
-                    delivery.template.subjectTemplate,
-                    delivery.template.render(addressed),
-                    claim.entry.providerKey,
-                )
-            val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-            finish(claim.entry, delivery.recipient, eventType, channel, status, result.providerMessageId, result.error)
+            }
         }
+    }
+
+    private fun owned(
+        claimed: NotificationLogEntry,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ) {
+        val outcome =
+            notificationLogRepository.withOwnedClaim(claimed.id, Instant.now(), dedupWindow, action) ?: return
+        if (outcome.status == DeliveryStatus.SUPPRESSED_BY_PREFERENCE) return
+        eventPublisher.publish(
+            EventEnvelope(
+                eventType = if (outcome.status == DeliveryStatus.SENT) "notification.sent" else "notification.failed",
+                source = "notification-service",
+                payload =
+                    NotificationOutcomePayload(
+                        claimed.userId,
+                        claimed.eventType.name,
+                        claimed.channel.name,
+                        outcome.providerMessageId,
+                        outcome.errorMessage,
+                    ),
+            ),
+        )
     }
 
     private fun claim(
@@ -114,35 +134,6 @@ class ProcessDomainEventUseCase(
         return notificationLogRepository.beginClaim(
             logEntry(recipient, sourceEventId, eventType, channel, DeliveryStatus.CLAIMED, null, null, UUID.randomUUID(), now),
             now,
-            claimLease,
-            dedupWindow,
-        )
-    }
-
-    private fun finish(
-        claimed: NotificationLogEntry,
-        recipient: Recipient,
-        eventType: NotificationEventType,
-        channel: NotificationChannel,
-        status: DeliveryStatus,
-        providerMessageId: String?,
-        errorMessage: String?,
-    ) {
-        notificationLogRepository.finishClaim(claimed.id, status, providerMessageId, errorMessage)
-        if (status == DeliveryStatus.SUPPRESSED_BY_PREFERENCE) return
-        eventPublisher.publish(
-            EventEnvelope(
-                eventType = if (status == DeliveryStatus.SENT) "notification.sent" else "notification.failed",
-                source = "notification-service",
-                payload =
-                    NotificationOutcomePayload(
-                        recipient.userId,
-                        eventType.name,
-                        channel.name,
-                        providerMessageId,
-                        errorMessage,
-                    ),
-            ),
         )
     }
 

@@ -23,16 +23,18 @@ interface NotificationLogRepository {
     fun beginClaim(
         draft: NotificationLogEntry,
         now: Instant,
-        lease: Duration,
-        dedupWindow: Duration,
     ): DeliveryClaim
 
-    fun finishClaim(
+    /**
+     * Locks a CLAIMED row for the whole provider call. The original claimed_at is the deduplication
+     * deadline and is not moved. A row this worker no longer owns is left unchanged.
+     */
+    fun withOwnedClaim(
         id: UUID,
-        status: DeliveryStatus,
-        providerMessageId: String?,
-        errorMessage: String?,
-    )
+        now: Instant,
+        dedupWindow: Duration,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ): ClaimOutcome?
 
     fun history(
         userId: UUID?,
@@ -73,6 +75,12 @@ interface NotificationSender {
         providerKey: UUID,
     ): SendResult
 }
+
+data class ClaimOutcome(
+    val status: DeliveryStatus,
+    val providerMessageId: String?,
+    val errorMessage: String?,
+)
 
 sealed interface DeliveryClaim {
     data class Ready(

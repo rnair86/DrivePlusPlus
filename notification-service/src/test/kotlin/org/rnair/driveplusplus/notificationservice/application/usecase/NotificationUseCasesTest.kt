@@ -20,6 +20,7 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationTempl
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import org.rnair.driveplusplus.notificationservice.core.models.SendResult
+import org.rnair.driveplusplus.notificationservice.core.repository.ClaimOutcome
 import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
@@ -241,22 +242,36 @@ class NotificationUseCasesTest {
     }
 
     @Test
-    fun recoveryAfterACrashResubmitsTheSameProviderKey() {
-        val harness = harness(SendResult(true, "provider-1", null))
+    fun crashAfterProviderAcceptanceRecoversTheSameKeyAndAcceptsOnce() {
+        val logs = InMemoryNotificationLog()
+        val sender = AcceptOnceSender()
+        val publisher = mockk<DomainEventPublisher>()
+        every { publisher.publish(any()) } just runs
+        val process =
+            ProcessDomainEventUseCase(
+                InMemoryPreferenceCache(),
+                templatesForRecovery(),
+                logs,
+                sender,
+                publisher,
+                ScriptedEmailLookup(),
+                Duration.ofHours(24),
+            )
         val recipient = Recipient(UUID.randomUUID(), "")
-        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
-        val claimed = harness.logs.entries.single()
-        harness.logs.entries[0] = claimed.copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.now().minusSeconds(60))
+        val sourceEventId = UUID.randomUUID()
 
-        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+        assertThrows<IllegalStateException> {
+            process.execute(sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+        }
+        assertEquals(DeliveryStatus.CLAIMED, logs.entries.single().status)
+        val providerKey = logs.entries.single().providerKey
 
-        assertEquals(listOf(claimed.providerKey, claimed.providerKey), harness.sender.keys)
-        assertEquals(
-            DeliveryStatus.SENT,
-            harness.logs.entries
-                .single()
-                .status,
-        )
+        sender.crashAfterAccept = false
+        process.execute(sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+
+        assertEquals(listOf(providerKey, providerKey), sender.attempts)
+        assertEquals(setOf(providerKey), sender.accepted)
+        assertEquals(DeliveryStatus.SENT, logs.entries.single().status)
     }
 
     @Test
@@ -376,7 +391,6 @@ class NotificationUseCasesTest {
                 sender,
                 publisher,
                 lookup,
-                Duration.ofSeconds(30),
                 dedupWindow,
             ),
             logs,
@@ -406,6 +420,40 @@ private class ScriptedEmailLookup : RecipientEmailLookup {
     val byUser = mutableMapOf<UUID, EmailLookup>()
 
     override fun lookup(userId: UUID) = byUser[userId] ?: result
+}
+
+private fun templatesForRecovery(): InMemoryTemplates {
+    val templates = InMemoryTemplates()
+    templates.save(
+        NotificationTemplate(
+            UUID.randomUUID(),
+            NotificationEventType.TEST_SCHEDULED,
+            NotificationChannel.EMAIL,
+            "Test",
+            "Hi {{recipient}}",
+        ),
+    )
+    return templates
+}
+
+private class AcceptOnceSender : NotificationSender {
+    val attempts = mutableListOf<UUID>()
+    val accepted = mutableSetOf<UUID>()
+    var crashAfterAccept = true
+
+    override fun send(
+        channel: NotificationChannel,
+        recipient: String,
+        subject: String?,
+        body: String,
+        providerKey: UUID,
+    ): SendResult {
+        attempts += providerKey
+        if (providerKey in accepted) return SendResult(true, "provider-1", null)
+        accepted += providerKey
+        if (crashAfterAccept) throw IllegalStateException("crash after acceptance")
+        return SendResult(true, "provider-1", null)
+    }
 }
 
 private class RecordingSender(
@@ -448,8 +496,6 @@ private class InMemoryNotificationLog : NotificationLogRepository {
     override fun beginClaim(
         draft: NotificationLogEntry,
         now: Instant,
-        lease: Duration,
-        dedupWindow: Duration,
     ): DeliveryClaim =
         synchronized(entries) {
             val existing =
@@ -464,28 +510,34 @@ private class InMemoryNotificationLog : NotificationLogRepository {
             }
             val row = entries[existing]
             if (row.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
-            if (now.isAfter(row.claimedAt.plus(dedupWindow))) {
-                entries[existing] =
-                    row.copy(status = DeliveryStatus.UNCERTAIN, errorMessage = "acceptance unknown after deduplication window")
-                return DeliveryClaim.RecordedUncertain
-            }
-            if (now.isBefore(row.claimedAt.plus(lease))) return DeliveryClaim.Skip
-            val taken = row.copy(claimedAt = now)
-            entries[existing] = taken
-            DeliveryClaim.Ready(taken)
+            DeliveryClaim.Ready(row)
         }
 
-    override fun finishClaim(
+    override fun withOwnedClaim(
         id: UUID,
-        status: DeliveryStatus,
-        providerMessageId: String?,
-        errorMessage: String?,
-    ) {
-        val index = entries.indexOfFirst { it.id == id }
-        if (index < 0) return
-        entries[index] =
-            entries[index].copy(status = status, providerMessageId = providerMessageId, errorMessage = errorMessage)
-    }
+        now: Instant,
+        dedupWindow: Duration,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ): ClaimOutcome? =
+        synchronized(entries) {
+            val index = entries.indexOfFirst { it.id == id }
+            if (index < 0) return null
+            val row = entries[index]
+            if (row.status != DeliveryStatus.CLAIMED) return null
+            if (now.isAfter(row.claimedAt.plus(dedupWindow))) {
+                entries[index] =
+                    row.copy(status = DeliveryStatus.UNCERTAIN, errorMessage = "acceptance unknown after deduplication window")
+                return null
+            }
+            val outcome = action(row)
+            entries[index] =
+                row.copy(
+                    status = outcome.status,
+                    providerMessageId = outcome.providerMessageId,
+                    errorMessage = outcome.errorMessage,
+                )
+            outcome
+        }
 
     override fun history(
         userId: UUID?,
