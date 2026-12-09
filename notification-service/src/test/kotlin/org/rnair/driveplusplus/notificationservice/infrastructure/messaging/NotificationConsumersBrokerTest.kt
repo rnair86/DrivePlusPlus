@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
@@ -15,7 +13,6 @@ import io.vertx.core.json.JsonObject
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
@@ -32,6 +29,8 @@ import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.core.repository.ClassSessionRepository
 import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
+import org.rnair.driveplusplus.notificationservice.infrastructure.lookup.StubRecipientEmailLookup
+import org.rnair.driveplusplus.notificationservice.infrastructure.sender.LoggedEmail
 import org.rnair.driveplusplus.notificationservice.infrastructure.sender.LoggingEmailSender
 import java.time.Duration
 import java.time.LocalDate
@@ -55,7 +54,7 @@ class NotificationConsumersBrokerTest {
     lateinit var loggingEmailSender: LoggingEmailSender
 
     @Inject
-    lateinit var objectMapper: ObjectMapper
+    lateinit var emailLookup: StubRecipientEmailLookup
 
     @Test
     fun runsInADisposableSchema() = assertEquals(listOf(true), query("SELECT current_schema() LIKE 'dpp_test_%'").map { it.toBoolean() })
@@ -83,6 +82,10 @@ class NotificationConsumersBrokerTest {
                 startDate = LocalDate.of(2026, 11, 2),
                 endDate = LocalDate.of(2026, 12, 11),
             )
+        val studentAddress = "student@example.test"
+        val instructorAddress = "instructor@example.test"
+        emailLookup.addresses[studentId] = studentAddress
+        emailLookup.addresses[instructorId] = instructorAddress
         val sessions = StoredSessions()
         val enrollments = ActiveStudents(batchId, listOf(studentId, studentId))
         val relay = RelayingPublisher(publisher)
@@ -118,44 +121,20 @@ class NotificationConsumersBrokerTest {
                 ),
             )
         }
-        awaitDelivered(sentBefore + 6)
-        val sent = loggingEmailSender.delivered.drop(sentBefore)
-        val address = "student@example.test"
-        assertEquals(
-            listOf("Class scheduled", "Class scheduled"),
-            sent.filter { it.subject == "Class scheduled" }.map { it.subject },
+        val scheduledBody = "Hi %s, a class is scheduled for 2026-11-03 from 09:00:00 to 11:00:00."
+        val rescheduledBody = "Hi %s, a class moved from 2026-11-03 09:00:00-11:00:00 to 2026-11-10 13:00:00-15:00:00."
+        val cancelledBody = "Hi %s, the class on 2026-11-10 from 13:00:00 to 15:00:00 was cancelled."
+        awaitDelivered(
+            sentBefore,
+            listOf(studentAddress, instructorAddress)
+                .flatMap { address ->
+                    listOf(
+                        LoggedEmail(address, "Class scheduled", scheduledBody.format(address)),
+                        LoggedEmail(address, "Class rescheduled", rescheduledBody.format(address)),
+                        LoggedEmail(address, "Class cancelled", cancelledBody.format(address)),
+                    )
+                }.sortedWith(compareBy({ it.subject }, { it.to })),
         )
-        assertEquals(
-            List(2) {
-                rendered(
-                    "Hi $address, a class is scheduled for {{sessionDate}} from {{startTime}} to {{endTime}}.",
-                    scheduled.payload as Any,
-                    address,
-                )
-            },
-            sent.filter { it.subject == "Class scheduled" }.map { it.body },
-        )
-        assertEquals(
-            List(2) {
-                rendered(
-                    "Hi $address, a class moved from {{oldDate}} {{oldStartTime}}-{{oldEndTime}} to {{newDate}} {{newStartTime}}-{{newEndTime}}.",
-                    rescheduled.payload as Any,
-                    address,
-                )
-            },
-            sent.filter { it.subject == "Class rescheduled" }.map { it.body },
-        )
-        assertEquals(
-            List(2) {
-                rendered(
-                    "Hi $address, the class on {{sessionDate}} from {{startTime}} to {{endTime}} was cancelled.",
-                    cancelled.payload as Any,
-                    address,
-                )
-            },
-            sent.filter { it.subject == "Class cancelled" }.map { it.body },
-        )
-        assertFalse(sent.any { "{{" in it.body })
     }
 
     @Test
@@ -305,21 +284,17 @@ class NotificationConsumersBrokerTest {
         payload = mapOf("userId" to userId, "eventType" to "PAYMENT_DUE", "channel" to "EMAIL", "enabled" to false) + revision,
     )
 
-    private fun rendered(
-        template: String,
-        payload: Any,
-        address: String,
-    ): String {
-        val fields = objectMapper.valueToTree<JsonNode>(payload)
-        val withRecipient = template.replace("{{recipient}}", address)
-        return fields.properties().fold(withRecipient) { text, (name, value) ->
-            if (!value.isValueNode || value.isNull) text else text.replace("{{$name}}", value.asText())
-        }
-    }
-
-    private fun awaitDelivered(size: Int) {
+    private fun awaitDelivered(
+        before: Int,
+        expected: List<LoggedEmail>,
+    ) {
         val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
-        while (loggingEmailSender.delivered.size < size && System.nanoTime() < deadline) Thread.sleep(100)
+        var actual = loggingEmailSender.delivered.drop(before).sortedWith(compareBy({ it.subject }, { it.to }))
+        while (actual != expected && System.nanoTime() < deadline) {
+            Thread.sleep(100)
+            actual = loggingEmailSender.delivered.drop(before).sortedWith(compareBy({ it.subject }, { it.to }))
+        }
+        assertEquals(expected, actual)
     }
 
     private fun awaitNotification(

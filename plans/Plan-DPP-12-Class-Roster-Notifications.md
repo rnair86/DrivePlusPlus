@@ -39,3 +39,4 @@ The audience is copied into the event at publish time. Notification-service neve
 - [x] Run the affected tests, then the full test suite
 - [x] Address the review: publish the course-service session events through RabbitMQ and acknowledge by event id
 - [x] Merge an existing class session on save, and skip template seed rows that already exist
+- [x] Assert the six class emails with literal times and distinct addresses
