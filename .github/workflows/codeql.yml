@@ -1,0 +1,85 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '20 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: gate
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          should_analyze=false
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            should_analyze=true
+          else
+            git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
+            only_docs=true
+            while IFS= read -r -d '' f; do
+              printf '  %q\n' "$f"
+              case "$f" in
+                *.md) ;;
+                *) only_docs=false ;;
+              esac
+            done < "$RUNNER_TEMP/changed-paths"
+            if [ "$only_docs" = "false" ]; then
+              should_analyze=true
+            fi
+          fi
+          echo "should_analyze=$should_analyze" >> "$GITHUB_OUTPUT"
+          if [ "$should_analyze" = "true" ]; then
+            echo "CodeQL will analyze this revision."
+          else
+            echo "Markdown-only pull request; skipping CodeQL."
+          fi
+      - uses: actions/setup-java@v6
+        if: steps.gate.outputs.should_analyze == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.gate.outputs.should_analyze == 'true'
+        with:
+          cache-provider: basic
+      - uses: github/codeql-action/init@v4
+        if: steps.gate.outputs.should_analyze == 'true'
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+          dependency-caching: true
+      # org.gradle.caching is enabled, and setup-gradle restores that cache.
+      # A cache hit skips kotlinc, so CodeQL records no source.
+      - name: Compile
+        if: steps.gate.outputs.should_analyze == 'true'
+        run: ./gradlew classes --no-daemon --no-build-cache --stacktrace
+      - uses: github/codeql-action/analyze@v4
+        if: steps.gate.outputs.should_analyze == 'true'
+        with:
+          category: "/language:java-kotlin"
