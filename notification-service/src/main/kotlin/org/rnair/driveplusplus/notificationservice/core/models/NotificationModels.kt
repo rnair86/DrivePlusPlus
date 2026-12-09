@@ -5,7 +5,7 @@ import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import java.time.Instant
 import java.util.UUID
 
-enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE }
+enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE, CLAIMED, UNCERTAIN }
 
 data class Recipient(
     val userId: UUID,
@@ -22,6 +22,8 @@ data class NotificationLogEntry(
     val providerMessageId: String?,
     val sentAt: Instant,
     val errorMessage: String?,
+    val providerKey: UUID = UUID.randomUUID(),
+    val claimedAt: Instant = sentAt,
 )
 
 data class PreferenceCacheEntry(

@@ -17,6 +17,8 @@ object NotificationLogMapper {
             providerMessageId = entity.providerMessageId,
             sentAt = entity.sentAt,
             errorMessage = entity.errorMessage,
+            providerKey = entity.providerKey,
+            claimedAt = entity.claimedAt,
         )
 
     fun toEntity(entry: NotificationLogEntry) =
@@ -30,6 +32,8 @@ object NotificationLogMapper {
             providerMessageId = entry.providerMessageId
             sentAt = entry.sentAt
             errorMessage = entry.errorMessage
+            providerKey = entry.providerKey
+            claimedAt = entry.claimedAt
         }
 }
 

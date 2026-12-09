@@ -42,6 +42,7 @@ class CompositeNotificationSender(
         recipient: String,
         subject: String?,
         body: String,
+        providerKey: UUID,
     ): SendResult =
         when (channel) {
             NotificationChannel.EMAIL -> emailSender.send(recipient, subject, body)

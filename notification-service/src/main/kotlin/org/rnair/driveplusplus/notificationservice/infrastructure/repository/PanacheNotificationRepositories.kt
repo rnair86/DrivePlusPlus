@@ -4,9 +4,14 @@ import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
+import jakarta.transaction.Transactional
+import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
+import org.rnair.driveplusplus.notificationservice.core.repository.ClaimOutcome
+import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
@@ -16,6 +21,7 @@ import org.rnair.driveplusplus.notificationservice.infrastructure.entities.Prefe
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.TemplateJpaEntity
 import org.rnair.driveplusplus.notificationservice.infrastructure.mappers.NotificationLogMapper
 import org.rnair.driveplusplus.notificationservice.infrastructure.mappers.TemplateMapper
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -38,6 +44,77 @@ class PanacheNotificationLogRepository :
         val entity = NotificationLogMapper.toEntity(entry)
         persist(entity)
         return NotificationLogMapper.toDomain(entity)
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun beginClaim(
+        draft: NotificationLogEntry,
+        now: Instant,
+    ): DeliveryClaim {
+        val inserted =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    INSERT INTO notification_log (
+                        id, user_id, source_event_id, event_type, channel, status,
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6)
+                    ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
+                    """.trimIndent(),
+                ).setParameter(1, draft.id)
+                .setParameter(2, draft.userId)
+                .setParameter(3, draft.sourceEventId)
+                .setParameter(4, draft.eventType.name)
+                .setParameter(5, draft.channel.name)
+                .setParameter(6, now)
+                .setParameter(7, draft.providerKey)
+                .executeUpdate() == 1
+        if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
+        val existing =
+            find(
+                "sourceEventId = ?1 and userId = ?2 and channel = ?3",
+                draft.sourceEventId,
+                draft.userId,
+                draft.channel,
+            ).firstResult() ?: return DeliveryClaim.Skip
+        if (existing.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
+        return DeliveryClaim.Ready(NotificationLogMapper.toDomain(existing))
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun withOwnedClaim(
+        id: UUID,
+        now: Instant,
+        dedupWindow: Duration,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ): ClaimOutcome? {
+        val entity = find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return null
+        if (entity.status != DeliveryStatus.CLAIMED) return null
+        if (now.isAfter(entity.claimedAt.plus(dedupWindow))) {
+            entity.status = DeliveryStatus.UNCERTAIN
+            entity.errorMessage = "acceptance unknown after deduplication window"
+            return null
+        }
+        val outcome = action(NotificationLogMapper.toDomain(entity))
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    UPDATE notification_log
+                    SET status = ?2, provider_message_id = ?3, error_message = ?4
+                    WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
+                    """.trimIndent(),
+                ).setParameter(1, id)
+                .setParameter(2, outcome.status.name)
+                .setParameter(3, outcome.providerMessageId)
+                .setParameter(4, outcome.errorMessage)
+                .setParameter(5, entity.claimedAt)
+                .executeUpdate() == 1
+        if (!updated) return null
+        entity.status = outcome.status
+        entity.providerMessageId = outcome.providerMessageId
+        entity.errorMessage = outcome.errorMessage
+        return outcome
     }
 
     override fun history(

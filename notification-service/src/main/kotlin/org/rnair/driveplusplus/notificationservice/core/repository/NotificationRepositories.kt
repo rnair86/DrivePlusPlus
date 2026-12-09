@@ -2,10 +2,12 @@ package org.rnair.driveplusplus.notificationservice.core.repository
 
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
+import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.SendResult
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -17,6 +19,22 @@ interface NotificationLogRepository {
     ): Boolean
 
     fun save(entry: NotificationLogEntry): NotificationLogEntry
+
+    fun beginClaim(
+        draft: NotificationLogEntry,
+        now: Instant,
+    ): DeliveryClaim
+
+    /**
+     * Locks a CLAIMED row for the whole provider call. The original claimed_at is the deduplication
+     * deadline and is not moved. A row this worker no longer owns is left unchanged.
+     */
+    fun withOwnedClaim(
+        id: UUID,
+        now: Instant,
+        dedupWindow: Duration,
+        action: (NotificationLogEntry) -> ClaimOutcome,
+    ): ClaimOutcome?
 
     fun history(
         userId: UUID?,
@@ -54,5 +72,22 @@ interface NotificationSender {
         recipient: String,
         subject: String?,
         body: String,
+        providerKey: UUID,
     ): SendResult
+}
+
+data class ClaimOutcome(
+    val status: DeliveryStatus,
+    val providerMessageId: String?,
+    val errorMessage: String?,
+)
+
+sealed interface DeliveryClaim {
+    data class Ready(
+        val entry: NotificationLogEntry,
+    ) : DeliveryClaim
+
+    data object Skip : DeliveryClaim
+
+    data object RecordedUncertain : DeliveryClaim
 }
