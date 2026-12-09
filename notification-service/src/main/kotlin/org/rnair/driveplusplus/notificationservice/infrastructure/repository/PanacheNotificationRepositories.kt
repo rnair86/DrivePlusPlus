@@ -4,9 +4,13 @@ import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
+import jakarta.transaction.Transactional
+import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
+import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
@@ -16,6 +20,7 @@ import org.rnair.driveplusplus.notificationservice.infrastructure.entities.Prefe
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.TemplateJpaEntity
 import org.rnair.driveplusplus.notificationservice.infrastructure.mappers.NotificationLogMapper
 import org.rnair.driveplusplus.notificationservice.infrastructure.mappers.TemplateMapper
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -38,6 +43,75 @@ class PanacheNotificationLogRepository :
         val entity = NotificationLogMapper.toEntity(entry)
         persist(entity)
         return NotificationLogMapper.toDomain(entity)
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun beginClaim(
+        draft: NotificationLogEntry,
+        now: Instant,
+        lease: Duration,
+        dedupWindow: Duration,
+    ): DeliveryClaim {
+        val inserted =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    INSERT INTO notification_log (
+                        id, user_id, source_event_id, event_type, channel, status,
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6)
+                    ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
+                    """.trimIndent(),
+                ).setParameter(1, draft.id)
+                .setParameter(2, draft.userId)
+                .setParameter(3, draft.sourceEventId)
+                .setParameter(4, draft.eventType.name)
+                .setParameter(5, draft.channel.name)
+                .setParameter(6, now)
+                .setParameter(7, draft.providerKey)
+                .executeUpdate() == 1
+        if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
+        val existing =
+            find(
+                "sourceEventId = ?1 and userId = ?2 and channel = ?3",
+                draft.sourceEventId,
+                draft.userId,
+                draft.channel,
+            ).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return DeliveryClaim.Skip
+        if (existing.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
+        if (now.isAfter(existing.claimedAt.plus(dedupWindow))) {
+            existing.status = DeliveryStatus.UNCERTAIN
+            existing.errorMessage = "acceptance unknown after deduplication window"
+            return DeliveryClaim.RecordedUncertain
+        }
+        if (now.isBefore(existing.claimedAt.plus(lease))) return DeliveryClaim.Skip
+        val taken =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    UPDATE notification_log SET claimed_at = ?1
+                    WHERE id = ?2 AND status = 'CLAIMED' AND claimed_at = ?3
+                    """.trimIndent(),
+                ).setParameter(1, now)
+                .setParameter(2, existing.id)
+                .setParameter(3, existing.claimedAt)
+                .executeUpdate() == 1
+        if (!taken) return DeliveryClaim.Skip
+        existing.claimedAt = now
+        return DeliveryClaim.Ready(NotificationLogMapper.toDomain(existing))
+    }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun finishClaim(
+        id: UUID,
+        status: DeliveryStatus,
+        providerMessageId: String?,
+        errorMessage: String?,
+    ) {
+        val entity = findById(id) ?: return
+        entity.status = status
+        entity.providerMessageId = providerMessageId
+        entity.errorMessage = errorMessage
     }
 
     override fun history(

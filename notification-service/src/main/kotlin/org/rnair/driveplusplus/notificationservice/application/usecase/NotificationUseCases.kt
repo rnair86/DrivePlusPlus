@@ -6,17 +6,20 @@ import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationSender
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -38,6 +41,10 @@ class ProcessDomainEventUseCase(
     private val notificationSender: NotificationSender,
     private val eventPublisher: DomainEventPublisher,
     private val recipientEmailLookup: RecipientEmailLookup,
+    @param:ConfigProperty(name = "dpp.notification.claim-lease", defaultValue = "PT30S")
+    private val claimLease: Duration,
+    @param:ConfigProperty(name = "dpp.notification.dedup-window", defaultValue = "PT24H")
+    private val dedupWindow: Duration,
 ) {
     @Transactional
     fun execute(
@@ -48,11 +55,11 @@ class ProcessDomainEventUseCase(
         val channel = NotificationChannel.EMAIL
         val ready = mutableListOf<ReadyDelivery>()
         recipients.forEach { recipient ->
-            if (notificationLogRepository.existsFor(sourceEventId, recipient.userId, channel)) return@forEach
             if (!preferenceCacheRepository.isEnabled(recipient.userId, eventType, channel)) {
-                notificationLogRepository.save(
-                    logEntry(recipient, sourceEventId, eventType, channel, DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null),
-                )
+                val claimed = claim(recipient, sourceEventId, eventType, channel)
+                if (claimed is DeliveryClaim.Ready) {
+                    finish(claimed.entry, recipient, eventType, channel, DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null)
+                }
                 return@forEach
             }
             val template = templateRepository.find(eventType, channel) ?: return@forEach
@@ -61,6 +68,8 @@ class ProcessDomainEventUseCase(
             ready += ReadyDelivery(recipient, template, lookedUp)
         }
         ready.forEach { delivery ->
+            val claim = claim(delivery.recipient, sourceEventId, eventType, channel)
+            if (claim !is DeliveryClaim.Ready) return@forEach
             val email =
                 when (val lookedUp = delivery.lookup) {
                     is EmailLookup.Found -> {
@@ -68,28 +77,12 @@ class ProcessDomainEventUseCase(
                     }
 
                     EmailLookup.Missing -> {
-                        record(
-                            delivery.recipient,
-                            sourceEventId,
-                            eventType,
-                            channel,
-                            DeliveryStatus.FAILED,
-                            null,
-                            ADDRESS_UNAVAILABLE,
-                        )
+                        finish(claim.entry, delivery.recipient, eventType, channel, DeliveryStatus.FAILED, null, ADDRESS_UNAVAILABLE)
                         return@forEach
                     }
 
                     EmailLookup.Rejected -> {
-                        record(
-                            delivery.recipient,
-                            sourceEventId,
-                            eventType,
-                            channel,
-                            DeliveryStatus.FAILED,
-                            null,
-                            LOOKUP_REJECTED,
-                        )
+                        finish(claim.entry, delivery.recipient, eventType, channel, DeliveryStatus.FAILED, null, LOOKUP_REJECTED)
                         return@forEach
                     }
 
@@ -104,35 +97,38 @@ class ProcessDomainEventUseCase(
                     addressed.address,
                     delivery.template.subjectTemplate,
                     delivery.template.render(addressed),
+                    claim.entry.providerKey,
                 )
             val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-            record(delivery.recipient, sourceEventId, eventType, channel, status, result.providerMessageId, result.error)
+            finish(claim.entry, delivery.recipient, eventType, channel, status, result.providerMessageId, result.error)
         }
     }
 
-    private data class ReadyDelivery(
-        val recipient: Recipient,
-        val template: NotificationTemplate,
-        val lookup: EmailLookup,
-    )
-
-    companion object {
-        const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
-        const val LOOKUP_REJECTED = "recipient lookup rejected"
-    }
-
-    private fun record(
+    private fun claim(
         recipient: Recipient,
         sourceEventId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+    ): DeliveryClaim {
+        val now = Instant.now()
+        return notificationLogRepository.beginClaim(
+            logEntry(recipient, sourceEventId, eventType, channel, DeliveryStatus.CLAIMED, null, null, UUID.randomUUID(), now),
+            now,
+            claimLease,
+            dedupWindow,
+        )
+    }
+
+    private fun finish(
+        claimed: NotificationLogEntry,
+        recipient: Recipient,
         eventType: NotificationEventType,
         channel: NotificationChannel,
         status: DeliveryStatus,
         providerMessageId: String?,
         errorMessage: String?,
     ) {
-        notificationLogRepository.save(
-            logEntry(recipient, sourceEventId, eventType, channel, status, providerMessageId, errorMessage),
-        )
+        notificationLogRepository.finishClaim(claimed.id, status, providerMessageId, errorMessage)
         if (status == DeliveryStatus.SUPPRESSED_BY_PREFERENCE) return
         eventPublisher.publish(
             EventEnvelope(
@@ -150,6 +146,17 @@ class ProcessDomainEventUseCase(
         )
     }
 
+    private data class ReadyDelivery(
+        val recipient: Recipient,
+        val template: NotificationTemplate,
+        val lookup: EmailLookup,
+    )
+
+    companion object {
+        const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
+        const val LOOKUP_REJECTED = "recipient lookup rejected"
+    }
+
     private fun logEntry(
         recipient: Recipient,
         sourceEventId: UUID,
@@ -158,6 +165,8 @@ class ProcessDomainEventUseCase(
         status: DeliveryStatus,
         providerMessageId: String?,
         errorMessage: String?,
+        providerKey: UUID,
+        claimedAt: Instant,
     ) = NotificationLogEntry(
         id = UUID.randomUUID(),
         userId = recipient.userId,
@@ -166,8 +175,10 @@ class ProcessDomainEventUseCase(
         channel = channel,
         status = status,
         providerMessageId = providerMessageId,
-        sentAt = Instant.now(),
+        sentAt = claimedAt,
         errorMessage = errorMessage,
+        providerKey = providerKey,
+        claimedAt = claimedAt,
     )
 }
 

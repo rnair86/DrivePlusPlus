@@ -39,4 +39,10 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "error_message")
     var errorMessage: String? = null
+
+    @Column(name = "provider_key")
+    lateinit var providerKey: UUID
+
+    @Column(name = "claimed_at")
+    lateinit var claimedAt: Instant
 }

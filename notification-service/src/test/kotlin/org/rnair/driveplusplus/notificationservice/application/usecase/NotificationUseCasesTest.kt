@@ -20,12 +20,14 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationTempl
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import org.rnair.driveplusplus.notificationservice.core.models.SendResult
+import org.rnair.driveplusplus.notificationservice.core.repository.DeliveryClaim
 import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationLogRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationSender
 import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCacheRepository
 import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -239,6 +241,46 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun recoveryAfterACrashResubmitsTheSameProviderKey() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "")
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+        val claimed = harness.logs.entries.single()
+        harness.logs.entries[0] = claimed.copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.now().minusSeconds(60))
+
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+
+        assertEquals(listOf(claimed.providerKey, claimed.providerKey), harness.sender.keys)
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+    }
+
+    @Test
+    fun anExpiredDedupWindowRecordsUncertaintyWithoutSendingAgain() {
+        val harness = harness(SendResult(true, "provider-1", null), Duration.ofMinutes(10))
+        val recipient = Recipient(UUID.randomUUID(), "")
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+        val claimed = harness.logs.entries.single()
+        harness.logs.entries[0] =
+            claimed.copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.now().minus(Duration.ofMinutes(11)))
+        harness.sender.keys.clear()
+
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient))
+
+        assertTrue(harness.sender.keys.isEmpty())
+        assertEquals(
+            DeliveryStatus.UNCERTAIN,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+    }
+
+    @Test
     fun cacheUpsertChangesIsEnabled() {
         val cache = InMemoryPreferenceCache()
         val userId = UUID.randomUUID()
@@ -278,7 +320,10 @@ class NotificationUseCasesTest {
         assertEquals(saved, repository.find(NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL))
     }
 
-    private fun harness(result: SendResult): Harness {
+    private fun harness(
+        result: SendResult,
+        dedupWindow: Duration = Duration.ofHours(24),
+    ): Harness {
         val logs = InMemoryNotificationLog()
         val cache = InMemoryPreferenceCache()
         val templates = InMemoryTemplates()
@@ -324,7 +369,16 @@ class NotificationUseCasesTest {
         val lookup = ScriptedEmailLookup()
         every { publisher.publish(capture(published)) } just runs
         return Harness(
-            ProcessDomainEventUseCase(cache, templates, logs, sender, publisher, lookup),
+            ProcessDomainEventUseCase(
+                cache,
+                templates,
+                logs,
+                sender,
+                publisher,
+                lookup,
+                Duration.ofSeconds(30),
+                dedupWindow,
+            ),
             logs,
             cache,
             templates,
@@ -360,16 +414,19 @@ private class RecordingSender(
     val channels = mutableListOf<NotificationChannel>()
     val bodies = mutableListOf<String>()
     val addresses = mutableListOf<String>()
+    val keys = mutableListOf<UUID>()
 
     override fun send(
         channel: NotificationChannel,
         recipient: String,
         subject: String?,
         body: String,
+        providerKey: UUID,
     ): SendResult {
         channels += channel
         bodies += body
         addresses += recipient
+        keys += providerKey
         return result
     }
 }
@@ -386,6 +443,48 @@ private class InMemoryNotificationLog : NotificationLogRepository {
     override fun save(entry: NotificationLogEntry): NotificationLogEntry {
         entries += entry
         return entry
+    }
+
+    override fun beginClaim(
+        draft: NotificationLogEntry,
+        now: Instant,
+        lease: Duration,
+        dedupWindow: Duration,
+    ): DeliveryClaim =
+        synchronized(entries) {
+            val existing =
+                entries.indexOfFirst {
+                    it.sourceEventId == draft.sourceEventId && it.userId == draft.userId &&
+                        it.channel == draft.channel
+                }
+            if (existing < 0) {
+                val stored = draft.copy(status = DeliveryStatus.CLAIMED, claimedAt = now, sentAt = now)
+                entries += stored
+                return DeliveryClaim.Ready(stored)
+            }
+            val row = entries[existing]
+            if (row.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
+            if (now.isAfter(row.claimedAt.plus(dedupWindow))) {
+                entries[existing] =
+                    row.copy(status = DeliveryStatus.UNCERTAIN, errorMessage = "acceptance unknown after deduplication window")
+                return DeliveryClaim.RecordedUncertain
+            }
+            if (now.isBefore(row.claimedAt.plus(lease))) return DeliveryClaim.Skip
+            val taken = row.copy(claimedAt = now)
+            entries[existing] = taken
+            DeliveryClaim.Ready(taken)
+        }
+
+    override fun finishClaim(
+        id: UUID,
+        status: DeliveryStatus,
+        providerMessageId: String?,
+        errorMessage: String?,
+    ) {
+        val index = entries.indexOfFirst { it.id == id }
+        if (index < 0) return
+        entries[index] =
+            entries[index].copy(status = status, providerMessageId = providerMessageId, errorMessage = errorMessage)
     }
 
     override fun history(
