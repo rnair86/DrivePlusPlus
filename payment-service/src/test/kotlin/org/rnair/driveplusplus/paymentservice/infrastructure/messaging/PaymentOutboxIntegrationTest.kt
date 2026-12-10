@@ -128,6 +128,12 @@ class PaymentOutboxIntegrationTest {
         while (relay(sender).drain() > 0) {
         }
         purgePaymentQueue()
+        val warmup = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30)).id.value }
+        val warmupId = eventId(warmup, "payment.invoice.created")
+        assertTrue(relay(sender).drain() >= 1)
+        val warmupDelivered = takePaymentMessages().any { json(it.body).get("eventId").asText() == warmupId.toString() }
+        assertTrue(warmupDelivered)
+        purgePaymentQueue()
         val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30)).id.value }
         val paid =
             committed {
@@ -386,7 +392,8 @@ class PaymentOutboxIntegrationTest {
         assertEquals(json(storedPayload), root.get("payload"))
         val payload = root.get("payload")
         val amount = payload.get("amount")
-        if (amount != null) assertEquals(2, amount.decimalValue().scale(), delivery.body)
+        assertTrue(amount != null && amount.isNumber, delivery.body)
+        assertEquals(2, amount.decimalValue().scale(), delivery.body)
         val dueDate = payload.get("dueDate")
         if (dueDate != null) assertTrue(dueDate.isTextual && dueDate.asText().matches(Regex("""\d{4}-\d{2}-\d{2}""")), dueDate.toString())
         val paidAt = payload.get("paidAt")
