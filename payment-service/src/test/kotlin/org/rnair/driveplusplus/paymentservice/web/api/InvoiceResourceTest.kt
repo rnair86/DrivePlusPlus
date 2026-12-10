@@ -282,6 +282,59 @@ class InvoiceResourceHttpTest {
     }
 
     @Test
+    fun invalidTokensReturn401AndLeaveBillingUnchanged() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c302")
+        val invoiceId = createAsAdmin(studentId)
+        val bearers =
+            listOf(
+                "not.a.jwt",
+                Jwt
+                    .issuer("user-service")
+                    .groups(setOf("STUDENT"))
+                    .expiresIn(Duration.ofMinutes(5))
+                    .sign(),
+                tamper(token(studentId.toString(), "ADMIN")),
+            )
+        bearers.forEach { bearer ->
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .get("/api/v1/invoices?studentId=$studentId")
+                .then()
+                .statusCode(401)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .contentType(ContentType.JSON)
+                .body(invoiceBody(studentId))
+                .`when`()
+                .post("/api/v1/invoices")
+                .then()
+                .statusCode(401)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .delete("/api/v1/invoices/$invoiceId")
+                .then()
+                .statusCode(401)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .contentType(ContentType.JSON)
+                .body("""{"amount":10.00,"method":"CASH"}""")
+                .`when`()
+                .post("/api/v1/invoices/$invoiceId/payments")
+                .then()
+                .statusCode(401)
+        }
+        assertEquals(1, countInvoices(studentId))
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(0, countPayments(invoiceId))
+    }
+
+    @Test
     fun forbiddenCallsReturn403AndLeaveBillingUnchanged() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c311")
         val otherId = UUID.fromString("00000000-0000-0000-0000-00000000c312")
@@ -293,6 +346,15 @@ class InvoiceResourceHttpTest {
             .oauth2(
                 student,
             ).contentType(ContentType.JSON)
+            .body(invoiceBody(studentId))
+            .`when`()
+            .post("/api/v1/invoices")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .contentType(ContentType.JSON)
             .body(invoiceBody(studentId))
             .`when`()
             .post("/api/v1/invoices")
@@ -335,6 +397,15 @@ class InvoiceResourceHttpTest {
         given()
             .auth()
             .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":10.00,"method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
             .contentType(ContentType.JSON)
             .body("""{"amount":10.00,"method":"CASH"}""")
             .`when`()
@@ -414,6 +485,11 @@ class InvoiceResourceHttpTest {
     }
 
     private fun invoiceBody(studentId: UUID) = """{"studentId":"$studentId","enrollmentId":null,"amount":150.00,"dueDate":"2026-12-20"}"""
+
+    private fun tamper(jwt: String): String {
+        val flipped = if (jwt.last() == 'a') 'b' else 'a'
+        return jwt.dropLast(1) + flipped
+    }
 
     private fun token(
         subject: String,

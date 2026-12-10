@@ -27,7 +27,7 @@ Role and ownership checks belong at the web adapter. Core and application use ca
 - An instructor token must not pass just because its subject equals the student id.
 - Rejected calls must not create, cancel, list, or record a payment.
 - Defaulting existing resource tests to an administrator identity keeps the current success paths covered.
-- Unauthenticated `401` is already enforced by `quarkus.http.auth.permission.api.policy=authenticated`. This change does not alter that policy. The unit tests prove `403` before the use case. A full HTTP test would also need a JWT key fixture and a running database, which the ticket's named tests do not add.
+- `InvoiceResourceHttpTest` runs the four invoice routes against PostgreSQL. Missing, malformed, tampered, and subjectless tokens return 401. Students and instructors receive 403 on the routes they must not use. Administrators receive 200, 201, or 204. Rejected calls leave the invoice row and its payments unchanged.
 
 ## Execution Checklist
 
