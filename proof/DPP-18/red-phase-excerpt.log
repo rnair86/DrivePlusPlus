@@ -1,0 +1,21 @@
+Red phase, captured during development before the authorization checks were added
+(command: .\gradlew.bat :course-service:test --tests "*CourseResourceTest" --tests "*BatchResourceTest" --tests "*EnrollmentResourceTest";
+resources then had the SecurityIdentity constructor parameter but no checks):
+
+BatchResourceTest > onlyAnAdministratorCanMutateBatchesAndSessions() FAILED
+    org.opentest4j.AssertionFailedError at BatchResourceTest.kt:645
+
+CourseResourceTest > onlyAnAdministratorCanCreateOrUpdateACourse() FAILED
+    org.opentest4j.AssertionFailedError at CourseResourceTest.kt:573
+
+EnrollmentResourceTest > withdrawingAMissingEnrollmentReturnsNotFound() FAILED
+    org.opentest4j.AssertionFailedError at EnrollmentResourceTest.kt:1054
+        Caused by: io.mockk.MockKException at EnrollmentResourceTest.kt:214
+
+EnrollmentResourceTest > rejectedCallersNeverWithdraw() FAILED
+    org.opentest4j.AssertionFailedError at EnrollmentResourceTest.kt:967
+
+EnrollmentResourceTest > rejectedCallersNeverEnrollOrList() FAILED
+    org.opentest4j.AssertionFailedError at EnrollmentResourceTest.kt:719
+
+26 tests completed, 5 failed
