@@ -121,6 +121,19 @@ class PanacheCourseRepositoriesTest {
         assertEquals(listOf(activeId, laterActiveId), enrollments.listActiveStudentIds(batch.id))
     }
 
+    @Test
+    @TestTransaction
+    fun savingAnExistingCourseUpdatesItInsteadOfInsertingAgain() {
+        val courses = PanacheCourseRepository()
+        val saved = courses.save(course("Theory"))
+
+        val updated = courses.save(saved.copy(title = "Updated theory"))
+
+        assertEquals("Updated theory", courses.findByCourseId(saved.id)?.title)
+        assertEquals(saved.id, updated.id)
+        assertEquals(1, courses.list(false, null, PageRequest(0, 100)).items.count { it.id == saved.id })
+    }
+
     private fun course(
         title: String,
         type: CourseType = CourseType.THEORY,
