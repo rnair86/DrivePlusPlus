@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager
 import org.flywaydb.core.Flyway
 import org.flywaydb.core.api.FlywayException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
@@ -264,13 +265,40 @@ class EnrollmentInvoiceUniquenessTest {
         val schema = schemaName()
         try {
             flyway(schema, null).migrate()
-            insertInvoice(schema, UUID.randomUUID(), UUID.randomUUID(), "PENDING")
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, UUID.randomUUID(), "PENDING")
 
-            assertThrows<java.sql.SQLException> {
-                dataSource.connection.use { connection ->
-                    connection.createStatement().execute("TRUNCATE $schema.invoices")
+            val failure =
+                assertThrows<java.sql.SQLException> {
+                    dataSource.connection.use { connection ->
+                        connection.createStatement().execute("TRUNCATE $schema.invoices, $schema.payments")
+                    }
                 }
+
+            assertEquals("P0001", failure.sqlState)
+            assertTrue(failure.message!!.contains("enrollment link was not audited"))
+            assertEquals(1, countInvoice(schema, invoiceId))
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun truncateAfterAnAuditRowKeepsTheEnrollmentLink() {
+        val schema = schemaName()
+        try {
+            flyway(schema, null).migrate()
+            val enrollmentId = UUID.randomUUID()
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, enrollmentId, "PENDING")
+            insertAudit(schema, invoiceId, enrollmentId)
+
+            dataSource.connection.use { connection ->
+                connection.createStatement().execute("TRUNCATE $schema.invoices, $schema.payments")
             }
+
+            assertEquals(0, countInvoice(schema, invoiceId))
+            assertEquals(enrollmentId, enrollmentLink(schema, invoiceId))
         } finally {
             dropSchema(schema)
         }
@@ -518,6 +546,20 @@ class EnrollmentInvoiceUniquenessTest {
                 statement.executeQuery().use { result ->
                     if (!result.next()) return null
                     result.getObject(1) as UUID
+                }
+            }
+        }
+
+    private fun countInvoice(
+        schema: String,
+        invoiceId: UUID,
+    ): Long =
+        dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT COUNT(*) FROM $schema.invoices WHERE id = ?").use { statement ->
+                statement.setObject(1, invoiceId)
+                statement.executeQuery().use { result ->
+                    result.next()
+                    result.getLong(1)
                 }
             }
         }
