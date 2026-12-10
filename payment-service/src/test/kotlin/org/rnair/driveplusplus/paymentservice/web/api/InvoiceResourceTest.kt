@@ -261,6 +261,10 @@ class InvoiceResourceHttpTest {
         if (invoiceIds.isEmpty()) return
         QuarkusTransaction.requiringNew().run {
             invoiceIds.forEach { id ->
+                entityManager
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'invoiceId' = CAST(?1 AS text)")
+                    .setParameter(1, id)
+                    .executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM payments WHERE invoice_id = ?1").setParameter(1, id).executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM invoices WHERE id = ?1").setParameter(1, id).executeUpdate()
             }
@@ -476,14 +480,53 @@ class InvoiceResourceHttpTest {
             .statusCode(201)
         assertEquals(1, countPayments(invoiceId))
 
+        val unpaidId = createAsAdmin(studentId)
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/invoices/$unpaidId")
+            .then()
+            .statusCode(204)
+        assertEquals("CANCELLED", invoiceStatus(unpaidId))
+    }
+
+    @Test
+    fun cancellingAPartiallyPaidInvoiceReturns409AndKeepsItsPayments() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c341")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val invoiceId = createAsAdmin(studentId)
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":10.00,"method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(201)
+
         given()
             .auth()
             .oauth2(admin)
             .`when`()
             .delete("/api/v1/invoices/$invoiceId")
             .then()
-            .statusCode(204)
-        assertEquals("CANCELLED", invoiceStatus(invoiceId))
+            .statusCode(409)
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(1, countPayments(invoiceId))
+        assertEquals(0, BigDecimal("10.00").compareTo(storedAmount("SELECT amount FROM payments WHERE invoice_id = ?1", invoiceId)))
+    }
+
+    @Test
+    fun cancellingAMissingInvoiceReturns404() {
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+            .`when`()
+            .delete("/api/v1/invoices/${UUID.randomUUID()}")
+            .then()
+            .statusCode(404)
     }
 
     @Test
