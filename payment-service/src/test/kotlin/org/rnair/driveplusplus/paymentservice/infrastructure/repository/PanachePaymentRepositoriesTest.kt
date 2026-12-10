@@ -461,7 +461,8 @@ class PanachePaymentRepositoriesTest {
                         }
                     }
                 }
-            awaitBlocked(waiterPid.get(30, TimeUnit.SECONDS), pid) { waiting.isDone }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            awaitBlocked(waiterPid.get(20, TimeUnit.SECONDS), pid, deadline) { waiting.isDone }
             release.countDown()
             held.get(30, TimeUnit.SECONDS)
             return waiting.get(30, TimeUnit.SECONDS)
@@ -476,9 +477,9 @@ class PanachePaymentRepositoriesTest {
     private fun awaitBlocked(
         waiterPid: Int,
         holderPid: Int,
+        deadline: Long,
         waiterFinished: () -> Boolean,
     ) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (System.nanoTime() < deadline) {
             if (waiterFinished()) throw AssertionError("the competing operation finished without waiting on the invoice lock")
             val blocked =
