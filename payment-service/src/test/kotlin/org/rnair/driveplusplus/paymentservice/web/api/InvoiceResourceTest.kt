@@ -487,8 +487,9 @@ class InvoiceResourceHttpTest {
     private fun invoiceBody(studentId: UUID) = """{"studentId":"$studentId","enrollmentId":null,"amount":150.00,"dueDate":"2026-12-20"}"""
 
     private fun tamper(jwt: String): String {
-        val flipped = if (jwt.last() == 'a') 'b' else 'a'
-        return jwt.dropLast(1) + flipped
+        val signatureStart = jwt.lastIndexOf('.') + 1
+        val flipped = if (jwt[signatureStart] == 'A') 'B' else 'A'
+        return jwt.replaceRange(signatureStart, signatureStart + 1, flipped.toString())
     }
 
     private fun token(
