@@ -61,13 +61,13 @@ class PaymentOutboxIntegrationTest {
 
     @Test
     fun aCommittedChangeHasItsEventAndARolledBackChangeHasNone() {
-        val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
+        val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30)).id.value }
         assertEquals(listOf("payment.invoice.created"), types(created))
         assertNull(publishedAtEvent(eventId(created, "payment.invoice.created")))
 
         val paid =
             committed {
-                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20))
+                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30))
                 payments.execute(invoice.id, BigDecimal("10.10"), "CASH")
                 invoice.id.value
             }
@@ -93,11 +93,11 @@ class PaymentOutboxIntegrationTest {
         assertEquals(listOf("payment.overdue"), types(late).filter { it == "payment.overdue" })
 
         val student = UUID.randomUUID()
-        forcedRollback { create.execute(student, null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)) }
+        forcedRollback { create.execute(student, null, BigDecimal("10.10"), LocalDate.now().plusDays(30)) }
         assertEquals(0, count("SELECT count(*) FROM invoices WHERE student_id = ?1", student))
         assertEquals(0, query("SELECT count(*) FROM outbox_events WHERE payload->>'studentId' = ?1", student.toString()).single().toLong())
 
-        val unpaid = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
+        val unpaid = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30)).id.value }
         forcedRollback {
             payments.execute(
                 org.rnair.driveplusplus.paymentservice.core.models
@@ -117,6 +117,7 @@ class PaymentOutboxIntegrationTest {
 
         val past = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().minusDays(1)).id.value }
         reminders.execute()
+        assertTrue(reminderAt(past).isNotEmpty())
         forcedRollback { overdue.execute() }
         assertEquals("PENDING", status(past))
         assertEquals(emptyList<String>(), types(past).filter { it == "payment.overdue" })
@@ -124,12 +125,13 @@ class PaymentOutboxIntegrationTest {
 
     @Test
     fun aBrokerOutageKeepsEveryEventAndANewRelayPublishesTheSameIds() {
-        relay(sender).drain()
+        while (relay(sender).drain() > 0) {
+        }
         purgePaymentQueue()
-        val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
+        val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30)).id.value }
         val paid =
             committed {
-                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20))
+                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(30))
                 payments.execute(invoice.id, BigDecimal("10.10"), "CASH")
                 invoice.id.value
             }
@@ -158,7 +160,13 @@ class PaymentOutboxIntegrationTest {
         assertTrue(attempts(expected.first()) >= 1)
 
         val restarted = relay(sender)
-        assertTrue(restarted.drain() >= expected.size)
+        var published = 0
+        while (published < expected.size) {
+            val batch = restarted.drain()
+            if (batch == 0) break
+            published += batch
+        }
+        assertTrue(published >= expected.size)
         val deliveries = takePaymentMessages().associateBy { UUID.fromString(json(it.body).get("eventId").asText()) }
         expected.forEach { id -> assertContract(id, deliveries.getValue(id)) }
     }
@@ -365,8 +373,14 @@ class PaymentOutboxIntegrationTest {
     ) {
         val root = json(delivery.body)
         assertEquals(2, delivery.deliveryMode)
-        val storedType = query("SELECT event_type FROM outbox_events WHERE event_id = ?1", eventId).single()
+        val stored = query("SELECT event_type || '|' || source || '|' || version FROM outbox_events WHERE event_id = ?1", eventId).single()
+        val storedType = stored.substringBefore('|')
+        val storedSource = stored.substringAfter('|').substringBefore('|')
+        val storedVersion = stored.substringAfterLast('|')
         assertEquals(storedType, delivery.routingKey)
+        assertEquals(storedType, root.get("eventType").asText())
+        assertEquals(storedSource, root.get("source").asText())
+        assertEquals(storedVersion, root.get("version").asText())
         assertEquals(eventId.toString(), root.get("eventId").asText())
         val storedPayload = query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single()
         assertEquals(json(storedPayload), root.get("payload"))
