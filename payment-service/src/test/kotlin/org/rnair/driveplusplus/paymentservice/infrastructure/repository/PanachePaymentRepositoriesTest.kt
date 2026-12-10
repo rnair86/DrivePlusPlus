@@ -68,6 +68,12 @@ class PanachePaymentRepositoriesTest {
         val invoices = PanacheInvoiceRepository()
         val asOf = LocalDate.of(2026, 10, 22)
         val overdue = invoices.save(invoice(LocalDate.of(2026, 10, 21)))
+        invoices.getEntityManager().flush()
+        invoices
+            .getEntityManager()
+            .createNativeQuery("UPDATE invoices SET reminder_sent_at = TIMESTAMP '2026-10-21 00:00:00+00' WHERE id = :id")
+            .setParameter("id", overdue.id.value)
+            .executeUpdate()
         val dueToday = invoices.save(invoice(asOf))
         val alreadyPaid = invoices.save(invoice(LocalDate.of(2026, 10, 21), InvoiceStatus.PAID))
         val future = invoices.save(invoice(LocalDate.of(2026, 10, 23)))

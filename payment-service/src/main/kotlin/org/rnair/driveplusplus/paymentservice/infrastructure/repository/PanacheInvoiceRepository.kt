@@ -150,6 +150,7 @@ class PanacheInvoiceRepository :
             FROM (
                 SELECT id FROM invoices
                 WHERE due_date < :cutoff
+                  AND reminder_sent_at IS NOT NULL
                   AND status = 'PENDING'
                   AND amount > 0
                   AND amount <= :maxAmount

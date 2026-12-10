@@ -30,7 +30,6 @@ import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDate
 import java.util.UUID
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -64,7 +63,7 @@ class PaymentOutboxIntegrationTest {
     fun aCommittedChangeHasItsEventAndARolledBackChangeHasNone() {
         val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
         assertEquals(listOf("payment.invoice.created"), types(created))
-        assertNull(publishedAt(created))
+        assertNull(publishedAtEvent(eventId(created, "payment.invoice.created")))
 
         val paid =
             committed {
@@ -85,59 +84,146 @@ class PaymentOutboxIntegrationTest {
         val late =
             committed {
                 val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().minusDays(1))
+                reminders.execute()
                 overdue.execute()
                 invoice.id.value
             }
         assertEquals("OVERDUE", status(late))
+        assertEquals(listOf("payment.reminder.due"), types(late).filter { it == "payment.reminder.due" })
         assertEquals(listOf("payment.overdue"), types(late).filter { it == "payment.overdue" })
 
         val student = UUID.randomUUID()
-        assertThrowsRollback {
-            create.execute(student, null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20))
-        }
+        forcedRollback { create.execute(student, null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)) }
         assertEquals(0, count("SELECT count(*) FROM invoices WHERE student_id = ?1", student))
-        assertEquals(
-            0,
-            query("SELECT count(*) FROM outbox_events WHERE payload->>'studentId' = ?1", student.toString()).single().toLong(),
-        )
+        assertEquals(0, query("SELECT count(*) FROM outbox_events WHERE payload->>'studentId' = ?1", student.toString()).single().toLong())
+
+        val unpaid = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
+        forcedRollback {
+            payments.execute(
+                org.rnair.driveplusplus.paymentservice.core.models
+                    .InvoiceId(unpaid),
+                BigDecimal("1.00"),
+                "CASH",
+            )
+        }
+        assertEquals("PENDING", status(unpaid))
+        assertEquals(0, count("SELECT count(*) FROM payments WHERE invoice_id = ?1", unpaid))
+        assertEquals(listOf("payment.invoice.created"), types(unpaid))
+
+        val due = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().plusDays(1)).id.value }
+        forcedRollback { reminders.execute() }
+        assertEquals("", reminderAt(due))
+        assertEquals(listOf("payment.invoice.created"), types(due))
+
+        val past = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().minusDays(1)).id.value }
+        reminders.execute()
+        forcedRollback { overdue.execute() }
+        assertEquals("PENDING", status(past))
+        assertEquals(emptyList<String>(), types(past).filter { it == "payment.overdue" })
     }
 
     @Test
-    fun aFailedSendKeepsTheEventAndTheRecoveryPublishesTheSameId() {
+    fun aBrokerOutageKeepsEveryEventAndANewRelayPublishesTheSameIds() {
         relay(sender).drain()
         purgePaymentQueue()
-        val invoiceId =
-            committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
-        val eventId = eventId(invoiceId, "payment.invoice.created")
-        val failing =
-            object : OutboxSender {
-                override fun send(envelope: com.rnair.drivingplusplus.commons.event.EventEnvelope<*>): CompletableFuture<Void> =
-                    CompletableFuture<Void>().also { it.completeExceptionally(IllegalStateException("broker down")) }
+        val created = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20)).id.value }
+        val paid =
+            committed {
+                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.of(2026, 12, 20))
+                payments.execute(invoice.id, BigDecimal("10.10"), "CASH")
+                invoice.id.value
             }
-        val broken = relay(failing)
-        assertEquals(0, broken.drain())
-        assertNull(publishedAt(invoiceId))
-        assertEquals(eventId, eventId(invoiceId, "payment.invoice.created"))
+        val reminded = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.50"), LocalDate.now().plusDays(1)).id.value }
+        reminders.execute()
+        val late = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().minusDays(1)).id.value }
+        reminders.execute()
+        overdue.execute()
+        val expected =
+            listOf(
+                eventId(created, "payment.invoice.created"),
+                eventId(paid, "payment.received"),
+                eventId(reminded, "payment.reminder.due"),
+                eventId(late, "payment.overdue"),
+            )
+        val down =
+            com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender(
+                "127.0.0.1",
+                1,
+                "admin_user",
+                "AdminPassword123",
+                exchange(),
+                java.util.Optional.empty(),
+                "payment-service",
+                Duration.ofSeconds(1),
+            )
+        try {
+            assertEquals(0, relay(down).drain())
+        } finally {
+            down.close()
+        }
+        expected.forEach { id ->
+            assertNull(publishedAtEvent(id))
+            assertEquals(id, UUID.fromString(query("SELECT event_id::text FROM outbox_events WHERE event_id = ?1", id).single()))
+        }
+        assertTrue(attempts(expected.first()) >= 1)
 
-        assertEquals(1, relay(sender).drain())
-        val delivery = takePaymentMessage()
-        assertEquals(2, delivery.deliveryMode)
-        assertEquals("payment.invoice.created", delivery.routingKey)
-        assertTrue(delivery.body.contains(eventId.toString()), delivery.body)
-        assertTrue(delivery.body.contains("10.10"), delivery.body)
-        assertEquals(eventId, eventId(invoiceId, "payment.invoice.created"))
+        val restarted = relay(sender)
+        assertTrue(restarted.drain() >= expected.size)
+        val deliveries = takePaymentMessages().associateBy { UUID.fromString(json(it.body).get("eventId").asText()) }
+        expected.forEach { id -> assertContract(id, deliveries.getValue(id)) }
     }
 
     @Test
-    fun overlappingReminderAndOverdueRunsEmitOneEventForTheClaimedRow() {
-        val due = committed { create.execute(UUID.randomUUID(), null, BigDecimal("20.00"), LocalDate.now().plusDays(1)).id.value }
-        overlappingClaims(due, reminders = true)
-        reminders.execute()
-        assertEquals(1, types(due).count { it == "payment.reminder.due" })
-
-        val late = committed { create.execute(UUID.randomUUID(), null, BigDecimal("20.00"), LocalDate.now().minusDays(2)).id.value }
-        overlappingClaims(late, reminders = false)
+    fun aLockedInvoiceIsRemindedBeforeItCanBecomeOverdue() {
+        val late = committed { create.execute(UUID.randomUUID(), null, BigDecimal("10.10"), LocalDate.now().minusDays(1)).id.value }
+        val release = CountDownLatch(1)
+        val locked = CountDownLatch(1)
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val held =
+                executor.submit {
+                    QuarkusTransaction.requiringNew().run {
+                        invoices.findByIdForUpdate(
+                            org.rnair.driveplusplus.paymentservice.core.models
+                                .InvoiceId(late),
+                        )
+                        locked.countDown()
+                        release.await(20, TimeUnit.SECONDS)
+                    }
+                }
+            assertTrue(locked.await(20, TimeUnit.SECONDS))
+            reminders.execute()
+            assertEquals(emptyList<String>(), types(late).filter { it == "payment.reminder.due" })
+            release.countDown()
+            held.get(20, TimeUnit.SECONDS)
+        } finally {
+            release.countDown()
+            executor.shutdownNow()
+        }
         overdue.execute()
+        assertEquals("PENDING", status(late))
+        assertEquals(emptyList<String>(), types(late).filter { it == "payment.overdue" })
+        reminders.execute()
+        overdue.execute()
+        assertEquals("OVERDUE", status(late))
+        assertEquals(1, types(late).count { it == "payment.reminder.due" })
+        assertEquals(1, types(late).count { it == "payment.overdue" })
+    }
+
+    @Test
+    fun overlappingUseCasesQueueOneReminderAndOneOverdueEvent() {
+        val due = committed { create.execute(UUID.randomUUID(), null, BigDecimal("20.00"), LocalDate.now().plusDays(1)).id.value }
+        holdFirstUseCase { reminders.execute() }
+        assertEquals(1, types(due).count { it == "payment.reminder.due" })
+        assertTrue(reminderAt(due).isNotEmpty())
+
+        val late =
+            committed {
+                val invoice = create.execute(UUID.randomUUID(), null, BigDecimal("20.00"), LocalDate.now().minusDays(2))
+                reminders.execute()
+                invoice.id.value
+            }
+        holdFirstUseCase { overdue.execute() }
         assertEquals("OVERDUE", status(late))
         assertEquals(1, types(late).count { it == "payment.overdue" })
     }
@@ -166,10 +252,7 @@ class PaymentOutboxIntegrationTest {
         assertTrue(publisher is OutboxEventPublisher)
     }
 
-    private fun overlappingClaims(
-        invoiceId: UUID,
-        reminders: Boolean,
-    ) {
+    private fun holdFirstUseCase(work: () -> Unit) {
         val release = CountDownLatch(1)
         val claimed = CountDownLatch(1)
         val executor = Executors.newSingleThreadExecutor()
@@ -177,34 +260,22 @@ class PaymentOutboxIntegrationTest {
             val held =
                 executor.submit {
                     QuarkusTransaction.requiringNew().run {
-                        val rows = if (reminders) invoices.claimDueReminders(3) else invoices.claimOverdue(LocalDate.now())
-                        assertEquals(listOf(invoiceId), rows.map { it.id.value })
+                        work()
                         claimed.countDown()
                         release.await(20, TimeUnit.SECONDS)
-                        throw IllegalStateException("release the claim")
                     }
                 }
             assertTrue(claimed.await(20, TimeUnit.SECONDS))
-            val skipped =
-                QuarkusTransaction.requiringNew().call {
-                    if (reminders) invoices.claimDueReminders(3) else invoices.claimOverdue(LocalDate.now())
-                }
-            assertEquals(emptyList<UUID>(), skipped.map { it.id.value })
+            work()
             release.countDown()
-            runCatching { held.get(20, TimeUnit.SECONDS) }
-            assertEquals("PENDING", status(invoiceId))
+            held.get(20, TimeUnit.SECONDS)
         } finally {
             release.countDown()
             executor.shutdownNow()
         }
     }
 
-    private fun relay(sender: OutboxSender) =
-        OutboxRelay(repository, sender, SendEveryEvent(), mapper, Duration.ofSeconds(5), 20, Duration.ZERO, Duration.ZERO)
-
-    private fun committed(work: () -> UUID): UUID = QuarkusTransaction.requiringNew().call(work)
-
-    private fun assertThrowsRollback(work: () -> Unit) {
+    private fun forcedRollback(work: () -> Unit) {
         val failed =
             runCatching {
                 QuarkusTransaction.requiringNew().run {
@@ -212,8 +283,13 @@ class PaymentOutboxIntegrationTest {
                     throw IllegalStateException("roll back")
                 }
             }
-        assertTrue(failed.exceptionOrNull() is IllegalStateException)
+        assertEquals("roll back", failed.exceptionOrNull()?.message)
     }
+
+    private fun relay(sender: OutboxSender) =
+        OutboxRelay(repository, sender, SendEveryEvent(), mapper, Duration.ofSeconds(5), 20, Duration.ZERO, Duration.ZERO)
+
+    private fun committed(work: () -> UUID): UUID = QuarkusTransaction.requiringNew().call(work)
 
     private fun types(invoiceId: UUID): List<String> =
         query("SELECT event_type FROM outbox_events WHERE payload->>'invoiceId' = ?1 ORDER BY id", invoiceId.toString())
@@ -230,11 +306,14 @@ class PaymentOutboxIntegrationTest {
             ).single(),
         )
 
-    private fun publishedAt(invoiceId: UUID): String? =
-        query(
-            "SELECT coalesce(published_at::text, '') FROM outbox_events WHERE payload->>'invoiceId' = ?1 AND event_type = 'payment.invoice.created'",
-            invoiceId.toString(),
-        ).single().ifEmpty { null }
+    private fun publishedAtEvent(eventId: UUID): String? =
+        query("SELECT coalesce(published_at::text, '') FROM outbox_events WHERE event_id = ?1", eventId).single().ifEmpty { null }
+
+    private fun attempts(eventId: UUID): Int =
+        query("SELECT attempts::text FROM outbox_events WHERE event_id = ?1", eventId).single().toInt()
+
+    private fun reminderAt(invoiceId: UUID): String =
+        query("SELECT coalesce(reminder_sent_at::text, '') FROM invoices WHERE id = ?1", invoiceId).single()
 
     private fun status(invoiceId: UUID): String = query("SELECT status FROM invoices WHERE id = ?1", invoiceId).single()
 
@@ -269,26 +348,43 @@ class PaymentOutboxIntegrationTest {
         factory.newConnection().use { connection -> connection.createChannel().use(action) }
     }
 
-    private fun takePaymentMessage(): Delivery {
-        val exchange = ConfigProvider.getConfig().getValue("dpp.outbox.rabbitmq.exchange", String::class.java)
-        val factory =
-            ConnectionFactory().apply {
-                host = System.getenv("RABBITMQ_HOST") ?: "localhost"
-                username = "admin_user"
-                password = "AdminPassword123"
-            }
-        factory.newConnection().use { connection ->
-            connection.createChannel().use { channel ->
-                val message = channel.basicGet("$exchange.payment", true)
-                checkNotNull(message) { "no payment event reached the disposable queue" }
-                return Delivery(
-                    message.envelope.routingKey,
-                    message.props.deliveryMode,
-                    String(message.body),
-                )
+    private fun takePaymentMessages(): List<Delivery> {
+        val found = mutableListOf<Delivery>()
+        paymentChannel { channel ->
+            var message = channel.basicGet("${exchange()}.payment", true)
+            while (message != null) {
+                found += Delivery(message.envelope.routingKey, message.props.deliveryMode, String(message.body))
+                message = channel.basicGet("${exchange()}.payment", true)
             }
         }
+        return found
     }
+
+    private fun assertContract(
+        eventId: UUID,
+        delivery: Delivery,
+    ) {
+        val root = json(delivery.body)
+        assertEquals(2, delivery.deliveryMode)
+        assertEquals(root.get("eventType").asText(), delivery.routingKey)
+        assertEquals(eventId.toString(), root.get("eventId").asText())
+        val storedPayload = query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single()
+        assertEquals(json(storedPayload), root.get("payload"))
+        val occurred =
+            query(
+                "SELECT to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') FROM outbox_events WHERE event_id = ?1",
+                eventId,
+            ).single()
+        assertEquals(java.time.Instant.parse(occurred), java.time.Instant.parse(root.get("occurredAt").asText()))
+        assertTrue(delivery.body.contains(eventId.toString()))
+    }
+
+    private fun json(body: String): com.fasterxml.jackson.databind.JsonNode =
+        mapper
+            .reader()
+            .with(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .without(com.fasterxml.jackson.databind.cfg.JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
+            .readTree(body)
 
     private data class Delivery(
         val routingKey: String,

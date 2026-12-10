@@ -47,5 +47,5 @@ The shared relay, table, and publisher already match `design/outbox-reuse-decisi
 - [x] Publish enrollment fixtures with the AMQP client
 - [x] Unit and integration tests for the acceptance criteria
 - [x] `.\gradlew.bat :payment-service:test` and spotless (85 tests, 0 failures)
-- [ ] Codex review and an adversarial Claude review
+- [ ] Codex review and an adversarial Claude review (first Codex round fixed: overdue waits for a reminder, relay stays disabled, rollback and wire tests cover all four events)
 - [ ] Open the PR
