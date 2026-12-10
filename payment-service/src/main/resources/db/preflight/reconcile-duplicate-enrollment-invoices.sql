@@ -45,11 +45,20 @@ inserted AS (
     FROM retired
     ON CONFLICT (invoice_id) DO NOTHING
     RETURNING invoice_id, enrollment_id
+),
+ready AS (
+    SELECT invoice_id, enrollment_id FROM inserted
+    UNION
+    SELECT link.invoice_id, link.enrollment_id
+    FROM retired r
+    JOIN enrollment_invoice_link link
+      ON link.invoice_id = r.id
+     AND link.enrollment_id = r.enrollment_id
 )
 UPDATE invoices i
 SET enrollment_id = NULL
-FROM inserted
-WHERE i.id = inserted.invoice_id
-  AND i.enrollment_id = inserted.enrollment_id;
+FROM ready
+WHERE i.id = ready.invoice_id
+  AND i.enrollment_id = ready.enrollment_id;
 
 COMMIT;
