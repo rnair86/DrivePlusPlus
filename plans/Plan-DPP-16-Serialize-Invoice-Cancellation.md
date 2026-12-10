@@ -48,5 +48,5 @@ Proof (step 5): the failing payment-first test output before the fix, the passin
 - [x] Update HTTP tests in `InvoiceResourceTest`
 - [x] Run `.\gradlew.bat :payment-service:test` and lint
 - [x] Collect proof in `proof/DPP-16`
-- [ ] Reviews by Codex and Antigravity; fix findings
-- [ ] Open the PR
+- [x] Reviews by Codex and Antigravity; fix findings (all findings were in the concurrency test helper; two rejected with reasons in the PR)
+- [x] Open the PR
