@@ -459,7 +459,7 @@ class PanachePaymentRepositoriesTest {
                             waiterPid.complete(backendPid())
                             waiter()
                         }
-                    }
+                    }.onFailure { waiterPid.completeExceptionally(it) }
                 }
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
             awaitBlocked(waiterPid.get(20, TimeUnit.SECONDS), pid, deadline) { waiting.isDone }
