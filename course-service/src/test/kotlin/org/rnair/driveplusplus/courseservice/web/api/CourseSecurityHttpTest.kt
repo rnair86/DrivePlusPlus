@@ -11,11 +11,16 @@ import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.infrastructure.messaging.CourseDisposableExchangeResource
 import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(
+    value = CourseDisposableExchangeResource::class,
+    restrictToAnnotatedClass = true,
+)
 class CourseSecurityHttpTest {
     @Inject
     lateinit var entityManager: EntityManager
@@ -152,6 +157,39 @@ class CourseSecurityHttpTest {
         assertEquals(0, count("SELECT COUNT(*) FROM courses WHERE title = 'Hacked'"))
         assertEquals(1, count("SELECT COUNT(*) FROM enrollments WHERE batch_id = ?1", fixture.batchId))
         assertEquals("ACTIVE", storedText("SELECT status FROM enrollments WHERE id = ?1", fixture.enrollmentId))
+    }
+
+    @Test
+    fun rolelessTokensCannotReadTheCatalog() {
+        val courseId = createCourse()
+        val roleless =
+            Jwt
+                .issuer("user-service")
+                .subject(UUID.randomUUID().toString())
+                .expiresIn(Duration.ofMinutes(5))
+                .sign()
+
+        given()
+            .auth()
+            .oauth2(roleless)
+            .`when`()
+            .get("/api/v1/courses/$courseId")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(roleless)
+            .`when`()
+            .get("/api/v1/courses")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(roleless)
+            .`when`()
+            .get("/api/v1/batches")
+            .then()
+            .statusCode(403)
     }
 
     @Test
@@ -370,6 +408,7 @@ class CourseSecurityHttpTest {
             .put("/api/v1/courses/$courseId")
             .then()
             .statusCode(200)
+        assertEquals("Updated", storedText("SELECT title FROM courses WHERE id = ?1", courseId))
         given()
             .auth()
             .oauth2(admin)
