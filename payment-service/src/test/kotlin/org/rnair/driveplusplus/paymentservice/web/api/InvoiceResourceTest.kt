@@ -251,6 +251,7 @@ class InvoiceResourceHttpTest {
     @Test
     fun anonymousCallsReturn401() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c301")
+        val invoiceId = createAsAdmin(studentId)
         given()
             .`when`()
             .get("/api/v1/invoices?studentId=$studentId")
@@ -263,7 +264,21 @@ class InvoiceResourceHttpTest {
             .post("/api/v1/invoices")
             .then()
             .statusCode(401)
-        assertEquals(0, countInvoices(studentId))
+        given()
+            .`when`()
+            .delete("/api/v1/invoices/$invoiceId")
+            .then()
+            .statusCode(401)
+        given()
+            .contentType(ContentType.JSON)
+            .body("""{"amount":10.00,"method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(401)
+        assertEquals(1, countInvoices(studentId))
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(0, countPayments(invoiceId))
     }
 
     @Test
