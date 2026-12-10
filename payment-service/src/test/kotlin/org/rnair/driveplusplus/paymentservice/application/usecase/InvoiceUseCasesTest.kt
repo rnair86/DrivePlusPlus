@@ -99,6 +99,11 @@ class InvoiceUseCasesTest {
             assertEquals("Amount must be exact to the cent", tiny.message)
             assertEquals("Amount must be positive", zero.message)
             assertEquals(null, MonetaryAmount.enrollmentPrice(BigDecimal("0e-50000000")))
+            assertEquals(null, MonetaryAmount.enrollmentPrice(BigDecimal("0E+8")))
+            assertEquals(
+                "Amount must be positive",
+                assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("0E+8")) }.message,
+            )
         }
     }
 

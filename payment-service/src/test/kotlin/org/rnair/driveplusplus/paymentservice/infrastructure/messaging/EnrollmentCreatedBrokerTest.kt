@@ -67,6 +67,7 @@ class EnrollmentCreatedBrokerTest {
         val fractionalEnrollment = UUID.randomUUID()
         val exactEnrollment = UUID.randomUUID()
 
+        val deadBefore = DisposableInfrastructureResource.deadLettered()
         send(studentId, fractionalEnrollment, "10.0000000000000001".toBigDecimal())
         send(studentId, exactEnrollment, "10.10".toBigDecimal())
 
@@ -75,6 +76,7 @@ class EnrollmentCreatedBrokerTest {
             "SELECT student_id || ':' || amount FROM invoices WHERE enrollment_id = ?1",
             exactEnrollment,
         )
+        awaitDeadLetters(deadBefore + 1)
         assertEquals(
             emptyList<String>(),
             query("SELECT amount::text FROM invoices WHERE enrollment_id = ?1", fractionalEnrollment),
@@ -128,5 +130,15 @@ class EnrollmentCreatedBrokerTest {
             actual = query(sql, *parameters)
         }
         assertEquals(expected, actual, "dead-lettered messages: ${DisposableInfrastructureResource.deadLettered()}")
+    }
+
+    private fun awaitDeadLetters(expected: Long) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        var actual = DisposableInfrastructureResource.deadLettered()
+        while (actual < expected && System.nanoTime() < deadline) {
+            Thread.sleep(200)
+            actual = DisposableInfrastructureResource.deadLettered()
+        }
+        assertEquals(expected, actual)
     }
 }

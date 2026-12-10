@@ -96,6 +96,7 @@ class EnrollmentCreatedListenerTest {
         val free = GenerateInvoiceOnEnrollmentUseCase(freeInvoices, freePublisher)
         EnrollmentCreatedListener(free).onMessage(enrollmentBody("0").toByteArray())
         EnrollmentCreatedListener(free).onMessage(enrollmentBody("0.000").toByteArray())
+        EnrollmentCreatedListener(free).onMessage(enrollmentBody("\"0E+8\"").toByteArray())
         verify(exactly = 0) { freeInvoices.insertIfAbsent(any()) }
         verify(exactly = 0) { freePublisher.publish(any()) }
 
