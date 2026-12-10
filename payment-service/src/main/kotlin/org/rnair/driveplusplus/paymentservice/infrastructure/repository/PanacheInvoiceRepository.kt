@@ -9,6 +9,8 @@ import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentRep
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
+import org.rnair.driveplusplus.paymentservice.core.models.NonpositiveBillingRecord
 import org.rnair.driveplusplus.paymentservice.core.models.PaymentId
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.infrastructure.entities.InvoiceJpaEntity
@@ -23,7 +25,7 @@ class PanacheInvoiceRepository :
     InvoiceRepository,
     PanacheRepositoryBase<InvoiceJpaEntity, UUID> {
     override fun save(invoice: Invoice): Invoice {
-        val entity = InvoiceMapper.toEntity(invoice)
+        val entity = InvoiceMapper.toEntity(invoice.copy(amount = MonetaryAmount.requirePositiveCents(invoice.amount)))
         val managed =
             if (findById(entity.id) == null) {
                 persist(entity)
@@ -35,6 +37,7 @@ class PanacheInvoiceRepository :
     }
 
     override fun insertIfAbsent(invoice: Invoice): Boolean {
+        val cents = MonetaryAmount.requirePositiveCents(invoice.amount)
         val inserted =
             getEntityManager()
                 .createNativeQuery(
@@ -46,7 +49,7 @@ class PanacheInvoiceRepository :
                 ).setParameter("id", invoice.id.value)
                 .setParameter("studentId", invoice.studentId)
                 .setParameter("enrollmentId", invoice.enrollmentId)
-                .setParameter("amount", invoice.amount)
+                .setParameter("amount", cents)
                 .setParameter("dueDate", invoice.dueDate)
                 .setParameter("status", invoice.status.name)
                 .executeUpdate()
@@ -87,6 +90,26 @@ class PanacheInvoiceRepository :
         }
     }
 
+    override fun nonpositiveAmountPreflight(): List<NonpositiveBillingRecord> {
+        val sql =
+            checkNotNull(javaClass.classLoader.getResourceAsStream("db/preflight/nonpositive-billing-amounts.sql"))
+                .bufferedReader()
+                .readText()
+
+        @Suppress("UNCHECKED_CAST")
+        val rows = getEntityManager().createNativeQuery(sql).resultList as List<Array<Any?>>
+        return rows.map { row ->
+            NonpositiveBillingRecord(
+                recordType = row[0] as String,
+                id = row[1] as UUID,
+                amount = row[2] as String,
+                enrollmentId = row[3] as UUID?,
+                status = row[4] as String?,
+                invoiceId = row[5] as UUID?,
+            )
+        }
+    }
+
     override fun findByInvoiceId(id: InvoiceId) = findById(id.value)?.let(InvoiceMapper::toDomain)
 
     override fun findByIdForUpdate(id: InvoiceId): Invoice? =
@@ -99,8 +122,13 @@ class PanacheInvoiceRepository :
 
     override fun findDueReminders(withinDays: Long): List<Invoice> {
         val cutoff = LocalDate.now().plusDays(withinDays)
-        return find("dueDate <= ?1 and reminderSentAt is null and status = ?2", cutoff, InvoiceStatus.PENDING)
-            .list()
+        return find(
+            "dueDate <= ?1 and reminderSentAt is null and status = ?2 and amount > ?3 and amount <= ?4",
+            cutoff,
+            InvoiceStatus.PENDING,
+            BigDecimal.ZERO,
+            MonetaryAmount.largestPositive,
+        ).list()
             .map(InvoiceMapper::toDomain)
     }
 
@@ -110,10 +138,22 @@ class PanacheInvoiceRepository :
 
     override fun markOverdue(asOf: LocalDate): List<Invoice> {
         val overdue =
-            find("dueDate < ?1 and status = ?2", asOf, InvoiceStatus.PENDING)
-                .list()
+            find(
+                "dueDate < ?1 and status = ?2 and amount > ?3 and amount <= ?4",
+                asOf,
+                InvoiceStatus.PENDING,
+                BigDecimal.ZERO,
+                MonetaryAmount.largestPositive,
+            ).list()
                 .map(InvoiceMapper::toDomain)
-        update("status = ?1 where dueDate < ?2 and status = ?3", InvoiceStatus.OVERDUE, asOf, InvoiceStatus.PENDING)
+        update(
+            "status = ?1 where dueDate < ?2 and status = ?3 and amount > ?4 and amount <= ?5",
+            InvoiceStatus.OVERDUE,
+            asOf,
+            InvoiceStatus.PENDING,
+            BigDecimal.ZERO,
+            MonetaryAmount.largestPositive,
+        )
         return overdue
     }
 

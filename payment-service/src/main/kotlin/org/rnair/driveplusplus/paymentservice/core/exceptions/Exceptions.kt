@@ -25,3 +25,7 @@ class OverpaymentException(
 class DuplicateEnrollmentInvoiceException(
     enrollmentId: UUID,
 ) : ConflictException("Invoice already exists for enrollment $enrollmentId")
+
+class InvalidMonetaryAmountException(
+    message: String,
+) : ValidationException(message)

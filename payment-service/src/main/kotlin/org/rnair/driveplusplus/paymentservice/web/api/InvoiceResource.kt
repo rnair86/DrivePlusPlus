@@ -42,7 +42,7 @@ class InvoiceResource(
             createInvoiceUseCase.execute(
                 request.studentId,
                 request.enrollmentId,
-                request.amount,
+                request.positiveCents(),
                 request.dueDate,
             )
         return Response.status(201).entity(toResponse(invoice)).build()
@@ -79,7 +79,7 @@ class InvoiceResource(
         request: RecordPaymentRequest,
     ): Response {
         requireAdmin()
-        val payment = recordPaymentUseCase.execute(InvoiceId(id), request.amount, request.method)
+        val payment = recordPaymentUseCase.execute(InvoiceId(id), request.positiveCents(), request.method)
         return Response.status(201).entity(toResponse(payment)).build()
     }
 

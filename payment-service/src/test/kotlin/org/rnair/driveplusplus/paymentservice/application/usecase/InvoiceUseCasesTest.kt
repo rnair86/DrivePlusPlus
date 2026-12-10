@@ -9,18 +9,22 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeout
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.core.repository.PaymentRepository
 import java.math.BigDecimal
+import java.time.Duration
 import java.time.LocalDate
 import java.util.UUID
 
@@ -65,6 +69,127 @@ class InvoiceUseCasesTest {
         }
 
         verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsNonpositiveFractionalAndOutOfRangeInvoiceAmountsWithoutSaving() {
+        val repo = mockk<InvoiceRepository>(relaxed = true)
+        val publisher = mockk<DomainEventPublisher>(relaxed = true)
+        val useCase = CreateInvoiceUseCase(repo, publisher)
+
+        listOf("0.00", "-1.00", "10.001", "100000000.00").forEach { raw ->
+            assertThrows<InvalidMonetaryAmountException> {
+                useCase.execute(UUID.randomUUID(), null, BigDecimal(raw), LocalDate.of(2026, 12, 20))
+            }
+        }
+
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { repo.insertIfAbsent(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsAnExtremeExponentBeforeRescaling() {
+        assertTimeout(Duration.ofSeconds(2)) {
+            val huge = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1e50000000")) }
+            val tiny = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1e-50000000")) }
+            val zero = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("0e50000000")) }
+
+            assertEquals("Amount is outside the supported range", huge.message)
+            assertEquals("Amount must be exact to the cent", tiny.message)
+            assertEquals("Amount must be positive", zero.message)
+            assertEquals(null, MonetaryAmount.enrollmentPrice(BigDecimal("0e-50000000")))
+            assertEquals(null, MonetaryAmount.enrollmentPrice(BigDecimal("0E+8")))
+            assertEquals(
+                "Amount must be positive",
+                assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("0E+8")) }.message,
+            )
+        }
+    }
+
+    @Test
+    fun storesAnInvoiceAmountThatIsExactToTheCentWithTrailingZeros() {
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val stored = slot<Invoice>()
+        every { repo.save(capture(stored)) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val saved =
+            CreateInvoiceUseCase(repo, publisher).execute(
+                UUID.randomUUID(),
+                null,
+                BigDecimal("150.100"),
+                LocalDate.of(2026, 12, 20),
+            )
+
+        assertEquals(2, saved.amount.scale())
+        assertEquals(0, BigDecimal("150.10").compareTo(saved.amount))
+        assertEquals(0, BigDecimal("150.10").compareTo(stored.captured.amount))
+    }
+
+    @Test
+    fun repeatedZeroPriceEnrollmentCreatesNoInvoiceOrEvent() {
+        val repo = mockk<InvoiceRepository>(relaxed = true)
+        val publisher = mockk<DomainEventPublisher>(relaxed = true)
+        val useCase = GenerateInvoiceOnEnrollmentUseCase(repo, publisher)
+        val payload =
+            EnrollmentCreatedPayload(
+                enrollmentId = UUID.randomUUID(),
+                studentId = UUID.randomUUID(),
+                batchId = UUID.randomUUID(),
+                courseId = UUID.randomUUID(),
+                coursePrice = BigDecimal("0.00"),
+            )
+
+        useCase.execute(payload)
+        useCase.execute(payload.copy(coursePrice = BigDecimal("0.000")))
+
+        verify(exactly = 0) { repo.insertIfAbsent(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun invalidCoursePriceIsNotTreatedAsFree() {
+        val repo = mockk<InvoiceRepository>(relaxed = true)
+        val publisher = mockk<DomainEventPublisher>(relaxed = true)
+        val useCase = GenerateInvoiceOnEnrollmentUseCase(repo, publisher)
+
+        listOf("-1.00", "0.001", "100000000.00").forEach { raw ->
+            assertThrows<InvalidMonetaryAmountException> {
+                useCase.execute(
+                    EnrollmentCreatedPayload(
+                        enrollmentId = UUID.randomUUID(),
+                        studentId = UUID.randomUUID(),
+                        batchId = UUID.randomUUID(),
+                        courseId = UUID.randomUUID(),
+                        coursePrice = BigDecimal(raw),
+                    ),
+                )
+            }
+        }
+
+        verify(exactly = 0) { repo.insertIfAbsent(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun acceptsTheLargestPositiveAmountTheDatabaseCanStore() {
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.insertIfAbsent(any()) } returns true
+        every { publisher.publish(any()) } just runs
+
+        val saved =
+            CreateInvoiceUseCase(repo, publisher).execute(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                BigDecimal("99999999.990"),
+                LocalDate.of(2026, 12, 20),
+            )
+
+        assertEquals(0, BigDecimal("99999999.99").compareTo(saved.amount))
+        assertEquals(2, saved.amount.scale())
     }
 
     @Test
@@ -186,6 +311,43 @@ class InvoiceUseCasesTest {
         }
         verify(exactly = 0) { payments.save(any()) }
         verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsInvalidPaymentAmountsBeforeLockingOrSaving() {
+        val invoices = mockk<InvoiceRepository>(relaxed = true)
+        val payments = mockk<PaymentRepository>(relaxed = true)
+        val publisher = mockk<DomainEventPublisher>(relaxed = true)
+        val useCase = RecordPaymentUseCase(invoices, payments, publisher)
+
+        listOf("0", "-5.00", "1.001", "100000000.00").forEach { raw ->
+            assertThrows<InvalidMonetaryAmountException> {
+                useCase.execute(InvoiceId(UUID.randomUUID()), BigDecimal(raw), "CASH")
+            }
+        }
+
+        verify(exactly = 0) { invoices.findByIdForUpdate(any()) }
+        verify(exactly = 0) { payments.save(any()) }
+        verify(exactly = 0) { invoices.updateStatus(any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun normalizesAPaymentThatIsExactToTheCent() {
+        val existing = invoice(amount = BigDecimal("100.00"))
+        val invoices = mockk<InvoiceRepository>()
+        val payments = mockk<PaymentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { invoices.findByIdForUpdate(existing.id) } returns existing
+        every { payments.sumPaidForInvoice(existing.id) } returns BigDecimal("40.00")
+        every { payments.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val payment = RecordPaymentUseCase(invoices, payments, publisher).execute(existing.id, BigDecimal("10.100"), "CARD")
+
+        assertEquals(2, payment.amount.scale())
+        assertEquals(0, BigDecimal("10.10").compareTo(payment.amount))
+        verify(exactly = 0) { invoices.updateStatus(any(), any()) }
     }
 
     @Test
