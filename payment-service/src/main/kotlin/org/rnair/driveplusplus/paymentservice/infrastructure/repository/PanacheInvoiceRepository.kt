@@ -3,12 +3,17 @@ package org.rnair.driveplusplus.paymentservice.infrastructure.repository
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.LockModeType
+import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentInvoice
+import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentPayment
+import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentReport
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.PaymentId
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.infrastructure.entities.InvoiceJpaEntity
 import org.rnair.driveplusplus.paymentservice.infrastructure.mappers.InvoiceMapper
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -27,6 +32,59 @@ class PanacheInvoiceRepository :
                 getEntityManager().merge(entity)
             }
         return InvoiceMapper.toDomain(managed)
+    }
+
+    override fun insertIfAbsent(invoice: Invoice): Boolean {
+        val inserted =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    INSERT INTO invoices (id, student_id, enrollment_id, amount, due_date, status)
+                    VALUES (:id, :studentId, :enrollmentId, :amount, :dueDate, :status)
+                    ON CONFLICT (enrollment_id) WHERE enrollment_id IS NOT NULL DO NOTHING
+                    """.trimIndent(),
+                ).setParameter("id", invoice.id.value)
+                .setParameter("studentId", invoice.studentId)
+                .setParameter("enrollmentId", invoice.enrollmentId)
+                .setParameter("amount", invoice.amount)
+                .setParameter("dueDate", invoice.dueDate)
+                .setParameter("status", invoice.status.name)
+                .executeUpdate()
+        return inserted == 1
+    }
+
+    override fun duplicateEnrollmentPreflight(): List<DuplicateEnrollmentReport> {
+        val sql =
+            checkNotNull(javaClass.classLoader.getResourceAsStream("db/preflight/duplicate-enrollment-invoices.sql"))
+                .bufferedReader()
+                .readText()
+
+        @Suppress("UNCHECKED_CAST")
+        val rows = getEntityManager().createNativeQuery(sql).resultList as List<Array<Any?>>
+        val grouped = linkedMapOf<UUID, LinkedHashMap<UUID, MutableInvoice>>()
+        rows.forEach { row ->
+            val enrollmentId = row[0] as UUID
+            val invoiceId = row[1] as UUID
+            val invoices = grouped.getOrPut(enrollmentId) { linkedMapOf() }
+            val invoice =
+                invoices.getOrPut(invoiceId) {
+                    MutableInvoice(
+                        invoiceId = InvoiceId(invoiceId),
+                        status = InvoiceStatus.valueOf(row[2] as String),
+                        amount = row[3] as BigDecimal,
+                    )
+                }
+            val paymentId = row[4] as UUID?
+            if (paymentId != null) {
+                invoice.payments += DuplicateEnrollmentPayment(PaymentId(paymentId), row[5] as BigDecimal)
+            }
+        }
+        return grouped.map { (enrollmentId, invoices) ->
+            DuplicateEnrollmentReport(
+                enrollmentId,
+                invoices.values.map { it.toReport() },
+            )
+        }
     }
 
     override fun findByInvoiceId(id: InvoiceId) = findById(id.value)?.let(InvoiceMapper::toDomain)
@@ -64,5 +122,14 @@ class PanacheInvoiceRepository :
         status: InvoiceStatus,
     ) {
         update("status = ?1 where id = ?2", status, id.value)
+    }
+
+    private data class MutableInvoice(
+        val invoiceId: InvoiceId,
+        val status: InvoiceStatus,
+        val amount: BigDecimal,
+        val payments: MutableList<DuplicateEnrollmentPayment> = mutableListOf(),
+    ) {
+        fun toReport() = DuplicateEnrollmentInvoice(invoiceId, status, amount, payments.toList())
     }
 }

@@ -11,6 +11,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
@@ -32,7 +33,7 @@ class InvoiceUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<InvoiceRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.save(any()) } answers { firstArg() }
+        every { repo.insertIfAbsent(any()) } returns true
         every { publisher.publish(capture(envelope)) } just runs
 
         val saved = CreateInvoiceUseCase(repo, publisher).execute(studentId, enrollmentId, BigDecimal("150.00"), dueDate)
@@ -48,8 +49,49 @@ class InvoiceUseCasesTest {
     }
 
     @Test
+    fun rejectsASecondManualInvoiceForTheSameEnrollmentBeforePublishing() {
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val enrollmentId = UUID.fromString("00000000-0000-0000-0000-00000000b002")
+        every { repo.insertIfAbsent(any()) } returns false
+
+        assertThrows<DuplicateEnrollmentInvoiceException> {
+            CreateInvoiceUseCase(repo, publisher).execute(
+                UUID.randomUUID(),
+                enrollmentId,
+                BigDecimal("150.00"),
+                LocalDate.of(2026, 11, 5),
+            )
+        }
+
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun createsAnotherStandaloneInvoiceWhenThereIsNoEnrollment() {
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val saved =
+            CreateInvoiceUseCase(repo, publisher).execute(
+                UUID.randomUUID(),
+                null,
+                BigDecimal("40.00"),
+                LocalDate.of(2026, 11, 5),
+            )
+
+        assertEquals(null, saved.enrollmentId)
+        verify(exactly = 1) { repo.save(any()) }
+        verify(exactly = 0) { repo.insertIfAbsent(any()) }
+    }
+
+    @Test
     fun generatesInvoiceDueFourteenDaysAfterEnrollment() {
-        val create = mockk<CreateInvoiceUseCase>()
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val envelope = slot<EventEnvelope<*>>()
         val payload =
             EnrollmentCreatedPayload(
                 enrollmentId = UUID.randomUUID(),
@@ -58,13 +100,36 @@ class InvoiceUseCasesTest {
                 courseId = UUID.randomUUID(),
                 coursePrice = BigDecimal("499.50"),
             )
-        every { create.execute(any(), any(), any(), any()) } returns invoice()
+        val inserted = slot<Invoice>()
+        every { repo.insertIfAbsent(capture(inserted)) } returns true
+        every { publisher.publish(capture(envelope)) } just runs
 
-        GenerateInvoiceOnEnrollmentUseCase(create).execute(payload)
+        GenerateInvoiceOnEnrollmentUseCase(repo, publisher).execute(payload)
 
-        verify(exactly = 1) {
-            create.execute(payload.studentId, payload.enrollmentId, payload.coursePrice, LocalDate.now().plusDays(14))
-        }
+        assertEquals(payload.enrollmentId, inserted.captured.enrollmentId)
+        assertEquals(LocalDate.now().plusDays(14), inserted.captured.dueDate)
+        assertEquals(0, BigDecimal("499.50").compareTo(inserted.captured.amount))
+        assertEquals("payment.invoice.created", envelope.captured.eventType)
+        verify(exactly = 1) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun replayedEnrollmentDoesNotPublishAnotherInvoiceCreatedEvent() {
+        val repo = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val payload =
+            EnrollmentCreatedPayload(
+                enrollmentId = UUID.randomUUID(),
+                studentId = UUID.randomUUID(),
+                batchId = UUID.randomUUID(),
+                courseId = UUID.randomUUID(),
+                coursePrice = BigDecimal("499.50"),
+            )
+        every { repo.insertIfAbsent(any()) } returns false
+
+        GenerateInvoiceOnEnrollmentUseCase(repo, publisher).execute(payload)
+
+        verify(exactly = 0) { publisher.publish(any()) }
     }
 
     @Test

@@ -65,13 +65,78 @@ class PanachePaymentRepositoriesTest {
         assertEquals(listOf(due.id), dueIds)
     }
 
+    @Test
+    @TestTransaction
+    fun preflightListsDuplicateEnrollmentsAndTheirPayments() {
+        val invoices = PanacheInvoiceRepository()
+        val payments = PanachePaymentRepository()
+        invoices.getEntityManager().createNativeQuery("DROP INDEX IF EXISTS uq_invoices_enrollment_id").executeUpdate()
+        val enrollmentId = UUID.randomUUID()
+        val first = invoices.save(invoice(LocalDate.of(2026, 11, 5), enrollmentId = enrollmentId))
+        val second = invoices.save(invoice(LocalDate.of(2026, 11, 6), enrollmentId = enrollmentId, status = InvoiceStatus.CANCELLED))
+        val paid = payments.save(payment(first.id, BigDecimal("25.00")))
+        invoices.save(invoice(LocalDate.of(2026, 11, 7)))
+        invoices.save(invoice(LocalDate.of(2026, 11, 8)))
+        invoices.save(invoice(LocalDate.of(2026, 11, 9), enrollmentId = UUID.randomUUID()))
+
+        val report = invoices.duplicateEnrollmentPreflight().single { it.enrollmentId == enrollmentId }
+
+        assertEquals(setOf(first.id, second.id), report.invoices.map { it.invoiceId }.toSet())
+        assertEquals(InvoiceStatus.CANCELLED, report.invoices.single { it.invoiceId == second.id }.status)
+        assertEquals(
+            listOf(paid.id),
+            report.invoices
+                .single { it.invoiceId == first.id }
+                .payments
+                .map { it.paymentId },
+        )
+        assertEquals(
+            0,
+            BigDecimal("25.00").compareTo(
+                report.invoices
+                    .single { it.invoiceId == first.id }
+                    .payments
+                    .single()
+                    .amount,
+            ),
+        )
+        assertEquals(
+            emptyList<PaymentId>(),
+            report.invoices
+                .single { it.invoiceId == second.id }
+                .payments
+                .map { it.paymentId },
+        )
+    }
+
+    @Test
+    @TestTransaction
+    fun insertIfAbsentKeepsTheOriginalInvoiceIncludingACancelledOne() {
+        val invoices = PanacheInvoiceRepository()
+        val enrollmentId = UUID.randomUUID()
+        val original =
+            invoice(LocalDate.of(2026, 11, 5), enrollmentId = enrollmentId, status = InvoiceStatus.CANCELLED)
+        assertEquals(true, invoices.insertIfAbsent(original))
+        val replay =
+            invoice(LocalDate.of(2026, 12, 1), enrollmentId = enrollmentId).copy(amount = BigDecimal("999.00"))
+
+        assertEquals(false, invoices.insertIfAbsent(replay))
+        invoices.getEntityManager().clear()
+
+        val stored = invoices.findByInvoiceId(original.id)
+        assertEquals(InvoiceStatus.CANCELLED, stored?.status)
+        assertEquals(0, BigDecimal("100.00").compareTo(stored!!.amount))
+        assertEquals(null, invoices.findByInvoiceId(replay.id))
+    }
+
     private fun invoice(
         dueDate: LocalDate,
         status: InvoiceStatus = InvoiceStatus.PENDING,
+        enrollmentId: UUID? = null,
     ) = Invoice(
         id = InvoiceId(UUID.randomUUID()),
         studentId = UUID.randomUUID(),
-        enrollmentId = null,
+        enrollmentId = enrollmentId,
         amount = BigDecimal("100.00"),
         dueDate = dueDate,
         status = status,

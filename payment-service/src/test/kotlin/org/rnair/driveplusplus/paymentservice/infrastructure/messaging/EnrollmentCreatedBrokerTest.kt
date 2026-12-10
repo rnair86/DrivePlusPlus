@@ -1,12 +1,15 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
-import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
+import io.smallrye.reactive.messaging.rabbitmq.OutgoingRabbitMQMetadata
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
+import org.eclipse.microprofile.reactive.messaging.Channel
+import org.eclipse.microprofile.reactive.messaging.Emitter
+import org.eclipse.microprofile.reactive.messaging.Message
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -16,7 +19,8 @@ import java.util.UUID
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class EnrollmentCreatedBrokerTest {
     @Inject
-    lateinit var publisher: DomainEventPublisher
+    @Channel("dpp-events-out")
+    lateinit var outbound: Emitter<EventEnvelope<*>>
 
     @Inject
     lateinit var entityManager: EntityManager
@@ -29,7 +33,7 @@ class EnrollmentCreatedBrokerTest {
         val studentId = UUID.randomUUID()
         val enrollmentId = UUID.randomUUID()
 
-        publisher.publish(
+        val envelope =
             EventEnvelope(
                 eventType = "course.enrollment.created",
                 source = "course-service",
@@ -42,6 +46,10 @@ class EnrollmentCreatedBrokerTest {
                         // The largest NUMERIC(10,2): decimals pass through JsonObject as doubles and must stay exact.
                         "coursePrice" to "99999999.99".toBigDecimal(),
                     ),
+            )
+        outbound.send(
+            Message.of(envelope).addMetadata(
+                OutgoingRabbitMQMetadata.builder().withRoutingKey(envelope.eventType).build(),
             ),
         )
 

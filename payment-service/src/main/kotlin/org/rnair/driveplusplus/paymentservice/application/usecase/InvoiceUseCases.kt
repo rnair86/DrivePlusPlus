@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceNotFoundException
@@ -61,10 +62,12 @@ class CreateInvoiceUseCase(
         amount: BigDecimal,
         dueDate: LocalDate,
     ): Invoice {
-        val invoice =
-            invoiceRepository.save(
-                Invoice(InvoiceId(UUID.randomUUID()), studentId, enrollmentId, amount, dueDate),
-            )
+        val invoice = Invoice(InvoiceId(UUID.randomUUID()), studentId, enrollmentId, amount, dueDate)
+        if (enrollmentId == null) {
+            invoiceRepository.save(invoice)
+        } else if (!invoiceRepository.insertIfAbsent(invoice)) {
+            throw DuplicateEnrollmentInvoiceException(enrollmentId)
+        }
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "payment.invoice.created",
@@ -78,11 +81,28 @@ class CreateInvoiceUseCase(
 
 @ApplicationScoped
 class GenerateInvoiceOnEnrollmentUseCase(
-    private val createInvoiceUseCase: CreateInvoiceUseCase,
+    private val invoiceRepository: InvoiceRepository,
+    private val eventPublisher: DomainEventPublisher,
 ) {
     @Transactional
     fun execute(payload: EnrollmentCreatedPayload) {
-        createInvoiceUseCase.execute(payload.studentId, payload.enrollmentId, payload.coursePrice, LocalDate.now().plusDays(14))
+        val dueDate = LocalDate.now().plusDays(14)
+        val invoice =
+            Invoice(
+                InvoiceId(UUID.randomUUID()),
+                payload.studentId,
+                payload.enrollmentId,
+                payload.coursePrice,
+                dueDate,
+            )
+        if (!invoiceRepository.insertIfAbsent(invoice)) return
+        eventPublisher.publish(
+            EventEnvelope(
+                eventType = "payment.invoice.created",
+                source = "payment-service",
+                payload = InvoiceCreatedPayload(invoice.id.value, payload.studentId, payload.coursePrice, dueDate),
+            ),
+        )
     }
 }
 

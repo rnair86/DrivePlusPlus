@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.error.ConflictException
 import com.rnair.drivingplusplus.commons.error.NotFoundException
 import com.rnair.drivingplusplus.commons.error.ValidationException
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
+import java.util.UUID
 
 class InvoiceNotFoundException(
     id: InvoiceId,
@@ -20,3 +21,7 @@ class InvoiceCancelledException(
 class OverpaymentException(
     id: InvoiceId,
 ) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}")
+
+class DuplicateEnrollmentInvoiceException(
+    enrollmentId: UUID,
+) : ConflictException("Invoice already exists for enrollment $enrollmentId")
