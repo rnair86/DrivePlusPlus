@@ -194,6 +194,49 @@ class EnrollmentInvoiceUniquenessTest {
     }
 
     @Test
+    fun rePointingAnEnrollmentLinkWithoutAnAuditRowIsRejected() {
+        val schema = schemaName()
+        try {
+            flyway(schema, null).migrate()
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, UUID.randomUUID(), "PENDING")
+
+            assertThrows<java.sql.SQLException> {
+                dataSource.connection.use { connection ->
+                    connection.prepareStatement("UPDATE $schema.invoices SET enrollment_id = ? WHERE id = ?").use { statement ->
+                        statement.setObject(1, UUID.randomUUID())
+                        statement.setObject(2, invoiceId)
+                        statement.executeUpdate()
+                    }
+                }
+            }
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun deletingAnEnrollmentInvoiceWithoutAnAuditRowIsRejected() {
+        val schema = schemaName()
+        try {
+            flyway(schema, null).migrate()
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, UUID.randomUUID(), "PENDING")
+
+            assertThrows<java.sql.SQLException> {
+                dataSource.connection.use { connection ->
+                    connection.prepareStatement("DELETE FROM $schema.invoices WHERE id = ?").use { statement ->
+                        statement.setObject(1, invoiceId)
+                        statement.executeUpdate()
+                    }
+                }
+            }
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
     fun reconciliationDetachesAnInvoiceWhoseAuditRowAlreadyExists() {
         val schema = schemaName()
         try {
@@ -364,6 +407,17 @@ class EnrollmentInvoiceUniquenessTest {
 
     private fun deleteEnrollment(enrollmentId: UUID) {
         QuarkusTransaction.requiringNew().run {
+            entityManager
+                .createNativeQuery(
+                    """
+                    INSERT INTO enrollment_invoice_link (invoice_id, enrollment_id, recorded_at)
+                    SELECT id, enrollment_id, now()
+                    FROM invoices
+                    WHERE enrollment_id = ?1
+                    ON CONFLICT (invoice_id) DO NOTHING
+                    """.trimIndent(),
+                ).setParameter(1, enrollmentId)
+                .executeUpdate()
             entityManager
                 .createNativeQuery(
                     """
