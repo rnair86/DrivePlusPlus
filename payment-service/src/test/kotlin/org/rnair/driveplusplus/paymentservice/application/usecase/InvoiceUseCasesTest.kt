@@ -9,6 +9,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeout
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
@@ -23,6 +24,7 @@ import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.core.repository.PaymentRepository
 import java.math.BigDecimal
+import java.time.Duration
 import java.time.LocalDate
 import java.util.UUID
 
@@ -88,11 +90,16 @@ class InvoiceUseCasesTest {
 
     @Test
     fun rejectsAnExtremeExponentBeforeRescaling() {
-        val huge = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1E+1000000")) }
-        val tiny = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1E-1000000")) }
+        assertTimeout(Duration.ofSeconds(2)) {
+            val huge = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1e50000000")) }
+            val tiny = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1e-50000000")) }
+            val zero = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("0e50000000")) }
 
-        assertEquals("Amount is outside the supported range", huge.message)
-        assertEquals("Amount must be exact to the cent", tiny.message)
+            assertEquals("Amount is outside the supported range", huge.message)
+            assertEquals("Amount must be exact to the cent", tiny.message)
+            assertEquals("Amount must be positive", zero.message)
+            assertEquals(null, MonetaryAmount.enrollmentPrice(BigDecimal("0e-50000000")))
+        }
     }
 
     @Test

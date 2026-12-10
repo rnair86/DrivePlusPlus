@@ -90,6 +90,21 @@ class EnrollmentCreatedListenerTest {
                 .onMessage(enrollmentBody("10.0000000000000001").toByteArray())
         }
         verify(exactly = 0) { invoices.insertIfAbsent(any()) }
+
+        val freeInvoices = mockk<InvoiceRepository>(relaxed = true)
+        val freePublisher = mockk<DomainEventPublisher>(relaxed = true)
+        val free = GenerateInvoiceOnEnrollmentUseCase(freeInvoices, freePublisher)
+        EnrollmentCreatedListener(free).onMessage(enrollmentBody("0").toByteArray())
+        EnrollmentCreatedListener(free).onMessage(enrollmentBody("0.000").toByteArray())
+        verify(exactly = 0) { freeInvoices.insertIfAbsent(any()) }
+        verify(exactly = 0) { freePublisher.publish(any()) }
+
+        val tinyInvoices = mockk<InvoiceRepository>(relaxed = true)
+        assertThrows<InvalidMonetaryAmountException> {
+            EnrollmentCreatedListener(GenerateInvoiceOnEnrollmentUseCase(tinyInvoices, mockk(relaxed = true)))
+                .onMessage(enrollmentBody("1e-325").toByteArray())
+        }
+        verify(exactly = 0) { tinyInvoices.insertIfAbsent(any()) }
     }
 
     private fun enrollmentBody(coursePrice: String): String {

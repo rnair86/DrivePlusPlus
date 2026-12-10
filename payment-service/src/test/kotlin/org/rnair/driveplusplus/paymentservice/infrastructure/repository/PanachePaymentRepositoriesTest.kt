@@ -203,6 +203,7 @@ class PanachePaymentRepositoriesTest {
         val entityManager = invoices.getEntityManager()
         entityManager.createNativeQuery("ALTER TABLE invoices DISABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
         val zeroId = UUID.randomUUID()
+        val negativeId = UUID.randomUUID()
         val nanId = UUID.randomUUID()
         val studentId = UUID.randomUUID()
         val due = LocalDate.now().minusDays(2)
@@ -210,6 +211,13 @@ class PanachePaymentRepositoriesTest {
             .createNativeQuery(
                 "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (:id, :studentId, 0.00, :dueDate, 'PENDING')",
             ).setParameter("id", zeroId)
+            .setParameter("studentId", studentId)
+            .setParameter("dueDate", due)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery(
+                "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (:id, :studentId, -5.00, :dueDate, 'PENDING')",
+            ).setParameter("id", negativeId)
             .setParameter("studentId", studentId)
             .setParameter("dueDate", due)
             .executeUpdate()
@@ -223,9 +231,18 @@ class PanachePaymentRepositoriesTest {
         entityManager.createNativeQuery("ALTER TABLE invoices ENABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
 
         val marked = invoices.markOverdue(LocalDate.now()).map { it.id.value }
-        assertEquals(false, zeroId in marked)
-        assertEquals(false, nanId in marked)
-        assertEquals(false, invoices.findDueReminders(3).any { it.id.value == zeroId || it.id.value == nanId })
+        assertEquals(false, zeroId in marked || negativeId in marked || nanId in marked)
+        assertEquals(
+            false,
+            invoices.findDueReminders(3).any { it.id.value == zeroId || it.id.value == negativeId || it.id.value == nanId },
+        )
+        val stillPending =
+            entityManager
+                .createNativeQuery("SELECT count(*) FROM invoices WHERE (id = :zeroId OR id = :negativeId) AND status = 'PENDING'")
+                .setParameter("zeroId", zeroId)
+                .setParameter("negativeId", negativeId)
+                .singleResult
+        assertEquals(2L, (stillPending as Number).toLong())
 
         val reported = invoices.nonpositiveAmountPreflight().filter { it.id == zeroId || it.id == nanId }
         assertEquals(setOf("0.00", "NaN"), reported.map { it.amount }.toSet())
@@ -263,6 +280,55 @@ class PanachePaymentRepositoriesTest {
     }
 
     @Test
+    fun databaseRejectsNonpositivePaymentWritesAndKeepsTheStoredAmount() {
+        dataSource.connection.use { connection ->
+            connection.autoCommit = false
+            val invoiceId = UUID.randomUUID()
+            val paymentId = UUID.randomUUID()
+            try {
+                connection
+                    .prepareStatement(
+                        "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 25.00, DATE '2026-12-20', 'PENDING')",
+                    ).use { statement ->
+                        statement.setObject(1, invoiceId)
+                        statement.setObject(2, UUID.randomUUID())
+                        statement.executeUpdate()
+                    }
+                rejectAmount(
+                    connection,
+                    "INSERT INTO payments (id, invoice_id, amount, paid_at, method) VALUES (?, ?, 0.00, now(), 'CASH')",
+                ) { statement ->
+                    statement.setObject(1, UUID.randomUUID())
+                    statement.setObject(2, invoiceId)
+                }
+                connection
+                    .prepareStatement(
+                        "INSERT INTO payments (id, invoice_id, amount, paid_at, method) VALUES (?, ?, 5.00, now(), 'CASH')",
+                    ).use { statement ->
+                        statement.setObject(1, paymentId)
+                        statement.setObject(2, invoiceId)
+                        statement.executeUpdate()
+                    }
+                rejectAmount(connection, "UPDATE payments SET amount = -1 WHERE id = ?") { statement ->
+                    statement.setObject(1, paymentId)
+                }
+                rejectAmount(connection, "UPDATE invoices SET amount = 0 WHERE id = ?") { statement ->
+                    statement.setObject(1, invoiceId)
+                }
+                connection.prepareStatement("UPDATE invoices SET status = 'CANCELLED' WHERE id = ?").use { statement ->
+                    statement.setObject(1, invoiceId)
+                    statement.executeUpdate()
+                }
+                assertEquals("25.00", text(connection, "SELECT amount::text FROM invoices WHERE id = ?", invoiceId))
+                assertEquals("CANCELLED", text(connection, "SELECT status FROM invoices WHERE id = ?", invoiceId))
+                assertEquals("5.00", text(connection, "SELECT amount::text FROM payments WHERE id = ?", paymentId))
+            } finally {
+                connection.rollback()
+            }
+        }
+    }
+
+    @Test
     fun databaseRejectsANanAmount() {
         dataSource.connection.use { connection ->
             connection.autoCommit = false
@@ -283,6 +349,37 @@ class PanachePaymentRepositoriesTest {
             }
         }
     }
+
+    private fun rejectAmount(
+        connection: java.sql.Connection,
+        sql: String,
+        bind: (java.sql.PreparedStatement) -> Unit,
+    ) {
+        val savepoint = connection.setSavepoint()
+        try {
+            connection.prepareStatement(sql).use { statement ->
+                bind(statement)
+                statement.executeUpdate()
+            }
+            throw AssertionError("nonpositive amount was stored")
+        } catch (e: SQLException) {
+            assertTrue(e.message!!.contains("billing amount must be positive"), e.message)
+            connection.rollback(savepoint)
+        }
+    }
+
+    private fun text(
+        connection: java.sql.Connection,
+        sql: String,
+        id: UUID,
+    ): String =
+        connection.prepareStatement(sql).use { statement ->
+            statement.setObject(1, id)
+            statement.executeQuery().use { result ->
+                result.next()
+                result.getString(1)
+            }
+        }
 
     private fun invoice(
         dueDate: LocalDate,

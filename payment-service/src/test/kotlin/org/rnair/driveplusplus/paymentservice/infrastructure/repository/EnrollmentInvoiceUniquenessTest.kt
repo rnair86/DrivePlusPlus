@@ -353,6 +353,115 @@ class EnrollmentInvoiceUniquenessTest {
         }
     }
 
+    @Test
+    fun migrationFromThePriorReleasePreservesNonpositiveAndNonFiniteAmounts() {
+        val schema = schemaName()
+        try {
+            flyway(schema, "1.0.7").migrate()
+            val zeroInvoice = UUID.randomUUID()
+            val nanInvoice = UUID.randomUUID()
+            val zeroPayment = UUID.randomUUID()
+            val studentId = UUID.randomUUID()
+            dataSource.connection.use { connection ->
+                connection
+                    .prepareStatement(
+                        "INSERT INTO $schema.invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 0.00, DATE '2026-12-20', 'PENDING')",
+                    ).use { statement ->
+                        statement.setObject(1, zeroInvoice)
+                        statement.setObject(2, studentId)
+                        statement.executeUpdate()
+                    }
+                connection
+                    .prepareStatement(
+                        "INSERT INTO $schema.invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 'NaN'::numeric, DATE '2026-12-20', 'PENDING')",
+                    ).use { statement ->
+                        statement.setObject(1, nanInvoice)
+                        statement.setObject(2, studentId)
+                        statement.executeUpdate()
+                    }
+                connection
+                    .prepareStatement(
+                        "INSERT INTO $schema.payments (id, invoice_id, amount, paid_at, method) VALUES (?, ?, 0.00, now(), 'CASH')",
+                    ).use { statement ->
+                        statement.setObject(1, zeroPayment)
+                        statement.setObject(2, zeroInvoice)
+                        statement.executeUpdate()
+                    }
+            }
+
+            flyway(schema, null).migrate()
+
+            assertEquals("0.00", amountText(schema, "invoices", zeroInvoice))
+            assertEquals("NaN", amountText(schema, "invoices", nanInvoice))
+            assertEquals("0.00", amountText(schema, "payments", zeroPayment))
+            dataSource.connection.use { connection ->
+                connection.prepareStatement("UPDATE $schema.invoices SET status = 'CANCELLED' WHERE id = ?").use { statement ->
+                    statement.setObject(1, zeroInvoice)
+                    statement.executeUpdate()
+                }
+            }
+            assertEquals("CANCELLED", status(zeroInvoice, schema))
+            val nanInsert =
+                assertThrows<java.sql.SQLException> {
+                    dataSource.connection.use { connection ->
+                        connection
+                            .prepareStatement(
+                                "INSERT INTO $schema.invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 'NaN'::numeric, DATE '2026-12-20', 'PENDING')",
+                            ).use { statement ->
+                                statement.setObject(1, UUID.randomUUID())
+                                statement.setObject(2, studentId)
+                                statement.executeUpdate()
+                            }
+                    }
+                }
+            assertTrue(nanInsert.message!!.contains("billing amount must be positive"), nanInsert.message)
+            assertThrows<java.sql.SQLException> {
+                dataSource.connection.use { connection ->
+                    connection
+                        .prepareStatement(
+                            "INSERT INTO $schema.invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 'Infinity'::numeric, DATE '2026-12-20', 'PENDING')",
+                        ).use { statement ->
+                            statement.setObject(1, UUID.randomUUID())
+                            statement.setObject(2, studentId)
+                            statement.executeUpdate()
+                        }
+                }
+            }
+            assertEquals("NaN", amountText(schema, "invoices", nanInvoice))
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    private fun amountText(
+        schema: String,
+        table: String,
+        id: UUID,
+    ): String =
+        dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT amount::text FROM $schema.$table WHERE id = ?").use { statement ->
+                statement.setObject(1, id)
+                statement.executeQuery().use { result ->
+                    result.next()
+                    result.getString(1)
+                }
+            }
+        }
+
+    private fun status(
+        invoiceId: UUID,
+        schema: String,
+    ): String =
+        dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT status FROM $schema.invoices WHERE id = ?").use { statement ->
+                statement.setObject(1, invoiceId)
+                statement.executeQuery().use { result ->
+                    result.next()
+                    result.getString(1)
+                }
+            }
+        }
+
     private fun payload(
         enrollmentId: UUID,
         price: BigDecimal,
