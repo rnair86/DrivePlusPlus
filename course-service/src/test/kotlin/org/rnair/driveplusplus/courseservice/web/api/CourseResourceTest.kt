@@ -5,6 +5,9 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.ws.rs.ForbiddenException
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -121,12 +124,44 @@ class CourseResourceTest {
         }
     }
 
+    @Test
+    fun onlyAnAdministratorCanCreateOrUpdateACourse() {
+        val id = UUID.fromString("00000000-0000-0000-0000-000000006003")
+        listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
+            val create = mockk<CreateCourseUseCase>()
+            val get = mockk<GetCourseUseCase>()
+            val update = mockk<UpdateCourseUseCase>()
+            every { create.execute(any()) } returns course()
+            every { get.execute(any()) } returns course(CourseId(id))
+            every { update.execute(any()) } returns course(CourseId(id))
+            val api = resource(create = create, get = get, update = update, identity = identity(roles))
+
+            assertThrows<ForbiddenException> { api.create(request()) }
+            assertThrows<ForbiddenException> { api.update(id, request()) }
+            verify(exactly = 0) { create.execute(any()) }
+            verify(exactly = 0) { get.execute(any()) }
+            verify(exactly = 0) { update.execute(any()) }
+        }
+    }
+
     private fun resource(
         create: CreateCourseUseCase = mockk(),
         get: GetCourseUseCase = mockk(),
         list: ListCoursesUseCase = mockk(),
         update: UpdateCourseUseCase = mockk(),
-    ) = CourseResource(create, get, list, update)
+        identity: SecurityIdentity = identity(setOf("ADMIN")),
+    ) = CourseResource(create, get, list, update, identity)
+
+    private fun identity(roles: Set<String>): SecurityIdentity {
+        val principalJwt =
+            mockk<JsonWebToken> {
+                every { this@mockk.subject } returns UUID.randomUUID().toString()
+            }
+        return mockk {
+            every { this@mockk.roles } returns roles
+            every { principal } returns principalJwt
+        }
+    }
 
     private fun request() =
         CreateCourseRequest(

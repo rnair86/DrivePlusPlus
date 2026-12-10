@@ -7,8 +7,12 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.ws.rs.ForbiddenException
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
@@ -133,6 +137,45 @@ class BatchResourceTest {
         verify(exactly = 1) { cancel.execute(SessionId(sessionId)) }
     }
 
+    @Test
+    fun onlyAnAdministratorCanMutateBatchesAndSessions() {
+        val batchId = UUID.fromString("00000000-0000-0000-0000-000000007030")
+        val sessionId = UUID.fromString("00000000-0000-0000-0000-000000007031")
+        val createRequest =
+            CreateBatchRequest(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                LocalDate.of(2026, 11, 2),
+                LocalDate.of(2026, 12, 11),
+                8,
+            )
+        val scheduleRequest = ScheduleSessionRequest(LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+        val rescheduleRequest =
+            RescheduleSessionRequest(LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
+            val create = mockk<CreateClassBatchUseCase>()
+            val schedule = mockk<ScheduleSessionUseCase>()
+            val reschedule = mockk<RescheduleSessionUseCase>()
+            val cancel = mockk<CancelSessionUseCase>()
+            every { create.execute(any(), any(), any(), any(), any()) } returns
+                batch(CourseId(createRequest.courseId), createRequest.instructorId)
+            every { schedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId))
+            every { reschedule.execute(any(), any(), any(), any()) } returns session(BatchId(batchId), SessionId(sessionId))
+            every { cancel.execute(any()) } just runs
+            val api =
+                resource(create = create, schedule = schedule, reschedule = reschedule, cancel = cancel, identity = identity(roles))
+
+            assertThrows<ForbiddenException> { api.create(createRequest) }
+            assertThrows<ForbiddenException> { api.schedule(batchId, scheduleRequest) }
+            assertThrows<ForbiddenException> { api.reschedule(batchId, sessionId, rescheduleRequest) }
+            assertThrows<ForbiddenException> { api.cancel(batchId, sessionId) }
+            verify(exactly = 0) { create.execute(any(), any(), any(), any(), any()) }
+            verify(exactly = 0) { schedule.execute(any(), any(), any(), any(), any()) }
+            verify(exactly = 0) { reschedule.execute(any(), any(), any(), any()) }
+            verify(exactly = 0) { cancel.execute(any()) }
+        }
+    }
+
     private fun resource(
         create: CreateClassBatchUseCase = mockk(),
         list: ListBatchesUseCase = mockk(),
@@ -140,7 +183,19 @@ class BatchResourceTest {
         schedule: ScheduleSessionUseCase = mockk(),
         reschedule: RescheduleSessionUseCase = mockk(),
         cancel: CancelSessionUseCase = mockk(),
-    ) = BatchResource(create, list, listSessions, schedule, reschedule, cancel)
+        identity: SecurityIdentity = identity(setOf("ADMIN")),
+    ) = BatchResource(create, list, listSessions, schedule, reschedule, cancel, identity)
+
+    private fun identity(roles: Set<String>): SecurityIdentity {
+        val principalJwt =
+            mockk<JsonWebToken> {
+                every { this@mockk.subject } returns UUID.randomUUID().toString()
+            }
+        return mockk {
+            every { this@mockk.roles } returns roles
+            every { principal } returns principalJwt
+        }
+    }
 
     private fun batch(
         courseId: CourseId,

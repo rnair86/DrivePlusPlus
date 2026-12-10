@@ -1,14 +1,19 @@
 package org.rnair.driveplusplus.courseservice.web.api
 
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
@@ -22,29 +27,49 @@ import java.util.UUID
 class EnrollmentResource(
     private val enrollStudentUseCase: EnrollStudentUseCase,
     private val listEnrollmentsForStudentUseCase: ListEnrollmentsForStudentUseCase,
+    private val getEnrollmentUseCase: GetEnrollmentUseCase,
     private val withdrawEnrollmentUseCase: WithdrawEnrollmentUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @POST
+    @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
     fun enroll(request: EnrollRequest): Response {
+        requireSelfOrAdmin(request.studentId)
         val enrollment = enrollStudentUseCase.execute(request.studentId, BatchId(request.batchId))
         return Response.status(201).entity(toResponse(enrollment)).build()
     }
 
     @GET
+    @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
     fun list(
         @QueryParam("studentId") studentId: UUID,
-    ): List<EnrollmentResponse> = listEnrollmentsForStudentUseCase.execute(studentId).map(::toResponse)
+    ): List<EnrollmentResponse> {
+        requireSelfOrAdmin(studentId)
+        return listEnrollmentsForStudentUseCase.execute(studentId).map(::toResponse)
+    }
 
     @DELETE
     @Path("/{id}")
+    @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
     fun withdraw(
         @PathParam("id") id: UUID,
     ): Response {
+        val enrollment = getEnrollmentUseCase.execute(EnrollmentId(id))
+        requireSelfOrAdmin(enrollment.studentId)
         withdrawEnrollmentUseCase.execute(EnrollmentId(id))
         return Response.noContent().build()
+    }
+
+    // Match the raw subject to UUID.toString(). Parsing would also accept uppercase and short groups.
+    private fun requireSelfOrAdmin(studentId: UUID) {
+        if ("ADMIN" in securityIdentity.roles) return
+        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
+        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || subject != studentId.toString()) {
+            throw ForbiddenException()
+        }
     }
 
     private fun toResponse(enrollment: Enrollment) =
