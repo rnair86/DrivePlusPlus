@@ -102,7 +102,7 @@ class PanacheInvoiceRepository :
             NonpositiveBillingRecord(
                 recordType = row[0] as String,
                 id = row[1] as UUID,
-                amount = row[2] as BigDecimal,
+                amount = row[2] as String,
                 enrollmentId = row[3] as UUID?,
                 status = row[4] as String?,
                 invoiceId = row[5] as UUID?,
@@ -123,10 +123,11 @@ class PanacheInvoiceRepository :
     override fun findDueReminders(withinDays: Long): List<Invoice> {
         val cutoff = LocalDate.now().plusDays(withinDays)
         return find(
-            "dueDate <= ?1 and reminderSentAt is null and status = ?2 and amount > ?3",
+            "dueDate <= ?1 and reminderSentAt is null and status = ?2 and amount > ?3 and amount <= ?4",
             cutoff,
             InvoiceStatus.PENDING,
             BigDecimal.ZERO,
+            MonetaryAmount.largestPositive,
         ).list()
             .map(InvoiceMapper::toDomain)
     }
@@ -137,10 +138,22 @@ class PanacheInvoiceRepository :
 
     override fun markOverdue(asOf: LocalDate): List<Invoice> {
         val overdue =
-            find("dueDate < ?1 and status = ?2", asOf, InvoiceStatus.PENDING)
-                .list()
+            find(
+                "dueDate < ?1 and status = ?2 and amount > ?3 and amount <= ?4",
+                asOf,
+                InvoiceStatus.PENDING,
+                BigDecimal.ZERO,
+                MonetaryAmount.largestPositive,
+            ).list()
                 .map(InvoiceMapper::toDomain)
-        update("status = ?1 where dueDate < ?2 and status = ?3", InvoiceStatus.OVERDUE, asOf, InvoiceStatus.PENDING)
+        update(
+            "status = ?1 where dueDate < ?2 and status = ?3 and amount > ?4 and amount <= ?5",
+            InvoiceStatus.OVERDUE,
+            asOf,
+            InvoiceStatus.PENDING,
+            BigDecimal.ZERO,
+            MonetaryAmount.largestPositive,
+        )
         return overdue
     }
 

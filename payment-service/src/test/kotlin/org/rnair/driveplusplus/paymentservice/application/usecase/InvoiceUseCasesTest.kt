@@ -19,6 +19,7 @@ import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentExcepti
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.core.repository.PaymentRepository
 import java.math.BigDecimal
@@ -83,6 +84,15 @@ class InvoiceUseCasesTest {
         verify(exactly = 0) { repo.save(any()) }
         verify(exactly = 0) { repo.insertIfAbsent(any()) }
         verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsAnExtremeExponentBeforeRescaling() {
+        val huge = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1E+1000000")) }
+        val tiny = assertThrows<InvalidMonetaryAmountException> { MonetaryAmount.requirePositiveCents(BigDecimal("1E-1000000")) }
+
+        assertEquals("Amount is outside the supported range", huge.message)
+        assertEquals("Amount must be exact to the cent", tiny.message)
     }
 
     @Test

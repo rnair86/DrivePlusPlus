@@ -190,10 +190,54 @@ class PanachePaymentRepositoriesTest {
         val paymentReport = reported.single { it.id == paymentId }
         assertEquals("invoice", invoiceReport.recordType)
         assertEquals("CANCELLED", invoiceReport.status)
-        assertEquals(0, BigDecimal.ZERO.compareTo(invoiceReport.amount))
+        assertEquals("0.00", invoiceReport.amount)
         assertEquals("payment", paymentReport.recordType)
         assertEquals(legacyId, paymentReport.invoiceId)
-        assertEquals(0, BigDecimal.ZERO.compareTo(paymentReport.amount))
+        assertEquals("0.00", paymentReport.amount)
+    }
+
+    @Test
+    @TestTransaction
+    fun legacyNonFiniteAmountsStayOutOfOverdueNotices() {
+        val invoices = PanacheInvoiceRepository()
+        val entityManager = invoices.getEntityManager()
+        entityManager.createNativeQuery("ALTER TABLE invoices DISABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
+        val zeroId = UUID.randomUUID()
+        val nanId = UUID.randomUUID()
+        val studentId = UUID.randomUUID()
+        val due = LocalDate.now().minusDays(2)
+        entityManager
+            .createNativeQuery(
+                "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (:id, :studentId, 0.00, :dueDate, 'PENDING')",
+            ).setParameter("id", zeroId)
+            .setParameter("studentId", studentId)
+            .setParameter("dueDate", due)
+            .executeUpdate()
+        entityManager
+            .createNativeQuery(
+                "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (:id, :studentId, 'NaN'::numeric, :dueDate, 'PENDING')",
+            ).setParameter("id", nanId)
+            .setParameter("studentId", studentId)
+            .setParameter("dueDate", due)
+            .executeUpdate()
+        entityManager.createNativeQuery("ALTER TABLE invoices ENABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
+
+        val marked = invoices.markOverdue(LocalDate.now()).map { it.id.value }
+        assertEquals(false, zeroId in marked)
+        assertEquals(false, nanId in marked)
+        assertEquals(false, invoices.findDueReminders(3).any { it.id.value == zeroId || it.id.value == nanId })
+
+        val reported = invoices.nonpositiveAmountPreflight().filter { it.id == zeroId || it.id == nanId }
+        assertEquals(setOf("0.00", "NaN"), reported.map { it.amount }.toSet())
+        val statuses =
+            entityManager
+                .createNativeQuery("SELECT amount::text FROM invoices WHERE id = :zeroId OR id = :nanId")
+                .setParameter("zeroId", zeroId)
+                .setParameter("nanId", nanId)
+                .resultList
+                .map { it.toString() }
+                .toSet()
+        assertEquals(setOf("0.00", "NaN"), statuses)
     }
 
     @Test
@@ -210,6 +254,28 @@ class PanachePaymentRepositoriesTest {
                         statement.executeUpdate()
                     }
                 throw AssertionError("zero invoice was stored")
+            } catch (e: SQLException) {
+                assertTrue(e.message!!.contains("billing amount must be positive"), e.message)
+            } finally {
+                connection.rollback()
+            }
+        }
+    }
+
+    @Test
+    fun databaseRejectsANanAmount() {
+        dataSource.connection.use { connection ->
+            connection.autoCommit = false
+            try {
+                connection
+                    .prepareStatement(
+                        "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 'NaN'::numeric, DATE '2026-12-20', 'PENDING')",
+                    ).use { statement ->
+                        statement.setObject(1, UUID.randomUUID())
+                        statement.setObject(2, UUID.randomUUID())
+                        statement.executeUpdate()
+                    }
+                throw AssertionError("NaN invoice was stored")
             } catch (e: SQLException) {
                 assertTrue(e.message!!.contains("billing amount must be positive"), e.message)
             } finally {

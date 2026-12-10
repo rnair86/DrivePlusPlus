@@ -44,4 +44,4 @@ The exact-cent rule has to run before PostgreSQL sees the value, because `NUMERI
 - [x] Cover the acceptance criteria in `InvoiceUseCasesTest`, `InvoiceResourceTest`, and `PanachePaymentRepositoriesTest`.
 - [x] Run `.\gradlew.bat :payment-service:test` and record the result. Build succeeded. `public` is at Flyway `1.0.8`.
 - [x] Prove the API and the database behavior outside the unit tests. Live payment-service returned 422 for invalid amounts, stored `150.100` as `150.10`, completed the balance at `150.10`, and left a repeated zero-price enrollment with no invoice. A fractional course price raised `InvalidMonetaryAmountException` and was nacked.
-- [ ] Review with Codex and Antigravity, then fix valid findings.
+- [ ] Review with Codex and Antigravity, then fix valid findings. Codex findings are addressed in the follow-up commit: message text is decoded as a decimal, extreme exponents are rejected before rescaling, V1.0.9 reports preserved nonpositive and NaN amounts before it rejects new NaN values, and overdue notices skip those historical rows. Antigravity's review is still running.

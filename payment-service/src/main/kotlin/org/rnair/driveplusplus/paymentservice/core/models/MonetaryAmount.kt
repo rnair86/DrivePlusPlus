@@ -5,8 +5,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 object MonetaryAmount {
+    val largestPositive: BigDecimal = BigDecimal("99999999.99")
     private val minimum = BigDecimal("-99999999.99")
-    private val maximum = BigDecimal("99999999.99")
 
     fun requirePositiveCents(amount: BigDecimal): BigDecimal {
         val exact = exactCents(amount)
@@ -22,13 +22,12 @@ object MonetaryAmount {
     }
 
     private fun exactCents(amount: BigDecimal): BigDecimal {
-        val exact =
-            try {
-                amount.setScale(2, RoundingMode.UNNECESSARY)
-            } catch (_: ArithmeticException) {
-                throw InvalidMonetaryAmountException("Amount must be exact to the cent")
-            }
-        if (exact.compareTo(minimum) < 0 || exact.compareTo(maximum) > 0) {
+        val digitsLeftOfDecimal = amount.precision().toLong() - amount.scale()
+        if (digitsLeftOfDecimal > 8) throw InvalidMonetaryAmountException("Amount is outside the supported range")
+        val compact = if (amount.scale() > 2) amount.stripTrailingZeros() else amount
+        if (compact.scale() > 2) throw InvalidMonetaryAmountException("Amount must be exact to the cent")
+        val exact = compact.setScale(2, RoundingMode.UNNECESSARY)
+        if (exact.compareTo(minimum) < 0 || exact.compareTo(largestPositive) > 0) {
             throw InvalidMonetaryAmountException("Amount is outside the supported range")
         }
         return exact
