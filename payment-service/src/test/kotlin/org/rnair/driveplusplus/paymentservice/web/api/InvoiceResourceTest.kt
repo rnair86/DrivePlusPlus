@@ -24,6 +24,7 @@ import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceU
 import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoiceUseCase
 import org.rnair.driveplusplus.paymentservice.application.usecase.ListInvoicesForStudentUseCase
 import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
@@ -191,6 +192,25 @@ class InvoiceResourceTest {
         val resource = resource(cancel = cancel, record = record)
         assertThrows<OverpaymentException> { resource.recordPayment(id, RecordPaymentRequest(BigDecimal.TEN, "CASH")) }
         assertThrows<InvoiceAlreadyPaidException> { resource.cancel(id) }
+    }
+
+    @Test
+    fun invalidAmountsNeverReachTheUseCases() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000b230")
+        val dueDate = LocalDate.of(2026, 12, 20)
+        listOf("0.00", "-1.00", "10.001", "100000000.00").forEach { raw ->
+            val create = mockk<CreateInvoiceUseCase>()
+            val record = mockk<RecordPaymentUseCase>()
+            val api = resource(create = create, record = record)
+            assertThrows<InvalidMonetaryAmountException> {
+                api.create(CreateInvoiceRequest(studentId, null, BigDecimal(raw), dueDate))
+            }
+            assertThrows<InvalidMonetaryAmountException> {
+                api.recordPayment(UUID.randomUUID(), RecordPaymentRequest(BigDecimal(raw), "CASH"))
+            }
+            verify(exactly = 0) { create.execute(any(), any(), any(), any()) }
+            verify(exactly = 0) { record.execute(any(), any(), any()) }
+        }
     }
 
     private fun resource(
@@ -466,6 +486,97 @@ class InvoiceResourceHttpTest {
         assertEquals("CANCELLED", invoiceStatus(invoiceId))
     }
 
+    @Test
+    fun rejectsInvalidInvoiceAndPaymentAmountsWithoutChangingStoredState() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c331")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        listOf("0.00", "-1.00", "10.001", "100000000.00").forEach { amount ->
+            given()
+                .auth()
+                .oauth2(admin)
+                .contentType(ContentType.JSON)
+                .body("""{"studentId":"$studentId","enrollmentId":null,"amount":$amount,"dueDate":"2026-12-20"}""")
+                .`when`()
+                .post("/api/v1/invoices")
+                .then()
+                .statusCode(422)
+        }
+        assertEquals(0, countInvoices(studentId))
+
+        val invoiceId = createAsAdmin(studentId)
+        listOf("0", "-1.00", "1.001", "100000000.00").forEach { amount ->
+            given()
+                .auth()
+                .oauth2(admin)
+                .contentType(ContentType.JSON)
+                .body("""{"amount":$amount,"method":"CASH"}""")
+                .`when`()
+                .post("/api/v1/invoices/$invoiceId/payments")
+                .then()
+                .statusCode(422)
+        }
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(0, countPayments(invoiceId))
+    }
+
+    @Test
+    fun acceptsExactCentAmountsAndCompletesTheBalance() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c332")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val invoiceId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(admin)
+                    .contentType(ContentType.JSON)
+                    .body("""{"studentId":"$studentId","enrollmentId":null,"amount":"150.100","dueDate":"2026-12-20"}""")
+                    .`when`()
+                    .post("/api/v1/invoices")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        invoiceIds += invoiceId
+        assertEquals(0, BigDecimal("150.10").compareTo(storedAmount("SELECT amount FROM invoices WHERE id = ?1", invoiceId)))
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":"10.100","method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(201)
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(0, BigDecimal("10.10").compareTo(storedAmount("SELECT amount FROM payments WHERE invoice_id = ?1", invoiceId)))
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":"200.00","method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(422)
+        assertEquals(1, countPayments(invoiceId))
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":"140.00","method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(201)
+        assertEquals("PAID", invoiceStatus(invoiceId))
+        assertEquals(2, countPayments(invoiceId))
+    }
+
     private fun createAsAdmin(studentId: UUID): UUID {
         val id =
             given()
@@ -505,6 +616,17 @@ class InvoiceResourceHttpTest {
     private fun countInvoices(studentId: UUID): Long = count("SELECT COUNT(*) FROM invoices WHERE student_id = ?1", studentId)
 
     private fun countPayments(invoiceId: UUID): Long = count("SELECT COUNT(*) FROM payments WHERE invoice_id = ?1", invoiceId)
+
+    private fun storedAmount(
+        sql: String,
+        id: UUID,
+    ): BigDecimal =
+        QuarkusTransaction.requiringNew().call {
+            entityManager
+                .createNativeQuery(sql)
+                .setParameter(1, id)
+                .singleResult as BigDecimal
+        }
 
     private fun invoiceStatus(invoiceId: UUID): String =
         QuarkusTransaction.requiringNew().call {

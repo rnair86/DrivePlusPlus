@@ -12,6 +12,7 @@ import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentExcepti
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
 import org.rnair.driveplusplus.paymentservice.core.models.Payment
 import org.rnair.driveplusplus.paymentservice.core.models.PaymentId
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
@@ -62,7 +63,8 @@ class CreateInvoiceUseCase(
         amount: BigDecimal,
         dueDate: LocalDate,
     ): Invoice {
-        val invoice = Invoice(InvoiceId(UUID.randomUUID()), studentId, enrollmentId, amount, dueDate)
+        val cents = MonetaryAmount.requirePositiveCents(amount)
+        val invoice = Invoice(InvoiceId(UUID.randomUUID()), studentId, enrollmentId, cents, dueDate)
         if (enrollmentId == null) {
             invoiceRepository.save(invoice)
         } else if (!invoiceRepository.insertIfAbsent(invoice)) {
@@ -72,7 +74,7 @@ class CreateInvoiceUseCase(
             EventEnvelope(
                 eventType = "payment.invoice.created",
                 source = "payment-service",
-                payload = InvoiceCreatedPayload(invoice.id.value, studentId, amount, dueDate),
+                payload = InvoiceCreatedPayload(invoice.id.value, studentId, cents, dueDate),
             ),
         )
         return invoice
@@ -86,13 +88,14 @@ class GenerateInvoiceOnEnrollmentUseCase(
 ) {
     @Transactional
     fun execute(payload: EnrollmentCreatedPayload) {
+        val cents = MonetaryAmount.enrollmentPrice(payload.coursePrice) ?: return
         val dueDate = LocalDate.now().plusDays(14)
         val invoice =
             Invoice(
                 InvoiceId(UUID.randomUUID()),
                 payload.studentId,
                 payload.enrollmentId,
-                payload.coursePrice,
+                cents,
                 dueDate,
             )
         if (!invoiceRepository.insertIfAbsent(invoice)) return
@@ -100,7 +103,7 @@ class GenerateInvoiceOnEnrollmentUseCase(
             EventEnvelope(
                 eventType = "payment.invoice.created",
                 source = "payment-service",
-                payload = InvoiceCreatedPayload(invoice.id.value, payload.studentId, payload.coursePrice, dueDate),
+                payload = InvoiceCreatedPayload(invoice.id.value, payload.studentId, cents, dueDate),
             ),
         )
     }
@@ -118,22 +121,23 @@ class RecordPaymentUseCase(
         amount: BigDecimal,
         method: String,
     ): Payment {
+        val cents = MonetaryAmount.requirePositiveCents(amount)
         val invoice = invoiceRepository.findByIdForUpdate(invoiceId) ?: throw InvoiceNotFoundException(invoiceId)
         if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(invoiceId)
         if (invoice.status == InvoiceStatus.PAID) throw InvoiceAlreadyPaidException(invoiceId)
 
         val alreadyPaid = paymentRepository.sumPaidForInvoice(invoiceId)
-        val newTotal = alreadyPaid.add(amount)
+        val newTotal = alreadyPaid.add(cents)
         if (newTotal.compareTo(invoice.amount) > 0) throw OverpaymentException(invoiceId)
 
-        val payment = paymentRepository.save(Payment(PaymentId(UUID.randomUUID()), invoiceId, amount, Instant.now(), method))
+        val payment = paymentRepository.save(Payment(PaymentId(UUID.randomUUID()), invoiceId, cents, Instant.now(), method))
         if (newTotal.compareTo(invoice.amount) == 0) invoiceRepository.updateStatus(invoiceId, InvoiceStatus.PAID)
 
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "payment.received",
                 source = "payment-service",
-                payload = PaymentReceivedPayload(invoiceId.value, invoice.studentId, amount, payment.paidAt),
+                payload = PaymentReceivedPayload(invoiceId.value, invoice.studentId, cents, payment.paidAt),
             ),
         )
         return payment

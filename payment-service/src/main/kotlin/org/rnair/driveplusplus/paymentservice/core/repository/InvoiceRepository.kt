@@ -4,6 +4,7 @@ import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentRep
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
+import org.rnair.driveplusplus.paymentservice.core.models.NonpositiveBillingRecord
 import java.time.LocalDate
 import java.util.UUID
 
@@ -13,6 +14,8 @@ interface InvoiceRepository {
     fun insertIfAbsent(invoice: Invoice): Boolean
 
     fun duplicateEnrollmentPreflight(): List<DuplicateEnrollmentReport>
+
+    fun nonpositiveAmountPreflight(): List<NonpositiveBillingRecord>
 
     fun findByInvoiceId(id: InvoiceId): Invoice?
 

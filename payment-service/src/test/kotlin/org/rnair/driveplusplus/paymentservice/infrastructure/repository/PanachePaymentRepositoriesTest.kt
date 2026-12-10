@@ -2,20 +2,29 @@ package org.rnair.driveplusplus.paymentservice.infrastructure.repository
 
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
 import org.rnair.driveplusplus.paymentservice.core.models.Payment
 import org.rnair.driveplusplus.paymentservice.core.models.PaymentId
 import java.math.BigDecimal
+import java.sql.SQLException
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import javax.sql.DataSource
 
 @QuarkusTest
 class PanachePaymentRepositoriesTest {
+    @Inject
+    lateinit var dataSource: DataSource
+
     @Test
     @TestTransaction
     fun sumsPaymentsForAnInvoice() {
@@ -127,6 +136,86 @@ class PanachePaymentRepositoriesTest {
         assertEquals(InvoiceStatus.CANCELLED, stored?.status)
         assertEquals(0, BigDecimal("100.00").compareTo(stored!!.amount))
         assertEquals(null, invoices.findByInvoiceId(replay.id))
+    }
+
+    @Test
+    @TestTransaction
+    fun repositoryRejectsNonpositiveAmountsBeforeWriting() {
+        val invoices = PanacheInvoiceRepository()
+        val payments = PanachePaymentRepository()
+        val invoice = invoice(LocalDate.of(2026, 12, 20)).copy(amount = BigDecimal.ZERO)
+
+        assertThrows<InvalidMonetaryAmountException> { invoices.save(invoice) }
+        assertThrows<InvalidMonetaryAmountException> { invoices.insertIfAbsent(invoice.copy(amount = BigDecimal("-1.00"))) }
+        assertThrows<InvalidMonetaryAmountException> { payments.save(payment(invoice.id, BigDecimal("0.001"))) }
+        assertEquals(null, invoices.findByInvoiceId(invoice.id))
+    }
+
+    @Test
+    @TestTransaction
+    fun legacyZeroInvoiceStaysOutOfRemindersAndInThePreflight() {
+        val invoices = PanacheInvoiceRepository()
+        val entityManager = invoices.getEntityManager()
+        entityManager.createNativeQuery("ALTER TABLE invoices DISABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
+        entityManager.createNativeQuery("ALTER TABLE payments DISABLE TRIGGER payments_reject_nonpositive_amount").executeUpdate()
+        val legacyId = UUID.randomUUID()
+        val paymentId = UUID.randomUUID()
+        val studentId = UUID.randomUUID()
+        entityManager
+            .createNativeQuery(
+                "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (:id, :studentId, 0.00, :dueDate, 'PENDING')",
+            ).setParameter("id", legacyId)
+            .setParameter("studentId", studentId)
+            .setParameter("dueDate", LocalDate.now().plusDays(1))
+            .executeUpdate()
+        entityManager
+            .createNativeQuery(
+                "INSERT INTO payments (id, invoice_id, amount, paid_at, method) VALUES (:id, :invoiceId, 0.00, TIMESTAMP '2026-10-22 12:00:00+00', 'CASH')",
+            ).setParameter("id", paymentId)
+            .setParameter("invoiceId", legacyId)
+            .executeUpdate()
+        entityManager.createNativeQuery("ALTER TABLE invoices ENABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
+        entityManager.createNativeQuery("ALTER TABLE payments ENABLE TRIGGER payments_reject_nonpositive_amount").executeUpdate()
+
+        assertEquals(false, invoices.findDueReminders(3).any { it.id.value == legacyId })
+
+        invoices.updateStatus(InvoiceId(legacyId), InvoiceStatus.CANCELLED)
+        entityManager.clear()
+        val afterStatusChange = invoices.findByInvoiceId(InvoiceId(legacyId))
+        assertEquals(InvoiceStatus.CANCELLED, afterStatusChange?.status)
+        assertEquals(0, BigDecimal.ZERO.compareTo(afterStatusChange!!.amount))
+
+        val reported = invoices.nonpositiveAmountPreflight()
+        val invoiceReport = reported.single { it.id == legacyId }
+        val paymentReport = reported.single { it.id == paymentId }
+        assertEquals("invoice", invoiceReport.recordType)
+        assertEquals("CANCELLED", invoiceReport.status)
+        assertEquals(0, BigDecimal.ZERO.compareTo(invoiceReport.amount))
+        assertEquals("payment", paymentReport.recordType)
+        assertEquals(legacyId, paymentReport.invoiceId)
+        assertEquals(0, BigDecimal.ZERO.compareTo(paymentReport.amount))
+    }
+
+    @Test
+    fun databaseRejectsANewNonpositiveAmount() {
+        dataSource.connection.use { connection ->
+            connection.autoCommit = false
+            try {
+                connection
+                    .prepareStatement(
+                        "INSERT INTO invoices (id, student_id, amount, due_date, status) VALUES (?, ?, 0.00, DATE '2026-12-20', 'PENDING')",
+                    ).use { statement ->
+                        statement.setObject(1, UUID.randomUUID())
+                        statement.setObject(2, UUID.randomUUID())
+                        statement.executeUpdate()
+                    }
+                throw AssertionError("zero invoice was stored")
+            } catch (e: SQLException) {
+                assertTrue(e.message!!.contains("billing amount must be positive"), e.message)
+            } finally {
+                connection.rollback()
+            }
+        }
     }
 
     private fun invoice(
