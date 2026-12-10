@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.repository
 
-import com.rabbitmq.client.ConnectionFactory
 import io.agroal.api.AgroalDataSource
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
@@ -132,32 +131,30 @@ class EnrollmentInvoiceUniquenessTest {
             assertEquals("CANCELLED", status(cancelledInvoice))
 
             val body = payload(enrollmentId, BigDecimal("150.00"))
-            val events = invoiceCreatedQueue()
-            try {
-                val start = CountDownLatch(1)
-                val finished = CountDownLatch(8)
-                val failures = AtomicInteger()
-                repeat(8) {
-                    Thread {
-                        start.await()
-                        try {
-                            generate.execute(body)
-                        } catch (_: Exception) {
-                            failures.incrementAndGet()
-                        } finally {
-                            finished.countDown()
-                        }
-                    }.start()
-                }
-                start.countDown()
-                assertTrue(finished.await(30, TimeUnit.SECONDS))
-                assertEquals(0, failures.get())
-                assertEquals(1, countEnrollment(enrollmentId))
-                val invoiceId = invoiceId(enrollmentId)
-                assertEquals(1, events.countContaining(invoiceId.toString()))
-            } finally {
-                events.close()
+            val raceStartedAt = java.time.Instant.now()
+            val start = CountDownLatch(1)
+            val finished = CountDownLatch(8)
+            val failures = AtomicInteger()
+            repeat(8) {
+                Thread {
+                    start.await()
+                    try {
+                        generate.execute(body)
+                    } catch (_: Exception) {
+                        failures.incrementAndGet()
+                    } finally {
+                        finished.countDown()
+                    }
+                }.start()
             }
+            start.countDown()
+            assertTrue(finished.await(30, TimeUnit.SECONDS))
+            assertEquals(0, failures.get())
+            assertEquals(1, countEnrollment(enrollmentId))
+            val invoiceId = invoiceId(enrollmentId)
+            val events = invoiceCreatedEventsSince(raceStartedAt)
+            assertEquals(listOf(invoiceId.toString()), events.map { it.invoiceId })
+            assertEquals(1, events.map { it.eventId }.distinct().size)
         } finally {
             deleteEnrollment(cancelledEnrollment)
             deleteEnrollment(enrollmentId)
@@ -288,6 +285,14 @@ class EnrollmentInvoiceUniquenessTest {
         QuarkusTransaction.requiringNew().run {
             entityManager
                 .createNativeQuery(
+                    """
+                    DELETE FROM outbox_events
+                    WHERE payload->>'invoiceId' IN (SELECT id::text FROM invoices WHERE enrollment_id = ?1)
+                    """.trimIndent(),
+                ).setParameter(1, enrollmentId)
+                .executeUpdate()
+            entityManager
+                .createNativeQuery(
                     "DELETE FROM payments WHERE invoice_id IN (SELECT id FROM invoices WHERE enrollment_id = ?1)",
                 ).setParameter(1, enrollmentId)
                 .executeUpdate()
@@ -303,15 +308,27 @@ class EnrollmentInvoiceUniquenessTest {
             checkNotNull(javaClass.classLoader.getResource("db/preflight/reconcile-duplicate-enrollment-invoices.sql"))
                 .readText()
         dataSource.connection.use { connection ->
+            val previous = connection.autoCommit
+            connection.autoCommit = false
             try {
                 connection.createStatement().execute("SET search_path TO $schema")
                 sql
                     .split(";")
-                    .map { it.trim() }
-                    .filter { statement -> statement.lines().any { it.isNotBlank() && !it.trim().startsWith("--") } }
+                    .map { statement ->
+                        statement
+                            .lines()
+                            .filter { !it.trim().startsWith("--") }
+                            .joinToString("\n")
+                            .trim()
+                    }.filter { it.isNotEmpty() && !it.equals("BEGIN", true) && !it.equals("COMMIT", true) }
                     .forEach { statement -> connection.createStatement().execute(statement) }
+                connection.commit()
+            } catch (failure: Exception) {
+                connection.rollback()
+                throw failure
             } finally {
                 connection.createStatement().execute("SET search_path TO public")
+                connection.autoCommit = previous
             }
         }
     }
@@ -352,19 +369,23 @@ class EnrollmentInvoiceUniquenessTest {
                 .singleResult as UUID
         }
 
-    private fun invoiceCreatedQueue(): InvoiceCreatedQueue {
-        val factory =
-            ConnectionFactory().apply {
-                host = "localhost"
-                username = "admin_user"
-                password = "AdminPassword123"
-            }
-        val connection = factory.newConnection()
-        val channel = connection.createChannel()
-        val queue = channel.queueDeclare("", false, true, true, null).queue
-        channel.queueBind(queue, "dpp.events", "payment.invoice.created")
-        return InvoiceCreatedQueue(connection, channel, queue)
-    }
+    private fun invoiceCreatedEventsSince(start: java.time.Instant): List<CreatedInvoiceEvent> =
+        QuarkusTransaction.requiringNew().call {
+            @Suppress("UNCHECKED_CAST")
+            val rows =
+                entityManager
+                    .createNativeQuery(
+                        """
+                        SELECT event_id::text, payload->>'invoiceId'
+                        FROM outbox_events
+                        WHERE event_type = 'payment.invoice.created'
+                          AND created_at >= ?1
+                        ORDER BY id
+                        """.trimIndent(),
+                    ).setParameter(1, java.sql.Timestamp.from(start.minusSeconds(1)))
+                    .resultList as List<Array<Any>>
+            rows.map { CreatedInvoiceEvent(it[0] as String, it[1] as String) }
+        }
 
     private fun dropSchema(schema: String) {
         dataSource.connection.use { connection ->
@@ -375,28 +396,7 @@ class EnrollmentInvoiceUniquenessTest {
     private fun schemaName() = "dpp14_" + UUID.randomUUID().toString().replace("-", "")
 }
 
-private class InvoiceCreatedQueue(
-    private val connection: com.rabbitmq.client.Connection,
-    private val channel: com.rabbitmq.client.Channel,
-    private val queue: String,
-) : AutoCloseable {
-    fun countContaining(text: String): Int {
-        var seen = 0
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (System.nanoTime() < deadline) {
-            val message = channel.basicGet(queue, true)
-            if (message == null) {
-                if (seen > 0) break
-                Thread.sleep(100)
-                continue
-            }
-            if (String(message.body).contains(text)) seen++
-        }
-        return seen
-    }
-
-    override fun close() {
-        channel.close()
-        connection.close()
-    }
-}
+private data class CreatedInvoiceEvent(
+    val eventId: String,
+    val invoiceId: String,
+)
