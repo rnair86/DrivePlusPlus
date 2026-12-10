@@ -25,6 +25,8 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
         try {
             val url = createSchema()
             createTopology()
+            val proxyPort = OutboxBrokerProxy.start()
+            undo.addLast { OutboxBrokerProxy.stop() }
             // The service accounts may not read or write disposable names, so the test channels use the broker admin.
             val prefixes = bindings.keys.map { "mp.messaging.incoming.$it" }
             prefixes
@@ -33,6 +35,8 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
                 bindings.keys.associate { "mp.messaging.incoming.$it.queue.name" to "$run.$it" } +
                 mapOf(
                     "quarkus.datasource.jdbc.url" to "$url?currentSchema=$run",
+                    "dpp.outbox.rabbitmq.host" to "127.0.0.1",
+                    "dpp.outbox.rabbitmq.port" to proxyPort.toString(),
                     "dpp.outbox.rabbitmq.exchange" to run,
                     "dpp.outbox.rabbitmq.username" to "admin_user",
                     "dpp.outbox.rabbitmq.password" to "AdminPassword123",

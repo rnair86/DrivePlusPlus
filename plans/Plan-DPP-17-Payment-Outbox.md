@@ -44,7 +44,7 @@ The shared relay, table, and publisher already match `design/outbox-reuse-decisi
 ## Execution Checklist
 
 - [x] Atomic reminder and overdue claims, and use cases that publish only claimed rows
-- [x] Remove the outgoing channel and state the relay is enabled
+- [x] Remove the outgoing channel and leave the relay disabled until the target binding is verified
 - [x] Publish enrollment fixtures with the AMQP client
 - [x] Unit and integration tests for the acceptance criteria
 - [x] `.\gradlew.bat :payment-service:test` and spotless (85 tests, 0 failures)

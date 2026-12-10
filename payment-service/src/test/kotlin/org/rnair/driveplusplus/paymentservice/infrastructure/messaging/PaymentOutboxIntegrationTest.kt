@@ -145,21 +145,11 @@ class PaymentOutboxIntegrationTest {
                 eventId(reminded, "payment.reminder.due"),
                 eventId(late, "payment.overdue"),
             )
-        val down =
-            com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender(
-                "127.0.0.1",
-                1,
-                "admin_user",
-                "AdminPassword123",
-                exchange(),
-                java.util.Optional.empty(),
-                "payment-service",
-                Duration.ofSeconds(1),
-            )
+        OutboxBrokerProxy.cut()
         try {
-            assertEquals(0, relay(down).drain())
+            assertEquals(0, relay(sender).drain())
         } finally {
-            down.close()
+            OutboxBrokerProxy.start()
         }
         expected.forEach { id ->
             assertNull(publishedAtEvent(id))
@@ -262,13 +252,22 @@ class PaymentOutboxIntegrationTest {
                     QuarkusTransaction.requiringNew().run {
                         work()
                         claimed.countDown()
-                        release.await(20, TimeUnit.SECONDS)
+                        if (!release.await(20, TimeUnit.SECONDS)) throw IllegalStateException("holder was never released")
                     }
                 }
             assertTrue(claimed.await(20, TimeUnit.SECONDS))
-            work()
-            release.countDown()
+            val second = Executors.newSingleThreadExecutor()
+            var secondFailed: Throwable? = null
+            try {
+                second.submit { work() }.get(5, TimeUnit.SECONDS)
+            } catch (failure: Throwable) {
+                secondFailed = failure
+            } finally {
+                release.countDown()
+                second.shutdownNow()
+            }
             held.get(20, TimeUnit.SECONDS)
+            if (secondFailed != null) throw secondFailed
         } finally {
             release.countDown()
             executor.shutdownNow()
@@ -366,7 +365,8 @@ class PaymentOutboxIntegrationTest {
     ) {
         val root = json(delivery.body)
         assertEquals(2, delivery.deliveryMode)
-        assertEquals(root.get("eventType").asText(), delivery.routingKey)
+        val storedType = query("SELECT event_type FROM outbox_events WHERE event_id = ?1", eventId).single()
+        assertEquals(storedType, delivery.routingKey)
         assertEquals(eventId.toString(), root.get("eventId").asText())
         val storedPayload = query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single()
         assertEquals(json(storedPayload), root.get("payload"))
