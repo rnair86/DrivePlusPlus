@@ -22,4 +22,6 @@ class PanachePaymentRepository :
     }
 
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal = find("invoiceId", invoiceId.value).list().sumOf { it.amount }
+
+    override fun existsForInvoice(invoiceId: InvoiceId): Boolean = count("invoiceId", invoiceId.value) > 0
 }

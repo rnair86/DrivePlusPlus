@@ -16,6 +16,8 @@ import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmen
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceHasPaymentsException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceNotFoundException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
@@ -380,24 +382,43 @@ class InvoiceUseCasesTest {
     }
 
     @Test
-    fun cancelsPendingInvoiceWithoutPublishing() {
-        val existing = invoice()
-        val repo = mockk<InvoiceRepository>()
-        every { repo.findByInvoiceId(existing.id) } returns existing
-        every { repo.updateStatus(existing.id, InvoiceStatus.CANCELLED) } just runs
+    fun cancelsUnpaidPendingAndOverdueInvoicesUnderTheInvoiceLock() {
+        listOf(InvoiceStatus.PENDING, InvoiceStatus.OVERDUE).forEach { status ->
+            val existing = invoice(status = status)
+            val repo = mockk<InvoiceRepository>()
+            val payments = mockk<PaymentRepository>()
+            every { repo.findByIdForUpdate(existing.id) } returns existing
+            every { payments.existsForInvoice(existing.id) } returns false
+            every { repo.updateStatus(existing.id, InvoiceStatus.CANCELLED) } just runs
 
-        CancelInvoiceUseCase(repo).execute(existing.id)
+            CancelInvoiceUseCase(repo, payments).execute(existing.id)
 
-        verify(exactly = 1) { repo.updateStatus(existing.id, InvoiceStatus.CANCELLED) }
+            verify(exactly = 1) { repo.updateStatus(existing.id, InvoiceStatus.CANCELLED) }
+            verify(exactly = 0) { repo.findByInvoiceId(any()) }
+        }
+    }
+
+    @Test
+    fun rejectsCancellingAPartiallyPaidInvoice() {
+        listOf(InvoiceStatus.PENDING, InvoiceStatus.OVERDUE).forEach { status ->
+            val existing = invoice(status = status)
+            val repo = mockk<InvoiceRepository>()
+            val payments = mockk<PaymentRepository>()
+            every { repo.findByIdForUpdate(existing.id) } returns existing
+            every { payments.existsForInvoice(existing.id) } returns true
+
+            assertThrows<InvoiceHasPaymentsException> { CancelInvoiceUseCase(repo, payments).execute(existing.id) }
+            verify(exactly = 0) { repo.updateStatus(any(), any()) }
+        }
     }
 
     @Test
     fun throwsWhenCancellingAPaidInvoice() {
         val existing = invoice(status = InvoiceStatus.PAID)
         val repo = mockk<InvoiceRepository>()
-        every { repo.findByInvoiceId(existing.id) } returns existing
+        every { repo.findByIdForUpdate(existing.id) } returns existing
 
-        assertThrows<InvoiceAlreadyPaidException> { CancelInvoiceUseCase(repo).execute(existing.id) }
+        assertThrows<InvoiceAlreadyPaidException> { CancelInvoiceUseCase(repo, mockk()).execute(existing.id) }
         verify(exactly = 0) { repo.updateStatus(any(), any()) }
     }
 
@@ -405,9 +426,19 @@ class InvoiceUseCasesTest {
     fun throwsWhenCancellingAnAlreadyCancelledInvoice() {
         val existing = invoice(status = InvoiceStatus.CANCELLED)
         val repo = mockk<InvoiceRepository>()
-        every { repo.findByInvoiceId(existing.id) } returns existing
+        every { repo.findByIdForUpdate(existing.id) } returns existing
 
-        assertThrows<InvoiceCancelledException> { CancelInvoiceUseCase(repo).execute(existing.id) }
+        assertThrows<InvoiceCancelledException> { CancelInvoiceUseCase(repo, mockk()).execute(existing.id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
+    }
+
+    @Test
+    fun throwsNotFoundWhenCancellingAMissingInvoice() {
+        val id = InvoiceId(UUID.randomUUID())
+        val repo = mockk<InvoiceRepository>()
+        every { repo.findByIdForUpdate(id) } returns null
+
+        assertThrows<InvoiceNotFoundException> { CancelInvoiceUseCase(repo, mockk()).execute(id) }
         verify(exactly = 0) { repo.updateStatus(any(), any()) }
     }
 

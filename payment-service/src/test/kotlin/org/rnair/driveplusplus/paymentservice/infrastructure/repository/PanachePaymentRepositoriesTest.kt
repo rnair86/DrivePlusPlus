@@ -1,13 +1,19 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.repository
 
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceHasPaymentsException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
@@ -18,12 +24,25 @@ import java.sql.SQLException
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
 @QuarkusTest
 class PanachePaymentRepositoriesTest {
     @Inject
     lateinit var dataSource: DataSource
+
+    @Inject
+    lateinit var entityManager: EntityManager
+
+    @Inject
+    lateinit var cancel: CancelInvoiceUseCase
+
+    @Inject
+    lateinit var record: RecordPaymentUseCase
 
     @Test
     @TestTransaction
@@ -33,11 +52,13 @@ class PanachePaymentRepositoriesTest {
         val invoice = invoices.save(invoice(LocalDate.of(2026, 11, 5)))
 
         assertEquals(0, payments.sumPaidForInvoice(invoice.id).compareTo(BigDecimal.ZERO))
+        assertEquals(false, payments.existsForInvoice(invoice.id))
 
         payments.save(payment(invoice.id, BigDecimal("40.00")))
         payments.save(payment(invoice.id, BigDecimal("10.00")))
 
         assertEquals(0, payments.sumPaidForInvoice(invoice.id).compareTo(BigDecimal("50.00")))
+        assertEquals(true, payments.existsForInvoice(invoice.id))
     }
 
     @Test
@@ -350,6 +371,101 @@ class PanachePaymentRepositoriesTest {
         }
     }
 
+    @Test
+    fun cancellationWaitsForAPaymentThatCommitsFirstAndIsRejected() {
+        val invoiceId = committedInvoice()
+        try {
+            val outcome =
+                whileLockHeld(
+                    holder = { record.execute(invoiceId, BigDecimal("40.00"), "CASH") },
+                    waiter = { cancel.execute(invoiceId) },
+                )
+
+            assertTrue(outcome.exceptionOrNull() is InvoiceHasPaymentsException, outcome.toString())
+            assertEquals("PENDING", committedText("SELECT status FROM invoices WHERE id = ?", invoiceId.value))
+            assertEquals("40.00", committedText("SELECT string_agg(amount::text, ',') FROM payments WHERE invoice_id = ?", invoiceId.value))
+        } finally {
+            deleteCommitted(invoiceId)
+        }
+    }
+
+    @Test
+    fun paymentWaitsForACancellationThatCommitsFirstAndIsRejected() {
+        val invoiceId = committedInvoice()
+        try {
+            val outcome =
+                whileLockHeld(
+                    holder = { cancel.execute(invoiceId) },
+                    waiter = { record.execute(invoiceId, BigDecimal("40.00"), "CASH") },
+                )
+
+            assertTrue(outcome.exceptionOrNull() is InvoiceCancelledException, outcome.toString())
+            assertEquals("CANCELLED", committedText("SELECT status FROM invoices WHERE id = ?", invoiceId.value))
+            assertEquals("0", committedText("SELECT count(*)::text FROM payments WHERE invoice_id = ?", invoiceId.value))
+        } finally {
+            deleteCommitted(invoiceId)
+        }
+    }
+
+    private fun whileLockHeld(
+        holder: () -> Unit,
+        waiter: () -> Unit,
+    ): Result<Unit> {
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val holderPid = CompletableFuture<Int>()
+            val release = CountDownLatch(1)
+            val held =
+                executor.submit {
+                    QuarkusTransaction.requiringNew().run {
+                        holder()
+                        holderPid.complete((entityManager.createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt())
+                        release.await(30, TimeUnit.SECONDS)
+                    }
+                }
+            val pid = holderPid.get(30, TimeUnit.SECONDS)
+            val waiting = executor.submit<Result<Unit>> { runCatching(waiter) }
+            awaitBlockedBy(pid)
+            release.countDown()
+            held.get(30, TimeUnit.SECONDS)
+            return waiting.get(30, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun awaitBlockedBy(pid: Int) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (System.nanoTime() < deadline) {
+            val blocked =
+                dataSource.connection.use { connection ->
+                    text(connection, "SELECT count(*)::text FROM pg_stat_activity WHERE ?::int = ANY(pg_blocking_pids(pid))", pid)
+                }
+            if (blocked != "0") return
+            Thread.sleep(20)
+        }
+        throw AssertionError("no transaction waited on the invoice lock")
+    }
+
+    private fun committedInvoice(): InvoiceId =
+        QuarkusTransaction.requiringNew().call { PanacheInvoiceRepository().save(invoice(LocalDate.of(2026, 12, 20))).id }
+
+    private fun committedText(
+        sql: String,
+        id: UUID,
+    ): String = dataSource.connection.use { connection -> text(connection, sql, id) }
+
+    private fun deleteCommitted(invoiceId: InvoiceId) {
+        dataSource.connection.use { connection ->
+            listOf("DELETE FROM payments WHERE invoice_id = ?", "DELETE FROM invoices WHERE id = ?").forEach { sql ->
+                connection.prepareStatement(sql).use { statement ->
+                    statement.setObject(1, invoiceId.value)
+                    statement.executeUpdate()
+                }
+            }
+        }
+    }
+
     private fun rejectAmount(
         connection: java.sql.Connection,
         sql: String,
@@ -371,7 +487,7 @@ class PanachePaymentRepositoriesTest {
     private fun text(
         connection: java.sql.Connection,
         sql: String,
-        id: UUID,
+        id: Any,
     ): String =
         connection.prepareStatement(sql).use { statement ->
             statement.setObject(1, id)

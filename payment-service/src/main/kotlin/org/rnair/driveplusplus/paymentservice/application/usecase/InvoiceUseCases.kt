@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceHasPaymentsException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceNotFoundException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
@@ -146,16 +147,16 @@ class RecordPaymentUseCase(
 
 @ApplicationScoped
 class CancelInvoiceUseCase(
-    private val repo: InvoiceRepository,
+    private val invoiceRepository: InvoiceRepository,
+    private val paymentRepository: PaymentRepository,
 ) {
     @Transactional
     fun execute(id: InvoiceId) {
-        val invoice = repo.findByInvoiceId(id) ?: throw InvoiceNotFoundException(id)
-        when (invoice.status) {
-            InvoiceStatus.PAID -> throw InvoiceAlreadyPaidException(id)
-            InvoiceStatus.CANCELLED -> throw InvoiceCancelledException(id)
-            InvoiceStatus.PENDING, InvoiceStatus.OVERDUE -> repo.updateStatus(id, InvoiceStatus.CANCELLED)
-        }
+        val invoice = invoiceRepository.findByIdForUpdate(id) ?: throw InvoiceNotFoundException(id)
+        if (invoice.status == InvoiceStatus.PAID) throw InvoiceAlreadyPaidException(id)
+        if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(id)
+        if (paymentRepository.existsForInvoice(id)) throw InvoiceHasPaymentsException(id)
+        invoiceRepository.updateStatus(id, InvoiceStatus.CANCELLED)
     }
 }
 

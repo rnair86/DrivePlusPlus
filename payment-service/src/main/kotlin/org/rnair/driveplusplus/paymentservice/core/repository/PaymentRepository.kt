@@ -8,4 +8,6 @@ interface PaymentRepository {
     fun save(payment: Payment): Payment
 
     fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal
+
+    fun existsForInvoice(invoiceId: InvoiceId): Boolean
 }

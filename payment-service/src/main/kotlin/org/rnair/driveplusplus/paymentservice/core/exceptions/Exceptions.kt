@@ -18,6 +18,10 @@ class InvoiceCancelledException(
     id: InvoiceId,
 ) : ConflictException("Invoice is cancelled: ${id.value}")
 
+class InvoiceHasPaymentsException(
+    id: InvoiceId,
+) : ConflictException("Invoice has recorded payments: ${id.value}")
+
 class OverpaymentException(
     id: InvoiceId,
 ) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}")
