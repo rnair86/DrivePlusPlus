@@ -5,9 +5,18 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.security.identity.SecurityIdentity
+import io.quarkus.test.common.QuarkusTestResource
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
+import io.smallrye.jwt.build.Jwt
+import jakarta.inject.Inject
+import jakarta.persistence.EntityManager
 import jakarta.ws.rs.ForbiddenException
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -25,6 +34,7 @@ import org.rnair.driveplusplus.paymentservice.web.dtos.CreateInvoiceRequest
 import org.rnair.driveplusplus.paymentservice.web.dtos.RecordPaymentRequest
 import java.math.BigDecimal
 import java.security.Principal
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -216,4 +226,213 @@ class InvoiceResourceTest {
         amount = BigDecimal("150.00"),
         dueDate = dueDate,
     )
+}
+
+@QuarkusTest
+@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
+class InvoiceResourceHttpTest {
+    @Inject
+    lateinit var entityManager: EntityManager
+
+    private val invoiceIds = mutableListOf<UUID>()
+
+    @AfterEach
+    fun cleanup() {
+        if (invoiceIds.isEmpty()) return
+        QuarkusTransaction.requiringNew().run {
+            invoiceIds.forEach { id ->
+                entityManager.createNativeQuery("DELETE FROM payments WHERE invoice_id = ?1").setParameter(1, id).executeUpdate()
+                entityManager.createNativeQuery("DELETE FROM invoices WHERE id = ?1").setParameter(1, id).executeUpdate()
+            }
+        }
+        invoiceIds.clear()
+    }
+
+    @Test
+    fun anonymousCallsReturn401() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c301")
+        given()
+            .`when`()
+            .get("/api/v1/invoices?studentId=$studentId")
+            .then()
+            .statusCode(401)
+        given()
+            .contentType(ContentType.JSON)
+            .body(invoiceBody(studentId))
+            .`when`()
+            .post("/api/v1/invoices")
+            .then()
+            .statusCode(401)
+        assertEquals(0, countInvoices(studentId))
+    }
+
+    @Test
+    fun forbiddenCallsReturn403AndLeaveBillingUnchanged() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c311")
+        val otherId = UUID.fromString("00000000-0000-0000-0000-00000000c312")
+        val student = token(studentId.toString(), "STUDENT")
+        val instructor = token(studentId.toString(), "INSTRUCTOR")
+
+        given()
+            .auth()
+            .oauth2(
+                student,
+            ).contentType(ContentType.JSON)
+            .body(invoiceBody(studentId))
+            .`when`()
+            .post("/api/v1/invoices")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .get("/api/v1/invoices?studentId=$studentId")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .get("/api/v1/invoices?studentId=$otherId")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(
+                token(studentId.toString().uppercase(), "STUDENT"),
+            ).`when`()
+            .get("/api/v1/invoices?studentId=$studentId")
+            .then()
+            .statusCode(403)
+        assertEquals(0, countInvoices(studentId))
+
+        val invoiceId = createAsAdmin(studentId)
+        val paymentsBefore = countPayments(invoiceId)
+
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .delete("/api/v1/invoices/$invoiceId")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":10.00,"method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .delete("/api/v1/invoices/$invoiceId")
+            .then()
+            .statusCode(403)
+
+        assertEquals("PENDING", invoiceStatus(invoiceId))
+        assertEquals(paymentsBefore, countPayments(invoiceId))
+    }
+
+    @Test
+    fun administratorCanListCreateCancelAndRecordPayment() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c321")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val invoiceId = createAsAdmin(studentId)
+
+        given()
+            .auth()
+            .oauth2(
+                token(studentId.toString(), "STUDENT"),
+            ).`when`()
+            .get("/api/v1/invoices?studentId=$studentId")
+            .then()
+            .statusCode(200)
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/invoices?studentId=$studentId")
+            .then()
+            .statusCode(200)
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"amount":10.00,"method":"CASH"}""")
+            .`when`()
+            .post("/api/v1/invoices/$invoiceId/payments")
+            .then()
+            .statusCode(201)
+        assertEquals(1, countPayments(invoiceId))
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/invoices/$invoiceId")
+            .then()
+            .statusCode(204)
+        assertEquals("CANCELLED", invoiceStatus(invoiceId))
+    }
+
+    private fun createAsAdmin(studentId: UUID): UUID {
+        val id =
+            given()
+                .auth()
+                .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                .contentType(ContentType.JSON)
+                .body(invoiceBody(studentId))
+                .`when`()
+                .post("/api/v1/invoices")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path<String>("id")
+        val invoiceId = UUID.fromString(id)
+        invoiceIds += invoiceId
+        return invoiceId
+    }
+
+    private fun invoiceBody(studentId: UUID) = """{"studentId":"$studentId","enrollmentId":null,"amount":150.00,"dueDate":"2026-12-20"}"""
+
+    private fun token(
+        subject: String,
+        role: String,
+    ) = Jwt
+        .issuer("user-service")
+        .subject(subject)
+        .groups(setOf(role))
+        .expiresIn(Duration.ofMinutes(5))
+        .sign()
+
+    private fun countInvoices(studentId: UUID): Long = count("SELECT COUNT(*) FROM invoices WHERE student_id = ?1", studentId)
+
+    private fun countPayments(invoiceId: UUID): Long = count("SELECT COUNT(*) FROM payments WHERE invoice_id = ?1", invoiceId)
+
+    private fun invoiceStatus(invoiceId: UUID): String =
+        QuarkusTransaction.requiringNew().call {
+            entityManager
+                .createNativeQuery("SELECT status FROM invoices WHERE id = ?1")
+                .setParameter(1, invoiceId)
+                .singleResult
+                .toString()
+        }
+
+    private fun count(
+        sql: String,
+        id: UUID,
+    ): Long =
+        QuarkusTransaction.requiringNew().call {
+            (
+                entityManager
+                    .createNativeQuery(sql)
+                    .setParameter(1, id)
+                    .singleResult as Number
+            ).toLong()
+        }
 }

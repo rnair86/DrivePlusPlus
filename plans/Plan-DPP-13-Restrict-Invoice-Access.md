@@ -36,3 +36,5 @@ Role and ownership checks belong at the web adapter. Core and application use ca
 - [x] Enforce admin mutations and student-or-admin reads in `InvoiceResource`.
 - [x] Confirm `EnrollmentCreatedListenerTest` still covers invoice generation without a caller.
 - [x] Run `:payment-service:test` and record the result.
+- [x] Compare the JWT subject directly with `studentId.toString()`.
+- [x] Add HTTP coverage for 401, 403, and unchanged invoices and payments.

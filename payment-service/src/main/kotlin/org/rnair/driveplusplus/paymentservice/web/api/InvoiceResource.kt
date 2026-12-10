@@ -87,15 +87,11 @@ class InvoiceResource(
         if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
-    // Compared as text against UUID.toString(). UUID.fromString also accepts uppercase and short groups.
+    // Match the raw subject to UUID.toString(). Parsing would also accept uppercase and short groups.
     private fun requireInvoiceReader(studentId: UUID) {
         if ("ADMIN" in securityIdentity.roles) return
         val subject = (securityIdentity.principal as? JsonWebToken)?.subject
-        val canonical =
-            subject?.let { raw ->
-                runCatching { UUID.fromString(raw) }.getOrNull()?.takeIf { it.toString() == raw }
-            }
-        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || canonical != studentId) {
+        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || subject != studentId.toString()) {
             throw ForbiddenException()
         }
     }
