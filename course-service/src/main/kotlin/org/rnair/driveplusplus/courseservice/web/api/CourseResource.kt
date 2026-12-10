@@ -2,7 +2,10 @@ package org.rnair.driveplusplus.courseservice.web.api
 
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.PUT
@@ -28,10 +31,13 @@ class CourseResource(
     private val getCourseUseCase: GetCourseUseCase,
     private val listCoursesUseCase: ListCoursesUseCase,
     private val updateCourseUseCase: UpdateCourseUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @POST
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun create(request: CreateCourseRequest): Response {
+        requireAdmin()
         val course =
             createCourseUseCase.execute(
                 CreateCourseCommand(
@@ -66,11 +72,13 @@ class CourseResource(
 
     @PUT
     @Path("/{id}")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun update(
         @PathParam("id") id: UUID,
         request: CreateCourseRequest,
     ): CourseResponse {
+        requireAdmin()
         val current = getCourseUseCase.execute(CourseId(id))
         return toResponse(
             updateCourseUseCase.execute(
@@ -83,6 +91,10 @@ class CourseResource(
                 ),
             ),
         )
+    }
+
+    private fun requireAdmin() {
+        if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
     private fun toResponse(course: Course) =

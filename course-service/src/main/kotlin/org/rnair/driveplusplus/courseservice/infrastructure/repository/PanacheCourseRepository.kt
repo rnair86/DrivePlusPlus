@@ -17,9 +17,15 @@ class PanacheCourseRepository :
     CourseRepository,
     PanacheRepositoryBase<CourseJpaEntity, UUID> {
     override fun save(course: Course): Course {
-        val e = CourseMapper.toEntity(course)
-        persist(e)
-        return CourseMapper.toDomain(e)
+        val entity = CourseMapper.toEntity(course)
+        val managed =
+            if (findById(entity.id) == null) {
+                persist(entity)
+                entity
+            } else {
+                getEntityManager().merge(entity)
+            }
+        return CourseMapper.toDomain(managed)
     }
 
     override fun findByCourseId(id: CourseId): Course? = findById(id.value)?.let(CourseMapper::toDomain)

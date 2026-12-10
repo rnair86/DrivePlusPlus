@@ -2,8 +2,11 @@ package org.rnair.driveplusplus.courseservice.web.api
 
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.PUT
@@ -38,10 +41,13 @@ class BatchResource(
     private val scheduleSessionUseCase: ScheduleSessionUseCase,
     private val rescheduleSessionUseCase: RescheduleSessionUseCase,
     private val cancelSessionUseCase: CancelSessionUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @POST
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun create(request: CreateBatchRequest): Response {
+        requireAdmin()
         val batch =
             createClassBatchUseCase.execute(
                 CourseId(request.courseId),
@@ -81,11 +87,13 @@ class BatchResource(
 
     @POST
     @Path("/{id}/sessions")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun schedule(
         @PathParam("id") id: UUID,
         request: ScheduleSessionRequest,
     ): Response {
+        requireAdmin()
         val session =
             scheduleSessionUseCase.execute(
                 BatchId(id),
@@ -99,12 +107,14 @@ class BatchResource(
 
     @PUT
     @Path("/{id}/sessions/{sessionId}")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun reschedule(
         @PathParam("id") id: UUID,
         @PathParam("sessionId") sessionId: UUID,
         request: RescheduleSessionRequest,
     ): SessionResponse {
+        requireAdmin()
         val session =
             rescheduleSessionUseCase.execute(
                 SessionId(sessionId),
@@ -117,13 +127,19 @@ class BatchResource(
 
     @DELETE
     @Path("/{id}/sessions/{sessionId}")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun cancel(
         @PathParam("id") id: UUID,
         @PathParam("sessionId") sessionId: UUID,
     ): Response {
+        requireAdmin()
         cancelSessionUseCase.execute(SessionId(sessionId))
         return Response.noContent().build()
+    }
+
+    private fun requireAdmin() {
+        if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
     private fun toResponse(batch: ClassBatch) =
