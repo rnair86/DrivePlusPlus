@@ -12,6 +12,7 @@ import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceUseCase
 import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceHasPaymentsException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
@@ -390,6 +391,27 @@ class PanachePaymentRepositoriesTest {
     }
 
     @Test
+    fun cancellationWaitsForAFullPaymentThatCommitsFirstAndIsRejected() {
+        val invoiceId = committedInvoice()
+        try {
+            val outcome =
+                whileLockHeld(
+                    holder = { record.execute(invoiceId, BigDecimal("100.00"), "CASH") },
+                    waiter = { cancel.execute(invoiceId) },
+                )
+
+            assertTrue(outcome.exceptionOrNull() is InvoiceAlreadyPaidException, outcome.toString())
+            assertEquals("PAID", committedText("SELECT status FROM invoices WHERE id = ?", invoiceId.value))
+            assertEquals(
+                "100.00",
+                committedText("SELECT string_agg(amount::text, ',') FROM payments WHERE invoice_id = ?", invoiceId.value),
+            )
+        } finally {
+            deleteCommitted(invoiceId)
+        }
+    }
+
+    @Test
     fun paymentWaitsForACancellationThatCommitsFirstAndIsRejected() {
         val invoiceId = committedInvoice()
         try {
@@ -418,10 +440,15 @@ class PanachePaymentRepositoriesTest {
             val release = CountDownLatch(1)
             val held =
                 executor.submit {
-                    QuarkusTransaction.requiringNew().run {
-                        holder()
-                        holderPid.complete(backendPid())
-                        if (!release.await(60, TimeUnit.SECONDS)) throw AssertionError("holder was never released")
+                    try {
+                        QuarkusTransaction.requiringNew().run {
+                            holder()
+                            holderPid.complete(backendPid())
+                            if (!release.await(60, TimeUnit.SECONDS)) throw AssertionError("holder was never released")
+                        }
+                    } catch (e: Throwable) {
+                        holderPid.completeExceptionally(e)
+                        throw e
                     }
                 }
             val pid = holderPid.get(30, TimeUnit.SECONDS)
@@ -434,7 +461,7 @@ class PanachePaymentRepositoriesTest {
                         }
                     }
                 }
-            awaitBlocked(waiterPid.get(30, TimeUnit.SECONDS), pid)
+            awaitBlocked(waiterPid.get(30, TimeUnit.SECONDS), pid) { waiting.isDone }
             release.countDown()
             held.get(30, TimeUnit.SECONDS)
             return waiting.get(30, TimeUnit.SECONDS)
@@ -449,9 +476,11 @@ class PanachePaymentRepositoriesTest {
     private fun awaitBlocked(
         waiterPid: Int,
         holderPid: Int,
+        waiterFinished: () -> Boolean,
     ) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (System.nanoTime() < deadline) {
+            if (waiterFinished()) throw AssertionError("the competing operation finished without waiting on the invoice lock")
             val blocked =
                 dataSource.connection.use { connection ->
                     connection.prepareStatement("SELECT ?::int = ANY(pg_blocking_pids(?::int))").use { statement ->
