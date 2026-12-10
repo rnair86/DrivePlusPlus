@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.paymentservice.core.repository
 
+import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentReport
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
@@ -8,6 +9,10 @@ import java.util.UUID
 
 interface InvoiceRepository {
     fun save(invoice: Invoice): Invoice
+
+    fun insertIfAbsent(invoice: Invoice): Boolean
+
+    fun duplicateEnrollmentPreflight(): List<DuplicateEnrollmentReport>
 
     fun findByInvoiceId(id: InvoiceId): Invoice?
 
