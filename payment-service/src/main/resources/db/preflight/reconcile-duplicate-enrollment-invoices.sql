@@ -11,7 +11,7 @@
 -- A retired PENDING or OVERDUE invoice with no payments is cancelled in that same update, so it is no longer billed or reminded.
 
 CREATE TABLE IF NOT EXISTS enrollment_invoice_link (
-    invoice_id UUID PRIMARY KEY REFERENCES invoices (id),
+    invoice_id UUID PRIMARY KEY,
     enrollment_id UUID NOT NULL,
     recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

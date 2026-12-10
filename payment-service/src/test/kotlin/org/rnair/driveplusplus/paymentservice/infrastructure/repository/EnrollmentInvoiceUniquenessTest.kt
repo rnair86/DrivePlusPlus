@@ -237,6 +237,46 @@ class EnrollmentInvoiceUniquenessTest {
     }
 
     @Test
+    fun auditedDeleteKeepsTheEnrollmentLink() {
+        val schema = schemaName()
+        try {
+            flyway(schema, null).migrate()
+            val enrollmentId = UUID.randomUUID()
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, enrollmentId, "PENDING")
+            insertAudit(schema, invoiceId, enrollmentId)
+
+            dataSource.connection.use { connection ->
+                connection.prepareStatement("DELETE FROM $schema.invoices WHERE id = ?").use { statement ->
+                    statement.setObject(1, invoiceId)
+                    statement.executeUpdate()
+                }
+            }
+
+            assertEquals(enrollmentId, enrollmentLink(schema, invoiceId))
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun truncateWithoutAnAuditRowIsRejected() {
+        val schema = schemaName()
+        try {
+            flyway(schema, null).migrate()
+            insertInvoice(schema, UUID.randomUUID(), UUID.randomUUID(), "PENDING")
+
+            assertThrows<java.sql.SQLException> {
+                dataSource.connection.use { connection ->
+                    connection.createStatement().execute("TRUNCATE $schema.invoices")
+                }
+            }
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
     fun reconciliationDetachesAnInvoiceWhoseAuditRowAlreadyExists() {
         val schema = schemaName()
         try {
