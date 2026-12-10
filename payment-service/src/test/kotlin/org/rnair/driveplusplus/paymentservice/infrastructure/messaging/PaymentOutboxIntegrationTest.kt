@@ -154,11 +154,19 @@ class PaymentOutboxIntegrationTest {
                 eventId(late, "payment.overdue"),
             )
         OutboxBrokerProxy.cut()
+        var outageFailure: Throwable? = null
         try {
             assertEquals(0, relay(sender).drain())
+        } catch (failure: Throwable) {
+            outageFailure = failure
         } finally {
-            OutboxBrokerProxy.start()
+            try {
+                OutboxBrokerProxy.start()
+            } catch (restart: Throwable) {
+                if (outageFailure == null) outageFailure = restart else outageFailure.addSuppressed(restart)
+            }
         }
+        if (outageFailure != null) throw outageFailure
         expected.forEach { id ->
             assertNull(publishedAtEvent(id))
             assertEquals(id, UUID.fromString(query("SELECT event_id::text FROM outbox_events WHERE event_id = ?1", id).single()))
