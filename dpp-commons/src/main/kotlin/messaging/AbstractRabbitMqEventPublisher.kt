@@ -9,7 +9,7 @@ import org.eclipse.microprofile.reactive.messaging.Message
 abstract class AbstractRabbitMqEventPublisher(
     private val emitter: Emitter<EventEnvelope<*>>,
 ) : DomainEventPublisher {
-    override fun publish(envelope: EventEnvelope<*>) {
+    open override fun publish(envelope: EventEnvelope<*>) {
         emitter.send(
             Message.of(envelope).addMetadata(
                 OutgoingRabbitMQMetadata

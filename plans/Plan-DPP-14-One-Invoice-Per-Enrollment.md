@@ -33,3 +33,4 @@ The unique index is the race boundary. A check-then-insert in application code s
 - [x] Confirm the enrollment path still creates a second invoice before the fix.
 - [x] Add the unique index migration, `insertIfAbsent`, and the conflict versus no-op behavior.
 - [x] Run `:payment-service:test` against local PostgreSQL and RabbitMQ.
+- [x] Record a retired duplicate's enrollment link before clearing it, and publish the invoice event only after commit.

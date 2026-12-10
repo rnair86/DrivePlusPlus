@@ -9,7 +9,7 @@ BEGIN
         GROUP BY enrollment_id
         HAVING COUNT(*) > 1
     ) THEN
-        RAISE EXCEPTION 'unresolved duplicate enrollment invoices';
+        RAISE EXCEPTION 'unresolved duplicate enrollment invoices; run db/preflight/duplicate-enrollment-invoices.sql, then db/preflight/reconcile-duplicate-enrollment-invoices.sql';
     END IF;
 END $$;
 
