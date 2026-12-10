@@ -261,6 +261,10 @@ class InvoiceResourceHttpTest {
         if (invoiceIds.isEmpty()) return
         QuarkusTransaction.requiringNew().run {
             invoiceIds.forEach { id ->
+                entityManager
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'invoiceId' = CAST(?1 AS text)")
+                    .setParameter(1, id)
+                    .executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM payments WHERE invoice_id = ?1").setParameter(1, id).executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM invoices WHERE id = ?1").setParameter(1, id).executeUpdate()
             }

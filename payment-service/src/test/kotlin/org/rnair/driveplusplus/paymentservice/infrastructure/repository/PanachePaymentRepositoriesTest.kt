@@ -414,37 +414,56 @@ class PanachePaymentRepositoriesTest {
         val executor = Executors.newFixedThreadPool(2)
         try {
             val holderPid = CompletableFuture<Int>()
+            val waiterPid = CompletableFuture<Int>()
             val release = CountDownLatch(1)
             val held =
                 executor.submit {
                     QuarkusTransaction.requiringNew().run {
                         holder()
-                        holderPid.complete((entityManager.createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt())
-                        release.await(30, TimeUnit.SECONDS)
+                        holderPid.complete(backendPid())
+                        if (!release.await(60, TimeUnit.SECONDS)) throw AssertionError("holder was never released")
                     }
                 }
             val pid = holderPid.get(30, TimeUnit.SECONDS)
-            val waiting = executor.submit<Result<Unit>> { runCatching(waiter) }
-            awaitBlockedBy(pid)
+            val waiting =
+                executor.submit<Result<Unit>> {
+                    runCatching {
+                        QuarkusTransaction.requiringNew().run {
+                            waiterPid.complete(backendPid())
+                            waiter()
+                        }
+                    }
+                }
+            awaitBlocked(waiterPid.get(30, TimeUnit.SECONDS), pid)
             release.countDown()
             held.get(30, TimeUnit.SECONDS)
             return waiting.get(30, TimeUnit.SECONDS)
         } finally {
             executor.shutdownNow()
+            executor.awaitTermination(30, TimeUnit.SECONDS)
         }
     }
 
-    private fun awaitBlockedBy(pid: Int) {
+    private fun backendPid(): Int = (entityManager.createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt()
+
+    private fun awaitBlocked(
+        waiterPid: Int,
+        holderPid: Int,
+    ) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (System.nanoTime() < deadline) {
             val blocked =
                 dataSource.connection.use { connection ->
-                    text(connection, "SELECT count(*)::text FROM pg_stat_activity WHERE ?::int = ANY(pg_blocking_pids(pid))", pid)
+                    connection.prepareStatement("SELECT ?::int = ANY(pg_blocking_pids(?::int))").use { statement ->
+                        statement.setInt(1, holderPid)
+                        statement.setInt(2, waiterPid)
+                        statement.executeQuery().use { result -> result.next() && result.getBoolean(1) }
+                    }
                 }
-            if (blocked != "0") return
+            if (blocked) return
             Thread.sleep(20)
         }
-        throw AssertionError("no transaction waited on the invoice lock")
+        throw AssertionError("the competing operation never waited on the invoice lock")
     }
 
     private fun committedInvoice(): InvoiceId =
@@ -457,12 +476,18 @@ class PanachePaymentRepositoriesTest {
 
     private fun deleteCommitted(invoiceId: InvoiceId) {
         dataSource.connection.use { connection ->
-            listOf("DELETE FROM payments WHERE invoice_id = ?", "DELETE FROM invoices WHERE id = ?").forEach { sql ->
+            connection.autoCommit = false
+            listOf(
+                "DELETE FROM outbox_events WHERE payload->>'invoiceId' = ?::text",
+                "DELETE FROM payments WHERE invoice_id = ?",
+                "DELETE FROM invoices WHERE id = ?",
+            ).forEach { sql ->
                 connection.prepareStatement(sql).use { statement ->
                     statement.setObject(1, invoiceId.value)
                     statement.executeUpdate()
                 }
             }
+            connection.commit()
         }
     }
 
