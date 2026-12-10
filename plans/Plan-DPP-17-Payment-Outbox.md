@@ -47,6 +47,6 @@ The shared relay, table, and publisher already match `design/outbox-reuse-decisi
 - [x] Remove the outgoing channel and leave the relay disabled until the target binding is verified
 - [x] Publish enrollment fixtures with the AMQP client
 - [x] Unit and integration tests for the acceptance criteria
-- [x] `.\gradlew.bat :payment-service:test` and spotless (85 tests, 0 failures)
-- [ ] Codex review and an adversarial Claude review (first Codex round fixed: overdue waits for a reminder, relay stays disabled, rollback and wire tests cover all four events)
-- [ ] Open the PR
+- [x] `.\gradlew.bat :payment-service:test` and spotless (86 tests, 0 failures). Later commits re-ran the outbox integration class.
+- [x] Codex review and an adversarial Claude review. Both cleared the warm-up commit. The last commit only keeps the outage failure visible if the proxy cannot restart.
+- [x] Open the PR
