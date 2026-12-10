@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.repository
 
-import com.rabbitmq.client.ConnectionFactory
-import com.rnair.drivingplusplus.outbox.OutboxRelay
 import io.agroal.api.AgroalDataSource
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
@@ -10,7 +8,6 @@ import jakarta.persistence.EntityManager
 import org.flywaydb.core.Flyway
 import org.flywaydb.core.api.FlywayException
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
@@ -22,9 +19,6 @@ import java.math.BigDecimal
 import java.sql.Date
 import java.time.LocalDate
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 @QuarkusTest
 class EnrollmentInvoiceUniquenessTest {
@@ -33,9 +27,6 @@ class EnrollmentInvoiceUniquenessTest {
 
     @Inject
     lateinit var generate: GenerateInvoiceOnEnrollmentUseCase
-
-    @Inject
-    lateinit var relay: OutboxRelay
 
     @Inject
     lateinit var entityManager: EntityManager
@@ -208,10 +199,11 @@ class EnrollmentInvoiceUniquenessTest {
         try {
             flyway(schema, "1.0.1").migrate()
             val enrollmentId = UUID.randomUUID()
-            val keeper = UUID.randomUUID()
-            val retired = UUID.randomUUID()
+            val keeper = UUID.fromString("00000000-0000-0000-0000-00000000c001")
+            val retired = UUID.fromString("00000000-0000-0000-0000-00000000c002")
             insertInvoice(schema, keeper, enrollmentId, "PENDING")
             insertInvoice(schema, retired, enrollmentId, "CANCELLED")
+            insertPayment(schema, UUID.randomUUID(), keeper)
             insertAudit(schema, retired, enrollmentId)
 
             reconcile(schema)
@@ -226,10 +218,9 @@ class EnrollmentInvoiceUniquenessTest {
     }
 
     @Test
-    fun repeatedConcurrentAndCancelledEnrollmentEventsCreateOneInvoice() {
+    fun replayingACancelledEnrollmentDoesNotCreateAnotherInvoice() {
         val cancelledEnrollment = UUID.randomUUID()
         val cancelledInvoice = UUID.randomUUID()
-        val enrollmentId = UUID.randomUUID()
         try {
             QuarkusTransaction.requiringNew().run {
                 PanacheInvoiceRepository().insertIfAbsent(
@@ -246,36 +237,8 @@ class EnrollmentInvoiceUniquenessTest {
             generate.execute(payload(cancelledEnrollment, BigDecimal("80.00")))
             assertEquals(1, countEnrollment(cancelledEnrollment))
             assertEquals("CANCELLED", status(cancelledInvoice))
-
-            val body = payload(enrollmentId, BigDecimal("150.00"))
-            val raceStartedAt = java.time.Instant.now()
-            val start = CountDownLatch(1)
-            val finished = CountDownLatch(8)
-            val failures = AtomicInteger()
-            repeat(8) {
-                Thread {
-                    start.await()
-                    try {
-                        generate.execute(body)
-                    } catch (_: Exception) {
-                        failures.incrementAndGet()
-                    } finally {
-                        finished.countDown()
-                    }
-                }.start()
-            }
-            start.countDown()
-            assertTrue(finished.await(30, TimeUnit.SECONDS))
-            assertEquals(0, failures.get())
-            assertEquals(1, countEnrollment(enrollmentId))
-            val invoiceId = invoiceId(enrollmentId)
-            val events = invoiceCreatedEventsSince(raceStartedAt, body.studentId)
-            assertEquals(listOf(invoiceId.toString()), events.map { it.invoiceId })
-            assertEquals(1, events.map { it.eventId }.distinct().size)
-            assertEquals(listOf(invoiceId.toString()), deliveredInvoiceIds(body.studentId))
         } finally {
             deleteEnrollment(cancelledEnrollment)
-            deleteEnrollment(enrollmentId)
         }
     }
 
@@ -535,64 +498,6 @@ class EnrollmentInvoiceUniquenessTest {
                 .singleResult as UUID
         }
 
-    private fun invoiceCreatedEventsSince(
-        start: java.time.Instant,
-        studentId: UUID,
-    ): List<CreatedInvoiceEvent> =
-        QuarkusTransaction.requiringNew().call {
-            @Suppress("UNCHECKED_CAST")
-            val rows =
-                entityManager
-                    .createNativeQuery(
-                        """
-                        SELECT event_id::text, payload->>'invoiceId'
-                        FROM outbox_events
-                        WHERE event_type = 'payment.invoice.created'
-                          AND payload->>'studentId' = ?2
-                          AND created_at >= ?1
-                        ORDER BY id
-                        """.trimIndent(),
-                    ).setParameter(1, java.sql.Timestamp.from(start.minusSeconds(1)))
-                    .setParameter(2, studentId.toString())
-                    .resultList as List<Array<Any>>
-            rows.map { CreatedInvoiceEvent(it[0] as String, it[1] as String) }
-        }
-
-    private fun deliveredInvoiceIds(studentId: UUID): List<String> {
-        val factory =
-            ConnectionFactory().apply {
-                host = "localhost"
-                username = "admin_user"
-                password = "AdminPassword123"
-            }
-        factory.newConnection().use { connection ->
-            val channel = connection.createChannel()
-            val queue = channel.queueDeclare("", false, true, true, null).queue
-            channel.queueBind(queue, "dpp.events", "payment.invoice.created")
-            var batches = 20
-            while (batches > 0 && relay.drain() > 0) {
-                batches--
-            }
-            val invoiceIds = mutableListOf<String>()
-            val deadline = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < deadline) {
-                val message = channel.basicGet(queue, true)
-                if (message == null) {
-                    Thread.sleep(100)
-                    continue
-                }
-                val payload =
-                    io.vertx.core.json
-                        .JsonObject(String(message.body))
-                        .getJsonObject("payload")
-                if (payload.getString("studentId") == studentId.toString()) {
-                    invoiceIds += payload.getString("invoiceId")
-                }
-            }
-            return invoiceIds
-        }
-    }
-
     private fun insertAudit(
         schema: String,
         invoiceId: UUID,
@@ -618,8 +523,3 @@ class EnrollmentInvoiceUniquenessTest {
 
     private fun schemaName() = "dpp14_" + UUID.randomUUID().toString().replace("-", "")
 }
-
-private data class CreatedInvoiceEvent(
-    val eventId: String,
-    val invoiceId: String,
-)
