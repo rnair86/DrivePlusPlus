@@ -9,7 +9,7 @@ BEGIN
         GROUP BY enrollment_id
         HAVING COUNT(*) > 1
     ) THEN
-        RAISE EXCEPTION 'unresolved duplicate enrollment invoices; run db/preflight/duplicate-enrollment-invoices.sql, then db/preflight/reconcile-duplicate-enrollment-invoices.sql';
+        RAISE EXCEPTION 'unresolved duplicate enrollment invoices. The first startup applies the audit table and then stops here; that failed boot is expected. Run db/preflight/duplicate-enrollment-invoices.sql, then db/preflight/reconcile-duplicate-enrollment-invoices.sql, and start again';
     END IF;
 END $$;
 

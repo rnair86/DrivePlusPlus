@@ -114,6 +114,95 @@ class EnrollmentInvoiceUniquenessTest {
     }
 
     @Test
+    fun reconciliationCancelsARetiredPendingInvoice() {
+        val schema = schemaName()
+        try {
+            flyway(schema, "1.0.1").migrate()
+            val enrollmentId = UUID.randomUUID()
+            val keeper = UUID.fromString("00000000-0000-0000-0000-00000000a001")
+            val retired = UUID.fromString("00000000-0000-0000-0000-00000000a002")
+            insertInvoice(schema, keeper, enrollmentId, "PENDING")
+            insertInvoice(schema, retired, enrollmentId, "PENDING")
+
+            reconcile(schema)
+
+            assertEquals("PENDING", invoiceStatus(schema, keeper))
+            assertEquals(enrollmentId, invoiceEnrollment(schema, keeper))
+            assertEquals("CANCELLED", invoiceStatus(schema, retired))
+            assertEquals(null, invoiceEnrollment(schema, retired))
+            assertEquals(enrollmentId, enrollmentLink(schema, retired))
+            assertEquals(0, countRemindable(schema, retired))
+            assertEquals(0, countOverdue(schema, retired))
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun reconciliationKeepsTheLiveInvoiceWhenTheLowerIdIsCancelled() {
+        val schema = schemaName()
+        try {
+            flyway(schema, "1.0.1").migrate()
+            val enrollmentId = UUID.randomUUID()
+            val cancelled = UUID.fromString("00000000-0000-0000-0000-00000000b001")
+            val pending = UUID.fromString("00000000-0000-0000-0000-00000000b002")
+            insertInvoice(schema, cancelled, enrollmentId, "CANCELLED")
+            insertInvoice(schema, pending, enrollmentId, "PENDING")
+
+            reconcile(schema)
+
+            assertEquals(enrollmentId, invoiceEnrollment(schema, pending))
+            assertEquals("PENDING", invoiceStatus(schema, pending))
+            assertEquals(null, invoiceEnrollment(schema, cancelled))
+            assertEquals(enrollmentId, enrollmentLink(schema, cancelled))
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun paidInvoiceWithNoPaymentsStaysUnresolved() {
+        val schema = schemaName()
+        try {
+            flyway(schema, "1.0.1").migrate()
+            val enrollmentId = UUID.randomUUID()
+            val paid = UUID.randomUUID()
+            val pending = UUID.randomUUID()
+            insertInvoice(schema, paid, enrollmentId, "PAID")
+            insertInvoice(schema, pending, enrollmentId, "PENDING")
+
+            reconcile(schema)
+
+            assertEquals(enrollmentId, invoiceEnrollment(schema, paid))
+            assertEquals(enrollmentId, invoiceEnrollment(schema, pending))
+            assertThrows<FlywayException> { flyway(schema, null).migrate() }
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
+    fun clearingAnEnrollmentLinkWithoutAnAuditRowIsRejected() {
+        val schema = schemaName()
+        try {
+            flyway(schema, "1.0.1").migrate()
+            val invoiceId = UUID.randomUUID()
+            insertInvoice(schema, invoiceId, UUID.randomUUID(), "PENDING")
+
+            assertThrows<java.sql.SQLException> {
+                dataSource.connection.use { connection ->
+                    connection.prepareStatement("UPDATE $schema.invoices SET enrollment_id = NULL WHERE id = ?").use { statement ->
+                        statement.setObject(1, invoiceId)
+                        statement.executeUpdate()
+                    }
+                }
+            }
+        } finally {
+            dropSchema(schema)
+        }
+    }
+
+    @Test
     fun reconciliationDetachesAnInvoiceWhoseAuditRowAlreadyExists() {
         val schema = schemaName()
         try {
@@ -374,6 +463,54 @@ class EnrollmentInvoiceUniquenessTest {
                     result.getObject(1) as UUID
                 }
             }
+        }
+
+    private fun invoiceStatus(
+        schema: String,
+        invoiceId: UUID,
+    ): String =
+        dataSource.connection.use { connection ->
+            connection.prepareStatement("SELECT status FROM $schema.invoices WHERE id = ?").use { statement ->
+                statement.setObject(1, invoiceId)
+                statement.executeQuery().use { result ->
+                    result.next()
+                    result.getString(1)
+                }
+            }
+        }
+
+    private fun countRemindable(
+        schema: String,
+        invoiceId: UUID,
+    ): Long =
+        dataSource.connection.use { connection ->
+            connection
+                .prepareStatement(
+                    "SELECT COUNT(*) FROM $schema.invoices WHERE id = ? AND status = 'PENDING' AND reminder_sent_at IS NULL",
+                ).use { statement ->
+                    statement.setObject(1, invoiceId)
+                    statement.executeQuery().use { result ->
+                        result.next()
+                        result.getLong(1)
+                    }
+                }
+        }
+
+    private fun countOverdue(
+        schema: String,
+        invoiceId: UUID,
+    ): Long =
+        dataSource.connection.use { connection ->
+            connection
+                .prepareStatement(
+                    "SELECT COUNT(*) FROM $schema.invoices WHERE id = ? AND status = 'PENDING' AND due_date < DATE '2026-12-31'",
+                ).use { statement ->
+                    statement.setObject(1, invoiceId)
+                    statement.executeQuery().use { result ->
+                        result.next()
+                        result.getLong(1)
+                    }
+                }
         }
 
     private fun invoiceEnrollment(
