@@ -215,6 +215,19 @@ class EnrollmentResourceTest {
         verify(exactly = 0) { withdraw.execute(any()) }
     }
 
+    @Test
+    fun studentWithdrawingAMissingEnrollmentGetsForbidden() {
+        val enrollmentId = UUID.randomUUID()
+        val get = mockk<GetEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        every { get.execute(EnrollmentId(enrollmentId)) } throws EnrollmentNotFoundException(EnrollmentId(enrollmentId))
+        val studentId = UUID.randomUUID()
+        val api = resource(get = get, withdraw = withdraw, identity = identity(setOf("STUDENT"), studentId.toString()))
+
+        assertThrows<ForbiddenException> { api.withdraw(enrollmentId) }
+        verify(exactly = 0) { withdraw.execute(any()) }
+    }
+
     private fun resource(
         enroll: EnrollStudentUseCase = mockk(),
         list: ListEnrollmentsForStudentUseCase = mockk(),

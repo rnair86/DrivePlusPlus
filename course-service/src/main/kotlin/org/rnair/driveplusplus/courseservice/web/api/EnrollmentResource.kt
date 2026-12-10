@@ -16,6 +16,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUs
 import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
+import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
@@ -57,7 +58,14 @@ class EnrollmentResource(
     fun withdraw(
         @PathParam("id") id: UUID,
     ): Response {
-        val enrollment = getEnrollmentUseCase.execute(EnrollmentId(id))
+        // Non-admins get 403 for a missing enrollment too, so the response cannot reveal whether an ID exists.
+        val enrollment =
+            try {
+                getEnrollmentUseCase.execute(EnrollmentId(id))
+            } catch (missing: EnrollmentNotFoundException) {
+                if ("ADMIN" in securityIdentity.roles) throw missing
+                throw ForbiddenException()
+            }
         requireSelfOrAdmin(enrollment.studentId)
         withdrawEnrollmentUseCase.execute(EnrollmentId(id))
         return Response.noContent().build()

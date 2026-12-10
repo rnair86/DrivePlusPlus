@@ -60,7 +60,6 @@ class BatchResource(
     }
 
     @GET
-    @RolesAllowed("ADMIN", "STUDENT", "INSTRUCTOR")
     @RunOnVirtualThread
     fun list(
         @QueryParam("courseId") courseId: UUID?,
@@ -81,7 +80,6 @@ class BatchResource(
 
     @GET
     @Path("/{id}/sessions")
-    @RolesAllowed("ADMIN", "STUDENT", "INSTRUCTOR")
     @RunOnVirtualThread
     fun listSessions(
         @PathParam("id") id: UUID,

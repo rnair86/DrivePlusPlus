@@ -160,7 +160,8 @@ class CourseSecurityHttpTest {
     }
 
     @Test
-    fun rolelessTokensCannotReadTheCatalog() {
+    fun rolelessTokensKeepAuthenticatedCatalogReads() {
+        // DPP-026 preserves catalog reads for authenticated callers; only mutations and enrollments are role-gated.
         val courseId = createCourse()
         val roleless =
             Jwt
@@ -175,26 +176,27 @@ class CourseSecurityHttpTest {
             .`when`()
             .get("/api/v1/courses/$courseId")
             .then()
-            .statusCode(403)
+            .statusCode(200)
         given()
             .auth()
             .oauth2(roleless)
             .`when`()
             .get("/api/v1/courses")
             .then()
-            .statusCode(403)
+            .statusCode(200)
         given()
             .auth()
             .oauth2(roleless)
             .`when`()
             .get("/api/v1/batches")
             .then()
-            .statusCode(403)
+            .statusCode(200)
     }
 
     @Test
     fun forbiddenMutationsReturn403AndLeaveDataUnchanged() {
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d182"))
+        val publishedBefore = CourseDisposableExchangeResource.publishedEvents()
         val callers =
             listOf(
                 token(fixture.studentId.toString(), "STUDENT"),
@@ -259,6 +261,7 @@ class CourseSecurityHttpTest {
         assertEquals(1, count("SELECT COUNT(*) FROM class_batches WHERE course_id = ?1", fixture.courseId))
         assertEquals(1, count("SELECT COUNT(*) FROM class_sessions WHERE batch_id = ?1", fixture.batchId))
         assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(publishedBefore, CourseDisposableExchangeResource.publishedEvents())
     }
 
     @Test
@@ -266,6 +269,7 @@ class CourseSecurityHttpTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-0000000d183a")
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000d183b")
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d183"), studentId = otherId)
+        val publishedBefore = CourseDisposableExchangeResource.publishedEvents()
         val student = token(studentId.toString(), "STUDENT")
         val instructor = token(fixture.instructorId.toString(), "INSTRUCTOR")
         val enrollBody = """{"studentId":"$otherId","batchId":"${fixture.batchId}"}"""
@@ -324,8 +328,18 @@ class CourseSecurityHttpTest {
             .then()
             .statusCode(403)
 
+        // A missing enrollment returns the same 403 for a student, so the response cannot reveal whether an ID exists.
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .delete("/api/v1/enrollments/${UUID.randomUUID()}")
+            .then()
+            .statusCode(403)
+
         assertEquals(1, count("SELECT COUNT(*) FROM enrollments WHERE batch_id = ?1", fixture.batchId))
         assertEquals("ACTIVE", storedText("SELECT status FROM enrollments WHERE id = ?1", fixture.enrollmentId))
+        assertEquals(publishedBefore, CourseDisposableExchangeResource.publishedEvents())
     }
 
     @Test

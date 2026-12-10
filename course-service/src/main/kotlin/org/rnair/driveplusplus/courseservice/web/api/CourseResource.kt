@@ -53,14 +53,12 @@ class CourseResource(
 
     @GET
     @Path("/{id}")
-    @RolesAllowed("ADMIN", "STUDENT", "INSTRUCTOR")
     @RunOnVirtualThread
     fun get(
         @PathParam("id") id: UUID,
     ): CourseResponse = toResponse(getCourseUseCase.execute(CourseId(id)))
 
     @GET
-    @RolesAllowed("ADMIN", "STUDENT", "INSTRUCTOR")
     @RunOnVirtualThread
     fun list(
         @QueryParam("activeOnly") activeOnly: Boolean?,
