@@ -23,11 +23,11 @@ interface InvoiceRepository {
 
     fun listByStudent(studentId: UUID): List<Invoice>
 
-    fun findDueReminders(withinDays: Long): List<Invoice>
+    /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
+    fun claimDueReminders(withinDays: Long): List<Invoice>
 
-    fun markReminderSent(id: InvoiceId)
-
-    fun markOverdue(asOf: LocalDate): List<Invoice>
+    /** Moves the invoices this transaction claimed to overdue and returns only those. */
+    fun claimOverdue(asOf: LocalDate): List<Invoice>
 
     fun updateStatus(
         id: InvoiceId,

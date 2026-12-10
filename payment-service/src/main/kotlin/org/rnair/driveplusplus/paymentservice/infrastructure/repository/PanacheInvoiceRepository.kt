@@ -120,41 +120,73 @@ class PanacheInvoiceRepository :
 
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
 
-    override fun findDueReminders(withinDays: Long): List<Invoice> {
-        val cutoff = LocalDate.now().plusDays(withinDays)
-        return find(
-            "dueDate <= ?1 and reminderSentAt is null and status = ?2 and amount > ?3 and amount <= ?4",
-            cutoff,
-            InvoiceStatus.PENDING,
-            BigDecimal.ZERO,
-            MonetaryAmount.largestPositive,
-        ).list()
-            .map(InvoiceMapper::toDomain)
-    }
-
-    override fun markReminderSent(id: InvoiceId) {
-        update("reminderSentAt = ?1 where id = ?2", Instant.now(), id.value)
-    }
-
-    override fun markOverdue(asOf: LocalDate): List<Invoice> {
-        val overdue =
-            find(
-                "dueDate < ?1 and status = ?2 and amount > ?3 and amount <= ?4",
-                asOf,
-                InvoiceStatus.PENDING,
-                BigDecimal.ZERO,
-                MonetaryAmount.largestPositive,
-            ).list()
-                .map(InvoiceMapper::toDomain)
-        update(
-            "status = ?1 where dueDate < ?2 and status = ?3 and amount > ?4 and amount <= ?5",
-            InvoiceStatus.OVERDUE,
-            asOf,
-            InvoiceStatus.PENDING,
-            BigDecimal.ZERO,
-            MonetaryAmount.largestPositive,
+    override fun claimDueReminders(withinDays: Long): List<Invoice> =
+        claim(
+            """
+            UPDATE invoices AS invoice
+            SET reminder_sent_at = clock_timestamp()
+            FROM (
+                SELECT id FROM invoices
+                WHERE due_date <= :cutoff
+                  AND reminder_sent_at IS NULL
+                  AND status = 'PENDING'
+                  AND amount > 0
+                  AND amount <= :maxAmount
+                ORDER BY id
+                FOR UPDATE SKIP LOCKED
+            ) AS claimed
+            WHERE invoice.id = claimed.id
+            RETURNING invoice.id, invoice.student_id, invoice.enrollment_id, invoice.amount,
+                      invoice.due_date, invoice.status, invoice.reminder_sent_at
+            """.trimIndent(),
+            mapOf("cutoff" to LocalDate.now().plusDays(withinDays)),
         )
-        return overdue
+
+    override fun claimOverdue(asOf: LocalDate): List<Invoice> =
+        claim(
+            """
+            UPDATE invoices AS invoice
+            SET status = 'OVERDUE'
+            FROM (
+                SELECT id FROM invoices
+                WHERE due_date < :cutoff
+                  AND reminder_sent_at IS NOT NULL
+                  AND status = 'PENDING'
+                  AND amount > 0
+                  AND amount <= :maxAmount
+                ORDER BY id
+                FOR UPDATE SKIP LOCKED
+            ) AS claimed
+            WHERE invoice.id = claimed.id
+            RETURNING invoice.id, invoice.student_id, invoice.enrollment_id, invoice.amount,
+                      invoice.due_date, invoice.status, invoice.reminder_sent_at
+            """.trimIndent(),
+            mapOf("cutoff" to asOf),
+        )
+
+    private fun claim(
+        sql: String,
+        parameters: Map<String, Any>,
+    ): List<Invoice> {
+        val entityManager = getEntityManager()
+        entityManager.flush()
+        val query = entityManager.createNativeQuery(sql).setParameter("maxAmount", MonetaryAmount.largestPositive)
+        parameters.forEach { (name, value) -> query.setParameter(name, value) }
+
+        @Suppress("UNCHECKED_CAST")
+        val rows = query.resultList as List<Array<Any?>>
+        entityManager.clear()
+        return rows.map { row ->
+            Invoice(
+                id = InvoiceId(row[0] as UUID),
+                studentId = row[1] as UUID,
+                enrollmentId = row[2] as UUID?,
+                amount = row[3] as BigDecimal,
+                dueDate = localDate(row[4]),
+                status = InvoiceStatus.valueOf(row[5] as String),
+                reminderSentAt = instant(row[6]),
+            )
+        }
     }
 
     override fun updateStatus(
@@ -163,6 +195,22 @@ class PanacheInvoiceRepository :
     ) {
         update("status = ?1 where id = ?2", status, id.value)
     }
+
+    private fun localDate(value: Any?): LocalDate =
+        when (value) {
+            is LocalDate -> value
+            is java.sql.Date -> value.toLocalDate()
+            else -> error("Unexpected date ${value?.javaClass?.name}")
+        }
+
+    private fun instant(value: Any?): Instant? =
+        when (value) {
+            null -> null
+            is Instant -> value
+            is java.sql.Timestamp -> value.toInstant()
+            is java.time.OffsetDateTime -> value.toInstant()
+            else -> error("Unexpected timestamp ${value.javaClass.name}")
+        }
 
     private data class MutableInvoice(
         val invoiceId: InvoiceId,

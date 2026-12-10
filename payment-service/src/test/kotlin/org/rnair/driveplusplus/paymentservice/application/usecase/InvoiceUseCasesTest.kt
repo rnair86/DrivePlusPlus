@@ -448,9 +448,8 @@ class InvoiceUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<InvoiceRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findDueReminders(3) } returns listOf(existing)
+        every { repo.claimDueReminders(3) } returns listOf(existing)
         every { publisher.publish(capture(envelope)) } just runs
-        every { repo.markReminderSent(existing.id) } just runs
 
         FindDueReminderInvoicesUseCase(repo, publisher).execute()
 
@@ -458,7 +457,7 @@ class InvoiceUseCasesTest {
         val payload = envelope.captured.payload as PaymentReminderDuePayload
         assertEquals(existing.id.value, payload.invoiceId)
         assertEquals(existing.dueDate, payload.dueDate)
-        verify(exactly = 1) { repo.markReminderSent(existing.id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
     }
 
     @Test
@@ -467,7 +466,7 @@ class InvoiceUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<InvoiceRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.markOverdue(LocalDate.now()) } returns listOf(existing)
+        every { repo.claimOverdue(LocalDate.now()) } returns listOf(existing)
         every { publisher.publish(capture(envelope)) } just runs
 
         MarkOverdueInvoicesUseCase(repo, publisher).execute()

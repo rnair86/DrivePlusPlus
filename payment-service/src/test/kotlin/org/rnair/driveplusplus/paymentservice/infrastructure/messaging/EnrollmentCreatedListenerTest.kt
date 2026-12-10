@@ -108,6 +108,18 @@ class EnrollmentCreatedListenerTest {
         verify(exactly = 0) { tinyInvoices.insertIfAbsent(any()) }
     }
 
+    @Test
+    fun aReplayedEnrollmentThatInsertsNothingPublishesNothing() {
+        val invoices = mockk<InvoiceRepository>()
+        val publisher = mockk<DomainEventPublisher>(relaxed = true)
+        every { invoices.insertIfAbsent(any()) } returns false
+
+        EnrollmentCreatedListener(GenerateInvoiceOnEnrollmentUseCase(invoices, publisher))
+            .onMessage(enrollmentBody("10.10").toByteArray())
+
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
     private fun enrollmentBody(coursePrice: String): String {
         val id = UUID.randomUUID()
         return """

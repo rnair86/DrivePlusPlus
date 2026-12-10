@@ -14,6 +14,8 @@ class PaymentReminderJob(
     @Scheduled(every = "1h")
     @RunOnVirtualThread
     fun run() {
+        // Reminders run first. Overdue leaves an invoice that has not been reminded, so a lock that
+        // hides it from this reminder pass cannot drop the reminder.
         findDueReminderInvoicesUseCase.execute()
         markOverdueInvoicesUseCase.execute()
     }

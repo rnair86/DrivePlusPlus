@@ -1,15 +1,10 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
-import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
-import io.smallrye.reactive.messaging.rabbitmq.OutgoingRabbitMQMetadata
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
-import org.eclipse.microprofile.reactive.messaging.Channel
-import org.eclipse.microprofile.reactive.messaging.Emitter
-import org.eclipse.microprofile.reactive.messaging.Message
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
@@ -19,10 +14,6 @@ import java.util.UUID
 @QuarkusTest
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class EnrollmentCreatedBrokerTest {
-    @Inject
-    @Channel("dpp-events-out")
-    lateinit var outbound: Emitter<EventEnvelope<*>>
-
     @Inject
     lateinit var entityManager: EntityManager
 
@@ -34,25 +25,8 @@ class EnrollmentCreatedBrokerTest {
         val studentId = UUID.randomUUID()
         val enrollmentId = UUID.randomUUID()
 
-        val envelope =
-            EventEnvelope(
-                eventType = "course.enrollment.created",
-                source = "course-service",
-                payload =
-                    mapOf(
-                        "enrollmentId" to enrollmentId,
-                        "studentId" to studentId,
-                        "batchId" to UUID.randomUUID(),
-                        "courseId" to UUID.randomUUID(),
-                        // The largest NUMERIC(10,2): decimals pass through JsonObject as doubles and must stay exact.
-                        "coursePrice" to "99999999.99".toBigDecimal(),
-                    ),
-            )
-        outbound.send(
-            Message.of(envelope).addMetadata(
-                OutgoingRabbitMQMetadata.builder().withRoutingKey(envelope.eventType).build(),
-            ),
-        )
+        // The price is written as digits. A converter that parses it as a double would change 99999999.99.
+        send(studentId, enrollmentId, "99999999.99".toBigDecimal())
 
         awaitRows(
             listOf("$studentId:99999999.99"),
@@ -88,24 +62,13 @@ class EnrollmentCreatedBrokerTest {
         enrollmentId: UUID,
         price: BigDecimal,
     ) {
-        val envelope =
-            EventEnvelope(
-                eventType = "course.enrollment.created",
-                source = "course-service",
-                payload =
-                    mapOf(
-                        "enrollmentId" to enrollmentId,
-                        "studentId" to studentId,
-                        "batchId" to UUID.randomUUID(),
-                        "courseId" to UUID.randomUUID(),
-                        "coursePrice" to price,
-                    ),
-            )
-        outbound.send(
-            Message.of(envelope).addMetadata(
-                OutgoingRabbitMQMetadata.builder().withRoutingKey(envelope.eventType).build(),
-            ),
-        )
+        val body =
+            """
+            {"eventId":"${UUID.randomUUID()}","eventType":"course.enrollment.created","occurredAt":"2026-10-22T12:00:00Z",
+             "version":"1.0","source":"course-service","payload":{"enrollmentId":"$enrollmentId","studentId":"$studentId",
+             "batchId":"${UUID.randomUUID()}","courseId":"${UUID.randomUUID()}","coursePrice":${price.toPlainString()}}}
+            """.trimIndent().toByteArray()
+        DisposableInfrastructureResource.publish("course.enrollment.created", body)
     }
 
     private fun query(
