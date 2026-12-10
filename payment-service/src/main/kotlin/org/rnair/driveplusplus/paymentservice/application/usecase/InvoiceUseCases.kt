@@ -174,7 +174,7 @@ class FindDueReminderInvoicesUseCase(
 ) {
     @Transactional
     fun execute() {
-        invoiceRepository.findDueReminders(withinDays = 3).forEach { invoice ->
+        invoiceRepository.claimDueReminders(withinDays = 3).forEach { invoice ->
             eventPublisher.publish(
                 EventEnvelope(
                     eventType = "payment.reminder.due",
@@ -182,7 +182,6 @@ class FindDueReminderInvoicesUseCase(
                     payload = PaymentReminderDuePayload(invoice.id.value, invoice.studentId, invoice.amount, invoice.dueDate),
                 ),
             )
-            invoiceRepository.markReminderSent(invoice.id)
         }
     }
 }
@@ -194,7 +193,7 @@ class MarkOverdueInvoicesUseCase(
 ) {
     @Transactional
     fun execute() {
-        invoiceRepository.markOverdue(LocalDate.now()).forEach { invoice ->
+        invoiceRepository.claimOverdue(LocalDate.now()).forEach { invoice ->
             eventPublisher.publish(
                 EventEnvelope(
                     eventType = "payment.overdue",

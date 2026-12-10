@@ -26,14 +26,16 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
             val url = createSchema()
             createTopology()
             // The service accounts may not read or write disposable names, so the test channels use the broker admin.
-            val prefixes = bindings.keys.map { "mp.messaging.incoming.$it" } + "mp.messaging.outgoing.dpp-events-out"
+            val prefixes = bindings.keys.map { "mp.messaging.incoming.$it" }
             prefixes
                 .flatMap { listOf("$it.username" to "admin_user", "$it.password" to "AdminPassword123") }
                 .toMap() +
                 bindings.keys.associate { "mp.messaging.incoming.$it.queue.name" to "$run.$it" } +
                 mapOf(
-                    "mp.messaging.outgoing.dpp-events-out.exchange.name" to run,
                     "quarkus.datasource.jdbc.url" to "$url?currentSchema=$run",
+                    "dpp.outbox.rabbitmq.exchange" to run,
+                    "dpp.outbox.rabbitmq.username" to "admin_user",
+                    "dpp.outbox.rabbitmq.password" to "AdminPassword123",
                     "test.run" to run,
                 )
         } catch (failure: Throwable) {
@@ -51,7 +53,7 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
 
     private fun createSchema(): String {
         val config = ConfigProvider.getConfig()
-        val url = config.getValue("quarkus.datasource.jdbc.url", String::class.java)
+        val url = config.getValue("quarkus.datasource.jdbc.url", String::class.java).substringBefore('?')
 
         fun execute(sql: String) {
             val user = config.getValue("quarkus.datasource.username", String::class.java)
@@ -80,9 +82,22 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
                 keys.forEach { amqp.queueBind("$run.$channel", run, it) }
             }
         }
+        declare({ it.queueDelete("$run.payment") }) { amqp ->
+            amqp.queueDeclare("$run.payment", true, false, false, null)
+            amqp.queueBind("$run.payment", run, "payment.#")
+        }
     }
 
     companion object {
+        fun publish(
+            routingKey: String,
+            body: ByteArray,
+        ) {
+            withChannel { channel ->
+                channel.basicPublish(run(), routingKey, null, body)
+            }
+        }
+
         fun deadLettered(): Long {
             var count = 0L
             withChannel { count = it.messageCount("${run()}.dead") }

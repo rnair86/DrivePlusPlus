@@ -72,7 +72,7 @@ class PanachePaymentRepositoriesTest {
         val alreadyPaid = invoices.save(invoice(LocalDate.of(2026, 10, 21), InvoiceStatus.PAID))
         val future = invoices.save(invoice(LocalDate.of(2026, 10, 23)))
 
-        val marked = invoices.markOverdue(asOf)
+        val marked = invoices.claimOverdue(asOf)
         invoices.getEntityManager().clear()
 
         assertEquals(listOf(overdue.id), marked.map { it.id })
@@ -91,7 +91,7 @@ class PanachePaymentRepositoriesTest {
         invoices.save(invoice(LocalDate.now(), InvoiceStatus.OVERDUE))
         invoices.save(invoice(LocalDate.now().plusDays(10)))
 
-        val dueIds = invoices.findDueReminders(3).map { it.id }
+        val dueIds = invoices.claimDueReminders(3).map { it.id }
 
         assertEquals(listOf(due.id), dueIds)
     }
@@ -199,7 +199,7 @@ class PanachePaymentRepositoriesTest {
         entityManager.createNativeQuery("ALTER TABLE invoices ENABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
         entityManager.createNativeQuery("ALTER TABLE payments ENABLE TRIGGER payments_reject_nonpositive_amount").executeUpdate()
 
-        assertEquals(false, invoices.findDueReminders(3).any { it.id.value == legacyId })
+        assertEquals(false, invoices.claimDueReminders(3).any { it.id.value == legacyId })
 
         invoices.updateStatus(InvoiceId(legacyId), InvoiceStatus.CANCELLED)
         entityManager.clear()
@@ -252,11 +252,11 @@ class PanachePaymentRepositoriesTest {
             .executeUpdate()
         entityManager.createNativeQuery("ALTER TABLE invoices ENABLE TRIGGER invoices_reject_nonpositive_amount").executeUpdate()
 
-        val marked = invoices.markOverdue(LocalDate.now()).map { it.id.value }
+        val marked = invoices.claimOverdue(LocalDate.now()).map { it.id.value }
         assertEquals(false, zeroId in marked || negativeId in marked || nanId in marked)
         assertEquals(
             false,
-            invoices.findDueReminders(3).any { it.id.value == zeroId || it.id.value == negativeId || it.id.value == nanId },
+            invoices.claimDueReminders(3).any { it.id.value == zeroId || it.id.value == negativeId || it.id.value == nanId },
         )
         val stillPending =
             entityManager
