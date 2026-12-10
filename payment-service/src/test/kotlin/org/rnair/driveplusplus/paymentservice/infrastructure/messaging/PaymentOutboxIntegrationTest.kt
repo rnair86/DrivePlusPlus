@@ -370,6 +370,13 @@ class PaymentOutboxIntegrationTest {
         assertEquals(eventId.toString(), root.get("eventId").asText())
         val storedPayload = query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single()
         assertEquals(json(storedPayload), root.get("payload"))
+        val payload = root.get("payload")
+        val amount = payload.get("amount")
+        if (amount != null) assertEquals(2, amount.decimalValue().scale(), delivery.body)
+        val dueDate = payload.get("dueDate")
+        if (dueDate != null) assertTrue(dueDate.isTextual && dueDate.asText().matches(Regex("""\d{4}-\d{2}-\d{2}""")), dueDate.toString())
+        val paidAt = payload.get("paidAt")
+        if (paidAt != null) java.time.Instant.parse(paidAt.asText())
         val occurred =
             query(
                 "SELECT to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') FROM outbox_events WHERE event_id = ?1",
