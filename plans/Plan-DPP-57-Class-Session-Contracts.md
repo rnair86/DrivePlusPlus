@@ -40,4 +40,5 @@ Services share the wire contract, not each other's modules. DPP-56 showed that a
 - [x] Run both test suites, `spotlessCheck`, and the test classpath check
 - [x] Confirm a renamed payload field fails the producer contract test, then revert
 - [x] Rebuild the notification image and confirm Flyway validates 5 migrations
-- [ ] Cross-family review and open the pull request
+- [x] Cross-family review. Rejected the CI change-filter finding: DPP-57 leaves `contracts/` routing to DPP-59, and this pull request already changes both service directories.
+- [x] Open the pull request
