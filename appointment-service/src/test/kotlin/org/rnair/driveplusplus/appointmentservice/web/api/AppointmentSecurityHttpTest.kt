@@ -14,7 +14,11 @@ import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentDisposableInfrastructureResource
 import java.time.Duration
 import java.time.Instant
+import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
@@ -462,6 +466,152 @@ class AppointmentSecurityHttpTest {
             .post("/api/v1/appointments/$missing/complete")
             .then()
             .statusCode(403)
+    }
+
+    @Test
+    fun concurrentBookingsForTheSameInstructorLetOnlyOneWin() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e210a")
+        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
+        val results = Collections.synchronizedList(mutableListOf<Pair<Int, String?>>())
+        val ready = CountDownLatch(2)
+        val go = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        repeat(2) {
+            pool.submit {
+                ready.countDown()
+                go.await()
+                val response =
+                    given()
+                        .auth()
+                        .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                        .contentType(ContentType.JSON)
+                        .body(
+                            """{"studentId":"${UUID.randomUUID()}","instructorId":"$instructorId",""" +
+                                """"startAt":"2026-11-02T14:00:00Z","endAt":"2026-11-02T15:00:00Z","pickupLocation":"School gate"}""",
+                        ).`when`()
+                        .post("/api/v1/appointments")
+                        .then()
+                        .extract()
+                        .response()
+                results += response.statusCode to response.path<String>("id")
+            }
+        }
+        ready.await(10, TimeUnit.SECONDS)
+        go.countDown()
+        pool.shutdown()
+        assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
+
+        assertEquals(listOf(201, 409), results.map { it.first }.sorted())
+        results.mapNotNull { it.second }.forEach { appointmentIds += UUID.fromString(it) }
+        assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1", instructorId))
+        assertEquals(1, AppointmentDisposableInfrastructureResource.publishedEvents() - publishedBefore)
+    }
+
+    @Test
+    fun concurrentReschedulesToTheSameSlotLetOnlyOneWin() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e211a")
+        val first =
+            createAppointmentAt(
+                instructorId,
+                "2026-11-02T14:00:00Z",
+                "2026-11-02T15:00:00Z",
+            )
+        val second =
+            createAppointmentAt(
+                instructorId,
+                "2026-11-02T16:00:00Z",
+                "2026-11-02T17:00:00Z",
+            )
+        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
+        val originalStarts =
+            listOf(first, second).map { storedText("SELECT start_at::text FROM appointments WHERE id = ?1", it) }
+        val results = Collections.synchronizedList(mutableListOf<Int>())
+        val ready = CountDownLatch(2)
+        val go = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        listOf(first, second).forEach { id ->
+            pool.submit {
+                ready.countDown()
+                go.await()
+                results +=
+                    given()
+                        .auth()
+                        .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                        .contentType(ContentType.JSON)
+                        .body("""{"startAt":"2026-11-02T18:00:00Z","endAt":"2026-11-02T19:00:00Z"}""")
+                        .`when`()
+                        .put("/api/v1/appointments/$id")
+                        .then()
+                        .extract()
+                        .statusCode()
+            }
+        }
+        ready.await(10, TimeUnit.SECONDS)
+        go.countDown()
+        pool.shutdown()
+        assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
+
+        assertEquals(listOf(200, 409), results.sorted())
+        assertEquals(1, AppointmentDisposableInfrastructureResource.publishedEvents() - publishedBefore)
+        assertEquals(
+            1,
+            count(
+                "SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1 AND start_at = '2026-11-02T18:00:00Z'::timestamptz",
+                instructorId,
+            ),
+        )
+        val retained =
+            listOf(first, second).map { storedText("SELECT start_at::text FROM appointments WHERE id = ?1", it) }
+        assertEquals(1, retained.zip(originalStarts).count { (now, before) -> now == before })
+    }
+
+    @Test
+    fun adjacentOtherInstructorAndCancelledSlotBookingsAreAllowed() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e212a")
+        val otherInstructorId = UUID.fromString("00000000-0000-0000-0000-0000000e212b")
+        val first =
+            createAppointmentAt(
+                instructorId,
+                "2026-11-02T14:00:00Z",
+                "2026-11-02T15:00:00Z",
+            )
+
+        createAppointmentAt(instructorId, "2026-11-02T15:00:00Z", "2026-11-02T16:00:00Z")
+        createAppointmentAt(otherInstructorId, "2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z")
+
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+            .`when`()
+            .delete("/api/v1/appointments/$first")
+            .then()
+            .statusCode(204)
+        createAppointmentAt(instructorId, "2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z")
+    }
+
+    private fun createAppointmentAt(
+        instructorId: UUID,
+        startAt: String,
+        endAt: String,
+    ): UUID {
+        val id =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"studentId":"${UUID.randomUUID()}","instructorId":"$instructorId",""" +
+                            """"startAt":"$startAt","endAt":"$endAt","pickupLocation":"School gate"}""",
+                    ).`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += id
+        return id
     }
 
     private fun bookBody(

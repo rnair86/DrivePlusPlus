@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
@@ -26,6 +28,30 @@ class PanacheAppointmentRepositoryTest {
 
         assertTrue(repo.overlapsExisting(instructorId, Instant.parse("2026-11-02T14:30:00Z"), Instant.parse("2026-11-02T15:30:00Z")))
         assertFalse(repo.overlapsExisting(instructorId, start, end, booked.id))
+    }
+
+    @Test
+    @TestTransaction
+    fun savingAnOverlappingAppointmentForTheSameInstructorIsRejected() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        repo.save(
+            appointment(
+                instructorId,
+                Instant.parse("2026-11-02T14:00:00Z"),
+                Instant.parse("2026-11-02T15:00:00Z"),
+            ),
+        )
+
+        assertThrows<SlotConflictException> {
+            repo.save(
+                appointment(
+                    instructorId,
+                    Instant.parse("2026-11-02T14:30:00Z"),
+                    Instant.parse("2026-11-02T15:30:00Z"),
+                ),
+            )
+        }
     }
 
     @Test
@@ -116,7 +142,14 @@ class PanacheAppointmentRepositoryTest {
             )
         val newStart = Instant.parse("2026-11-03T14:00:00Z")
 
-        val updated = repo.save(saved.copy(startAt = newStart, status = AppointmentStatus.RESCHEDULED))
+        val updated =
+            repo.save(
+                saved.copy(
+                    startAt = newStart,
+                    endAt = Instant.parse("2026-11-03T15:00:00Z"),
+                    status = AppointmentStatus.RESCHEDULED,
+                ),
+            )
 
         assertEquals(newStart, repo.findByAppointmentId(saved.id)?.startAt)
         assertEquals(AppointmentStatus.RESCHEDULED, updated.status)

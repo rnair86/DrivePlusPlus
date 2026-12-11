@@ -2,6 +2,9 @@ package org.rnair.driveplusplus.appointmentservice.infrastructure.repository
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import org.hibernate.exception.ConstraintViolationException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
@@ -25,7 +28,39 @@ class PanacheAppointmentRepository :
             } else {
                 getEntityManager().merge(entity)
             }
+        try {
+            getEntityManager().flush()
+        } catch (e: RuntimeException) {
+            throw translateViolation(e, appointment)
+        }
         return AppointmentMapper.toDomain(managed)
+    }
+
+    private fun translateViolation(
+        error: RuntimeException,
+        appointment: Appointment,
+    ): RuntimeException {
+        var cause: Throwable? = error
+        while (cause != null) {
+            if (cause is ConstraintViolationException) {
+                val sqlState = (cause.cause as? java.sql.SQLException)?.sqlState
+                return when {
+                    cause.constraintName == OVERLAP_CONSTRAINT || sqlState == EXCLUSION_VIOLATION -> {
+                        SlotConflictException(appointment.instructorId)
+                    }
+
+                    cause.constraintName == VALID_INTERVAL_CONSTRAINT -> {
+                        InvalidAppointmentIntervalException(appointment.startAt, appointment.endAt)
+                    }
+
+                    else -> {
+                        error
+                    }
+                }
+            }
+            cause = cause.cause
+        }
+        return error
     }
 
     override fun findByAppointmentId(id: AppointmentId) = findById(id.value)?.let(AppointmentMapper::toDomain)
@@ -36,6 +71,10 @@ class PanacheAppointmentRepository :
         endAt: Instant,
         excludeId: AppointmentId?,
     ): Boolean {
+        getEntityManager()
+            .createNativeQuery("SELECT pg_advisory_xact_lock(hashtextextended(?1, 0))")
+            .setParameter(1, instructorId.toString())
+            .singleResult
         val clauses =
             mutableListOf(
                 "instructorId = ?1",
@@ -88,6 +127,12 @@ class PanacheAppointmentRepository :
 
     override fun markReminderSent(id: AppointmentId) {
         update("reminderSentAt = ?1 where id = ?2", Instant.now(), id.value)
+    }
+
+    private companion object {
+        const val OVERLAP_CONSTRAINT = "appointments_no_instructor_overlap"
+        const val VALID_INTERVAL_CONSTRAINT = "appointments_valid_interval"
+        const val EXCLUSION_VIOLATION = "23P01"
     }
 
     override fun updateStatus(
