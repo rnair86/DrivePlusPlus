@@ -19,7 +19,7 @@ Enforce the no-overlap rule for an instructor in PostgreSQL so concurrent bookin
 - Local PostgreSQL `appointment` database: extension + constraint via migration. Broker contracts unchanged.
 
 ## Architecture Justification
-- Exclusion constraint over a trigger or `SERIALIZABLE` retry: the constraint is enforced by PostgreSQL for every writer (API, future services, raw SQL), needs no application locking discipline, and the partial predicate preserves "cancelled frees the slot" exactly as the existing `overlapsExisting` check does.
+- Exclusion constraint over a trigger or `SERIALIZABLE` retry: the constraint is enforced by PostgreSQL for every writer (API, future services, raw SQL), and the partial predicate preserves "cancelled frees the slot" exactly as the existing `overlapsExisting` check does. API writers additionally take a per-instructor `pg_advisory_xact_lock` inside `overlapsExisting`: without it, two concurrent speculative insertions into the exclusion constraint can deadlock (40P01, observed live) instead of one cleanly raising 23P01, turning the loser into a 500. The constraint stays the backstop for lock-free writers, and a residual 40P01 from the flush is translated to the same 409.
 - Flush-then-publish in the repository over moving publish after commit: smallest change that guarantees a losing request publishes nothing; the publisher stays synchronous as today (outbox for appointment-service is a separate ticket).
 - Named-constraint translation over SQLState-only matching: a future unrelated exclusion/check cannot be silently reported as a slot conflict.
 - Reporting DO block in the migration over a pre-flight script only: deployment fails loudly with named counts on any database that has bad rows, instead of a raw constraint error, and proves nothing was rewritten.
@@ -34,10 +34,11 @@ Enforce the no-overlap rule for an instructor in PostgreSQL so concurrent bookin
 ## Execution Checklist
 - [x] DPP-21 to In Progress; worktree `.worktrees/DPP-21-double-booking` on `fix/DPP-21-instructor-double-booking`
 - [x] Prerequisite report on local DB: overlaps, invalid intervals, btree_gist install rights
-- [ ] Slice 1 (tracer): repository test - second overlapping save rejected; adjacent and cancelled reuse allowed. Red log, then migration + flush/translate. Green.
-- [ ] Slice 2: concurrent HTTP bookings - one 201, one 409, one row, one event. Red, then fix if needed. Green.
-- [ ] Slice 3: reschedule into a slot taken concurrently - 409, original time retained, no rescheduled event. Green.
-- [ ] Migration prerequisite proof: scratch schema with seeded overlap + invalid interval -> migration refuses and reports; rows unchanged.
-- [ ] Full `:appointment-service:test` green; rebuild local image, recreate container, verify constraint live.
+- [x] Slice 1 (tracer): repository test - second overlapping save rejected; adjacent and cancelled reuse allowed. Red log, then migration + flush/translate. Green.
+- [x] Slice 2: concurrent HTTP bookings - one 201, one 409, one row, one event. Red, then fix if needed. Green.
+- [x] Slice 3: reschedule into a slot taken concurrently - 409, original time retained, no rescheduled event. Green.
+- [x] Migration prerequisite proof: scratch schema with seeded overlap + invalid interval -> migration refuses and reports; rows unchanged.
+- [x] Full `:appointment-service:test` green; rebuild local image, recreate container, verify constraint live.
 - [ ] Codex review + Claude review (one adversarial); fix valid findings, re-run proofs.
 - [ ] Proof branch `proof/DPP-21`, PR in work-issue format, Jira comment. Done only on merge.
+

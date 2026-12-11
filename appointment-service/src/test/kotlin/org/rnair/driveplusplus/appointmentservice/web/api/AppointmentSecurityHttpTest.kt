@@ -471,7 +471,7 @@ class AppointmentSecurityHttpTest {
     @Test
     fun concurrentBookingsForTheSameInstructorLetOnlyOneWin() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e210a")
-        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
+        val publishedBefore = settledPublishedEvents()
         val results = Collections.synchronizedList(mutableListOf<Pair<Int, String?>>())
         val ready = CountDownLatch(2)
         val go = CountDownLatch(1)
@@ -504,7 +504,7 @@ class AppointmentSecurityHttpTest {
         assertEquals(listOf(201, 409), results.map { it.first }.sorted())
         results.mapNotNull { it.second }.forEach { appointmentIds += UUID.fromString(it) }
         assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1", instructorId))
-        assertEquals(1, AppointmentDisposableInfrastructureResource.publishedEvents() - publishedBefore)
+        assertPublishedDelta(publishedBefore, 1)
     }
 
     @Test
@@ -522,9 +522,11 @@ class AppointmentSecurityHttpTest {
                 "2026-11-02T16:00:00Z",
                 "2026-11-02T17:00:00Z",
             )
-        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
-        val originalStarts =
-            listOf(first, second).map { storedText("SELECT start_at::text FROM appointments WHERE id = ?1", it) }
+        val publishedBefore = settledPublishedEvents()
+        val originalRows =
+            listOf(first, second).associateWith {
+                storedText("SELECT a::text FROM appointments a WHERE id = ?1", it)
+            }
         val results = Collections.synchronizedList(mutableListOf<Int>())
         val ready = CountDownLatch(2)
         val go = CountDownLatch(1)
@@ -552,7 +554,7 @@ class AppointmentSecurityHttpTest {
         assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
 
         assertEquals(listOf(200, 409), results.sorted())
-        assertEquals(1, AppointmentDisposableInfrastructureResource.publishedEvents() - publishedBefore)
+        assertPublishedDelta(publishedBefore, 1)
         assertEquals(
             1,
             count(
@@ -560,9 +562,11 @@ class AppointmentSecurityHttpTest {
                 instructorId,
             ),
         )
-        val retained =
-            listOf(first, second).map { storedText("SELECT start_at::text FROM appointments WHERE id = ?1", it) }
-        assertEquals(1, retained.zip(originalStarts).count { (now, before) -> now == before })
+        val unchanged =
+            listOf(first, second).filter { id ->
+                storedText("SELECT a::text FROM appointments a WHERE id = ?1", id) == originalRows[id]
+            }
+        assertEquals(1, unchanged.size)
     }
 
     @Test
@@ -587,6 +591,33 @@ class AppointmentSecurityHttpTest {
             .then()
             .statusCode(204)
         createAppointmentAt(instructorId, "2026-11-02T14:00:00Z", "2026-11-02T15:00:00Z")
+    }
+
+    private fun settledPublishedEvents(): Long {
+        var last = AppointmentDisposableInfrastructureResource.publishedEvents()
+        repeat(50) {
+            Thread.sleep(100)
+            val now = AppointmentDisposableInfrastructureResource.publishedEvents()
+            if (now == last) return now
+            last = now
+        }
+        return last
+    }
+
+    private fun assertPublishedDelta(
+        before: Long,
+        expected: Long,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            if (AppointmentDisposableInfrastructureResource.publishedEvents() - before == expected) {
+                Thread.sleep(300)
+                assertEquals(expected, AppointmentDisposableInfrastructureResource.publishedEvents() - before)
+                return
+            }
+            Thread.sleep(100)
+        }
+        assertEquals(expected, AppointmentDisposableInfrastructureResource.publishedEvents() - before)
     }
 
     private fun createAppointmentAt(

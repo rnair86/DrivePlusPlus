@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.appointmentservice.infrastructure.repository
 
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -7,12 +8,16 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @QuarkusTest
 class PanacheAppointmentRepositoryTest {
@@ -51,6 +56,89 @@ class PanacheAppointmentRepositoryTest {
                     Instant.parse("2026-11-02T15:30:00Z"),
                 ),
             )
+        }
+    }
+
+    @Test
+    @TestTransaction
+    fun savingWithEndNotAfterStartIsRejected() {
+        val repo = PanacheAppointmentRepository()
+
+        assertThrows<InvalidAppointmentIntervalException> {
+            repo.save(
+                appointment(
+                    UUID.randomUUID(),
+                    Instant.parse("2026-11-02T15:00:00Z"),
+                    Instant.parse("2026-11-02T14:00:00Z"),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun overlappingSaveBlockedByAnOpenTransactionFailsWithSlotConflictWhenItCommits() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val start = Instant.parse("2026-11-02T14:00:00Z")
+        val end = Instant.parse("2026-11-02T15:00:00Z")
+        val firstInserted = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val secondAttempting = CountDownLatch(1)
+        val firstFailure = AtomicReference<Throwable>()
+        val secondFailure = AtomicReference<Throwable>()
+
+        val first =
+            Thread {
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        repo.save(appointment(instructorId, start, end))
+                        firstInserted.countDown()
+                        releaseFirst.await(15, TimeUnit.SECONDS)
+                    }
+                } catch (t: Throwable) {
+                    firstFailure.set(t)
+                }
+            }
+        val second =
+            Thread {
+                try {
+                    secondAttempting.countDown()
+                    QuarkusTransaction.requiringNew().run {
+                        repo.save(
+                            appointment(
+                                instructorId,
+                                Instant.parse("2026-11-02T14:30:00Z"),
+                                Instant.parse("2026-11-02T15:30:00Z"),
+                            ),
+                        )
+                    }
+                } catch (t: Throwable) {
+                    secondFailure.set(t)
+                }
+            }
+
+        first.start()
+        try {
+            assertTrue(firstInserted.await(15, TimeUnit.SECONDS))
+            second.start()
+            assertTrue(secondAttempting.await(15, TimeUnit.SECONDS))
+            Thread.sleep(750)
+            releaseFirst.countDown()
+            first.join(15_000)
+            second.join(15_000)
+
+            assertEquals(null, firstFailure.get())
+            assertTrue(secondFailure.get() is SlotConflictException, "expected SlotConflictException but was ${secondFailure.get()}")
+            val stored =
+                QuarkusTransaction.requiringNew().call {
+                    repo.list(null, instructorId, null, null)
+                }
+            assertEquals(1, stored.size)
+        } finally {
+            releaseFirst.countDown()
+            QuarkusTransaction.requiringNew().run {
+                repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
+            }
         }
     }
 

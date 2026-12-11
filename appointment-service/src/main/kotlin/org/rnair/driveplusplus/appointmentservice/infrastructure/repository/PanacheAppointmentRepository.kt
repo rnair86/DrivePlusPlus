@@ -44,12 +44,14 @@ class PanacheAppointmentRepository :
         while (cause != null) {
             if (cause is ConstraintViolationException) {
                 val sqlState = (cause.cause as? java.sql.SQLException)?.sqlState
+                val name = cause.constraintName
                 return when {
-                    cause.constraintName == OVERLAP_CONSTRAINT || sqlState == EXCLUSION_VIOLATION -> {
+                    name == OVERLAP_CONSTRAINT || (name == null && sqlState == EXCLUSION_VIOLATION) -> {
                         SlotConflictException(appointment.instructorId)
                     }
 
-                    cause.constraintName == VALID_INTERVAL_CONSTRAINT -> {
+                    name == VALID_INTERVAL_CONSTRAINT ||
+                        (sqlState == CHECK_VIOLATION && !appointment.endAt.isAfter(appointment.startAt)) -> {
                         InvalidAppointmentIntervalException(appointment.startAt, appointment.endAt)
                     }
 
@@ -57,6 +59,12 @@ class PanacheAppointmentRepository :
                         error
                     }
                 }
+            }
+            if (cause is java.sql.SQLException && cause.sqlState == DEADLOCK_DETECTED) {
+                // Concurrent speculative insertions into the exclusion constraint can
+                // deadlock instead of raising 23P01; the loser is in genuine slot
+                // contention and the client can retry the request.
+                return SlotConflictException(appointment.instructorId)
             }
             cause = cause.cause
         }
@@ -71,6 +79,11 @@ class PanacheAppointmentRepository :
         endAt: Instant,
         excludeId: AppointmentId?,
     ): Boolean {
+        // Serialize booking and rescheduling per instructor for this transaction.
+        // Without it, two concurrent exclusion-constraint inserts can deadlock
+        // (40P01) instead of one cleanly raising 23P01; the constraint remains the
+        // backstop for writers that never take this lock. Callers must already be
+        // in a transaction (both use cases are).
         getEntityManager()
             .createNativeQuery("SELECT pg_advisory_xact_lock(hashtextextended(?1, 0))")
             .setParameter(1, instructorId.toString())
@@ -133,12 +146,22 @@ class PanacheAppointmentRepository :
         const val OVERLAP_CONSTRAINT = "appointments_no_instructor_overlap"
         const val VALID_INTERVAL_CONSTRAINT = "appointments_valid_interval"
         const val EXCLUSION_VIOLATION = "23P01"
+        const val CHECK_VIOLATION = "23514"
+        const val DEADLOCK_DETECTED = "40P01"
     }
 
     override fun updateStatus(
         id: AppointmentId,
         status: AppointmentStatus,
     ) {
-        update("status = ?1 where id = ?2", status, id.value)
+        // Moving a row out of CANCELLED (complete) puts it back under the overlap
+        // constraint, so translate a violation the same way save does.
+        val appointment = findByAppointmentId(id)
+        try {
+            update("status = ?1 where id = ?2", status, id.value)
+        } catch (e: RuntimeException) {
+            if (appointment != null) throw translateViolation(e, appointment)
+            throw e
+        }
     }
 }
