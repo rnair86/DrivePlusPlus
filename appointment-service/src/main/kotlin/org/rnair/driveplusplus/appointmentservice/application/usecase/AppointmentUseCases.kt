@@ -122,8 +122,7 @@ private fun segmentCovered(
 // PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00, which reads back
 // as LocalTime.MIDNIGHT: that read-back (only) means "until midnight". An
 // ordinary 23:59:59 end stays 23:59:59 and does not extend to midnight.
-private fun slotEndNanos(endTime: LocalTime): Long =
-    if (endTime == LocalTime.MIDNIGHT) NANOS_PER_DAY else endTime.toNanoOfDay()
+private fun slotEndNanos(endTime: LocalTime): Long = if (endTime == LocalTime.MIDNIGHT) NANOS_PER_DAY else endTime.toNanoOfDay()
 
 @ApplicationScoped
 class BookAppointmentUseCase(
