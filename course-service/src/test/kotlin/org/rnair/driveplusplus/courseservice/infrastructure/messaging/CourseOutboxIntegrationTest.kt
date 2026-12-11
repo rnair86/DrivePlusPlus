@@ -187,9 +187,10 @@ class CourseOutboxIntegrationTest {
 
         OutboxBrokerProxy.cut()
         var outageFailure: Throwable? = null
+        var lateEnrollmentId: UUID? = null
         try {
             QuarkusTransaction.requiringNew().run {
-                enroll.execute(fixture.lateStudentId, BatchId(batchId))
+                lateEnrollmentId = enroll.execute(fixture.lateStudentId, BatchId(batchId)).id.value
                 withdraw.execute(EnrollmentId(enrollmentId))
                 reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
                 cancel.execute(SessionId(sessionId))
@@ -209,6 +210,7 @@ class CourseOutboxIntegrationTest {
         val allExpected =
             expected +
                 listOf(
+                    eventId("enrollmentId", lateEnrollmentId!!, "course.enrollment.created"),
                     eventId("enrollmentId", enrollmentId, "course.enrollment.withdrawn"),
                     eventId("sessionId", sessionId, "class.session.rescheduled"),
                     eventId("sessionId", sessionId, "class.session.cancelled"),
@@ -395,6 +397,7 @@ class CourseOutboxIntegrationTest {
                 assertTrue(coursePrice != null && coursePrice.isNumber, delivery.body)
                 assertEquals(2, coursePrice.decimalValue().scale(), delivery.body)
                 assertEquals(0, BigDecimal("150.00").compareTo(coursePrice.decimalValue()), delivery.body)
+                assertTrue(delivery.body.contains("\"coursePrice\":150.00"), delivery.body)
                 assertTrue(payload.get("enrollmentId").isTextual && payload.get("studentId").isTextual, delivery.body)
             }
 

@@ -11,11 +11,14 @@ import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
 import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
+// Disposable schema so committed outbox rows stay invisible to the docker course-service relay polling the shared DB.
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class CourseSecurityHttpTest {
     @Inject
     lateinit var entityManager: EntityManager
