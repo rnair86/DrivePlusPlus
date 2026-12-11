@@ -232,6 +232,7 @@ class AppointmentSecurityHttpTest {
         assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
         assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
         assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId))
+        assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId))
         assertEquals(publishedBefore, AppointmentDisposableInfrastructureResource.publishedEvents())
     }
 
