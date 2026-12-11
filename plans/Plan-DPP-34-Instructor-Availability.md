@@ -31,12 +31,13 @@ Booking and rescheduling must reject intervals that are not fully covered by the
 ## Execution Checklist
 - [x] DPP-34 to In Progress; worktree `.worktrees/DPP-34-availability` on `fix/DPP-34-instructor-availability`
 - [x] Read ticket, use cases, availability port/model, existing tests, config; confirm no existing school-zone config
-- [ ] Slice 1 (tracer): book rejects valid interval with no availability (unit, red log), then helper + config producer minimal green
-- [ ] Slice 2: book accepts fully covered interval at boundaries; rejects outside/gap; adjacent-slot union; cross-midnight
-- [ ] Slice 3: reschedule same rules (no-availability and outside-coverage rejection, nothing saved/published)
-- [ ] Slice 4: invalid booking interval rejected (book + reschedule); invalid availability interval rejected on define
-- [ ] Slice 5: DST spring-forward and fall-back cases in America/New_York; timezone-not-UTC case
-- [ ] HTTP seam: security tests seed availability; admin and student bookings enforced (409, no event) — extend AppointmentSecurityHttpTest
-- [ ] Full `:appointment-service:test` green; rebuild local image, recreate container with SCHOOL_TIME_ZONE
-- [ ] Codex review + Claude review (one adversarial); fix valid findings, re-run proofs
+- [x] Slice 1 (tracer): book rejects valid interval with no availability (unit, red log), then helper + config producer minimal green
+- [x] Slice 2: book accepts fully covered interval at boundaries; rejects outside/gap; adjacent-slot union; cross-midnight
+- [x] Slice 3: reschedule same rules (no-availability and outside-coverage rejection, nothing saved/published)
+- [x] Slice 4: invalid booking interval rejected (book + reschedule); invalid availability interval rejected on define
+- [x] Slice 5: DST spring-forward and fall-back cases in America/New_York; timezone-not-UTC case
+- [x] HTTP seam: security tests seed availability; admin and student bookings enforced (409, no event) — extend AppointmentSecurityHttpTest
+- [x] Full `:appointment-service:test` green; rebuild local image, recreate container with SCHOOL_TIME_ZONE
+- [x] Codex review + Claude review (one adversarial); fix valid findings, re-run proofs
 - [ ] Proof branch `proof/DPP-34`, PR in work-issue format, Jira comment. Done only on merge.
+
