@@ -55,9 +55,8 @@ private const val NANOS_PER_DAY: Long = 86_400_000_000_000L
 // transition the repeated hour is checked a second time, and at a
 // spring-forward jump the nonexistent hour is never checked). Each segment
 // must fit that weekday's slot union (adjacent slots merge, so cover must be
-// continuous). A slot ending in the last second of the day means "until
-// midnight" (PostgreSQL TIME stores microseconds, so LocalTime.MAX does not
-// round-trip).
+// continuous). A slot whose end reads back as midnight means "until
+// midnight" (PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00).
 internal fun isCovered(
     slots: List<AvailabilitySlot>,
     schoolTimeZone: ZoneId,
@@ -121,13 +120,10 @@ private fun segmentCovered(
 }
 
 // PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00, which reads back
-// as LocalTime.MIDNIGHT; both that and a last-second end mean "until midnight".
+// as LocalTime.MIDNIGHT: that read-back (only) means "until midnight". An
+// ordinary 23:59:59 end stays 23:59:59 and does not extend to midnight.
 private fun slotEndNanos(endTime: LocalTime): Long =
-    if (endTime == LocalTime.MIDNIGHT || endTime.toNanoOfDay() >= NANOS_PER_DAY - 1_000_000_000L) {
-        NANOS_PER_DAY
-    } else {
-        endTime.toNanoOfDay()
-    }
+    if (endTime == LocalTime.MIDNIGHT) NANOS_PER_DAY else endTime.toNanoOfDay()
 
 @ApplicationScoped
 class BookAppointmentUseCase(

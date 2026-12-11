@@ -177,7 +177,7 @@ class AppointmentUseCasesTest {
                 instructorId,
                 Instant.parse("2026-11-03T01:00:00Z"),
                 Instant.parse("2026-11-03T06:00:00Z"),
-                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MAX),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MIDNIGHT),
                 slot(instructorId, DayOfWeek.TUESDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
             )
         assertEquals(Instant.parse("2026-11-03T06:00:00Z"), saved.endAt)
@@ -186,7 +186,7 @@ class AppointmentUseCasesTest {
                 instructorId,
                 Instant.parse("2026-11-03T01:00:00Z"),
                 Instant.parse("2026-11-03T06:00:00Z"),
-                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MAX),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MIDNIGHT),
             )
         }
     }
@@ -518,3 +518,4 @@ class AppointmentUseCasesTest {
             pickupLocation = "School gate",
         )
 }
+
