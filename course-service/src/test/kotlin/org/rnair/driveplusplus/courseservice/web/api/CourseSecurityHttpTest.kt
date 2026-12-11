@@ -11,16 +11,14 @@ import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.courseservice.infrastructure.messaging.CourseDisposableExchangeResource
+import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
 import java.time.Duration
 import java.util.UUID
 
 @QuarkusTest
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
-@QuarkusTestResource(
-    value = CourseDisposableExchangeResource::class,
-    restrictToAnnotatedClass = true,
-)
+// Disposable schema so committed outbox rows stay invisible to the docker course-service relay polling the shared DB.
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class CourseSecurityHttpTest {
     @Inject
     lateinit var entityManager: EntityManager
@@ -34,6 +32,24 @@ class CourseSecurityHttpTest {
     fun cleanup() {
         if (courseIds.isEmpty() && batchIds.isEmpty()) return
         QuarkusTransaction.requiringNew().run {
+            enrollmentIds.forEach { id ->
+                entityManager
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'enrollmentId' = CAST(?1 AS text)")
+                    .setParameter(1, id)
+                    .executeUpdate()
+            }
+            batchIds.forEach { id ->
+                entityManager
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'batchId' = CAST(?1 AS text)")
+                    .setParameter(1, id)
+                    .executeUpdate()
+            }
+            sessionIds.forEach { id ->
+                entityManager
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)")
+                    .setParameter(1, id)
+                    .executeUpdate()
+            }
             enrollmentIds.forEach { id ->
                 entityManager.createNativeQuery("DELETE FROM enrollments WHERE id = ?1").setParameter(1, id).executeUpdate()
             }
@@ -196,7 +212,7 @@ class CourseSecurityHttpTest {
     @Test
     fun forbiddenMutationsReturn403AndLeaveDataUnchanged() {
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d182"))
-        val publishedBefore = CourseDisposableExchangeResource.publishedEvents()
+        val publishedBefore = count("SELECT COUNT(*) FROM outbox_events")
         val callers =
             listOf(
                 token(fixture.studentId.toString(), "STUDENT"),
@@ -261,7 +277,7 @@ class CourseSecurityHttpTest {
         assertEquals(1, count("SELECT COUNT(*) FROM class_batches WHERE course_id = ?1", fixture.courseId))
         assertEquals(1, count("SELECT COUNT(*) FROM class_sessions WHERE batch_id = ?1", fixture.batchId))
         assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
-        assertEquals(publishedBefore, CourseDisposableExchangeResource.publishedEvents())
+        assertEquals(publishedBefore, count("SELECT COUNT(*) FROM outbox_events"))
     }
 
     @Test
@@ -269,7 +285,7 @@ class CourseSecurityHttpTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-0000000d183a")
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000d183b")
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d183"), studentId = otherId)
-        val publishedBefore = CourseDisposableExchangeResource.publishedEvents()
+        val publishedBefore = count("SELECT COUNT(*) FROM outbox_events")
         val student = token(studentId.toString(), "STUDENT")
         val instructor = token(fixture.instructorId.toString(), "INSTRUCTOR")
         val enrollBody = """{"studentId":"$otherId","batchId":"${fixture.batchId}"}"""
@@ -339,7 +355,7 @@ class CourseSecurityHttpTest {
 
         assertEquals(1, count("SELECT COUNT(*) FROM enrollments WHERE batch_id = ?1", fixture.batchId))
         assertEquals("ACTIVE", storedText("SELECT status FROM enrollments WHERE id = ?1", fixture.enrollmentId))
-        assertEquals(publishedBefore, CourseDisposableExchangeResource.publishedEvents())
+        assertEquals(publishedBefore, count("SELECT COUNT(*) FROM outbox_events"))
     }
 
     @Test

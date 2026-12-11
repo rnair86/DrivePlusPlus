@@ -4,9 +4,6 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
-import jakarta.annotation.Priority
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.enterprise.inject.Alternative
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -42,17 +39,12 @@ class SessionChangeRepositoryTest {
     @Inject
     lateinit var sessions: PanacheClassSessionRepository
 
-    @Inject
-    lateinit var schedule: ScheduleSessionUseCase
-
-    @Inject
-    lateinit var reschedule: RescheduleSessionUseCase
-
-    @Inject
-    lateinit var cancel: CancelSessionUseCase
-
-    @Inject
-    lateinit var events: RecordingEventPublisher
+    // A plain recording publisher passed to manually built use cases. A CDI alternative here would
+    // hijack DomainEventPublisher injection in every other Quarkus test in this module.
+    private val events = RecordingEventPublisher()
+    private val schedule: ScheduleSessionUseCase by lazy { ScheduleSessionUseCase(batches, sessions, enrollments, events) }
+    private val reschedule: RescheduleSessionUseCase by lazy { RescheduleSessionUseCase(batches, sessions, enrollments, events) }
+    private val cancel: CancelSessionUseCase by lazy { CancelSessionUseCase(batches, sessions, enrollments, events) }
 
     @Test
     @TestTransaction
@@ -117,9 +109,6 @@ class SessionChangeRepositoryTest {
         }
 }
 
-@Alternative
-@Priority(1)
-@ApplicationScoped
 class RecordingEventPublisher : DomainEventPublisher {
     val sent: MutableList<EventEnvelope<*>> = CopyOnWriteArrayList()
 

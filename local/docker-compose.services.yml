@@ -36,7 +36,10 @@ services:
       <<: *build
       args:
         SERVICE: course-service
-    environment: *java
+    environment:
+      <<: *java
+      # Off until checked, events wait in the outbox. Set COURSE_OUTBOX_RELAY_ENABLED=true only after the DPP-19 gates pass.
+      DPP_OUTBOX_RELAY_ENABLED: ${COURSE_OUTBOX_RELAY_ENABLED:-false}
     ports: ["8081:8081"]
     networks: [infrastructure]
     restart: on-failure
