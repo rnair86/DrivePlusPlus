@@ -117,6 +117,19 @@ class DisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
                 it.basicPublish(run(), envelope.eventType, properties, Json.encode(envelope).toByteArray())
             }
 
+        fun publishRawAsOutboxRelay(
+            eventType: String,
+            body: ByteArray,
+        ) = withChannel {
+            val properties =
+                AMQP.BasicProperties
+                    .Builder()
+                    .contentType("application/json")
+                    .deliveryMode(2)
+                    .build()
+            it.basicPublish(run(), eventType, properties, body)
+        }
+
         private fun run() = ConfigProvider.getConfig().getValue("test.run", String::class.java)
 
         private fun withChannel(action: (Channel) -> Unit) {

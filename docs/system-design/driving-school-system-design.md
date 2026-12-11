@@ -1949,7 +1949,7 @@ Capture each generated password into its service's Kubernetes Secret (`kubectl c
 
 ### 7.3 Per-service Flyway migrations (the actual table DDL)
 
-Each service owns `src/main/resources/db/migration/V1__init_<service>_schema.sql`, applied automatically by Quarkus Flyway on startup against that service's own schema. notification-service keeps its migrations in `db/notification` instead, because its tests load course-service, whose `db/migration` files would otherwise be applied to the notification database.
+Each service owns `src/main/resources/db/migration/V1__init_<service>_schema.sql`, applied automatically by Quarkus Flyway on startup against that service's own schema.
 
 **identity-service** — `identity_schema`
 ```sql
