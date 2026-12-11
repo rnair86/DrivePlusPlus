@@ -178,6 +178,24 @@ class AppointmentUseCasesTest {
         assertEquals(expected, ListAppointmentsUseCase(repo).execute(studentId, null, from, null))
     }
 
+    @Test
+    fun getsAppointmentById() {
+        val expected = appointment()
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentId(expected.id) } returns expected
+
+        assertEquals(expected, GetAppointmentUseCase(repo).execute(expected.id))
+    }
+
+    @Test
+    fun throwsWhenGettingMissingAppointment() {
+        val id = AppointmentId(UUID.randomUUID())
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentId(id) } returns null
+
+        assertThrows<AppointmentNotFoundException> { GetAppointmentUseCase(repo).execute(id) }
+    }
+
     private fun appointment(studentId: UUID = UUID.fromString("00000000-0000-0000-0000-000000009201")) =
         Appointment(
             id = AppointmentId(UUID.fromString("00000000-0000-0000-0000-000000009210")),

@@ -1,0 +1,539 @@
+package org.rnair.driveplusplus.appointmentservice.web.api
+
+import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.common.QuarkusTestResource
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
+import io.smallrye.jwt.build.Jwt
+import jakarta.inject.Inject
+import jakarta.persistence.EntityManager
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentDisposableInfrastructureResource
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+@QuarkusTest
+@QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = AppointmentDisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
+class AppointmentSecurityHttpTest {
+    @Inject
+    lateinit var entityManager: EntityManager
+
+    private val appointmentIds = mutableListOf<UUID>()
+    private val slotIds = mutableListOf<UUID>()
+    private var slotCounter = 0
+
+    @AfterEach
+    fun cleanup() {
+        if (appointmentIds.isEmpty() && slotIds.isEmpty()) return
+        QuarkusTransaction.requiringNew().run {
+            appointmentIds.forEach { id ->
+                entityManager.createNativeQuery("DELETE FROM appointments WHERE id = ?1").setParameter(1, id).executeUpdate()
+            }
+            slotIds.forEach { id ->
+                entityManager.createNativeQuery("DELETE FROM instructor_availability WHERE id = ?1").setParameter(1, id).executeUpdate()
+            }
+        }
+        appointmentIds.clear()
+        slotIds.clear()
+    }
+
+    @Test
+    fun anonymousCallsReturn401AndLeaveDataUnchanged() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e180a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e180b")
+        val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+
+        given()
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .get("/api/v1/appointments")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .delete("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .post("/api/v1/availability")
+            .then()
+            .statusCode(401)
+        given()
+            .`when`()
+            .get("/api/v1/availability?instructorId=$instructorId")
+            .then()
+            .statusCode(401)
+
+        assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
+    }
+
+    @Test
+    fun invalidTokensReturn401AndLeaveDataUnchanged() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e181a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e181b")
+        val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+        val bearers =
+            listOf(
+                "not.a.jwt",
+                Jwt
+                    .issuer("user-service")
+                    .groups(setOf("ADMIN"))
+                    .expiresIn(Duration.ofMinutes(5))
+                    .sign(),
+                tamper(token(UUID.randomUUID().toString(), "ADMIN")),
+            )
+        bearers.forEach { bearer ->
+            given()
+                .auth()
+                .oauth2(bearer)
+                .contentType(ContentType.JSON)
+                .body(bookBody(studentId, instructorId))
+                .`when`()
+                .post("/api/v1/appointments")
+                .then()
+                .statusCode(401)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .get("/api/v1/appointments?studentId=$studentId")
+                .then()
+                .statusCode(401)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .delete("/api/v1/appointments/$appointmentId")
+                .then()
+                .statusCode(401)
+        }
+
+        assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
+    }
+
+    @Test
+    fun forbiddenCallsReturn403AndLeaveDataUnchanged() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e182a")
+        val otherStudentId = UUID.fromString("00000000-0000-0000-0000-0000000e182b")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182c")
+        val otherInstructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182d")
+        val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
+        val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
+
+        val student = token(studentId.toString(), "STUDENT")
+        val otherStudent = token(otherStudentId.toString(), "STUDENT")
+        val instructor = token(instructorId.toString(), "INSTRUCTOR")
+        val otherInstructor = token(otherInstructorId.toString(), "INSTRUCTOR")
+
+        // Booking: students only for self, instructors never.
+        given()
+            .auth()
+            .oauth2(otherStudent)
+            .contentType(ContentType.JSON)
+            .body(bookBody(studentId, instructorId))
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .contentType(ContentType.JSON)
+            .body(bookBody(instructorId, instructorId))
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(token(studentId.toString().uppercase(), "STUDENT"))
+            .contentType(ContentType.JSON)
+            .body(bookBody(studentId, instructorId))
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(403)
+
+        // Reschedule/cancel: only the owning student (or admin); instructors are denied even when assigned.
+        listOf(otherStudent, instructor, otherInstructor).forEach { bearer ->
+            given()
+                .auth()
+                .oauth2(bearer)
+                .contentType(ContentType.JSON)
+                .body("""{"startAt":"2026-12-01T14:00:00Z","endAt":"2026-12-01T15:00:00Z"}""")
+                .`when`()
+                .put("/api/v1/appointments/$appointmentId")
+                .then()
+                .statusCode(403)
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .delete("/api/v1/appointments/$appointmentId")
+                .then()
+                .statusCode(403)
+        }
+
+        // Complete: only admin or the assigned instructor; the student on the appointment is denied.
+        listOf(student, otherStudent, otherInstructor).forEach { bearer ->
+            given()
+                .auth()
+                .oauth2(bearer)
+                .`when`()
+                .post("/api/v1/appointments/$appointmentId/complete")
+                .then()
+                .statusCode(403)
+        }
+
+        // Availability definition: instructors only for self, students never.
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body(availabilityBody(instructorId))
+            .`when`()
+            .post("/api/v1/availability")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .contentType(ContentType.JSON)
+            .body(availabilityBody(otherInstructorId))
+            .`when`()
+            .post("/api/v1/availability")
+            .then()
+            .statusCode(403)
+
+        assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
+        assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId))
+        assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId))
+        assertEquals(publishedBefore, AppointmentDisposableInfrastructureResource.publishedEvents())
+    }
+
+    @Test
+    fun listsAreScopedToTheCaller() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e183a")
+        val otherStudentId = UUID.fromString("00000000-0000-0000-0000-0000000e183b")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e183c")
+        val otherInstructorId = UUID.fromString("00000000-0000-0000-0000-0000000e183d")
+        val ownForStudent = createAppointmentAsAdmin(studentId, instructorId)
+        val ownForInstructor = createAppointmentAsAdmin(otherStudentId, instructorId)
+        val unrelated = createAppointmentAsAdmin(otherStudentId, otherInstructorId)
+
+        val student = token(studentId.toString(), "STUDENT")
+        val listedByStudent =
+            given()
+                .auth()
+                .oauth2(student)
+                .`when`()
+                .get("/api/v1/appointments")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList<String>("id")
+        val tracked = listOf(ownForStudent, ownForInstructor, unrelated).map(UUID::toString)
+        assertEquals(listOf(ownForStudent.toString()), listedByStudent.map { it.lowercase() }.filter { it in tracked })
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .get("/api/v1/appointments?studentId=$otherStudentId")
+            .then()
+            .statusCode(403)
+
+        val instructor = token(instructorId.toString(), "INSTRUCTOR")
+        val listedByInstructor =
+            given()
+                .auth()
+                .oauth2(instructor)
+                .`when`()
+                .get("/api/v1/appointments")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList<String>("id")
+        assertEquals(2, listedByInstructor.size)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .get("/api/v1/appointments?instructorId=$otherInstructorId")
+            .then()
+            .statusCode(403)
+
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/appointments?studentId=$studentId")
+            .then()
+            .statusCode(200)
+        // Roleless authenticated tokens cannot list appointments, but availability reads stay open (checked in authorized test).
+        val roleless =
+            Jwt
+                .issuer("user-service")
+                .subject(UUID.randomUUID().toString())
+                .expiresIn(Duration.ofMinutes(5))
+                .sign()
+        given()
+            .auth()
+            .oauth2(roleless)
+            .`when`()
+            .get("/api/v1/appointments")
+            .then()
+            .statusCode(403)
+    }
+
+    @Test
+    fun authorizedCallersCanBookViewCompleteAndDefineAvailability() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e184a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e184b")
+        val student = token(studentId.toString(), "STUDENT")
+        val instructor = token(instructorId.toString(), "INSTRUCTOR")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+
+        val bookedId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(student)
+                    .contentType(ContentType.JSON)
+                    .body(bookBody(studentId, instructorId))
+                    .`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += bookedId
+
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-12-02T14:00:00Z","endAt":"2026-12-02T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$bookedId")
+            .then()
+            .statusCode(200)
+        assertEquals("RESCHEDULED", storedText("SELECT status FROM appointments WHERE id = ?1", bookedId))
+
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$bookedId/complete")
+            .then()
+            .statusCode(204)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", bookedId))
+
+        // A completed lesson cannot be rescheduled back by the student.
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-12-05T14:00:00Z","endAt":"2026-12-05T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$bookedId")
+            .then()
+            .statusCode(409)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", bookedId))
+
+        val secondId = createAppointmentAsAdmin(studentId, instructorId)
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .post("/api/v1/appointments/$secondId/complete")
+            .then()
+            .statusCode(204)
+
+        val thirdId = createAppointmentAsAdmin(studentId, instructorId)
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .delete("/api/v1/appointments/$thirdId")
+            .then()
+            .statusCode(204)
+        assertEquals("CANCELLED", storedText("SELECT status FROM appointments WHERE id = ?1", thirdId))
+
+        val slotId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(instructor)
+                    .contentType(ContentType.JSON)
+                    .body(availabilityBody(instructorId))
+                    .`when`()
+                    .post("/api/v1/availability")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        slotIds += slotId
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body(availabilityBody(instructorId))
+            .`when`()
+            .post("/api/v1/availability")
+            .then()
+            .statusCode(201)
+
+        // Availability reads are open to signed-in callers, including roleless tokens.
+        val roleless =
+            Jwt
+                .issuer("user-service")
+                .subject(UUID.randomUUID().toString())
+                .expiresIn(Duration.ofMinutes(5))
+                .sign()
+        given()
+            .auth()
+            .oauth2(roleless)
+            .`when`()
+            .get("/api/v1/availability?instructorId=$instructorId")
+            .then()
+            .statusCode(200)
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .get("/api/v1/availability?instructorId=$instructorId")
+            .then()
+            .statusCode(200)
+
+        // Missing appointments: 404 for admins, 403 for students/instructors.
+        val missing = UUID.randomUUID()
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-12-03T14:00:00Z","endAt":"2026-12-03T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$missing")
+            .then()
+            .statusCode(404)
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-12-03T14:00:00Z","endAt":"2026-12-03T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$missing")
+            .then()
+            .statusCode(403)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$missing/complete")
+            .then()
+            .statusCode(403)
+    }
+
+    private fun bookBody(
+        studentId: UUID,
+        instructorId: UUID,
+    ): String {
+        val start = Instant.parse("2026-11-02T14:00:00Z").plusSeconds((slotCounter++ * 3600L))
+        val end = start.plusSeconds(1800)
+        return """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+            """"startAt":"$start","endAt":"$end","pickupLocation":"School gate"}"""
+    }
+
+    private fun availabilityBody(instructorId: UUID) =
+        """{"instructorId":"$instructorId","dayOfWeek":"MONDAY","startTime":"09:00:00","endTime":"12:00:00"}"""
+
+    private fun createAppointmentAsAdmin(
+        studentId: UUID,
+        instructorId: UUID,
+    ): UUID {
+        val id =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(bookBody(studentId, instructorId))
+                    .`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += id
+        return id
+    }
+
+    private fun tamper(jwt: String): String {
+        val signatureStart = jwt.lastIndexOf('.') + 1
+        val flipped = if (jwt[signatureStart] == 'A') 'B' else 'A'
+        return jwt.replaceRange(signatureStart, signatureStart + 1, flipped.toString())
+    }
+
+    private fun storedText(
+        sql: String,
+        id: UUID,
+    ): String =
+        QuarkusTransaction.requiringNew().call {
+            entityManager
+                .createNativeQuery(sql)
+                .setParameter(1, id)
+                .singleResult
+                .toString()
+        }
+
+    private fun count(
+        sql: String,
+        id: UUID,
+    ): Long =
+        QuarkusTransaction.requiringNew().call {
+            (entityManager.createNativeQuery(sql).setParameter(1, id).singleResult as Number).toLong()
+        }
+
+    companion object {
+        private fun token(
+            subject: String,
+            role: String,
+        ) = Jwt
+            .issuer("user-service")
+            .subject(subject)
+            .groups(setOf(role))
+            .expiresIn(Duration.ofMinutes(5))
+            .sign()
+    }
+}
