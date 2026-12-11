@@ -48,7 +48,27 @@ class AvailabilityUseCasesTest {
         assertThrows<InvalidAvailabilityIntervalException> {
             useCase.execute(instructorId, DayOfWeek.MONDAY, LocalTime.of(17, 0), LocalTime.of(9, 0))
         }
+        assertThrows<InvalidAvailabilityIntervalException> {
+            useCase.execute(instructorId, DayOfWeek.MONDAY, LocalTime.MIDNIGHT, LocalTime.MIDNIGHT)
+        }
         verify(exactly = 0) { repo.save(any()) }
+    }
+
+    @Test
+    fun acceptsAvailabilityEndingAtMidnight() {
+        val repo = mockk<AvailabilityRepository>()
+        every { repo.save(any()) } answers { firstArg() }
+
+        val saved =
+            DefineAvailabilityUseCase(repo).execute(
+                UUID.randomUUID(),
+                DayOfWeek.MONDAY,
+                LocalTime.of(20, 0),
+                LocalTime.MIDNIGHT,
+            )
+
+        assertEquals(LocalTime.MIDNIGHT, saved.endTime)
+        verify(exactly = 1) { repo.save(any()) }
     }
 
     @Test

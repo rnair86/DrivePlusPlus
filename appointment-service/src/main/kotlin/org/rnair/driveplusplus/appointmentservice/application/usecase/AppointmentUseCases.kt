@@ -79,6 +79,9 @@ internal fun isCovered(
         if (nextTransition != null && nextTransition.isBefore(segmentEnd)) {
             segmentEnd = nextTransition
         }
+        // Exotic zones can move midnight backwards at a transition; fail fast
+        // instead of looping forever on such an interval.
+        require(segmentEnd.isAfter(cursor)) { "non-advancing coverage segment at $cursor in $schoolTimeZone" }
         val fromNanos = cursorZoned.toLocalTime().toNanoOfDay()
         // Wall time at segmentEnd under the offset in force during this segment
         // (just before segmentEnd). At the next local date this is midnight.
