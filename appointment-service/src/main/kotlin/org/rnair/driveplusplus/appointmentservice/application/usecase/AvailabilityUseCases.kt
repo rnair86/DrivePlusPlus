@@ -21,7 +21,11 @@ class DefineAvailabilityUseCase(
         start: LocalTime,
         end: LocalTime,
     ): AvailabilitySlot {
-        if (!end.isAfter(start)) throw InvalidAvailabilityIntervalException(start, end)
+        // An end of exactly midnight means 24:00 (until midnight), matching how
+        // PostgreSQL TIME stores 23:59:59.999999999.
+        if (!end.isAfter(start) && !(end == LocalTime.MIDNIGHT && start != LocalTime.MIDNIGHT)) {
+            throw InvalidAvailabilityIntervalException(start, end)
+        }
         return repo.save(AvailabilitySlot(AvailabilitySlotId(UUID.randomUUID()), instructorId, dayOfWeek, start, end))
     }
 }

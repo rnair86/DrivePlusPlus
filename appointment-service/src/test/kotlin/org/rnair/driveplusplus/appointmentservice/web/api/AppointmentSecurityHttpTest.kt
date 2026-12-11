@@ -526,6 +526,7 @@ class AppointmentSecurityHttpTest {
         assertPublishedDelta(publishedBefore, 1)
 
         val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
+        val endBefore = storedText("SELECT end_at::text FROM appointments WHERE id = ?1", appointmentId)
         given()
             .auth()
             .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
@@ -535,8 +536,60 @@ class AppointmentSecurityHttpTest {
             .put("/api/v1/appointments/$appointmentId")
             .then()
             .statusCode(409)
+        given()
+            .auth()
+            .oauth2(token(studentId.toString(), "STUDENT"))
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-11-03T14:00:00Z","endAt":"2026-11-03T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
         assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(endBefore, storedText("SELECT end_at::text FROM appointments WHERE id = ?1", appointmentId))
         assertPublishedDelta(publishedBefore, 1)
+    }
+
+    @Test
+    fun slotEndingAtDayEndCoversBookingUntilLocalMidnight() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e341a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e341b")
+        val slotId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"instructorId":"$instructorId","dayOfWeek":"MONDAY",""" +
+                            """"startTime":"20:00:00","endTime":"23:59:59.999999999"}""",
+                    ).`when`()
+                    .post("/api/v1/availability")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        slotIds += slotId
+
+        // Mon 23:00 to Tue 00:00 in America/New_York (EST) is 04:00Z to 05:00Z.
+        val appointmentId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+                            """"startAt":"2026-11-03T04:00:00Z","endAt":"2026-11-03T05:00:00Z","pickupLocation":"School gate"}""",
+                    ).`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += appointmentId
     }
 
     @Test

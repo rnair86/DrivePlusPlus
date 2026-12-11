@@ -85,10 +85,7 @@ class AppointmentUseCasesTest {
         verify(exactly = 0) { publisher.publish(any()) }
     }
 
-    private fun bookableMocks(
-        instructorId: UUID,
-        vararg slots: AvailabilitySlot,
-    ): Pair<AppointmentRepository, DomainEventPublisher> {
+    private fun bookableMocks(): Pair<AppointmentRepository, DomainEventPublisher> {
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.overlapsExisting(any(), any(), any(), any()) } returns false
@@ -103,7 +100,7 @@ class AppointmentUseCasesTest {
         end: Instant,
         vararg slots: AvailabilitySlot,
     ): Appointment {
-        val (repo, publisher) = bookableMocks(instructorId, *slots)
+        val (repo, publisher) = bookableMocks()
         return bookUseCase(repo, publisher, availabilityRepo(instructorId, *slots)).execute(
             UUID.randomUUID(),
             instructorId,
@@ -129,7 +126,7 @@ class AppointmentUseCasesTest {
     @Test
     fun bookingStartingBeforeAvailabilityIsRejected() {
         val instructorId = UUID.randomUUID()
-        val (repo, publisher) = bookableMocks(instructorId)
+        val (repo, publisher) = bookableMocks()
         assertThrows<InstructorUnavailableException> {
             bookUseCase(
                 repo,
@@ -184,6 +181,14 @@ class AppointmentUseCasesTest {
                 slot(instructorId, DayOfWeek.TUESDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
             )
         assertEquals(Instant.parse("2026-11-03T06:00:00Z"), saved.endAt)
+        assertThrows<InstructorUnavailableException> {
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-03T01:00:00Z"),
+                Instant.parse("2026-11-03T06:00:00Z"),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MAX),
+            )
+        }
     }
 
     @Test
@@ -237,20 +242,30 @@ class AppointmentUseCasesTest {
     fun springForwardBookingUsesSchoolWallClock() {
         val instructorId = UUID.randomUUID()
         // 2026-03-08 in America/New_York: 02:00 EST jumps to 03:00 EDT.
-        // 06:00Z is 01:00 EST and 07:00Z is 03:00 EDT, a one-hour lesson.
+        // 06:00Z is 01:00 EST and 07:00Z is 03:00 EDT, a one-hour lesson that
+        // ends exactly at the jump, so a slot until 02:00 covers it.
         val saved =
             bookWith(
                 instructorId,
                 Instant.parse("2026-03-08T06:00:00Z"),
                 Instant.parse("2026-03-08T07:00:00Z"),
-                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(4, 0)),
+                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
             )
         assertEquals(Instant.parse("2026-03-08T07:00:00Z"), saved.endAt)
+        // Slots meeting either side of the jump cover 06:30Z-07:30Z (01:30 EST to
+        // 03:30 EDT) continuously in real time; the nonexistent hour is not a gap.
+        bookWith(
+            instructorId,
+            Instant.parse("2026-03-08T06:30:00Z"),
+            Instant.parse("2026-03-08T07:30:00Z"),
+            slot(instructorId, DayOfWeek.SUNDAY, LocalTime.of(1, 0), LocalTime.of(2, 0)),
+            slot(instructorId, DayOfWeek.SUNDAY, LocalTime.of(3, 0), LocalTime.of(4, 0)),
+        )
         assertThrows<InstructorUnavailableException> {
             bookWith(
                 instructorId,
-                Instant.parse("2026-03-08T06:00:00Z"),
-                Instant.parse("2026-03-08T07:00:00Z"),
+                Instant.parse("2026-03-08T06:30:00Z"),
+                Instant.parse("2026-03-08T07:30:00Z"),
                 slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
             )
         }
@@ -269,6 +284,35 @@ class AppointmentUseCasesTest {
                 slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
             )
         assertEquals(Instant.parse("2026-11-01T06:30:00Z"), saved.endAt)
+        // Both ends inside the repeated hour: 05:30Z is 01:30 EDT and 06:15Z is
+        // 01:15 EST. The end wall time is earlier than the start wall time, but
+        // the slot covers both passes through 01:00-02:00.
+        bookWith(
+            instructorId,
+            Instant.parse("2026-11-01T05:30:00Z"),
+            Instant.parse("2026-11-01T06:15:00Z"),
+            slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
+        )
+        // 05:00Z-06:00Z reads 01:00 to 01:00 on the wall clock (the repeated
+        // hour): with no availability recorded it must still be rejected.
+        assertThrows<InstructorUnavailableException> {
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-01T05:00:00Z"),
+                Instant.parse("2026-11-01T06:00:00Z"),
+            )
+        }
+        // And a slot covering only the first pass (checked as wall times
+        // 01:00-02:00 twice, it is the same slot) cannot hide a missing slot:
+        // 04:00Z-06:00Z (00:00 EDT to 01:00 EST) needs the 01:00-02:00 pass too.
+        assertThrows<InstructorUnavailableException> {
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-01T04:00:00Z"),
+                Instant.parse("2026-11-01T06:00:00Z"),
+                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(1, 0)),
+            )
+        }
     }
 
     @Test

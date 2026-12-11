@@ -49,16 +49,22 @@ internal fun requireInstructorAvailable(
 private const val NANOS_PER_DAY: Long = 86_400_000_000_000L
 
 // Availability is recorded as school-zone wall-clock times, so coverage is
-// checked per local day: split the interval at local midnights and require
-// each day's segment to fit that weekday's slot union (adjacent slots merge,
-// so cover must be continuous). A slot ending at LocalTime.MAX means "until
-// midnight". DST gaps/repeats follow wall-clock comparison in the zone.
+// checked per local day on wall-clock segments: split the interval at local
+// midnights and at zone-offset transitions (within one segment the offset is
+// constant, so wall time advances uniformly with instant time; at a fall-back
+// transition the repeated hour is checked a second time, and at a
+// spring-forward jump the nonexistent hour is never checked). Each segment
+// must fit that weekday's slot union (adjacent slots merge, so cover must be
+// continuous). A slot ending in the last second of the day means "until
+// midnight" (PostgreSQL TIME stores microseconds, so LocalTime.MAX does not
+// round-trip).
 internal fun isCovered(
     slots: List<AvailabilitySlot>,
     schoolTimeZone: ZoneId,
     startAt: Instant,
     endAt: Instant,
 ): Boolean {
+    val rules = schoolTimeZone.rules
     var cursor = startAt
     while (cursor.isBefore(endAt)) {
         val cursorZoned = cursor.atZone(schoolTimeZone)
@@ -68,15 +74,22 @@ internal fun isCovered(
                 .plusDays(1)
                 .atStartOfDay(schoolTimeZone)
                 .toInstant()
-        val segmentEnd = minOf(endAt, nextMidnight)
+        val nextTransition = rules.nextTransition(cursor)?.instant
+        var segmentEnd = minOf(endAt, nextMidnight)
+        if (nextTransition != null && nextTransition.isBefore(segmentEnd)) {
+            segmentEnd = nextTransition
+        }
         val fromNanos = cursorZoned.toLocalTime().toNanoOfDay()
+        // Wall time at segmentEnd under the offset in force during this segment
+        // (just before segmentEnd). At the next local date this is midnight.
+        val endLocal = segmentEnd.atOffset(rules.getOffset(segmentEnd.minusNanos(1)))
         val toNanos =
-            if (segmentEnd == nextMidnight) {
+            if (endLocal.toLocalDate() != cursorZoned.toLocalDate()) {
                 NANOS_PER_DAY
             } else {
-                segmentEnd.atZone(schoolTimeZone).toLocalTime().toNanoOfDay()
+                endLocal.toLocalTime().toNanoOfDay()
             }
-        if (toNanos < fromNanos) return false
+        if (toNanos <= fromNanos) return false
         if (!segmentCovered(slots, cursorZoned.dayOfWeek, fromNanos, toNanos)) return false
         cursor = segmentEnd
     }
@@ -104,7 +117,14 @@ private fun segmentCovered(
     return coveredUntil >= toNanos
 }
 
-private fun slotEndNanos(endTime: LocalTime): Long = if (endTime == LocalTime.MAX) NANOS_PER_DAY else endTime.toNanoOfDay()
+// PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00, which reads back
+// as LocalTime.MIDNIGHT; both that and a last-second end mean "until midnight".
+private fun slotEndNanos(endTime: LocalTime): Long =
+    if (endTime == LocalTime.MIDNIGHT || endTime.toNanoOfDay() >= NANOS_PER_DAY - 1_000_000_000L) {
+        NANOS_PER_DAY
+    } else {
+        endTime.toNanoOfDay()
+    }
 
 @ApplicationScoped
 class BookAppointmentUseCase(
