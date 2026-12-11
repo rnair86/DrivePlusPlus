@@ -117,6 +117,13 @@ class CompleteAppointmentUseCase(
 }
 
 @ApplicationScoped
+class GetAppointmentUseCase(
+    private val repo: AppointmentRepository,
+) {
+    fun execute(id: AppointmentId): Appointment = repo.findByAppointmentId(id) ?: throw AppointmentNotFoundException(id)
+}
+
+@ApplicationScoped
 class ListAppointmentsUseCase(
     private val repo: AppointmentRepository,
 ) {
