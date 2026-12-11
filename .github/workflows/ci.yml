@@ -50,7 +50,7 @@ jobs:
             declare -A service_reason=()
             add_service() {
               local svc="$1" why="$2"
-              if [ -z "${service_reason[$svc]+x}" ]; then
+              if [ -z "${service_reason[$svc]+x}" ] || [ "$why" = "changed" ]; then
                 service_reason[$svc]="$why"
               fi
             }

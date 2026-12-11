@@ -32,4 +32,5 @@ The filter follows the real Gradle edges: `project(":...")` for dependents and `
 - [x] Update the `changes` filter and print the selection reason
 - [x] Run the four synthetic path cases, including a scratch `project(":course-service")` dependency
 - [x] Run actionlint on `ci.yml`
-- [ ] Cross-family review and open the pull request
+- [x] Cross-family review. `changed` now overrides `contract` when one pull request edits both a fixture and that service.
+- [x] Open the pull request
