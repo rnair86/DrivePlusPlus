@@ -7,6 +7,7 @@ import com.rnair.drivingplusplus.outbox.OutboxEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxRelay
 import com.rnair.drivingplusplus.outbox.OutboxRepository
 import com.rnair.drivingplusplus.outbox.OutboxSender
+import com.rnair.drivingplusplus.outbox.RabbitMqOutboxSender
 import com.rnair.drivingplusplus.outbox.SendEveryEvent
 import io.quarkus.arc.Arc
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -36,6 +37,7 @@ import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Optional
 import java.util.UUID
 
 @QuarkusTest
@@ -121,7 +123,30 @@ class CourseOutboxIntegrationTest {
         assertEquals(eventsBeforeBatchRollback, count("SELECT count(*) FROM outbox_events WHERE event_type = 'class.batch.created'"))
         assertEquals(1, count("SELECT count(*) FROM class_batches WHERE course_id = ?1", rolledBackBatchCourse.value))
 
+        val sessionsBeforeScheduleRollback = count("SELECT count(*) FROM class_sessions WHERE batch_id = ?1", batchId)
+        val scheduledEventsBeforeRollback = count("SELECT count(*) FROM outbox_events WHERE event_type = 'class.session.scheduled'")
         forcedRollback { schedule.execute(BatchId(batchId), SESSION_DATE, LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1") }
+        assertEquals(sessionsBeforeScheduleRollback, count("SELECT count(*) FROM class_sessions WHERE batch_id = ?1", batchId))
+        assertEquals(
+            scheduledEventsBeforeRollback,
+            count("SELECT count(*) FROM outbox_events WHERE event_type = 'class.session.scheduled'"),
+        )
+        assertEquals(
+            listOf("class.session.scheduled", "class.session.rescheduled"),
+            types("sessionId", sessionId),
+        )
+
+        forcedRollback {
+            reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(7), LocalTime.of(16, 0), LocalTime.of(18, 0))
+        }
+        assertEquals(SESSION_DATE.plusDays(1).toString(), status("SELECT session_date::text FROM class_sessions WHERE id = ?1", sessionId))
+        assertEquals(
+            listOf("class.session.scheduled", "class.session.rescheduled"),
+            types("sessionId", sessionId),
+        )
+
+        forcedRollback { cancel.execute(SessionId(sessionId)) }
+        assertEquals("PLANNED", status("SELECT status FROM class_sessions WHERE id = ?1", sessionId))
         assertEquals(
             listOf("class.session.scheduled", "class.session.rescheduled"),
             types("sessionId", sessionId),
@@ -194,7 +219,8 @@ class CourseOutboxIntegrationTest {
         }
         assertTrue(attempts(allExpected.first()) >= 1)
 
-        val restarted = relay(sender)
+        // A fresh sender (new connection state) with a fresh relay drains the same pending rows after recovery.
+        val restarted = relay(freshSender())
         var published = 0
         while (published < allExpected.size) {
             val batch = restarted.drain()
@@ -202,13 +228,21 @@ class CourseOutboxIntegrationTest {
             published += batch
         }
         assertTrue(published >= allExpected.size)
-        val deliveries = takeCourseMessages().associateBy { UUID.fromString(json(it.body).get("eventId").asText()) }
-        allExpected.forEach { id -> assertContract(id, deliveries.getValue(id)) }
+        val deliveries = takeCourseMessages().groupBy { UUID.fromString(json(it.body).get("eventId").asText()) }
+        allExpected.forEach { id ->
+            assertEquals(1, deliveries[id]?.size, "duplicate or missing delivery for $id")
+            assertContract(id, deliveries.getValue(id).single())
+        }
 
-        // The scheduled payload kept the roster captured at scheduling time, without the student enrolled during the outage.
-        val scheduled = json(deliveries.getValue(eventId("sessionId", sessionId, "class.session.scheduled")).body)
-        val recipients = scheduled.get("payload").get("recipientIds").map { UUID.fromString(it.asText()) }
-        assertEquals(listOf(fixture.studentId, fixture.instructorId), recipients)
+        // Each stored payload kept the roster captured when its own operation ran: the scheduled event predates
+        // the outage enrollment, while reschedule/cancel ran after it (and after the original student withdrew).
+        fun recipientsOf(type: String): List<UUID> {
+            val payload = json(deliveries.getValue(eventId("sessionId", sessionId, type)).single().body).get("payload")
+            return payload.get("recipientIds").map { UUID.fromString(it.asText()) }
+        }
+        assertEquals(listOf(fixture.studentId, fixture.instructorId), recipientsOf("class.session.scheduled"))
+        assertEquals(listOf(fixture.lateStudentId, fixture.instructorId), recipientsOf("class.session.rescheduled"))
+        assertEquals(listOf(fixture.lateStudentId, fixture.instructorId), recipientsOf("class.session.cancelled"))
     }
 
     @Test
@@ -245,6 +279,20 @@ class CourseOutboxIntegrationTest {
 
     private fun relay(sender: OutboxSender) =
         OutboxRelay(repository, sender, SendEveryEvent(), mapper, Duration.ofSeconds(5), 20, Duration.ZERO, Duration.ZERO)
+
+    private fun freshSender(): OutboxSender {
+        val config = ConfigProvider.getConfig()
+        return RabbitMqOutboxSender(
+            config.getValue("dpp.outbox.rabbitmq.host", String::class.java),
+            config.getValue("dpp.outbox.rabbitmq.port", Int::class.java),
+            config.getValue("dpp.outbox.rabbitmq.username", String::class.java),
+            config.getValue("dpp.outbox.rabbitmq.password", String::class.java),
+            config.getValue("dpp.outbox.rabbitmq.exchange", String::class.java),
+            Optional.empty(),
+            "course-service",
+            Duration.ofSeconds(5),
+        )
+    }
 
     private fun committed(work: () -> UUID): UUID = QuarkusTransaction.requiringNew().call(work)
 
@@ -340,10 +388,43 @@ class CourseOutboxIntegrationTest {
         val storedPayload = query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single()
         assertEquals(json(storedPayload), root.get("payload"))
         val payload = root.get("payload")
-        val coursePrice = payload.get("coursePrice")
-        if (coursePrice != null) {
-            assertTrue(coursePrice.isNumber, delivery.body)
-            assertEquals(2, coursePrice.decimalValue().scale(), delivery.body)
+        // Independent expectations per event type, so producer and stored payload cannot drift together unnoticed.
+        when (storedType) {
+            "course.enrollment.created" -> {
+                val coursePrice = payload.get("coursePrice")
+                assertTrue(coursePrice != null && coursePrice.isNumber, delivery.body)
+                assertEquals(2, coursePrice.decimalValue().scale(), delivery.body)
+                assertEquals(0, BigDecimal("150.00").compareTo(coursePrice.decimalValue()), delivery.body)
+                assertTrue(payload.get("enrollmentId").isTextual && payload.get("studentId").isTextual, delivery.body)
+            }
+
+            "class.batch.created" -> {
+                assertEquals("2026-11-02", payload.get("startDate").asText(), delivery.body)
+                assertEquals("2026-12-11", payload.get("endDate").asText(), delivery.body)
+            }
+
+            "class.session.scheduled" -> {
+                assertEquals("2026-11-03", payload.get("sessionDate").asText(), delivery.body)
+                assertEquals("09:00:00", payload.get("startTime").asText(), delivery.body)
+                assertEquals("11:00:00", payload.get("endTime").asText(), delivery.body)
+                assertTrue(payload.get("recipientIds").isArray, delivery.body)
+            }
+
+            "class.session.rescheduled" -> {
+                assertEquals("2026-11-03", payload.get("oldDate").asText(), delivery.body)
+                assertEquals("2026-11-04", payload.get("newDate").asText(), delivery.body)
+                assertEquals("09:00:00", payload.get("oldStartTime").asText(), delivery.body)
+                assertEquals("13:00:00", payload.get("newStartTime").asText(), delivery.body)
+                assertEquals("15:00:00", payload.get("newEndTime").asText(), delivery.body)
+                assertTrue(payload.get("recipientIds").isArray, delivery.body)
+            }
+
+            "class.session.cancelled" -> {
+                assertEquals("2026-11-04", payload.get("sessionDate").asText(), delivery.body)
+                assertEquals("13:00:00", payload.get("startTime").asText(), delivery.body)
+                assertEquals("15:00:00", payload.get("endTime").asText(), delivery.body)
+                assertTrue(payload.get("recipientIds").isArray, delivery.body)
+            }
         }
         val occurred =
             query(
