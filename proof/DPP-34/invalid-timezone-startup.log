@@ -1,0 +1,14 @@
+﻿__  ____  __  _____   ___  __ ____  ______ 
+ --/ __ \/ / / / _ | / _ \/ //_/ / / / __/ 
+ -/ /_/ / /_/ / __ |/ , _/ ,< / /_/ /\ \   
+--\___\_\____/_/ |_/_/|_/_/|_|\____/___/   
+2026-12-11 03:08:27,145 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://dpp_postgres:5432/appointment (PostgreSQL 18.7)
+2026-12-11 03:08:27,306 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 2 migrations (execution time 00:00.069s)
+2026-12-11 03:08:27,402 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 1.0.1
+2026-12-11 03:08:27,416 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Schema "public" is up to date. No migration necessary.
+2026-12-11 03:08:28,782 WARNING [io.opentelemetry.usage] (main) OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+2026-12-11 03:08:29,049 INFO  [io.smallrye.reactive.messaging.rabbitmq] (main) SRMSG17036: RabbitMQ broker configured to [dpp_rabbitmq:5672] for channel dpp-events-out
+2026-12-11 03:08:29,459 INFO  [io.quarkus] (main) appointment-service unspecified on JVM (powered by Quarkus 3.38.0) started in 6.648s. Listening on: http://0.0.0.0:8082
+2026-12-11 03:08:29,460 INFO  [io.quarkus] (main) Profile prod activated. 
+2026-12-11 03:08:29,460 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, scheduler, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]
+Picked up JAVA_TOOL_OPTIONS: -Xmx256m -Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager
