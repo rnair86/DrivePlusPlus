@@ -47,6 +47,13 @@ jobs:
           else
             git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
             echo "Changed files:"
+            declare -A service_reason=()
+            add_service() {
+              local svc="$1" why="$2"
+              if [ -z "${service_reason[$svc]+x}" ] || [ "$why" = "changed" ]; then
+                service_reason[$svc]="$why"
+              fi
+            }
             while IFS= read -r -d '' f; do
               printf '  %q\n' "$f"
               case "$f" in
@@ -57,11 +64,43 @@ jobs:
                   run_all=true
                   has_build_changes=true ;;
                 appointment-service/* | course-service/* | notification-preference-service/* | notification-service/* | payment-service/* | test-service/* | user-service/*)
-                  services="$services ${f%%/*}" ;;
+                  add_service "${f%%/*}" changed ;;
+                contracts/*)
+                  while IFS= read -r build_file; do
+                    [ -n "$build_file" ] || continue
+                    add_service "${build_file%%/*}" contract
+                  done < <(grep -l 'dir("contracts")' */build.gradle.kts || true)
+                  ;;
               esac
             done < "$RUNNER_TEMP/changed-paths"
-            services=$(echo "$services" | tr ' ' '\n' | sort -u | xargs)
+            grew=1
+            while [ "$grew" -eq 1 ]; do
+              grew=0
+              current_services=()
+              if [ "${#service_reason[@]}" -gt 0 ]; then
+                current_services=("${!service_reason[@]}")
+              fi
+              for svc in "${current_services[@]+"${current_services[@]}"}"; do
+                [ -n "$svc" ] || continue
+                while IFS= read -r build_file; do
+                  [ -n "$build_file" ] || continue
+                  dep="${build_file%%/*}"
+                  if [ -z "${service_reason[$dep]+x}" ]; then
+                    add_service "$dep" dependent
+                    grew=1
+                  fi
+                done < <(grep -l "project(\":$svc\")" */build.gradle.kts || true)
+              done
+            done
+            services=""
+            if [ "${#service_reason[@]}" -gt 0 ]; then
+              services=$(printf '%s\n' "${!service_reason[@]}" | sort | xargs)
+            fi
             if [ -n "$services" ]; then
+              echo "Selected services:"
+              for svc in $services; do
+                echo "  $svc (${service_reason[$svc]})"
+              done
               has_build_changes=true
             fi
           fi
