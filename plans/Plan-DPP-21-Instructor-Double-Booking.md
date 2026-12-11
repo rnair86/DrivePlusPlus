@@ -39,6 +39,7 @@ Enforce the no-overlap rule for an instructor in PostgreSQL so concurrent bookin
 - [x] Slice 3: reschedule into a slot taken concurrently - 409, original time retained, no rescheduled event. Green.
 - [x] Migration prerequisite proof: scratch schema with seeded overlap + invalid interval -> migration refuses and reports; rows unchanged.
 - [x] Full `:appointment-service:test` green; rebuild local image, recreate container, verify constraint live.
-- [ ] Codex review + Claude review (one adversarial); fix valid findings, re-run proofs.
+- [x] Codex review + Claude review (one adversarial); fix valid findings, re-run proofs.
 - [ ] Proof branch `proof/DPP-21`, PR in work-issue format, Jira comment. Done only on merge.
+
 
