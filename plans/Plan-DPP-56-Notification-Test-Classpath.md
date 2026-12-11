@@ -31,5 +31,5 @@ The broker test deliberately runs real course-service use cases (DPP-12), so the
 - [x] Rebuild local image; Flyway validates 5 migrations, no migration needed
 - [x] Update system design doc
 - [x] Prove it works (evidence table)
-- [ ] Cross-family review
-- [ ] Open PR
+- [x] Cross-family review (Codex GPT-6.2 Sol, adversarial: no significant findings)
+- [x] Open PR
