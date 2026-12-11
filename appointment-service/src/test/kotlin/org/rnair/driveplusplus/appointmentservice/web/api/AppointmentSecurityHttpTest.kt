@@ -140,6 +140,7 @@ class AppointmentSecurityHttpTest {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182c")
         val otherInstructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182d")
         val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
         val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
 
         val student = token(studentId.toString(), "STUDENT")
@@ -231,6 +232,7 @@ class AppointmentSecurityHttpTest {
         assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
         assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
         assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId))
+        assertEquals(publishedBefore, AppointmentDisposableInfrastructureResource.publishedEvents())
     }
 
     @Test
@@ -352,6 +354,18 @@ class AppointmentSecurityHttpTest {
             .post("/api/v1/appointments/$bookedId/complete")
             .then()
             .statusCode(204)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", bookedId))
+
+        // A completed lesson cannot be rescheduled back by the student.
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-12-05T14:00:00Z","endAt":"2026-12-05T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$bookedId")
+            .then()
+            .statusCode(409)
         assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", bookedId))
 
         val secondId = createAppointmentAsAdmin(studentId, instructorId)

@@ -19,9 +19,11 @@ import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAp
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppointmentsUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
+import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
 import org.rnair.driveplusplus.appointmentservice.web.dtos.AppointmentResponse
 import org.rnair.driveplusplus.appointmentservice.web.dtos.BookAppointmentRequest
 import org.rnair.driveplusplus.appointmentservice.web.dtos.RescheduleAppointmentRequest
@@ -98,6 +100,7 @@ class AppointmentResource(
         requireStudentMutationRole()
         val appointment = loadForMutation(AppointmentId(id))
         requireOwningStudent(appointment)
+        requireMutable(appointment)
         return toResponse(rescheduleAppointmentUseCase.execute(AppointmentId(id), request.startAt, request.endAt))
     }
 
@@ -111,6 +114,7 @@ class AppointmentResource(
         requireStudentMutationRole()
         val appointment = loadForMutation(AppointmentId(id))
         requireOwningStudent(appointment)
+        requireMutable(appointment)
         cancelAppointmentUseCase.execute(AppointmentId(id))
         return Response.noContent().build()
     }
@@ -125,6 +129,7 @@ class AppointmentResource(
         if ("ADMIN" !in securityIdentity.roles && "INSTRUCTOR" !in securityIdentity.roles) throw ForbiddenException()
         val appointment = loadForMutation(AppointmentId(id))
         if ("ADMIN" !in securityIdentity.roles && subject() != appointment.instructorId.toString()) throw ForbiddenException()
+        requireMutable(appointment)
         completeAppointmentUseCase.execute(AppointmentId(id))
         return Response.noContent().build()
     }
@@ -158,7 +163,22 @@ class AppointmentResource(
 
     private fun subject(): String? = (securityIdentity.principal as? JsonWebToken)?.subject
 
-    private fun subjectId(): UUID = subject()?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: throw ForbiddenException()
+    private fun subjectId(): UUID =
+        subject()
+            ?.let { runCatching { UUID.fromString(it) }.getOrNull()?.takeIf { uuid -> uuid.toString() == it } }
+            ?: throw ForbiddenException()
+
+    // Final-state appointments cannot be rescheduled, cancelled, or completed again. Full transition
+    // rules belong to DPP-36; this guard stops the student-reachable reversals DPP-20 would otherwise open.
+    private fun requireMutable(appointment: Appointment) {
+        if (appointment.status in FINAL_STATUSES) {
+            throw AppointmentFinalStateException(appointment.id, appointment.status)
+        }
+    }
+
+    private companion object {
+        val FINAL_STATUSES = setOf(AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW)
+    }
 
     private fun toResponse(appointment: Appointment) =
         AppointmentResponse(

@@ -17,6 +17,7 @@ import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAp
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppointmentsUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
@@ -360,6 +361,99 @@ class AppointmentResourceTest {
         verify(exactly = 0) { cancel.execute(any()) }
         verify(exactly = 0) { complete.execute(any()) }
         verify(exactly = 0) { instructorComplete.execute(any()) }
+    }
+
+    @Test
+    fun finalStateAppointmentsCannotBeMutatedAgain() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000095e1")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000095e2")
+        val id = UUID.fromString("00000000-0000-0000-0000-0000000095e3")
+        val start = Instant.parse("2026-11-03T14:00:00Z")
+        val end = Instant.parse("2026-11-03T15:00:00Z")
+
+        val completed = appointment(studentId, instructorId, start, end, AppointmentId(id), AppointmentStatus.COMPLETED)
+        val get = mockk<GetAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointmentUseCase>()
+        val cancel = mockk<CancelAppointmentUseCase>()
+        every { get.execute(AppointmentId(id)) } returns completed
+        every { reschedule.execute(any(), any(), any()) } returns completed
+        every { cancel.execute(any()) } just runs
+        val student =
+            resource(get = get, reschedule = reschedule, cancel = cancel, identity = identity(setOf("STUDENT"), studentId.toString()))
+        assertThrows<AppointmentFinalStateException> { student.reschedule(id, RescheduleAppointmentRequest(start, end)) }
+        assertThrows<AppointmentFinalStateException> { student.cancel(id) }
+        verify(exactly = 0) { reschedule.execute(any(), any(), any()) }
+        verify(exactly = 0) { cancel.execute(any()) }
+
+        val cancelled = completed.copy(status = AppointmentStatus.CANCELLED)
+        val instructorGet = mockk<GetAppointmentUseCase>()
+        val complete = mockk<CompleteAppointmentUseCase>()
+        every { instructorGet.execute(AppointmentId(id)) } returns cancelled
+        every { complete.execute(any()) } just runs
+        val instructor =
+            resource(get = instructorGet, complete = complete, identity = identity(setOf("INSTRUCTOR"), instructorId.toString()))
+        assertThrows<AppointmentFinalStateException> { instructor.complete(id) }
+        verify(exactly = 0) { complete.execute(any()) }
+    }
+
+    @Test
+    fun nonCanonicalSubjectsCannotScopeLists() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000095f1")
+        listOf(
+            identity(setOf("STUDENT"), studentId.toString().uppercase()),
+            identity(setOf("INSTRUCTOR"), "1-2-3-4-5"),
+        ).forEach { who ->
+            val list = mockk<ListAppointmentsUseCase>()
+            every { list.execute(any(), any(), any(), any()) } returns emptyList()
+            assertThrows<ForbiddenException> { resource(list = list, identity = who).list(null, null, null, null) }
+            verify(exactly = 0) { list.execute(any(), any(), any(), any()) }
+        }
+    }
+
+    @Test
+    fun dualRoleTokensScopeListsAsInstructorAndCannotRescheduleButCanComplete() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000960a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000960b")
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000960c")
+        val start = Instant.parse("2026-11-03T14:00:00Z")
+        val end = Instant.parse("2026-11-03T15:00:00Z")
+        val stored = appointment(studentId, instructorId, start, end, AppointmentId(id))
+
+        // List: instructor scoping wins for a dual-role token.
+        val list = mockk<ListAppointmentsUseCase>()
+        every { list.execute(any(), any(), any(), any()) } returns emptyList()
+        val dualForList = resource(list = list, identity = identity(setOf("STUDENT", "INSTRUCTOR"), instructorId.toString()))
+        dualForList.list(null, null, null, null)
+        verify(exactly = 1) { list.execute(null, instructorId, null, null) }
+
+        // Reschedule/cancel: dual-role is denied like an instructor.
+        val get = mockk<GetAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointmentUseCase>()
+        val cancel = mockk<CancelAppointmentUseCase>()
+        every { get.execute(AppointmentId(id)) } returns stored
+        every { reschedule.execute(any(), any(), any()) } returns stored
+        every { cancel.execute(any()) } just runs
+        val dualForMutations =
+            resource(
+                get = get,
+                reschedule = reschedule,
+                cancel = cancel,
+                identity = identity(setOf("STUDENT", "INSTRUCTOR"), studentId.toString()),
+            )
+        assertThrows<ForbiddenException> { dualForMutations.reschedule(id, RescheduleAppointmentRequest(start, end)) }
+        assertThrows<ForbiddenException> { dualForMutations.cancel(id) }
+        verify(exactly = 0) { reschedule.execute(any(), any(), any()) }
+        verify(exactly = 0) { cancel.execute(any()) }
+
+        // Complete: dual-role subject matching the assigned instructor succeeds.
+        val completeGet = mockk<GetAppointmentUseCase>()
+        val complete = mockk<CompleteAppointmentUseCase>()
+        every { completeGet.execute(AppointmentId(id)) } returns stored
+        every { complete.execute(AppointmentId(id)) } just runs
+        val dualForComplete =
+            resource(get = completeGet, complete = complete, identity = identity(setOf("STUDENT", "INSTRUCTOR"), instructorId.toString()))
+        assertEquals(204, dualForComplete.complete(id).status)
+        verify(exactly = 1) { complete.execute(AppointmentId(id)) }
     }
 
     private fun resource(

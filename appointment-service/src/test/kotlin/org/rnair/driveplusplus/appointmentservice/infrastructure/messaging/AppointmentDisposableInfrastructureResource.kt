@@ -69,13 +69,24 @@ class AppointmentDisposableInfrastructureResource : QuarkusTestResourceLifecycle
         }
     }
 
-    private fun withChannel(action: (Channel) -> Unit) {
-        val factory =
-            ConnectionFactory().apply {
-                host = System.getenv("RABBITMQ_HOST") ?: "localhost"
-                username = "admin_user"
-                password = "AdminPassword123"
+    companion object {
+        fun publishedEvents(): Long {
+            var count = 0L
+            withChannel { channel ->
+                val run = ConfigProvider.getConfig().getValue("test.run", String::class.java)
+                count = channel.queueDeclarePassive("$run.appointment").messageCount.toLong()
             }
-        factory.newConnection().use { connection -> connection.createChannel().use(action) }
+            return count
+        }
+
+        private fun withChannel(action: (Channel) -> Unit) {
+            val factory =
+                ConnectionFactory().apply {
+                    host = System.getenv("RABBITMQ_HOST") ?: "localhost"
+                    username = "admin_user"
+                    password = "AdminPassword123"
+                }
+            factory.newConnection().use { connection -> connection.createChannel().use(action) }
+        }
     }
 }
