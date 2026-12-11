@@ -47,5 +47,5 @@ Same as DPP-18: checks at the web adapter keep security types out of core/applic
 - [x] Enforce the access matrix in `AppointmentResource` and `AvailabilityResource`.
 - [x] Add `AppointmentSecurityHttpTest` HTTP coverage (401/403/success/unchanged rows, disposable schema+exchange).
 - [x] Run `:appointment-service:test`, capture green log.
-- [ ] Reviews with Codex and Claude via delegation; address findings; re-run proofs touched by fixes.
-- [ ] Open PR with evidence table; ticket already In Progress with progress comments.
+- [x] Reviews with Codex and Claude via delegation; address findings; re-run proofs touched by fixes. (Claude: final-state mutation guard, canonical list subjects, dual-role + published-event assertions. Codex: canonical subjects and HTTP denial assertions; both already covered by the Claude fix round except the other-instructor count, added after.)
+- [x] Open PR with evidence table; ticket already In Progress with progress comments.
