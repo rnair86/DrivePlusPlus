@@ -146,6 +146,9 @@ class AppointmentSecurityHttpTest {
         val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
         val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
         val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
+        val instructorSlotsBefore = count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId)
+        val otherInstructorSlotsBefore =
+            count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId)
 
         val student = token(studentId.toString(), "STUDENT")
         val otherStudent = token(otherStudentId.toString(), "STUDENT")
@@ -235,8 +238,11 @@ class AppointmentSecurityHttpTest {
         assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
         assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
         assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE student_id = ?1", studentId))
-        assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId))
-        assertEquals(0, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId))
+        assertEquals(instructorSlotsBefore, count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId))
+        assertEquals(
+            otherInstructorSlotsBefore,
+            count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId),
+        )
         assertEquals(publishedBefore, AppointmentDisposableInfrastructureResource.publishedEvents())
     }
 
@@ -324,6 +330,8 @@ class AppointmentSecurityHttpTest {
         val student = token(studentId.toString(), "STUDENT")
         val instructor = token(instructorId.toString(), "INSTRUCTOR")
         val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        ensureFullDayAvailability(instructorId, "MONDAY")
+        ensureFullDayAvailability(instructorId, "WEDNESDAY")
 
         val bookedId =
             UUID.fromString(
@@ -469,8 +477,125 @@ class AppointmentSecurityHttpTest {
     }
 
     @Test
+    fun bookingWithoutRecordedAvailabilityReturns409AndPublishingStartsOnceRecorded() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e340a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e340b")
+        val body =
+            """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+                """"startAt":"2026-11-02T14:00:00Z","endAt":"2026-11-02T15:00:00Z","pickupLocation":"School gate"}"""
+        val publishedBefore = settledPublishedEvents()
+
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+            .contentType(ContentType.JSON)
+            .body(body)
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(token(studentId.toString(), "STUDENT"))
+            .contentType(ContentType.JSON)
+            .body(body)
+            .`when`()
+            .post("/api/v1/appointments")
+            .then()
+            .statusCode(409)
+        assertEquals(0, count("SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1", instructorId))
+        assertPublishedDelta(publishedBefore, 0)
+
+        ensureFullMondayAvailability(instructorId)
+        val appointmentId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(body)
+                    .`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += appointmentId
+        assertEquals(1, count("SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1", instructorId))
+        assertPublishedDelta(publishedBefore, 1)
+
+        val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
+        val endBefore = storedText("SELECT end_at::text FROM appointments WHERE id = ?1", appointmentId)
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-11-03T14:00:00Z","endAt":"2026-11-03T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(token(studentId.toString(), "STUDENT"))
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"2026-11-03T14:00:00Z","endAt":"2026-11-03T15:00:00Z"}""")
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(endBefore, storedText("SELECT end_at::text FROM appointments WHERE id = ?1", appointmentId))
+        assertPublishedDelta(publishedBefore, 1)
+    }
+
+    @Test
+    fun slotEndingAtDayEndCoversBookingUntilLocalMidnight() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e341a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e341b")
+        val slotId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"instructorId":"$instructorId","dayOfWeek":"MONDAY",""" +
+                            """"startTime":"20:00:00","endTime":"23:59:59.999999999"}""",
+                    ).`when`()
+                    .post("/api/v1/availability")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        slotIds += slotId
+
+        // Mon 23:00 to Tue 00:00 in America/New_York (EST) is 04:00Z to 05:00Z.
+        val appointmentId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+                            """"startAt":"2026-11-03T04:00:00Z","endAt":"2026-11-03T05:00:00Z","pickupLocation":"School gate"}""",
+                    ).`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += appointmentId
+    }
+
+    @Test
     fun concurrentBookingsForTheSameInstructorLetOnlyOneWin() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e210a")
+        ensureFullMondayAvailability(instructorId)
         val publishedBefore = settledPublishedEvents()
         val results = Collections.synchronizedList(mutableListOf<Pair<Int, String?>>())
         val ready = CountDownLatch(2)
@@ -628,6 +753,7 @@ class AppointmentSecurityHttpTest {
         startAt: String,
         endAt: String,
     ): UUID {
+        ensureFullMondayAvailability(instructorId)
         val id =
             UUID.fromString(
                 given()
@@ -661,10 +787,48 @@ class AppointmentSecurityHttpTest {
     private fun availabilityBody(instructorId: UUID) =
         """{"instructorId":"$instructorId","dayOfWeek":"MONDAY","startTime":"09:00:00","endTime":"12:00:00"}"""
 
+    private fun ensureFullMondayAvailability(instructorId: UUID) = ensureFullDayAvailability(instructorId, "MONDAY")
+
+    private fun ensureFullDayAvailability(
+        instructorId: UUID,
+        dayOfWeek: String,
+    ) {
+        val existing =
+            QuarkusTransaction.requiringNew().call {
+                (
+                    entityManager
+                        .createNativeQuery(
+                            "SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1 AND day_of_week = ?2",
+                        ).setParameter(1, instructorId)
+                        .setParameter(2, dayOfWeek)
+                        .singleResult as Number
+                ).toLong()
+            }
+        if (existing > 0) return
+        val slotId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"instructorId":"$instructorId","dayOfWeek":"$dayOfWeek",""" +
+                            """"startTime":"00:00:00","endTime":"23:59:59"}""",
+                    ).`when`()
+                    .post("/api/v1/availability")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        slotIds += slotId
+    }
+
     private fun createAppointmentAsAdmin(
         studentId: UUID,
         instructorId: UUID,
     ): UUID {
+        ensureFullMondayAvailability(instructorId)
         val id =
             UUID.fromString(
                 given()

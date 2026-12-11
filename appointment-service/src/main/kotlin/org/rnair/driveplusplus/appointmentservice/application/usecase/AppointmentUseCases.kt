@@ -5,12 +5,18 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InstructorUnavailableException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
+import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
+import org.rnair.driveplusplus.appointmentservice.core.repository.AvailabilityRepository
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 data class AppointmentCreatedPayload(
@@ -20,10 +26,110 @@ data class AppointmentCreatedPayload(
     val startAt: Instant,
 )
 
+internal fun requireValidInterval(
+    startAt: Instant,
+    endAt: Instant,
+) {
+    if (!endAt.isAfter(startAt)) throw InvalidAppointmentIntervalException(startAt, endAt)
+}
+
+internal fun requireInstructorAvailable(
+    availabilityRepository: AvailabilityRepository,
+    schoolTimeZone: ZoneId,
+    instructorId: UUID,
+    startAt: Instant,
+    endAt: Instant,
+) {
+    val slots = availabilityRepository.findForInstructor(instructorId)
+    if (!isCovered(slots, schoolTimeZone, startAt, endAt)) {
+        throw InstructorUnavailableException(instructorId, startAt, endAt)
+    }
+}
+
+private const val NANOS_PER_DAY: Long = 86_400_000_000_000L
+
+// Availability is recorded as school-zone wall-clock times, so coverage is
+// checked per local day on wall-clock segments: split the interval at local
+// midnights and at zone-offset transitions (within one segment the offset is
+// constant, so wall time advances uniformly with instant time; at a fall-back
+// transition the repeated hour is checked a second time, and at a
+// spring-forward jump the nonexistent hour is never checked). Each segment
+// must fit that weekday's slot union (adjacent slots merge, so cover must be
+// continuous). A slot whose end reads back as midnight means "until
+// midnight" (PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00).
+internal fun isCovered(
+    slots: List<AvailabilitySlot>,
+    schoolTimeZone: ZoneId,
+    startAt: Instant,
+    endAt: Instant,
+): Boolean {
+    val rules = schoolTimeZone.rules
+    var cursor = startAt
+    while (cursor.isBefore(endAt)) {
+        val cursorZoned = cursor.atZone(schoolTimeZone)
+        val nextMidnight =
+            cursorZoned
+                .toLocalDate()
+                .plusDays(1)
+                .atStartOfDay(schoolTimeZone)
+                .toInstant()
+        val nextTransition = rules.nextTransition(cursor)?.instant
+        var segmentEnd = minOf(endAt, nextMidnight)
+        if (nextTransition != null && nextTransition.isBefore(segmentEnd)) {
+            segmentEnd = nextTransition
+        }
+        // Exotic zones can move midnight backwards at a transition; fail fast
+        // instead of looping forever on such an interval.
+        require(segmentEnd.isAfter(cursor)) { "non-advancing coverage segment at $cursor in $schoolTimeZone" }
+        val fromNanos = cursorZoned.toLocalTime().toNanoOfDay()
+        // Wall time at segmentEnd under the offset in force during this segment
+        // (just before segmentEnd). At the next local date this is midnight.
+        val endLocal = segmentEnd.atOffset(rules.getOffset(segmentEnd.minusNanos(1)))
+        val toNanos =
+            if (endLocal.toLocalDate() != cursorZoned.toLocalDate()) {
+                NANOS_PER_DAY
+            } else {
+                endLocal.toLocalTime().toNanoOfDay()
+            }
+        if (toNanos <= fromNanos) return false
+        if (!segmentCovered(slots, cursorZoned.dayOfWeek, fromNanos, toNanos)) return false
+        cursor = segmentEnd
+    }
+    return true
+}
+
+private fun segmentCovered(
+    slots: List<AvailabilitySlot>,
+    dayOfWeek: java.time.DayOfWeek,
+    fromNanos: Long,
+    toNanos: Long,
+): Boolean {
+    val daySlots =
+        slots
+            .filter { it.dayOfWeek == dayOfWeek }
+            .map { slot ->
+                slot.startTime.toNanoOfDay() to slotEndNanos(slot.endTime)
+            }.sortedBy { it.first }
+    var coveredUntil = fromNanos
+    for ((slotStart, slotEnd) in daySlots) {
+        if (slotStart > coveredUntil) break
+        if (slotEnd > coveredUntil) coveredUntil = slotEnd
+        if (coveredUntil >= toNanos) return true
+    }
+    return coveredUntil >= toNanos
+}
+
+// PostgreSQL TIME rounds 23:59:59.999999999 up to 24:00:00, which reads back
+// as LocalTime.MIDNIGHT: that read-back (only) means "until midnight". An
+// ordinary 23:59:59 end stays 23:59:59 and does not extend to midnight.
+private fun slotEndNanos(endTime: LocalTime): Long = if (endTime == LocalTime.MIDNIGHT) NANOS_PER_DAY else endTime.toNanoOfDay()
+
 @ApplicationScoped
 class BookAppointmentUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
+    private val availabilityRepository: AvailabilityRepository,
+    private val schoolTimeZone: ZoneId,
 ) {
     @Transactional
     fun execute(
@@ -33,6 +139,8 @@ class BookAppointmentUseCase(
         endAt: Instant,
         pickupLocation: String?,
     ): Appointment {
+        requireValidInterval(startAt, endAt)
+        requireInstructorAvailable(availabilityRepository, schoolTimeZone, instructorId, startAt, endAt)
         if (appointmentRepository.overlapsExisting(instructorId, startAt, endAt)) throw SlotConflictException(instructorId)
         val appointment =
             appointmentRepository.save(
@@ -61,6 +169,8 @@ class BookAppointmentUseCase(
 class RescheduleAppointmentUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
+    private val availabilityRepository: AvailabilityRepository,
+    private val schoolTimeZone: ZoneId,
 ) {
     @Transactional
     fun execute(
@@ -68,7 +178,9 @@ class RescheduleAppointmentUseCase(
         newStart: Instant,
         newEnd: Instant,
     ): Appointment {
+        requireValidInterval(newStart, newEnd)
         val existing = appointmentRepository.findByAppointmentId(id) ?: throw AppointmentNotFoundException(id)
+        requireInstructorAvailable(availabilityRepository, schoolTimeZone, existing.instructorId, newStart, newEnd)
         if (appointmentRepository.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id)) {
             throw SlotConflictException(existing.instructorId)
         }
