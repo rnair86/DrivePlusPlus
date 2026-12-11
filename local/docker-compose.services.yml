@@ -49,7 +49,9 @@ services:
       <<: *build
       args:
         SERVICE: appointment-service
-    environment: *java
+    environment:
+      <<: *java
+      SCHOOL_TIME_ZONE: ${SCHOOL_TIME_ZONE:-America/New_York}
     ports: ["8082:8082"]
     networks: [infrastructure]
     restart: on-failure

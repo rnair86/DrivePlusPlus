@@ -12,15 +12,265 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InstructorUnavailableException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
+import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
+import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlotId
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
+import org.rnair.driveplusplus.appointmentservice.core.repository.AvailabilityRepository
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 class AppointmentUseCasesTest {
+    private val schoolZone: ZoneId = ZoneId.of("America/New_York")
+
+    private fun slot(
+        instructorId: UUID,
+        day: DayOfWeek,
+        start: LocalTime,
+        end: LocalTime,
+    ) = AvailabilitySlot(AvailabilitySlotId(UUID.randomUUID()), instructorId, day, start, end)
+
+    private fun fullDay(
+        instructorId: UUID,
+        day: DayOfWeek,
+    ) = slot(instructorId, day, LocalTime.MIDNIGHT, LocalTime.of(23, 59))
+
+    private fun availabilityRepo(
+        instructorId: UUID,
+        vararg slots: AvailabilitySlot,
+    ): AvailabilityRepository {
+        val repo = mockk<AvailabilityRepository>()
+        every { repo.findForInstructor(instructorId) } returns slots.toList()
+        return repo
+    }
+
+    private fun bookUseCase(
+        repo: AppointmentRepository,
+        publisher: DomainEventPublisher,
+        availability: AvailabilityRepository,
+    ) = BookAppointmentUseCase(repo, publisher, availability, schoolZone)
+
+    private fun rescheduleUseCase(
+        repo: AppointmentRepository,
+        publisher: DomainEventPublisher,
+        availability: AvailabilityRepository,
+    ) = RescheduleAppointmentUseCase(repo, publisher, availability, schoolZone)
+
+    @Test
+    fun rejectsBookingWhenInstructorHasNoAvailabilityRecorded() {
+        val instructorId = UUID.randomUUID()
+        val start = Instant.parse("2026-11-02T14:00:00Z")
+        val end = Instant.parse("2026-11-02T15:00:00Z")
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+
+        assertThrows<InstructorUnavailableException> {
+            bookUseCase(repo, publisher, availabilityRepo(instructorId)).execute(
+                UUID.randomUUID(),
+                instructorId,
+                start,
+                end,
+                null,
+            )
+        }
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    private fun bookableMocks(
+        instructorId: UUID,
+        vararg slots: AvailabilitySlot,
+    ): Pair<AppointmentRepository, DomainEventPublisher> {
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.overlapsExisting(any(), any(), any(), any()) } returns false
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+        return repo to publisher
+    }
+
+    private fun bookWith(
+        instructorId: UUID,
+        start: Instant,
+        end: Instant,
+        vararg slots: AvailabilitySlot,
+    ): Appointment {
+        val (repo, publisher) = bookableMocks(instructorId, *slots)
+        return bookUseCase(repo, publisher, availabilityRepo(instructorId, *slots)).execute(
+            UUID.randomUUID(),
+            instructorId,
+            start,
+            end,
+            null,
+        )
+    }
+
+    @Test
+    fun bookingFittingExactlyInsideAvailabilityIsAccepted() {
+        val instructorId = UUID.randomUUID()
+        val saved =
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-02T14:00:00Z"),
+                Instant.parse("2026-11-02T17:00:00Z"),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)),
+            )
+        assertEquals(Instant.parse("2026-11-02T14:00:00Z"), saved.startAt)
+    }
+
+    @Test
+    fun bookingStartingBeforeAvailabilityIsRejected() {
+        val instructorId = UUID.randomUUID()
+        val (repo, publisher) = bookableMocks(instructorId)
+        assertThrows<InstructorUnavailableException> {
+            bookUseCase(
+                repo,
+                publisher,
+                availabilityRepo(
+                    instructorId,
+                    slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)),
+                ),
+            ).execute(UUID.randomUUID(), instructorId, Instant.parse("2026-11-02T13:00:00Z"), Instant.parse("2026-11-02T14:00:00Z"), null)
+        }
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun bookingCrossingAGapInAvailabilityIsRejected() {
+        val instructorId = UUID.randomUUID()
+        assertThrows<InstructorUnavailableException> {
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-02T15:00:00Z"),
+                Instant.parse("2026-11-02T18:30:00Z"),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(11, 0)),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(13, 0), LocalTime.of(17, 0)),
+            )
+        }
+    }
+
+    @Test
+    fun bookingSpanningAdjacentSlotsIsAccepted() {
+        val instructorId = UUID.randomUUID()
+        val saved =
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-02T16:00:00Z"),
+                Instant.parse("2026-11-02T18:00:00Z"),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0)),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(12, 0), LocalTime.of(17, 0)),
+            )
+        assertEquals(Instant.parse("2026-11-02T18:00:00Z"), saved.endAt)
+    }
+
+    @Test
+    fun bookingCrossingLocalMidnightNeedsCoverageOnBothDays() {
+        val instructorId = UUID.randomUUID()
+        val saved =
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-03T01:00:00Z"),
+                Instant.parse("2026-11-03T06:00:00Z"),
+                slot(instructorId, DayOfWeek.MONDAY, LocalTime.of(20, 0), LocalTime.MAX),
+                slot(instructorId, DayOfWeek.TUESDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
+            )
+        assertEquals(Instant.parse("2026-11-03T06:00:00Z"), saved.endAt)
+    }
+
+    @Test
+    fun zeroLengthAndInvertedBookingsAreRejectedBeforeAnyLookup() {
+        val instructorId = UUID.randomUUID()
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val useCase = bookUseCase(repo, publisher, mockk())
+        val start = Instant.parse("2026-11-02T14:00:00Z")
+        assertThrows<InvalidAppointmentIntervalException> {
+            useCase.execute(UUID.randomUUID(), instructorId, start, start, null)
+        }
+        assertThrows<InvalidAppointmentIntervalException> {
+            useCase.execute(UUID.randomUUID(), instructorId, start, start.minusSeconds(3600), null)
+        }
+        verify(exactly = 0) { repo.overlapsExisting(any(), any(), any(), any()) }
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rescheduleRejectsWhenInstructorHasNoAvailabilityRecorded() {
+        val existing = appointment()
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.findByAppointmentId(existing.id) } returns existing
+
+        assertThrows<InstructorUnavailableException> {
+            rescheduleUseCase(repo, publisher, availabilityRepo(existing.instructorId))
+                .execute(existing.id, Instant.parse("2026-11-03T14:00:00Z"), Instant.parse("2026-11-03T15:00:00Z"))
+        }
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rescheduleRejectsInvertedInterval() {
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        assertThrows<InvalidAppointmentIntervalException> {
+            rescheduleUseCase(repo, publisher, mockk()).execute(
+                AppointmentId(UUID.randomUUID()),
+                Instant.parse("2026-11-03T15:00:00Z"),
+                Instant.parse("2026-11-03T14:00:00Z"),
+            )
+        }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun springForwardBookingUsesSchoolWallClock() {
+        val instructorId = UUID.randomUUID()
+        // 2026-03-08 in America/New_York: 02:00 EST jumps to 03:00 EDT.
+        // 06:00Z is 01:00 EST and 07:00Z is 03:00 EDT, a one-hour lesson.
+        val saved =
+            bookWith(
+                instructorId,
+                Instant.parse("2026-03-08T06:00:00Z"),
+                Instant.parse("2026-03-08T07:00:00Z"),
+                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(4, 0)),
+            )
+        assertEquals(Instant.parse("2026-03-08T07:00:00Z"), saved.endAt)
+        assertThrows<InstructorUnavailableException> {
+            bookWith(
+                instructorId,
+                Instant.parse("2026-03-08T06:00:00Z"),
+                Instant.parse("2026-03-08T07:00:00Z"),
+                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
+            )
+        }
+    }
+
+    @Test
+    fun fallBackBookingUsesSchoolWallClock() {
+        val instructorId = UUID.randomUUID()
+        // 2026-11-01 in America/New_York: 01:00-02:00 happens twice.
+        // 04:30Z is 00:30 EDT and 06:30Z is 01:30 EST, a two-hour lesson.
+        val saved =
+            bookWith(
+                instructorId,
+                Instant.parse("2026-11-01T04:30:00Z"),
+                Instant.parse("2026-11-01T06:30:00Z"),
+                slot(instructorId, DayOfWeek.SUNDAY, LocalTime.MIDNIGHT, LocalTime.of(2, 0)),
+            )
+        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), saved.endAt)
+    }
+
     @Test
     fun booksAppointmentAndPublishesCreatedEvent() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000009101")
@@ -34,7 +284,9 @@ class AppointmentUseCasesTest {
         every { repo.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
-        val saved = BookAppointmentUseCase(repo, publisher).execute(studentId, instructorId, start, end, "School gate")
+        val saved =
+            bookUseCase(repo, publisher, availabilityRepo(instructorId, fullDay(instructorId, DayOfWeek.MONDAY)))
+                .execute(studentId, instructorId, start, end, "School gate")
 
         assertEquals(studentId, saved.studentId)
         assertEquals(instructorId, saved.instructorId)
@@ -59,7 +311,8 @@ class AppointmentUseCasesTest {
         every { repo.overlapsExisting(instructorId, start, end, null) } returns true
 
         assertThrows<SlotConflictException> {
-            BookAppointmentUseCase(repo, publisher).execute(UUID.randomUUID(), instructorId, start, end, null)
+            bookUseCase(repo, publisher, availabilityRepo(instructorId, fullDay(instructorId, DayOfWeek.MONDAY)))
+                .execute(UUID.randomUUID(), instructorId, start, end, null)
         }
         verify(exactly = 0) { repo.save(any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -78,7 +331,16 @@ class AppointmentUseCasesTest {
         every { repo.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
-        val updated = RescheduleAppointmentUseCase(repo, publisher).execute(existing.id, newStart, newEnd)
+        val updated =
+            rescheduleUseCase(
+                repo,
+                publisher,
+                availabilityRepo(
+                    existing.instructorId,
+                    fullDay(existing.instructorId, DayOfWeek.MONDAY),
+                    fullDay(existing.instructorId, DayOfWeek.TUESDAY),
+                ),
+            ).execute(existing.id, newStart, newEnd)
 
         assertEquals(newStart, updated.startAt)
         assertEquals(newEnd, updated.endAt)
@@ -103,7 +365,11 @@ class AppointmentUseCasesTest {
         every { repo.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id) } returns true
 
         assertThrows<SlotConflictException> {
-            RescheduleAppointmentUseCase(repo, publisher).execute(existing.id, newStart, newEnd)
+            rescheduleUseCase(
+                repo,
+                publisher,
+                availabilityRepo(existing.instructorId, fullDay(existing.instructorId, DayOfWeek.TUESDAY)),
+            ).execute(existing.id, newStart, newEnd)
         }
         verify(exactly = 0) { repo.save(any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -117,10 +383,11 @@ class AppointmentUseCasesTest {
         every { repo.findByAppointmentId(id) } returns null
 
         assertThrows<AppointmentNotFoundException> {
-            RescheduleAppointmentUseCase(
-                repo,
-                publisher,
-            ).execute(id, Instant.parse("2026-11-03T14:00:00Z"), Instant.parse("2026-11-03T15:00:00Z"))
+            rescheduleUseCase(repo, publisher, mockk()).execute(
+                id,
+                Instant.parse("2026-11-03T14:00:00Z"),
+                Instant.parse("2026-11-03T15:00:00Z"),
+            )
         }
         verify(exactly = 0) { publisher.publish(any()) }
     }

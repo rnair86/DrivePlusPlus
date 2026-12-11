@@ -25,3 +25,14 @@ class InvalidAppointmentIntervalException(
     startAt: Instant,
     endAt: Instant,
 ) : ValidationException("Appointment end $endAt must be after start $startAt")
+
+class InstructorUnavailableException(
+    instructorId: UUID,
+    startAt: Instant,
+    endAt: Instant,
+) : ConflictException("Instructor $instructorId is not available between $startAt and $endAt")
+
+class InvalidAvailabilityIntervalException(
+    startTime: java.time.LocalTime,
+    endTime: java.time.LocalTime,
+) : ValidationException("Availability end $endTime must be after start $startTime")
