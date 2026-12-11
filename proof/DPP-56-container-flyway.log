@@ -1,0 +1,6 @@
+2026-12-11 04:19:31,988 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://dpp_postgres:5432/notification (PostgreSQL 18.7)
+2026-12-11 04:19:32,117 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 5 migrations (execution time 00:00.051s)
+2026-12-11 04:19:32,181 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 5.0.0
+2026-12-11 04:19:32,190 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Schema "public" is up to date. No migration necessary.
+2026-12-11 04:19:34,159 INFO  [io.quarkus] (main) notification-service unspecified on JVM (powered by Quarkus 3.38.0) started in 8.868s. Listening on: http://0.0.0.0:8086
+2026-12-11 04:19:34,160 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]

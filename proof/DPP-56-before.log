@@ -1,0 +1,320 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: :notification-service:test
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders FROM-CACHE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins FROM-CACHE
+> Task :build-logic:compilePluginsBlocks FROM-CACHE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors FROM-CACHE
+> Task :build-logic:generateScriptPluginAdapters FROM-CACHE
+> Task :build-logic:compileKotlin FROM-CACHE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:classes
+> Task :build-logic:jar
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :notification-service:processTestResources
+> Task :dpp-outbox:processResources
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:processResources
+> Task :course-service:processResources
+> Task :notification-service:processResources
+> Task :dpp-commons:compileKotlin FROM-CACHE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes
+> Task :dpp-commons:jar
+> Task :dpp-outbox:compileKotlin FROM-CACHE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes
+> Task :dpp-outbox:jar
+> Task :notification-service:quarkusGenerateAppModel
+> Task :course-service:quarkusGenerateAppModel
+> Task :notification-service:quarkusGenerateCode
+> Task :course-service:quarkusGenerateCode
+> Task :notification-service:compileKotlin FROM-CACHE
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes
+> Task :notification-service:jar
+> Task :course-service:compileKotlin FROM-CACHE
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes
+> Task :course-service:jar
+> Task :notification-service:quarkusGenerateTestAppModel
+> Task :notification-service:quarkusGenerateCodeTests
+> Task :notification-service:compileTestKotlin
+> Task :notification-service:compileTestJava NO-SOURCE
+> Task :notification-service:testClasses
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :notification-service:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':notification-service:test' (registered by plugin 'org.gradle.jvm-test-suite').
+> Test process encountered an unexpected problem.
+   > Could not execute test class 'org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest'.
+      > io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+        	[error]: Build step io.quarkus.arc.deployment.ArcProcessor#validate threw an exception: jakarta.enterprise.inject.spi.DeploymentException: Found 2 deployment problems: 
+        [1] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        [2] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        	at io.quarkus.arc.processor.BeanDeployment.processErrors(BeanDeployment.java:1666)
+        	at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:352)
+        	at io.quarkus.arc.processor.BeanProcessor.initialize(BeanProcessor.java:189)
+        	at io.quarkus.arc.deployment.ArcProcessor.validate(ArcProcessor.java:489)
+        	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:735)
+        	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:811)
+        	at io.quarkus.builder.BuildContext.run(BuildContext.java:242)
+        	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        	at java.base/java.lang.Thread.run(Thread.java:1474)
+        	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+
+   > Could not execute test class 'org.rnair.driveplusplus.notificationservice.infrastructure.messaging.PreferenceUpdatedEnvelopeJsonTest'.
+      > io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+        	[error]: Build step io.quarkus.arc.deployment.ArcProcessor#validate threw an exception: jakarta.enterprise.inject.spi.DeploymentException: Found 2 deployment problems: 
+        [1] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        [2] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        	at io.quarkus.arc.processor.BeanDeployment.processErrors(BeanDeployment.java:1666)
+        	at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:352)
+        	at io.quarkus.arc.processor.BeanProcessor.initialize(BeanProcessor.java:189)
+        	at io.quarkus.arc.deployment.ArcProcessor.validate(ArcProcessor.java:489)
+        	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:735)
+        	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:811)
+        	at io.quarkus.builder.BuildContext.run(BuildContext.java:242)
+        	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        	at java.base/java.lang.Thread.run(Thread.java:1474)
+        	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+
+   > Could not execute test class 'org.rnair.driveplusplus.notificationservice.infrastructure.repository.NotificationDeliveryRecoveryTest'.
+      > io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+        	[error]: Build step io.quarkus.arc.deployment.ArcProcessor#validate threw an exception: jakarta.enterprise.inject.spi.DeploymentException: Found 2 deployment problems: 
+        [1] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        [2] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        	at io.quarkus.arc.processor.BeanDeployment.processErrors(BeanDeployment.java:1666)
+        	at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:352)
+        	at io.quarkus.arc.processor.BeanProcessor.initialize(BeanProcessor.java:189)
+        	at io.quarkus.arc.deployment.ArcProcessor.validate(ArcProcessor.java:489)
+        	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:735)
+        	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:811)
+        	at io.quarkus.builder.BuildContext.run(BuildContext.java:242)
+        	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        	at java.base/java.lang.Thread.run(Thread.java:1474)
+        	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+
+   > Could not execute test class 'org.rnair.driveplusplus.notificationservice.infrastructure.repository.PanacheNotificationRepositoriesTest'.
+      > io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+        	[error]: Build step io.quarkus.arc.deployment.ArcProcessor#validate threw an exception: jakarta.enterprise.inject.spi.DeploymentException: Found 2 deployment problems: 
+        [1] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        [2] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        	at io.quarkus.arc.processor.BeanDeployment.processErrors(BeanDeployment.java:1666)
+        	at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:352)
+        	at io.quarkus.arc.processor.BeanProcessor.initialize(BeanProcessor.java:189)
+        	at io.quarkus.arc.deployment.ArcProcessor.validate(ArcProcessor.java:489)
+        	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:735)
+        	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:811)
+        	at io.quarkus.builder.BuildContext.run(BuildContext.java:242)
+        	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        	at java.base/java.lang.Thread.run(Thread.java:1474)
+        	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+
+   > Could not execute test class 'org.rnair.driveplusplus.notificationservice.web.api.NotificationResourceHttpTest'.
+      > io.quarkus.builder.BuildException: Build failure: Build failed due to errors
+        	[error]: Build step io.quarkus.arc.deployment.ArcProcessor#validate threw an exception: jakarta.enterprise.inject.spi.DeploymentException: Found 2 deployment problems: 
+        [1] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        [2] Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        	at io.quarkus.arc.processor.BeanDeployment.processErrors(BeanDeployment.java:1666)
+        	at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:352)
+        	at io.quarkus.arc.processor.BeanProcessor.initialize(BeanProcessor.java:189)
+        	at io.quarkus.arc.deployment.ArcProcessor.validate(ArcProcessor.java:489)
+        	at java.base/java.lang.invoke.MethodHandle.invokeWithArguments(MethodHandle.java:735)
+        	at io.quarkus.deployment.ExtensionLoader$3.execute(ExtensionLoader.java:811)
+        	at io.quarkus.builder.BuildContext.run(BuildContext.java:242)
+        	at org.jboss.threads.ContextHandler$1.runWith(ContextHandler.java:18)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.doRunWith(EnhancedQueueExecutor.java:2651)
+        	at org.jboss.threads.EnhancedQueueExecutor$Task.run(EnhancedQueueExecutor.java:2630)
+        	at org.jboss.threads.EnhancedQueueExecutor.runThreadBody(EnhancedQueueExecutor.java:1622)
+        	at org.jboss.threads.EnhancedQueueExecutor$ThreadBody.run(EnhancedQueueExecutor.java:1589)
+        	at java.base/java.lang.Thread.run(Thread.java:1474)
+        	at org.jboss.threads.JBossThread.run(JBossThread.java:501)
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: parameter 'eventPublisher' of org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase constructor
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+        	Suppressed: jakarta.enterprise.inject.AmbiguousResolutionException: Ambiguous dependencies for type com.rnair.drivingplusplus.commons.event.DomainEventPublisher and qualifiers [@Default]
+        	- injection target: org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest#publisher
+        	- declared on CLASS bean [types=[java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.NotificationConsumersBrokerTest]
+        	- available beans:
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.outbox.OutboxEventPublisher, java.lang.Object], qualifiers=[@Any, @Default], target=com.rnair.drivingplusplus.outbox.OutboxEventPublisher]
+        		- CLASS bean [types=[com.rnair.drivingplusplus.commons.event.DomainEventPublisher, com.rnair.drivingplusplus.commons.messaging.AbstractRabbitMqEventPublisher, java.lang.Object, org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher], qualifiers=[@Any, @Default], target=org.rnair.driveplusplus.notificationservice.infrastructure.messaging.RabbitMqEventPublisher]
+        		at io.quarkus.arc.processor.Beans.resolveInjectionPoint(Beans.java:556)
+        		at io.quarkus.arc.processor.BeanInfo.init(BeanInfo.java:721)
+        		at io.quarkus.arc.processor.BeanDeployment.init(BeanDeployment.java:337)
+        		... 12 more
+
+
+* Try:
+> Check common problems https://docs.gradle.org/9.6.1/userguide/java_testing.html#sec:java_testing_troubleshooting.
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 20s
+30 actionable tasks: 20 executed, 10 from cache
+Configuration cache entry stored.

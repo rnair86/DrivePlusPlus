@@ -1,0 +1,64 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as configuration cache cannot be reused because file 'notification-service\build.gradle.kts' has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:processTestResources UP-TO-DATE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :course-service:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-service:processResources
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :notification-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateCode UP-TO-DATE
+> Task :course-service:compileKotlin UP-TO-DATE
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes UP-TO-DATE
+> Task :course-service:jar UP-TO-DATE
+> Task :notification-service:quarkusGenerateTestAppModel
+> Task :notification-service:quarkusGenerateCode
+> Task :notification-service:compileKotlin UP-TO-DATE
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes
+> Task :notification-service:jar
+> Task :notification-service:quarkusGenerateCodeTests
+> Task :notification-service:compileTestKotlin UP-TO-DATE
+> Task :notification-service:compileTestJava NO-SOURCE
+> Task :notification-service:testClasses UP-TO-DATE
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+> Task :notification-service:test
+
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+BUILD SUCCESSFUL in 1m 44s
+30 actionable tasks: 6 executed, 24 up-to-date
+Configuration cache entry stored.

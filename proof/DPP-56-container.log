@@ -1,0 +1,64 @@
+ Image dpp/notification-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 748B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.service
+#2 transferring dockerfile: 445B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/eclipse-temurin:25-jre
+#3 ...
+
+#4 [auth] library/eclipse-temurin:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/eclipse-temurin:25-jre
+#3 DONE 1.3s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 957B 0.0s done
+#5 DONE 0.0s
+
+#6 [1/6] FROM docker.io/library/eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
+#6 resolve docker.io/library/eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 74.02MB 0.9s done
+#7 DONE 0.9s
+
+#8 [3/6] COPY notification-service/build/quarkus-app/lib/ lib/
+#8 CACHED
+
+#9 [2/6] WORKDIR /deployments
+#9 CACHED
+
+#10 [4/6] COPY notification-service/build/quarkus-app/*.jar ./
+#10 CACHED
+
+#11 [5/6] COPY notification-service/build/quarkus-app/app/ app/
+#11 DONE 0.4s
+
+#12 [6/6] COPY notification-service/build/quarkus-app/quarkus/ quarkus/
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 0.2s done
+#13 exporting manifest sha256:a92a872186cd16be93dc9d9aa94443442ad37a6a9af14ea610be02eda5693862 0.0s done
+#13 exporting config sha256:c70602c15c2a6fea4669ef4e04f853f78ad505dcc025be086e7538962aab858e 0.0s done
+#13 exporting attestation manifest sha256:d028f8ec4f504702eb0b25352c293ebf11343fa9a6a7e219197f4cd8add8a040 0.0s done
+#13 exporting manifest list sha256:426148592cedb839f3c0db0b294dd2791b4d06be1db3457b7a9c30e65456657a 0.0s done
+#13 naming to docker.io/dpp/notification-service:latest
+#13 naming to docker.io/dpp/notification-service:latest done
+#13 unpacking to docker.io/dpp/notification-service:latest 0.1s done
+#13 DONE 0.5s
+
+#14 resolving provenance for metadata file
+#14 DONE 0.0s
+ Image dpp/notification-service Built 
+ Container dpp_local_services-notification-service-1 Recreate 
+ Container dpp_local_services-notification-service-1 Recreated 
+ Container dpp_local_services-notification-service-1 Starting 
+ Container dpp_local_services-notification-service-1 Started 
