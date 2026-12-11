@@ -527,7 +527,7 @@ class AppointmentSecurityHttpTest {
             listOf(first, second).associateWith {
                 storedText("SELECT a::text FROM appointments a WHERE id = ?1", it)
             }
-        val results = Collections.synchronizedList(mutableListOf<Int>())
+        val results = Collections.synchronizedList(mutableListOf<Pair<UUID, Int>>())
         val ready = CountDownLatch(2)
         val go = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
@@ -536,6 +536,7 @@ class AppointmentSecurityHttpTest {
                 ready.countDown()
                 go.await()
                 results +=
+                    id to
                     given()
                         .auth()
                         .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
@@ -553,7 +554,7 @@ class AppointmentSecurityHttpTest {
         pool.shutdown()
         assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
 
-        assertEquals(listOf(200, 409), results.sorted())
+        assertEquals(listOf(200, 409), results.map { it.second }.sorted())
         assertPublishedDelta(publishedBefore, 1)
         assertEquals(
             1,
@@ -562,11 +563,13 @@ class AppointmentSecurityHttpTest {
                 instructorId,
             ),
         )
-        val unchanged =
-            listOf(first, second).filter { id ->
-                storedText("SELECT a::text FROM appointments a WHERE id = ?1", id) == originalRows[id]
-            }
-        assertEquals(1, unchanged.size)
+        val loserId = results.single { it.second == 409 }.first
+        val winnerId = results.single { it.second == 200 }.first
+        assertEquals(originalRows[loserId], storedText("SELECT a::text FROM appointments a WHERE id = ?1", loserId))
+        assertEquals(
+            true,
+            storedText("SELECT a::text FROM appointments a WHERE id = ?1", winnerId) != originalRows[winnerId],
+        )
     }
 
     @Test

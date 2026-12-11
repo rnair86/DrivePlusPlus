@@ -14,7 +14,16 @@ DECLARE
     overlap_count BIGINT;
     invalid_ids TEXT;
     overlap_ids TEXT;
+    extension_schema TEXT;
 BEGIN
+    SELECT n.nspname INTO extension_schema
+    FROM pg_extension e
+    JOIN pg_namespace n ON n.oid = e.extnamespace
+    WHERE e.extname = 'btree_gist';
+
+    IF extension_schema IS NOT NULL AND extension_schema <> 'public' THEN
+        RAISE EXCEPTION 'DPP-21 prerequisites blocked: btree_gist is installed in schema %, but this migration requires public.gist_uuid_ops. Check other users of that schema, then move it with ALTER EXTENSION btree_gist SET SCHEMA public or reinstall it into public.', extension_schema;
+    END IF;
     SELECT count(*) INTO invalid_count
     FROM appointments
     WHERE end_at <= start_at;
