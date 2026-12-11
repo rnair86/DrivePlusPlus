@@ -39,5 +39,5 @@ Option A from the DPP-49 decision: the opt-in `:dpp-outbox` module is the single
 - [x] Update `CourseSecurityHttpTest` cleanup for outbox rows; remove the now-vestigial DPP-18 disposable-exchange resource and assert on outbox row counts instead. Converted `SessionChangeRepositoryTest.RecordingEventPublisher` from a CDI alternative to a plain class (it was hijacking publisher injection in all Quarkus tests).
 - [x] Run full `:course-service:test` with relay disabled; capture green log.
 - [x] Verify billing-replay gate end to end on the local stack (real relay publish + same-ID replay -> exactly one invoice; `proof/DPP-19/billing-replay-gate.log`). Ship relay disabled in deployment config with explicit env enablement (review correction: payment/preference ship `false`; baked-in `true` was reverted).
-- [ ] Reviews: Codex, Claude, and one adversarial review via delegation; address findings.
-- [ ] Open PR with evidence table; post Jira progress comment (ticket already In Progress).
+- [x] Reviews: Codex, Claude, and one adversarial review via delegation; address findings. (Codex P1 billing gate verified end to end on the local stack; session rollback/recovery/wire gaps strengthened. Claude/adversarial high: HTTP tests isolated on a disposable schema; relay restored to disabled-by-default with explicit env enablement, comment corrected to cite the payment binding.)
+- [x] Open PR with evidence table; post Jira progress comment (ticket already In Progress).
