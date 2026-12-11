@@ -62,8 +62,9 @@ class PanacheAppointmentRepository :
             }
             if (cause is java.sql.SQLException && cause.sqlState == DEADLOCK_DETECTED) {
                 // Concurrent speculative insertions into the exclusion constraint can
-                // deadlock instead of raising 23P01; the loser is in genuine slot
-                // contention and the client can retry the request.
+                // deadlock instead of raising 23P01. This flush writes one appointment
+                // row, so treat a deadlock from it as slot contention (409); the
+                // client can retry the request.
                 return SlotConflictException(appointment.instructorId)
             }
             cause = cause.cause

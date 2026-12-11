@@ -21,7 +21,7 @@ Enforce the no-overlap rule for an instructor in PostgreSQL so concurrent bookin
 ## Architecture Justification
 - Exclusion constraint over a trigger or `SERIALIZABLE` retry: the constraint is enforced by PostgreSQL for every writer (API, future services, raw SQL), and the partial predicate preserves "cancelled frees the slot" exactly as the existing `overlapsExisting` check does. API writers additionally take a per-instructor `pg_advisory_xact_lock` inside `overlapsExisting`: without it, two concurrent speculative insertions into the exclusion constraint can deadlock (40P01, observed live) instead of one cleanly raising 23P01, turning the loser into a 500. The constraint stays the backstop for lock-free writers, and a residual 40P01 from the flush is translated to the same 409.
 - Flush-then-publish in the repository over moving publish after commit: smallest change that guarantees a losing request publishes nothing; the publisher stays synchronous as today (outbox for appointment-service is a separate ticket).
-- Named-constraint translation over SQLState-only matching: a future unrelated exclusion/check cannot be silently reported as a slot conflict.
+- Named-constraint translation first, SQLState only as a bounded fallback (23P01 when Hibernate reports no constraint name, 23514 only when the interval really is invalid, 40P01 for exclusion-insert deadlocks): named violations of other constraints rethrow untouched, at the cost of those documented fallbacks.
 - Reporting DO block in the migration over a pre-flight script only: deployment fails loudly with named counts on any database that has bad rows, instead of a raw constraint error, and proves nothing was rewritten.
 
 ## Risk Assessment

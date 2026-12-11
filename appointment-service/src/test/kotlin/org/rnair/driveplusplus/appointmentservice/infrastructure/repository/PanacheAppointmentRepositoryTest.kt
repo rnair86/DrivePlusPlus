@@ -76,6 +76,22 @@ class PanacheAppointmentRepositoryTest {
     }
 
     @Test
+    @TestTransaction
+    fun completingACancelledAppointmentWhoseSlotWasReusedIsRejectedAsSlotConflict() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val start = Instant.parse("2026-11-02T14:00:00Z")
+        val end = Instant.parse("2026-11-02T15:00:00Z")
+        val cancelled =
+            repo.save(appointment(instructorId, start, end, AppointmentStatus.CANCELLED))
+        repo.save(appointment(instructorId, start, end))
+
+        assertThrows<SlotConflictException> {
+            repo.updateStatus(cancelled.id, AppointmentStatus.COMPLETED)
+        }
+    }
+
+    @Test
     fun overlappingSaveBlockedByAnOpenTransactionFailsWithSlotConflictWhenItCommits() {
         val repo = PanacheAppointmentRepository()
         val instructorId = UUID.randomUUID()
@@ -87,6 +103,7 @@ class PanacheAppointmentRepositoryTest {
         val firstFailure = AtomicReference<Throwable>()
         val secondFailure = AtomicReference<Throwable>()
 
+        val secondPid = AtomicReference<Int>()
         val first =
             Thread {
                 try {
@@ -102,8 +119,15 @@ class PanacheAppointmentRepositoryTest {
         val second =
             Thread {
                 try {
-                    secondAttempting.countDown()
                     QuarkusTransaction.requiringNew().run {
+                        @Suppress("UNCHECKED_CAST")
+                        secondPid.set(
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery("SELECT pg_backend_pid()")
+                                .singleResult as Int,
+                        )
+                        secondAttempting.countDown()
                         repo.save(
                             appointment(
                                 instructorId,
@@ -122,7 +146,7 @@ class PanacheAppointmentRepositoryTest {
             assertTrue(firstInserted.await(15, TimeUnit.SECONDS))
             second.start()
             assertTrue(secondAttempting.await(15, TimeUnit.SECONDS))
-            Thread.sleep(750)
+            awaitSecondTransactionBlocked(repo, secondPid.get())
             releaseFirst.countDown()
             first.join(15_000)
             second.join(15_000)
@@ -241,6 +265,27 @@ class PanacheAppointmentRepositoryTest {
 
         assertEquals(newStart, repo.findByAppointmentId(saved.id)?.startAt)
         assertEquals(AppointmentStatus.RESCHEDULED, updated.status)
+    }
+
+    private fun awaitSecondTransactionBlocked(
+        repo: PanacheAppointmentRepository,
+        pid: Int,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            val waitEvent =
+                QuarkusTransaction.requiringNew().call {
+                    repo
+                        .getEntityManager()
+                        .createNativeQuery("SELECT wait_event FROM pg_stat_activity WHERE pid = ?1")
+                        .setParameter(1, pid)
+                        .singleResult
+                        ?.toString()
+                }
+            if (waitEvent == "transactionid") return
+            Thread.sleep(100)
+        }
+        throw AssertionError("second transaction (pid $pid) never blocked on the first transaction")
     }
 
     private fun appointment(

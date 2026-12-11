@@ -1,6 +1,8 @@
--- Hold off concurrent writers (including older app instances) between the
--- prerequisite check below and adding the constraints.
-LOCK TABLE appointments IN SHARE ROW EXCLUSIVE MODE;
+-- Hold off concurrent access (including older app instances) between the
+-- prerequisite check below and adding the constraints. ACCESS EXCLUSIVE from
+-- the start: the later ALTERs need it anyway, and taking a weaker lock first
+-- could deadlock on upgrade against an in-flight writer.
+LOCK TABLE appointments IN ACCESS EXCLUSIVE MODE;
 
 -- Install into public, never into a caller's throwaway schema: dropping a
 -- schema that owns the extension would cascade-drop the overlap constraint.
