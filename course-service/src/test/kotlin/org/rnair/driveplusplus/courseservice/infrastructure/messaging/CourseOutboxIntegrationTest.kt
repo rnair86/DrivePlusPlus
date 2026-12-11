@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.courseservice.infrastructure.messaging
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ObjectNode
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEventPublisher
@@ -27,14 +28,17 @@ import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessi
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
+import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheCourseRepository
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Optional
@@ -46,6 +50,8 @@ class CourseOutboxIntegrationTest {
     @Inject lateinit var entityManager: EntityManager
 
     @Inject lateinit var courses: PanacheCourseRepository
+
+    @Inject lateinit var batches: ClassBatchRepository
 
     @Inject lateinit var createBatch: CreateClassBatchUseCase
 
@@ -248,6 +254,57 @@ class CourseOutboxIntegrationTest {
     }
 
     @Test
+    fun deliveredClassSessionEnvelopesMatchTheContractFixtures() {
+        val courseId = CourseId(UUID.randomUUID())
+        committed {
+            courses.save(Course(courseId, "Theory", "Classroom theory", CourseType.THEORY, 12, BigDecimal("150.00")))
+            courseId.value
+        }
+        committed {
+            batches.save(
+                ClassBatch(
+                    BatchId(CONTRACT_BATCH),
+                    courseId,
+                    CONTRACT_INSTRUCTOR,
+                    BATCH_START,
+                    BATCH_END,
+                    8,
+                ),
+            )
+            CONTRACT_BATCH
+        }
+        committed { enroll.execute(CONTRACT_STUDENT, BatchId(CONTRACT_BATCH)).id.value }
+        // CreateClassBatchUseCase assigns a random id. The fixture batch id is fixed, so the row is saved directly.
+        purgeCourseQueue()
+        val sessionId =
+            committed {
+                schedule
+                    .execute(BatchId(CONTRACT_BATCH), SESSION_DATE, LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+                    .id.value
+            }
+        committed {
+            reschedule.execute(SessionId(sessionId), LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+            sessionId
+        }
+        committed {
+            cancel.execute(SessionId(sessionId))
+            sessionId
+        }
+
+        assertTrue(relay(sender).drain() >= 3)
+        val deliveries =
+            takeCourseMessages().filter { delivery ->
+                delivery.routingKey.startsWith("class.session.") &&
+                    json(delivery.body).path("payload").path("batchId").asText() == CONTRACT_BATCH.toString()
+            }
+        assertEquals(
+            listOf("class.session.cancelled", "class.session.rescheduled", "class.session.scheduled"),
+            deliveries.map { it.routingKey }.sorted(),
+        )
+        deliveries.forEach { delivery -> assertMatchesFixture(delivery, sessionId) }
+    }
+
+    @Test
     fun theOutboxPublisherIsTheOnlyCoursePublisher() {
         val publishers = Arc.container().select(DomainEventPublisher::class.java)
         assertTrue(publishers.isResolvable && !publishers.isAmbiguous)
@@ -438,6 +495,24 @@ class CourseOutboxIntegrationTest {
         assertTrue(delivery.body.contains(eventId.toString()))
     }
 
+    private fun assertMatchesFixture(
+        delivery: Delivery,
+        sessionId: UUID,
+    ) {
+        val root = json(delivery.body) as ObjectNode
+        assertTrue(root.path("eventId").isTextual && runCatching { UUID.fromString(root.path("eventId").asText()) }.isSuccess)
+        assertTrue(root.path("occurredAt").isTextual && runCatching { Instant.parse(root.path("occurredAt").asText()) }.isSuccess)
+        root.put("eventId", CONTRACT_EVENT)
+        root.put("occurredAt", CONTRACT_OCCURRED)
+        val payload = root.path("payload") as ObjectNode
+        assertEquals(sessionId.toString(), payload.path("sessionId").asText())
+        payload.put("sessionId", CONTRACT_SESSION)
+        val stream =
+            javaClass.getResourceAsStream("/events/${delivery.routingKey}.json")
+                ?: throw AssertionError("missing contract fixture ${delivery.routingKey}")
+        assertEquals(json(stream.bufferedReader().readText()), root, delivery.routingKey)
+    }
+
     private fun json(body: String): com.fasterxml.jackson.databind.JsonNode =
         mapper
             .reader()
@@ -455,5 +530,11 @@ class CourseOutboxIntegrationTest {
         private val BATCH_START: LocalDate = LocalDate.of(2026, 11, 2)
         private val BATCH_END: LocalDate = LocalDate.of(2026, 12, 11)
         private val SESSION_DATE: LocalDate = LocalDate.of(2026, 11, 3)
+        private val CONTRACT_BATCH: UUID = UUID.fromString("00000000-0000-0000-0000-00000000d310")
+        private val CONTRACT_STUDENT: UUID = UUID.fromString("00000000-0000-0000-0000-00000000d311")
+        private val CONTRACT_INSTRUCTOR: UUID = UUID.fromString("00000000-0000-0000-0000-00000000d312")
+        private const val CONTRACT_SESSION = "00000000-0000-0000-0000-00000000d313"
+        private const val CONTRACT_EVENT = "00000000-0000-0000-0000-000000000000"
+        private const val CONTRACT_OCCURRED = "2026-01-01T00:00:00Z"
     }
 }

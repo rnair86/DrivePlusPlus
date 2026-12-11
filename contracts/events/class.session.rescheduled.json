@@ -1,0 +1,19 @@
+{
+  "eventId" : "00000000-0000-0000-0000-000000000000",
+  "eventType" : "class.session.rescheduled",
+  "occurredAt" : "2026-01-01T00:00:00Z",
+  "version" : "1.0",
+  "source" : "course-service",
+  "correlationId" : null,
+  "payload" : {
+    "batchId" : "00000000-0000-0000-0000-00000000d310",
+    "newDate" : "2026-11-10",
+    "oldDate" : "2026-11-03",
+    "sessionId" : "00000000-0000-0000-0000-00000000d313",
+    "newEndTime" : "15:00:00",
+    "oldEndTime" : "11:00:00",
+    "newStartTime" : "13:00:00",
+    "oldStartTime" : "09:00:00",
+    "recipientIds" : [ "00000000-0000-0000-0000-00000000d311", "00000000-0000-0000-0000-00000000d312" ]
+  }
+}
