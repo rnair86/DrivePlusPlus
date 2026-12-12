@@ -90,7 +90,8 @@ class PanacheNotificationLogRepository :
     ): ClaimOutcome? {
         val entity = find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return null
         if (entity.status != DeliveryStatus.CLAIMED) return null
-        if (now.isAfter(entity.claimedAt.plus(dedupWindow))) {
+        val dedupBase = entity.firstAttemptAt ?: entity.claimedAt
+        if (now.isAfter(dedupBase.plus(dedupWindow))) {
             entity.status = DeliveryStatus.UNCERTAIN
             entity.errorMessage = "acceptance unknown after deduplication window"
             return null
@@ -127,28 +128,37 @@ class PanacheNotificationLogRepository :
     override fun dueDeferred(
         now: Instant,
         limit: Int,
+        staleBefore: Instant,
     ): List<NotificationLogEntry> =
         find(
-            "status = ?1 and nextAttemptAt <= ?2 order by nextAttemptAt asc",
+            """
+            (status = ?1 and nextAttemptAt <= ?3) or (status = ?2 and nextAttemptAt <= ?3 and claimedAt <= ?4)
+            order by nextAttemptAt asc
+            """.trimIndent(),
             DeliveryStatus.DEFERRED,
+            DeliveryStatus.CLAIMED,
             now,
+            staleBefore,
         ).page(0, limit).list().map(NotificationLogMapper::toDomain)
 
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     override fun claimDeferred(
         id: UUID,
         now: Instant,
+        staleBefore: Instant,
     ): NotificationLogEntry? {
         val updated =
             getEntityManager()
                 .createNativeQuery(
                     """
                     UPDATE notification_log
-                    SET status = 'CLAIMED', claimed_at = ?2
-                    WHERE id = ?1 AND status = 'DEFERRED' AND next_attempt_at <= ?2
+                    SET status = 'CLAIMED', claimed_at = ?2, first_attempt_at = COALESCE(first_attempt_at, ?2)
+                    WHERE id = ?1 AND next_attempt_at <= ?2
+                      AND (status = 'DEFERRED' OR (status = 'CLAIMED' AND claimed_at <= ?3))
                     """.trimIndent(),
                 ).setParameter(1, id)
                 .setParameter(2, now)
+                .setParameter(3, staleBefore)
                 .executeUpdate() == 1
         if (!updated) return null
         val entity = find("id", id).firstResult() ?: return null

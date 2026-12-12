@@ -28,10 +28,9 @@ object QuietHoursCalculator {
                 else -> return null
             }
         val endDateTime = endDate.atTime(end)
-        var candidate = endDateTime.atZone(zone)
-        if (!candidate.toInstant().isAfter(now)) {
-            candidate = endDateTime.atZone(zone).withLaterOffsetAtOverlap()
-        }
+        // In a fall-back overlap the end resolves to its second occurrence, so a window that ends
+        // inside the repeated hour stays quiet for the whole repeated hour.
+        val candidate = endDateTime.atZone(zone).withLaterOffsetAtOverlap()
         return if (candidate.toInstant().isAfter(now)) candidate.toInstant() else null
     }
 }

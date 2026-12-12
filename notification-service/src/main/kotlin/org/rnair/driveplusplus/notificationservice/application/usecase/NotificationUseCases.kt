@@ -107,6 +107,13 @@ class ProcessDomainEventUseCase
                 }
                 return@forEach
             }
+            if (relevantUntil != null && !relevantUntil.isAfter(now)) {
+                val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                if (claimed is DeliveryClaim.Ready) {
+                    owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
+                }
+                return@forEach
+            }
             val template = templateRepository.find(eventType, channel) ?: return@forEach
             val nextAllowed =
                 QuietHoursCalculator.nextAllowedSendTime(now, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
@@ -255,9 +262,15 @@ class ProcessDeferredDeliveriesUseCase
         now: Instant = Instant.now(),
         limit: Int = BATCH_SIZE,
     ) {
-        notificationLogRepository.dueDeferred(now, limit).forEach { due ->
-            val claimed = notificationLogRepository.claimDeferred(due.id, now) ?: return@forEach
-            process(claimed, now)
+        val staleBefore = now.minus(STALE_CLAIM_AGE)
+        notificationLogRepository.dueDeferred(now, limit, staleBefore).forEach { due ->
+            // One bad row (or a crash mid-send, recovered later as a stale claim) must not stop the batch.
+            try {
+                val claimed = notificationLogRepository.claimDeferred(due.id, now, staleBefore) ?: return@forEach
+                process(claimed, now)
+            } catch (e: RuntimeException) {
+                // The claimed row stays CLAIMED and is recovered once it turns stale.
+            }
         }
     }
 
@@ -341,6 +354,7 @@ class ProcessDeferredDeliveriesUseCase
         const val BATCH_SIZE = 50
         const val TEMPLATE_UNAVAILABLE = "template unavailable"
         val RETRY_DELAY: Duration = Duration.ofMinutes(1)
+        val STALE_CLAIM_AGE: Duration = Duration.ofMinutes(5)
     }
 }
 

@@ -28,6 +28,7 @@ data class NotificationLogEntry(
     val nextAttemptAt: Instant? = null,
     val templateValues: Map<String, String> = emptyMap(),
     val relevantUntil: Instant? = null,
+    val firstAttemptAt: Instant? = null,
 )
 
 data class PreferenceCacheEntry(

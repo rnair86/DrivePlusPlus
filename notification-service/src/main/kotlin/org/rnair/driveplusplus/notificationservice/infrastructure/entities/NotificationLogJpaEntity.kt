@@ -54,4 +54,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "relevant_until")
     var relevantUntil: Instant? = null
+
+    @Column(name = "first_attempt_at")
+    var firstAttemptAt: Instant? = null
 }

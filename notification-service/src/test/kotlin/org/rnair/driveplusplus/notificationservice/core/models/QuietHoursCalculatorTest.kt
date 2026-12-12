@@ -67,6 +67,13 @@ class QuietHoursCalculatorTest {
     }
 
     @Test
+    fun fallBackEndInTheRepeatedHourUsesTheSecondOccurrenceFromTheFirstPass() {
+        // 01:00 EDT is the first 01:00; the window ending 01:30 ends at its second occurrence.
+        val end = nextAllowed("2026-11-01T05:00:00Z", LocalTime.of(0, 0), LocalTime.of(1, 30))
+        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), end) // 01:30 EST (second)
+    }
+
+    @Test
     fun fallBackEndInTheRepeatedHourUsesTheSecondOccurrence() {
         // 01:15 EST is the second 01:15; the window ending 01:30 ends at its second occurrence.
         val end = nextAllowed("2026-11-01T06:15:00Z", LocalTime.of(0, 0), LocalTime.of(1, 30))

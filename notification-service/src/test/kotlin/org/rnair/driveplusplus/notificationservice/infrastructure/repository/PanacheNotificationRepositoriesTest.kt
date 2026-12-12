@@ -394,14 +394,14 @@ class PanacheNotificationRepositoriesTest {
         repo.save(later)
         repo.save(sooner)
 
-        val due = repo.dueDeferred(Instant.parse("2026-06-02T11:30:00Z"), 10)
+        val due = repo.dueDeferred(Instant.parse("2026-06-02T11:30:00Z"), 10, Instant.parse("2026-06-02T11:25:00Z"))
         assertEquals(listOf(sooner.id), due.map { it.id })
 
-        val claimed = repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z"))
+        val claimed = repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z"), Instant.parse("2026-06-02T11:25:00Z"))
         assertEquals(DeliveryStatus.CLAIMED, claimed?.status)
         assertEquals(Instant.parse("2026-06-02T11:30:00Z"), claimed?.claimedAt)
-        assertEquals(null, repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z")))
-        assertEquals(null, repo.claimDeferred(later.id, Instant.parse("2026-06-02T11:30:00Z")))
+        assertEquals(null, repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z"), Instant.parse("2026-06-02T11:25:00Z")))
+        assertEquals(null, repo.claimDeferred(later.id, Instant.parse("2026-06-02T11:30:00Z"), Instant.parse("2026-06-02T11:25:00Z")))
 
         val outcome =
             repo.withOwnedClaim(claimed!!.id, Instant.parse("2026-06-02T11:30:00Z"), java.time.Duration.ofHours(24)) { entry ->
@@ -426,12 +426,40 @@ class PanacheNotificationRepositoriesTest {
             )
         repo.save(deferred)
 
-        val stored = repo.dueDeferred(Instant.parse("2026-06-02T11:00:00Z"), 1).single()
+        val stored = repo.dueDeferred(Instant.parse("2026-06-02T11:00:00Z"), 1, Instant.parse("2026-06-02T10:55:00Z")).single()
         assertEquals(deferred.id, stored.id)
         assertEquals(Instant.parse("2026-06-02T11:00:00Z"), stored.nextAttemptAt)
         assertEquals(deferred.templateValues, stored.templateValues)
         assertEquals(Instant.parse("2026-06-03T14:00:00Z"), stored.relevantUntil)
         assertEquals(deferred.providerKey, stored.providerKey)
+    }
+
+    @Test
+    @TestTransaction
+    fun anAbandonedDeferredClaimIsRecoveredOnceStale() {
+        val repo = PanacheNotificationLogRepository()
+        val abandoned =
+            entry(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+                status = DeliveryStatus.CLAIMED,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                claimedAt = Instant.parse("2026-06-02T11:00:00Z"),
+                firstAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+        repo.save(abandoned)
+
+        // Fresh claim: not due for recovery yet.
+        assertEquals(
+            emptyList<UUID>(),
+            repo.dueDeferred(Instant.parse("2026-06-02T11:04:00Z"), 10, Instant.parse("2026-06-02T10:59:00Z")).map { it.id },
+        )
+        // Stale claim: recovered, first-attempt time preserved.
+        val due = repo.dueDeferred(Instant.parse("2026-06-02T11:06:00Z"), 10, Instant.parse("2026-06-02T11:01:00Z"))
+        assertEquals(listOf(abandoned.id), due.map { it.id })
+        val reclaimed =
+            repo.claimDeferred(abandoned.id, Instant.parse("2026-06-02T11:06:00Z"), Instant.parse("2026-06-02T11:01:00Z"))
+        assertEquals(DeliveryStatus.CLAIMED, reclaimed?.status)
+        assertEquals(Instant.parse("2026-06-02T11:00:00Z"), reclaimed?.firstAttemptAt)
+        assertEquals(Instant.parse("2026-06-02T11:06:00Z"), reclaimed?.claimedAt)
     }
 
     private fun entry(

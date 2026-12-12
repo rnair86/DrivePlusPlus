@@ -727,6 +727,107 @@ class NotificationUseCasesTest {
         )
 
     @Test
+    fun staleReminderArrivingOutsideQuietHoursExpiresWithoutSending() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_REMINDER,
+            listOf(recipient),
+            relevantUntil = Instant.parse("2026-06-02T10:00:00Z"),
+            now = Instant.parse("2026-06-02T16:00:00Z"),
+        )
+
+        assertEquals(DeliveryStatus.EXPIRED, harness.logs.entries.single().status)
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun staleReminderInsideQuietHoursExpiresInsteadOfDeferring() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_REMINDER,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_REMINDER,
+            listOf(recipient),
+            relevantUntil = Instant.parse("2026-06-02T02:00:00Z"),
+            now = Instant.parse("2026-06-02T03:00:00Z"),
+        )
+
+        assertEquals(DeliveryStatus.EXPIRED, harness.logs.entries.single().status)
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun abandonedDeferredClaimIsRecoveredAndSent() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        val providerKey = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                providerKey,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.parse("2026-06-02T10:30:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(DeliveryStatus.SENT, harness.logs.entries.single().status)
+        assertEquals(listOf(providerKey), harness.sender.keys)
+    }
+
+    @Test
+    fun freshlyClaimedDeferredRowIsNotPickedUpAgain() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.parse("2026-06-02T10:59:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(DeliveryStatus.CLAIMED, harness.logs.entries.single().status)
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun retriesPastTheDedupWindowBecomeUncertainWithoutSending() {
+        val harness = harness(SendResult(true, "provider-9", null), Duration.ofMinutes(10))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(firstAttemptAt = Instant.parse("2026-06-02T10:49:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(DeliveryStatus.UNCERTAIN, harness.logs.entries.single().status)
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
     fun historyPassesFiltersThrough() {
         val repository = mockk<NotificationLogRepository>()
         val userId = UUID.randomUUID()
@@ -956,7 +1057,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
             if (index < 0) return null
             val row = entries[index]
             if (row.status != DeliveryStatus.CLAIMED) return null
-            if (now.isAfter(row.claimedAt.plus(dedupWindow))) {
+            if (now.isAfter((row.firstAttemptAt ?: row.claimedAt).plus(dedupWindow))) {
                 entries[index] =
                     row.copy(status = DeliveryStatus.UNCERTAIN, errorMessage = "acceptance unknown after deduplication window")
                 return null
@@ -977,24 +1078,33 @@ private class InMemoryNotificationLog : NotificationLogRepository {
     override fun dueDeferred(
         now: Instant,
         limit: Int,
+        staleBefore: Instant,
     ) =
         synchronized(entries) {
             entries
-                .filter { it.status == DeliveryStatus.DEFERRED && it.nextAttemptAt != null && !it.nextAttemptAt.isAfter(now) }
-                .sortedBy { it.nextAttemptAt }
+                .filter { entry ->
+                    entry.nextAttemptAt != null && !entry.nextAttemptAt.isAfter(now) &&
+                        (entry.status == DeliveryStatus.DEFERRED ||
+                            (entry.status == DeliveryStatus.CLAIMED && !entry.claimedAt.isAfter(staleBefore)))
+                }.sortedBy { it.nextAttemptAt }
                 .take(limit)
         }
 
     override fun claimDeferred(
         id: UUID,
         now: Instant,
+        staleBefore: Instant,
     ): NotificationLogEntry? =
         synchronized(entries) {
             val index = entries.indexOfFirst { it.id == id }
             if (index < 0) return null
             val row = entries[index]
-            if (row.status != DeliveryStatus.DEFERRED || row.nextAttemptAt == null || row.nextAttemptAt.isAfter(now)) return null
-            val claimed = row.copy(status = DeliveryStatus.CLAIMED, claimedAt = now)
+            val claimable =
+                row.nextAttemptAt != null && !row.nextAttemptAt.isAfter(now) &&
+                    (row.status == DeliveryStatus.DEFERRED ||
+                        (row.status == DeliveryStatus.CLAIMED && !row.claimedAt.isAfter(staleBefore)))
+            if (!claimable) return null
+            val claimed = row.copy(status = DeliveryStatus.CLAIMED, claimedAt = now, firstAttemptAt = row.firstAttemptAt ?: now)
             entries[index] = claimed
             claimed
         }
