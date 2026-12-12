@@ -43,6 +43,7 @@ Row locks are held until the batch transaction commits. Sorting the writes gives
 - [x] Existing seed-versus-explicit test still shows both succeed and the explicit row wins
 - [x] Sort seeded rows with the same lock order and prove a multi-key explicit batch races seeding without a deadlock
 - [x] `:notification-preference-service:test` passes
-- [ ] Prove the acceptance criteria and record evidence
+- [x] Prove the acceptance criteria and record evidence
 - [x] Codex review: no findings
-- [ ] Antigravity re-review of the seed lock-order fix, then open the pull request
+- [x] Antigravity re-review: seed lock order and race latches, no remaining findings
+- [ ] Open the pull request
