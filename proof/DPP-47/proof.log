@@ -1,0 +1,8 @@
+== DPP-47 proof 2026-12-12T13:14:07.3224624-05:00 ==
+seeded preference row revision=5 quiet=22:00-07:00 and cache row revision=5 quiet=null
+snapshot published=197
+PASS (snapshot backfill): t|5|22:00:00|07:00:00
+PASS (legacy keeps window): f|6|22:00:00|07:00:00
+PASS (explicit clear): t|7||
+PASS (older revision ignored): t|7||
+== DPP-47 proof complete ==
