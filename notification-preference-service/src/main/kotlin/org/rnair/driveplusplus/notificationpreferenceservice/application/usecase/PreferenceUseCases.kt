@@ -30,12 +30,20 @@ class UpsertPreferencesUseCase(
     fun execute(
         userId: UUID,
         preferences: List<NotificationPreference>,
-    ): List<NotificationPreference> =
-        preferences.map { preference ->
-            val saved = repository.upsert(preference.copy(userId = userId))
-            publish(saved)
-            saved
-        }
+    ): List<NotificationPreference> {
+        val indexed = preferences.mapIndexed { index, preference -> index to preference.copy(userId = userId) }
+        // Same lock order as default seeding. Equal keys keep request order so a repeated entry still applies later.
+        val saved =
+            indexed
+                .sortedWith(
+                    byPreferenceLock<Pair<Int, NotificationPreference>>({ it.second.eventType }, { it.second.channel }).thenBy { it.first },
+                ).map { (index, preference) ->
+                    val stored = repository.upsert(preference)
+                    publish(stored)
+                    index to stored
+                }
+        return saved.sortedBy { it.first }.map { it.second }
+    }
 
     private fun publish(saved: NotificationPreference) {
         eventPublisher.publish(
@@ -47,6 +55,12 @@ class UpsertPreferencesUseCase(
         )
     }
 }
+
+/** Row locks for explicit batches and default seeding. Event type name, then channel name. */
+internal fun <T> byPreferenceLock(
+    eventType: (T) -> NotificationEventType,
+    channel: (T) -> NotificationChannel,
+): Comparator<T> = compareBy({ eventType(it).name }, { channel(it).name })
 
 internal fun NotificationPreference.toPayload() =
     PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision, quietHoursStart, quietHoursEnd)
@@ -113,7 +127,7 @@ class SeedDefaultPreferencesUseCase(
         role: String,
     ) {
         val events = if (role == "STUDENT") studentEvents else instructorEvents
-        events.forEach { eventType ->
+        events.sortedWith(byPreferenceLock({ it }, { NotificationChannel.EMAIL })).forEach { eventType ->
             repository.insertIfAbsent(
                 NotificationPreference(
                     userId = userId,

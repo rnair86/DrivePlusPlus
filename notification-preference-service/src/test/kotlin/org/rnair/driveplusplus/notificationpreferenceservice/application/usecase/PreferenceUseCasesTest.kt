@@ -9,6 +9,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -16,6 +17,9 @@ import org.rnair.driveplusplus.notificationpreferenceservice.core.models.Notific
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import java.time.LocalTime
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
 
 class PreferenceUseCasesTest {
     @Test
@@ -292,6 +296,82 @@ class PreferenceUseCasesTest {
     }
 
     @Test
+    fun overlappingBulkEditsCompleteWhenTheKeyOrderDiffers() {
+        val userId = UUID.randomUUID()
+        val repo = RowLockPreferenceRepository()
+        val publisher = mockk<DomainEventPublisher>()
+        every { publisher.publish(any()) } just runs
+        val useCase = UpsertPreferencesUseCase(repo, publisher)
+        val appointment = preference(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, enabled = true)
+        val reminder = preference(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL, enabled = false)
+        val failure = AtomicReference<Throwable>()
+
+        val reverseOrder =
+            Thread {
+                try {
+                    useCase.execute(userId, listOf(reminder, appointment))
+                } catch (error: Throwable) {
+                    failure.set(error)
+                } finally {
+                    repo.releaseCurrentThread()
+                }
+            }
+        val keyOrder =
+            Thread {
+                try {
+                    useCase.execute(userId, listOf(appointment, reminder))
+                } catch (error: Throwable) {
+                    failure.set(error)
+                } finally {
+                    repo.releaseCurrentThread()
+                }
+            }
+
+        reverseOrder.start()
+        keyOrder.start()
+        reverseOrder.join(5_000)
+        keyOrder.join(5_000)
+
+        assertFalse(reverseOrder.isAlive)
+        assertFalse(keyOrder.isAlive)
+        failure.get()?.let { throw it }
+        assertEquals(2, repo.findAllForUser(userId).size)
+    }
+
+    @Test
+    fun aRepeatedKeyInOneBatchAppliesInRequestOrder() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val publisher = mockk<DomainEventPublisher>()
+        val published = mutableListOf<EventEnvelope<*>>()
+        every { publisher.publish(capture(published)) } just runs
+        val first =
+            preference(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL, enabled = false)
+        val other =
+            preference(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, enabled = true)
+        val second =
+            preference(
+                userId,
+                NotificationEventType.TEST_REMINDER,
+                NotificationChannel.EMAIL,
+                enabled = true,
+                quietHoursStart = LocalTime.of(22, 0),
+                quietHoursEnd = LocalTime.of(7, 0),
+            )
+
+        val saved = UpsertPreferencesUseCase(repo, publisher).execute(userId, listOf(first, other, second))
+
+        assertEquals(listOf(false, true, true), saved.map { it.enabled })
+        assertEquals(LocalTime.of(22, 0), saved[2].quietHoursStart)
+        assertEquals(2L, saved[2].revision)
+        assertEquals(1L, saved[1].revision)
+        val reminderEvents =
+            published.map { it.payload as PreferenceUpdatedPayload }.filter { it.eventType == "TEST_REMINDER" }
+        assertEquals(listOf(1L, 2L), reminderEvents.map { it.revision })
+        assertEquals(listOf(false, true), reminderEvents.map { it.enabled })
+    }
+
+    @Test
     fun lateSeedPreservesOptOutAndQuietHoursWhileFillingMissingDefaults() {
         val userId = UUID.randomUUID()
         val repo = InMemoryPreferenceRepository()
@@ -365,4 +445,118 @@ private class InMemoryPreferenceRepository : NotificationPreferenceRepository {
         eventType: NotificationEventType,
         channel: NotificationChannel,
     ) = rows[Triple(userId, eventType, channel)]
+}
+
+/**
+ * Holds an exclusive lock on each preference key until the calling thread releases it,
+ * which is the commit of that batch. Two batches that lock the same keys in opposite
+ * orders deadlock.
+ */
+private class RowLockPreferenceRepository : NotificationPreferenceRepository {
+    private val monitor = ReentrantLock()
+    private val changed = monitor.newCondition()
+    private val holder = mutableMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, Thread>()
+    private val waitingFor = mutableMapOf<Thread, Triple<UUID, NotificationEventType, NotificationChannel>>()
+    private val started = mutableSetOf<Thread>()
+    private val rows = linkedMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, NotificationPreference>()
+
+    override fun upsert(preference: NotificationPreference): NotificationPreference {
+        val key = Triple(preference.userId, preference.eventType, preference.channel)
+        monitor.lock()
+        try {
+            val alreadyHeld = holder[key] == Thread.currentThread()
+            awaitLock(key)
+            if (!alreadyHeld) {
+                holder[key] = Thread.currentThread()
+                started += Thread.currentThread()
+                changed.signalAll()
+                if (holder.values.count { it == Thread.currentThread() } == 1) {
+                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+                    while (started.size < 2 && waitingFor.isEmpty() && System.nanoTime() < deadline) {
+                        changed.awaitNanos(deadline - System.nanoTime())
+                    }
+                }
+            }
+            val stored = preference.copy(revision = (rows[key]?.revision ?: 0) + 1)
+            rows[key] = stored
+            return stored
+        } finally {
+            monitor.unlock()
+        }
+    }
+
+    fun releaseCurrentThread() {
+        monitor.lock()
+        try {
+            holder.entries.removeIf { it.value == Thread.currentThread() }
+            waitingFor.remove(Thread.currentThread())
+            changed.signalAll()
+        } finally {
+            monitor.unlock()
+        }
+    }
+
+    override fun setEnabled(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+        enabled: Boolean,
+    ): NotificationPreference = throw UnsupportedOperationException()
+
+    override fun findAllPreferences() = locked { rows.values.toList() }
+
+    override fun insertIfAbsent(preference: NotificationPreference) = throw UnsupportedOperationException()
+
+    override fun findAllForUser(userId: UUID) = locked { rows.values.filter { it.userId == userId } }
+
+    override fun findOne(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+    ) = locked { rows[Triple(userId, eventType, channel)] }
+
+    private fun awaitLock(key: Triple<UUID, NotificationEventType, NotificationChannel>) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+        while (true) {
+            val owner = holder[key]
+            if (owner == null || owner == Thread.currentThread()) {
+                waitingFor.remove(Thread.currentThread())
+                return
+            }
+            waitingFor[Thread.currentThread()] = key
+            started += Thread.currentThread()
+            changed.signalAll()
+            if (deadlocked()) {
+                throw IllegalStateException("deadlock")
+            }
+            val remaining = deadline - System.nanoTime()
+            if (remaining <= 0) {
+                throw IllegalStateException("timed out waiting for preference row lock")
+            }
+            changed.awaitNanos(remaining)
+        }
+    }
+
+    private fun deadlocked(): Boolean {
+        val seen = mutableSetOf<Thread>()
+        var cursor = Thread.currentThread()
+        while (seen.add(cursor)) {
+            val waitedKey = waitingFor[cursor] ?: return false
+            val owner = holder[waitedKey] ?: return false
+            if (owner == Thread.currentThread()) {
+                return true
+            }
+            cursor = owner
+        }
+        return false
+    }
+
+    private fun <T> locked(read: () -> T): T {
+        monitor.lock()
+        try {
+            return read()
+        } finally {
+            monitor.unlock()
+        }
+    }
 }
