@@ -29,8 +29,8 @@ import org.rnair.driveplusplus.notificationservice.core.repository.PreferenceCac
 import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
 import java.time.Duration
-import java.time.ZoneId
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 class NotificationUseCasesTest {
@@ -481,7 +481,12 @@ class NotificationUseCasesTest {
             now = Instant.parse("2026-06-02T16:00:00Z"),
         )
 
-        assertEquals(DeliveryStatus.SENT, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertEquals(1, harness.published.size)
     }
 
@@ -507,7 +512,12 @@ class NotificationUseCasesTest {
         harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient), now = now)
 
         assertEquals(1, harness.logs.entries.size)
-        assertEquals(DeliveryStatus.DEFERRED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.DEFERRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
     }
 
@@ -535,7 +545,12 @@ class NotificationUseCasesTest {
             now = Instant.parse("2026-06-02T03:00:00Z"),
         )
 
-        assertEquals(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.SUPPRESSED_BY_PREFERENCE,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
     }
 
@@ -584,7 +599,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T10:00:00Z"))
 
-        assertEquals(DeliveryStatus.DEFERRED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.DEFERRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
     }
 
@@ -605,7 +625,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
-        assertEquals(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.SUPPRESSED_BY_PREFERENCE,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
         assertTrue(harness.published.isEmpty())
     }
@@ -658,7 +683,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
-        assertEquals(DeliveryStatus.EXPIRED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
         assertTrue(harness.published.isEmpty())
     }
@@ -708,23 +738,22 @@ class NotificationUseCasesTest {
         nextAttemptAt: Instant,
         templateValues: Map<String, String> = emptyMap(),
         relevantUntil: Instant? = null,
-    ) =
-        NotificationLogEntry(
-            id = UUID.randomUUID(),
-            userId = userId,
-            sourceEventId = UUID.randomUUID(),
-            eventType = eventType,
-            channel = NotificationChannel.EMAIL,
-            status = DeliveryStatus.DEFERRED,
-            providerMessageId = null,
-            sentAt = Instant.parse("2026-06-02T03:00:00Z"),
-            errorMessage = null,
-            providerKey = providerKey,
-            claimedAt = Instant.parse("2026-06-02T03:00:00Z"),
-            nextAttemptAt = nextAttemptAt,
-            templateValues = templateValues,
-            relevantUntil = relevantUntil,
-        )
+    ) = NotificationLogEntry(
+        id = UUID.randomUUID(),
+        userId = userId,
+        sourceEventId = UUID.randomUUID(),
+        eventType = eventType,
+        channel = NotificationChannel.EMAIL,
+        status = DeliveryStatus.DEFERRED,
+        providerMessageId = null,
+        sentAt = Instant.parse("2026-06-02T03:00:00Z"),
+        errorMessage = null,
+        providerKey = providerKey,
+        claimedAt = Instant.parse("2026-06-02T03:00:00Z"),
+        nextAttemptAt = nextAttemptAt,
+        templateValues = templateValues,
+        relevantUntil = relevantUntil,
+    )
 
     @Test
     fun staleReminderArrivingOutsideQuietHoursExpiresWithoutSending() {
@@ -739,7 +768,12 @@ class NotificationUseCasesTest {
             now = Instant.parse("2026-06-02T16:00:00Z"),
         )
 
-        assertEquals(DeliveryStatus.EXPIRED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
         assertTrue(harness.published.isEmpty())
     }
@@ -769,7 +803,12 @@ class NotificationUseCasesTest {
             now = Instant.parse("2026-06-02T03:00:00Z"),
         )
 
-        assertEquals(DeliveryStatus.EXPIRED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
     }
 
@@ -788,7 +827,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
-        assertEquals(DeliveryStatus.SENT, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertEquals(listOf(providerKey), harness.sender.keys)
     }
 
@@ -805,7 +849,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
-        assertEquals(DeliveryStatus.CLAIMED, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.CLAIMED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
     }
 
@@ -822,7 +871,12 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
-        assertEquals(DeliveryStatus.UNCERTAIN, harness.logs.entries.single().status)
+        assertEquals(
+            DeliveryStatus.UNCERTAIN,
+            harness.logs.entries
+                .single()
+                .status,
+        )
         assertTrue(harness.sender.channels.isEmpty())
         assertTrue(harness.published.isEmpty())
     }
@@ -1079,16 +1133,17 @@ private class InMemoryNotificationLog : NotificationLogRepository {
         now: Instant,
         limit: Int,
         staleBefore: Instant,
-    ) =
-        synchronized(entries) {
-            entries
-                .filter { entry ->
-                    entry.nextAttemptAt != null && !entry.nextAttemptAt.isAfter(now) &&
-                        (entry.status == DeliveryStatus.DEFERRED ||
-                            (entry.status == DeliveryStatus.CLAIMED && !entry.claimedAt.isAfter(staleBefore)))
-                }.sortedBy { it.nextAttemptAt }
-                .take(limit)
-        }
+    ) = synchronized(entries) {
+        entries
+            .filter { entry ->
+                entry.nextAttemptAt != null && !entry.nextAttemptAt.isAfter(now) &&
+                    (
+                        entry.status == DeliveryStatus.DEFERRED ||
+                            (entry.status == DeliveryStatus.CLAIMED && !entry.claimedAt.isAfter(staleBefore))
+                    )
+            }.sortedBy { it.nextAttemptAt }
+            .take(limit)
+    }
 
     override fun claimDeferred(
         id: UUID,
@@ -1101,8 +1156,10 @@ private class InMemoryNotificationLog : NotificationLogRepository {
             val row = entries[index]
             val claimable =
                 row.nextAttemptAt != null && !row.nextAttemptAt.isAfter(now) &&
-                    (row.status == DeliveryStatus.DEFERRED ||
-                        (row.status == DeliveryStatus.CLAIMED && !row.claimedAt.isAfter(staleBefore)))
+                    (
+                        row.status == DeliveryStatus.DEFERRED ||
+                            (row.status == DeliveryStatus.CLAIMED && !row.claimedAt.isAfter(staleBefore))
+                    )
             if (!claimable) return null
             val claimed = row.copy(status = DeliveryStatus.CLAIMED, claimedAt = now, firstAttemptAt = row.firstAttemptAt ?: now)
             entries[index] = claimed

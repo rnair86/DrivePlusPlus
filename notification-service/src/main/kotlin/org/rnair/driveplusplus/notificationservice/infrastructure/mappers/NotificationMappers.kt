@@ -13,8 +13,7 @@ object NotificationLogMapper {
 
     fun encodeValues(values: Map<String, String>): String = mapper.writeValueAsString(values)
 
-    fun decodeValues(encoded: String?): Map<String, String> =
-        encoded?.let { mapper.readValue(it, valuesType) } ?: emptyMap()
+    fun decodeValues(encoded: String?): Map<String, String> = encoded?.let { mapper.readValue(it, valuesType) } ?: emptyMap()
 
     fun toDomain(entity: NotificationLogJpaEntity) =
         NotificationLogEntry(

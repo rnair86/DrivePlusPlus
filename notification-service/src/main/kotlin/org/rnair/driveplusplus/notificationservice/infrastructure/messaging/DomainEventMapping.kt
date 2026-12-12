@@ -90,12 +90,25 @@ object DomainEventMapping {
         zone: ZoneId,
     ): Instant? =
         when (eventType) {
-            "appointment.reminder.due" -> instant(payload, "startAt")
-            "test.reminder.due" -> instant(payload, "scheduledAt")
-            "class.session.scheduled", "class.session.cancelled" -> localStart(payload, "sessionDate", "startTime", zone)
-            "class.session.rescheduled" ->
+            "appointment.reminder.due" -> {
+                instant(payload, "startAt")
+            }
+
+            "test.reminder.due" -> {
+                instant(payload, "scheduledAt")
+            }
+
+            "class.session.scheduled", "class.session.cancelled" -> {
+                localStart(payload, "sessionDate", "startTime", zone)
+            }
+
+            "class.session.rescheduled" -> {
                 localStart(payload, "newDate", "newStartTime", zone) ?: localStart(payload, "sessionDate", "startTime", zone)
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun instant(

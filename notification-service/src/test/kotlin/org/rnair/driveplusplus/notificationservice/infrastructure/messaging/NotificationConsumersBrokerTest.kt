@@ -71,7 +71,13 @@ class NotificationConsumersBrokerTest {
             val fixturePayload = fixture.getJsonObject("payload")
             for (dateField in listOf("sessionDate", "newDate", "oldDate")) {
                 fixturePayload.getString(dateField)?.let {
-                    fixturePayload.put(dateField, java.time.LocalDate.parse(it).plusYears(1).toString())
+                    fixturePayload.put(
+                        dateField,
+                        java.time.LocalDate
+                            .parse(it)
+                            .plusYears(1)
+                            .toString(),
+                    )
                 }
             }
             fixture.put("eventId", UUID.randomUUID().toString())

@@ -380,17 +380,19 @@ class PanacheNotificationRepositoriesTest {
     fun deferredRowsAreDueOrderedAndClaimedExactlyOnce() {
         val repo = PanacheNotificationLogRepository()
         val userId = UUID.randomUUID()
-        val later = entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
-            status = DeliveryStatus.DEFERRED,
-            nextAttemptAt = Instant.parse("2026-06-02T12:00:00Z"),
-            templateValues = mapOf("sessionDate" to "2026-06-03"),
-            relevantUntil = Instant.parse("2026-06-03T00:00:00Z"),
-        )
-        val sooner = entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
-            status = DeliveryStatus.DEFERRED,
-            nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
-            templateValues = mapOf("sessionDate" to "2026-06-04"),
-        )
+        val later =
+            entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
+                status = DeliveryStatus.DEFERRED,
+                nextAttemptAt = Instant.parse("2026-06-02T12:00:00Z"),
+                templateValues = mapOf("sessionDate" to "2026-06-03"),
+                relevantUntil = Instant.parse("2026-06-03T00:00:00Z"),
+            )
+        val sooner =
+            entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
+                status = DeliveryStatus.DEFERRED,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                templateValues = mapOf("sessionDate" to "2026-06-04"),
+            )
         repo.save(later)
         repo.save(sooner)
 
