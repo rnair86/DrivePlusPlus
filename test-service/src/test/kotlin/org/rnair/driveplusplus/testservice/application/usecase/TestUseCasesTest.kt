@@ -230,8 +230,8 @@ class TestUseCasesTest {
         val repo = mockk<TestScheduleRepository>()
         every { repo.findByTestScheduleId(existing.id) } returns existing andThen null
 
-        assertEquals(existing, GetTestUseCase(repo).execute(existing.id))
-        assertThrows<TestScheduleNotFoundException> { GetTestUseCase(repo).execute(existing.id) }
+        assertEquals(existing, GetTestScheduleUseCase(repo).execute(existing.id))
+        assertThrows<TestScheduleNotFoundException> { GetTestScheduleUseCase(repo).execute(existing.id) }
     }
 
     private fun schedule(

@@ -11,7 +11,7 @@ Test-driven, one behavior at a time. Each cycle writes a failing test, runs it, 
 Seams, taken from the ticket:
 
 - `TestResource`: role and ownership. This catches a forbidden call before a use case runs. It misses lifecycle rules and the container's 401 for a caller with no token. `/api/*` is already `authenticated`, so that 401 is existing behavior.
-- `GetTestUseCase`, added only when result recording must read the current examiner before the record use case runs. It returns the stored schedule or throws not found. It does not know roles.
+- `GetTestScheduleUseCase`, added only when result recording must read the current examiner before the record use case runs. It returns the stored schedule or throws not found. It does not know roles.
 
 Administrators schedule, reschedule, cancel, list any student, and record any result. Students list only their own id and cannot change a test or record a result. Instructors record a result only when the JWT subject equals `examinerOrInstructorId`. An unassigned test, a mismatched subject, or a non-admin looking up a missing test is forbidden and does not call the record use case.
 

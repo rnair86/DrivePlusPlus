@@ -14,7 +14,7 @@ import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.GetTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
@@ -35,7 +35,7 @@ class TestResource(
     private val rescheduleTestUseCase: RescheduleTestUseCase,
     private val cancelTestUseCase: CancelTestUseCase,
     private val recordTestResultUseCase: RecordTestResultUseCase,
-    private val getTestUseCase: GetTestUseCase,
+    private val getTestScheduleUseCase: GetTestScheduleUseCase,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST
@@ -100,7 +100,7 @@ class TestResource(
         val testId = TestScheduleId(id)
         val existing =
             try {
-                getTestUseCase.execute(testId)
+                getTestScheduleUseCase.execute(testId)
             } catch (missing: TestScheduleNotFoundException) {
                 if ("ADMIN" in securityIdentity.roles) throw missing
                 throw ForbiddenException()

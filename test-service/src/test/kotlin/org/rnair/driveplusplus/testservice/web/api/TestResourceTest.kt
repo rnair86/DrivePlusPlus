@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.GetTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
@@ -165,7 +165,7 @@ class TestResourceTest {
     @Test
     fun recordsResultAndReturnsNoContent() {
         val record = mockk<RecordTestResultUseCase>()
-        val get = mockk<GetTestUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(TestScheduleId(id)) } returns
             test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
@@ -180,7 +180,7 @@ class TestResourceTest {
     @Test
     fun onlyAnAdminOrTheAssignedExaminerCanRecordAResult() {
         val record = mockk<RecordTestResultUseCase>()
-        val get = mockk<GetTestUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a261")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a262")
         val otherId = UUID.fromString("00000000-0000-0000-0000-00000000a263")
@@ -227,7 +227,7 @@ class TestResourceTest {
     @Test
     fun aCallerWhoIsNotAnInstructorIsDeniedBeforeTheScheduleIsLoaded() {
         val record = mockk<RecordTestResultUseCase>()
-        val get = mockk<GetTestUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a281")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a282")
         val request = RecordTestResultRequest(TestResult.FAIL, null)
@@ -248,7 +248,7 @@ class TestResourceTest {
     @Test
     fun aMissingTestIsNotFoundForAnAdminAndHiddenFromAnyoneElse() {
         val record = mockk<RecordTestResultUseCase>()
-        val get = mockk<GetTestUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a271")
         val request = RecordTestResultRequest(TestResult.FAIL, null)
         every { get.execute(TestScheduleId(id)) } throws TestScheduleNotFoundException(TestScheduleId(id))
@@ -271,7 +271,7 @@ class TestResourceTest {
         reschedule: RescheduleTestUseCase = mockk(),
         cancel: CancelTestUseCase = mockk(),
         record: RecordTestResultUseCase = mockk(),
-        get: GetTestUseCase = mockk(),
+        get: GetTestScheduleUseCase = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = TestResource(schedule, list, reschedule, cancel, record, get, identity)
 
