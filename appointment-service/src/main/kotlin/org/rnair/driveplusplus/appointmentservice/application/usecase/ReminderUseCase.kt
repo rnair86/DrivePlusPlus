@@ -23,7 +23,7 @@ class FindDueReminderAppointmentsUseCase(
 ) {
     @Transactional
     fun execute() {
-        appointmentRepository.findStartingWithinWithNoReminderSent(withinHours = 24).forEach { appointment ->
+        appointmentRepository.claimDueReminders(withinHours = 24).forEach { appointment ->
             eventPublisher.publish(
                 EventEnvelope(
                     eventType = "appointment.reminder.due",
@@ -38,7 +38,6 @@ class FindDueReminderAppointmentsUseCase(
                         ),
                 ),
             )
-            appointmentRepository.markReminderSent(appointment.id)
         }
     }
 }
