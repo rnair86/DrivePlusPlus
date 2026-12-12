@@ -33,4 +33,5 @@ The suite is too slow for every pull request. Running it after merge and nightly
 - [x] Add `e2e.yml`
 - [x] Run actionlint
 - [x] Codex review: random masked admin password, and one concurrency group per commit
-- [ ] Antigravity review, then open the pull request
+- [x] Antigravity review: password was already masked. Wait for Postgres roles and RabbitMQ definitions before starting services.
+- [x] Open the pull request

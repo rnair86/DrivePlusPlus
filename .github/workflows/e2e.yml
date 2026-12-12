@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      COMPOSE: docker compose -f local/docker-compose.infrastructure.yml
       DPP_BOOTSTRAP_ADMIN_EMAIL: e2e-admin@example.test
       COURSE_OUTBOX_RELAY_ENABLED: "true"
     steps:
@@ -47,7 +48,52 @@ jobs:
         run: ./gradlew quarkusBuild -x test --no-daemon
 
       - name: Start infrastructure
-        run: docker compose -f local/docker-compose.infrastructure.yml up -d --wait
+        run: $COMPOSE up -d
+
+      - name: Wait for Postgres
+        run: |
+          set -euo pipefail
+          # TCP as each application role: the temporary init server only listens on a Unix socket.
+          ready() {
+            for db in identity appointment course test payment notification preferences; do
+              $COMPOSE exec -T -e PGPASSWORD="${db}123" postgres \
+                psql -h 127.0.0.1 -p 5432 -U "$db" -d "$db" -tAc 'SELECT 1' > /dev/null 2>&1 || return 1
+            done
+          }
+          deadline=$((SECONDS + 60))
+          until ready; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Postgres not ready after 60s" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "Postgres ready"
+
+      - name: Wait for RabbitMQ
+        run: |
+          set -euo pipefail
+          ready() {
+            (exec 3<>/dev/tcp/127.0.0.1/5672) 2>/dev/null || return 1
+            $COMPOSE exec -T rabbitmq rabbitmq-diagnostics -q check_running > /dev/null 2>&1 || return 1
+            exchanges=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_exchanges -p / name 2> /dev/null) || return 1
+            echo "$exchanges" | grep -qx 'dpp.events' || return 1
+            users=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_users 2> /dev/null) || return 1
+            perms=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_permissions -p / 2> /dev/null) || return 1
+            for u in admin_user application_user appointment_user course_user test_user payment_user notification_user preferences_user; do
+              echo "$users" | grep -q "^${u}[[:space:]]" || return 1
+              echo "$perms" | grep -q "^${u}[[:space:]]" || return 1
+            done
+          }
+          deadline=$((SECONDS + 60))
+          until ready; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "RabbitMQ not ready after 60s" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "RabbitMQ ready"
 
       - name: Start services
         run: docker compose -f local/docker-compose.services.yml up -d --build user-service course-service payment-service notification-service notification-preference-service
