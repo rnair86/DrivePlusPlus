@@ -1,0 +1,64 @@
+Calculating task graph as no cached configuration is available for tasks: :test-service:test --tests *TestOutboxIntegrationTest.aReminderWhoseTestStarts*
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:processTestResources NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+> Task :test-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :test-service:compileKotlin FROM-CACHE
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :test-service:jar
+> Task :test-service:compileTestKotlin
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :test-service:test
+
+TestOutboxIntegrationTest > aReminderWhoseTestStartsWhileTheRelayWaitsForTheRowIsSuppressed() FAILED
+    org.opentest4j.AssertionFailedError at TestOutboxIntegrationTest.kt:242
+
+1 test completed, 1 failed
+
+> Task :test-service:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-24-test-outbox/test-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 48s
+24 actionable tasks: 3 executed, 1 from cache, 20 up-to-date
+Configuration cache entry stored.

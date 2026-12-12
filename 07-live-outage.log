@@ -1,0 +1,51 @@
+== stop rabbitmq
+dpp_rabbitmq
+POST /tests (A) 201
+PUT /tests/A 200
+DELETE /tests/A 204
+DELETE /tests/A again (rejected) 409
+POST /tests (B) 201
+POST /tests/B/result 204
+POST /tests (C, awaits reminder) 201
+{"student": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "A": "ce33f84f-3e42-4057-bade-125225f5d740", "B": "d5bd2a93-7715-4abc-9472-f7d6e44bb846", "C": "2cfbf462-6a27-4f4a-8734-c99b2475b4de"}
+== outbox while broker down
+               event_id               |      event_type       | published_at | attempts | last_error 
+--------------------------------------+-----------------------+--------------+----------+------------
+ caf9de72-7fc4-4b81-8cce-c88dd5cef277 | test.scheduled        |              |        0 | 
+ 52cb9005-69bd-4f5b-8627-95a41f292f52 | test.rescheduled      |              |        0 | 
+ a6040a83-ec46-4dcc-8341-b5cccb6c8fad | test.cancelled        |              |        0 | 
+ b34bd66f-780c-44e3-b546-f084abf9a109 | test.scheduled        |              |        0 | 
+ e3a931b9-c803-4e92-a178-ede75dc085eb | test.result.published |              |        0 | 
+ e24a718a-cb19-4a68-b34c-67488123b920 | test.scheduled        |              |        0 | 
+(6 rows)
+
+== restart test-service (reminder job runs on start)
+dpp_local_services-test-service-1
+               event_id               |      event_type       | published_at | attempts 
+--------------------------------------+-----------------------+--------------+----------
+ caf9de72-7fc4-4b81-8cce-c88dd5cef277 | test.scheduled        |              |        3
+ 52cb9005-69bd-4f5b-8627-95a41f292f52 | test.rescheduled      |              |        2
+ a6040a83-ec46-4dcc-8341-b5cccb6c8fad | test.cancelled        |              |        0
+ b34bd66f-780c-44e3-b546-f084abf9a109 | test.scheduled        |              |        0
+ e3a931b9-c803-4e92-a178-ede75dc085eb | test.result.published |              |        0
+ e24a718a-cb19-4a68-b34c-67488123b920 | test.scheduled        |              |        0
+ 453cc14e-5400-45dc-9087-80026d142280 | test.reminder.due     |              |        0
+ 083cc20f-d2ef-44ff-97fb-1664aed29274 | test.reminder.due     |              |        0
+(8 rows)
+
+== start rabbitmq
+dpp_rabbitmq
+ still_pending 
+---------------
+             0
+(1 row)
+
+== broker
+test.rescheduled delivery_mode=2 52cb9005-69bd-4f5b-8627-95a41f292f52 {"newTime": "2026-12-12T11:00:00Z", "oldTime": "2026-12-12T09:00:00Z", "testId": "ce33f84f-3e42-4057-bade-125225f5d740"}
+test.scheduled delivery_mode=2 b34bd66f-780c-44e3-b546-f084abf9a109 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "d5bd2a93-7715-4abc-9472-f7d6e44bb846", "testType": "OFFICIAL_ROAD"}
+test.result.published delivery_mode=2 e3a931b9-c803-4e92-a178-ede75dc085eb {"result": "PASS", "studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "d5bd2a93-7715-4abc-9472-f7d6e44bb846"}
+test.scheduled delivery_mode=2 e24a718a-cb19-4a68-b34c-67488123b920 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "2cfbf462-6a27-4f4a-8734-c99b2475b4de", "testType": "OFFICIAL_ROAD"}
+test.reminder.due delivery_mode=2 453cc14e-5400-45dc-9087-80026d142280 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "2cfbf462-6a27-4f4a-8734-c99b2475b4de", "testType": "OFFICIAL_ROAD"}
+test.reminder.due delivery_mode=2 083cc20f-d2ef-44ff-97fb-1664aed29274 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "45914393-37cc-460e-96cd-a1f73e946a06", "testType": "OFFICIAL_ROAD"}
+test.scheduled delivery_mode=2 caf9de72-7fc4-4b81-8cce-c88dd5cef277 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "ce33f84f-3e42-4057-bade-125225f5d740", "testType": "OFFICIAL_ROAD"}
+test.cancelled delivery_mode=2 a6040a83-ec46-4dcc-8341-b5cccb6c8fad {"studentId": "4df53ab5-ed5f-4361-aaa4-b0ebb737049a", "testId": "ce33f84f-3e42-4057-bade-125225f5d740"}

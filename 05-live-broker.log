@@ -1,0 +1,6 @@
+test.scheduled delivery_mode=2 d770f72b-392f-4553-a2be-5b9d8302ff2e {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "3cb64bbf-c5b4-4442-9f84-2f11a816a794", "testType": "OFFICIAL_ROAD"}
+test.rescheduled delivery_mode=2 c69c19c9-7a10-43e5-8e8a-e69975c24afd {"newTime": "2026-12-12T11:00:00Z", "oldTime": "2026-12-12T09:00:00Z", "testId": "3cb64bbf-c5b4-4442-9f84-2f11a816a794"}
+test.cancelled delivery_mode=2 50333484-52bc-4cc7-9a80-3f65b7833f65 {"studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "3cb64bbf-c5b4-4442-9f84-2f11a816a794"}
+test.scheduled delivery_mode=2 aed7642b-8a82-4c83-a015-dc7401e9672e {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "9c24ed8d-fefa-4e76-a7f6-edadbf0996aa", "testType": "OFFICIAL_ROAD"}
+test.result.published delivery_mode=2 2caf8c1d-0cc6-4a74-825c-5ba6d649f996 {"result": "PASS", "studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "9c24ed8d-fefa-4e76-a7f6-edadbf0996aa"}
+test.scheduled delivery_mode=2 2ff3b501-db86-4f6b-a5a5-eac4e0ea6223 {"scheduledAt": "2026-12-12T09:00:00Z", "studentId": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "testId": "45914393-37cc-460e-96cd-a1f73e946a06", "testType": "OFFICIAL_ROAD"}

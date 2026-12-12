@@ -1,0 +1,3 @@
+2026-12-12 06:16:33,934 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 1.0.2
+2026-12-12 06:16:33,943 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Schema "public" is up to date. No migration necessary.
+2026-12-12 06:16:36,192 INFO  [io.quarkus] (main) test-service unspecified on JVM (powered by Quarkus 3.38.0) started in 9.641s. Listening on: http://0.0.0.0:8083

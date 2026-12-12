@@ -1,0 +1,197 @@
+Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+Calculating task graph as no cached configuration is available for tasks: :test-service:test
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders FROM-CACHE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins FROM-CACHE
+> Task :build-logic:compilePluginsBlocks FROM-CACHE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors FROM-CACHE
+> Task :build-logic:generateScriptPluginAdapters FROM-CACHE
+> Task :build-logic:compileKotlin FROM-CACHE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:classes
+> Task :build-logic:jar
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:processTestResources NO-SOURCE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-outbox:processResources
+> Task :dpp-commons:processResources
+> Task :test-service:processResources
+> Task :dpp-commons:compileKotlin FROM-CACHE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes
+> Task :dpp-commons:jar
+> Task :dpp-outbox:compileKotlin FROM-CACHE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes
+> Task :dpp-outbox:jar
+> Task :test-service:quarkusGenerateAppModel
+> Task :test-service:quarkusGenerateTestAppModel
+> Task :test-service:quarkusGenerateCode
+> Task :test-service:quarkusGenerateCodeTests
+> Task :test-service:compileKotlin
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes
+> Task :test-service:jar
+> Task :test-service:compileTestKotlin
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :test-service:test
+
+TestOutboxIntegrationTest > remindersForMovedCancelledAndCompletedTestsAreSuppressed() FAILED
+    org.opentest4j.AssertionFailedError at TestOutboxIntegrationTest.kt:176
+
+TestOutboxIntegrationTest > overlappingReminderRunsQueueOneReminder() FAILED
+    java.util.concurrent.TimeoutException at TestOutboxIntegrationTest.kt:331
+
+TestOutboxIntegrationTest > aRescheduledTestIsRemindedForItsNewStartAndAPastTestIsNot() FAILED
+    org.opentest4j.AssertionFailedError at TestOutboxIntegrationTest.kt:156
+
+Outbox event 76b621d3-4cfd-4c13-8a66-983fa9091b08 (test.scheduled) not confirmed: ConnectException
+Outbox event 3ad7ba44-8d43-4b0a-aa79-d9761c3149cd (test.reminder.due) not confirmed: ConnectException
+
+> Task :test-service:test
+
+TestOutboxIntegrationTest > aFailedReminderIsSuppressedWhenTheTestMovesBeforeRecovery() FAILED
+    org.opentest4j.AssertionFailedError at TestOutboxIntegrationTest.kt:275
+
+TestOutboxIntegrationTest > aReminderForAStartThatHasPassedIsSuppressed() FAILED
+    java.lang.IllegalArgumentException at TestOutboxIntegrationTest.kt:194
+        Caused by: org.hibernate.query.ParameterLabelException at TestOutboxIntegrationTest.kt:194
+
+TestOutboxIntegrationTest > aResultRacingACancellationIsRejectedAndOnlyTheCancellationIsQueued() FAILED
+    org.opentest4j.AssertionFailedError at TestOutboxIntegrationTest.kt:123
+
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+
+> Task :test-service:test
+
+PanacheTestScheduleRepositoryTest > claimingRemindersTakesUpcomingScheduledAndRescheduledTestsWithoutAReminder() FAILED
+    org.opentest4j.AssertionFailedError at PanacheTestScheduleRepositoryTest.kt:52
+
+Error occurred while executing task for trigger IntervalTrigger [id=1_org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob#run, interval=900000] [Error Occurred After Shutdown]
+java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Unable to find an EntityManagerFactory for persistence unit '<default>'.
+	at java.base/java.util.concurrent.CompletableFuture.wrapInCompletionException(CompletableFuture.java:323)
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:376)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:391)
+	at java.base/java.util.concurrent.CompletableFuture.uniWhenComplete(CompletableFuture.java:895)
+	at java.base/java.util.concurrent.CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:908)
+	at java.base/java.util.concurrent.CompletableFuture.whenComplete(CompletableFuture.java:2384)
+	at java.base/java.util.concurrent.CompletableFuture$MinimalStage.whenComplete(CompletableFuture.java:2967)
+	at io.quarkus.scheduler.common.runtime.DefaultInvoker.invoke(DefaultInvoker.java:25)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeDelegate(DelegateInvoker.java:29)
+	at io.quarkus.scheduler.common.runtime.StatusEmitterInvoker.invoke(StatusEmitterInvoker.java:35)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeDelegate(DelegateInvoker.java:29)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeComplete(DelegateInvoker.java:36)
+	at io.quarkus.scheduler.common.runtime.OffloadingInvoker$1$1.run(OffloadingInvoker.java:45)
+	at io.quarkus.virtual.threads.ContextPreservingExecutorService$ContextPreservingRunnable.run(ContextPreservingExecutorService.java:45)
+	at java.base/java.util.concurrent.ThreadPerTaskExecutor$TaskRunner.run(ThreadPerTaskExecutor.java:291)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:460)
+Caused by: java.lang.IllegalArgumentException: Unable to find an EntityManagerFactory for persistence unit '<default>'.
+	at io.quarkus.hibernate.orm.runtime.JPAConfig.getEntityManagerFactory(JPAConfig.java:106)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions.lambda$getSession$0(TransactionSessions.java:47)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1724)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions.getSession(TransactionSessions.java:45)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions_ClientProxy.getSession(Unknown Source)
+	at io.quarkus.hibernate.orm.runtime.HibernateOrmRecorder$5$1.get(HibernateOrmRecorder.java:181)
+	at io.quarkus.hibernate.orm.runtime.HibernateOrmRecorder$5$1.get(HibernateOrmRecorder.java:178)
+	at org.hibernate.engine.spi.SessionLazyDelegator.createSelectionQuery(SessionLazyDelegator.java:709)
+	at org.hibernate.Session_x03UFp930IxQOyJJLmtWw2baujI_Synthetic_ClientProxy.createSelectionQuery(Unknown Source)
+	at io.quarkus.hibernate.orm.panache.common.runtime.CommonPanacheQueryImpl.createBaseQuery(CommonPanacheQueryImpl.java:538)
+	at io.quarkus.hibernate.orm.panache.common.runtime.CommonPanacheQueryImpl.createQuery(CommonPanacheQueryImpl.java:498)
+	at io.quarkus.hibernate.orm.panache.common.runtime.CommonPanacheQueryImpl.list(CommonPanacheQueryImpl.java:444)
+	at io.quarkus.hibernate.orm.panache.kotlin.runtime.PanacheQueryImpl.list(PanacheQueryImpl.kt:125)
+	at org.rnair.driveplusplus.testservice.infrastructure.repository.PanacheTestScheduleRepository.claimDueReminders(PanacheTestScheduleRepository.kt:42)
+	at org.rnair.driveplusplus.testservice.infrastructure.repository.PanacheTestScheduleRepository_ClientProxy.claimDueReminders(Unknown Source)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase.execute(ReminderUseCase.kt:25)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase_Subclass.execute$$superforward(Unknown Source)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase_Subclass$0.apply(Unknown Source)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:73)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:62)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase.java:167)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase.java:138)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.doIntercept(TransactionalInterceptorRequired.java:37)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.intercept(TransactionalInterceptorBase.java:82)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.intercept(TransactionalInterceptorRequired.java:31)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired_Bean.intercept(Unknown Source)
+	at io.quarkus.arc.impl.InterceptorInvocation.invoke(InterceptorInvocation.java:42)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.perform(AroundInvokeInvocationContext.java:30)
+	at io.quarkus.arc.impl.InvocationContexts.performAroundInvoke(InvocationContexts.java:27)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase_Subclass.execute(Unknown Source)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase_ClientProxy.execute(Unknown Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob.run(TestReminderJob.kt:14)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob_ClientProxy.run(Unknown Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob_ScheduledInvoker_run_72e66771a77415a7284d3ae42331659c186071de.invokeBean(Unknown Source)
+	... 9 more
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+> Task :test-service:test
+
+ReminderUseCaseTest > queuesTheClaimedReminderAndPointsTheTestAtIt() FAILED
+    java.lang.AssertionError at ReminderUseCaseTest.kt:48
+
+TestUseCasesTest > throwsWhenCancellingACompletedTest() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:1000
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:182
+
+TestUseCasesTest > throwsWhenReschedulingACompletedTestAndPublishesNothing() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:748
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:138
+
+TestUseCasesTest > reschedulingToTheSameStartKeepsTheQueuedReminder() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:124
+
+TestUseCasesTest > throwsWhenReschedulingAMissingTest() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:834
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:152
+
+TestUseCasesTest > recordsResultAndPublishesEvent() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:209
+
+TestUseCasesTest > throwsWhenRecordingAResultForACancelledTest() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:1338
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:241
+
+TestUseCasesTest > throwsWhenCancellingAnAlreadyCancelledTest() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:1086
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:194
+
+TestUseCasesTest > reschedulingToANewStartMakesTheNewStartEligibleForAReminder() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:109
+
+TestUseCasesTest > reschedulesACancelledTest() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:94
+
+TestUseCasesTest > throwsWhenRecordingAResultForACompletedTest() FAILED
+    org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:1252
+        Caused by: io.mockk.MockKException at TestUseCasesTest.kt:227
+
+TestUseCasesTest > reschedulesTestAndPublishesEvent() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:72
+
+TestUseCasesTest > cancelsTestAndPublishesEvent() FAILED
+    io.mockk.MockKException at TestUseCasesTest.kt:166
+
+46 tests completed, 20 failed
+
+> Task :test-service:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-24-test-outbox/test-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m 25s
+24 actionable tasks: 16 executed, 8 from cache
+Configuration cache entry stored.

@@ -1,0 +1,11 @@
+               event_id               |      event_type       | published | suppressed | attempts 
+--------------------------------------+-----------------------+-----------+------------+----------
+ d770f72b-392f-4553-a2be-5b9d8302ff2e | test.scheduled        | t         | f          |        1
+ c69c19c9-7a10-43e5-8e8a-e69975c24afd | test.rescheduled      | t         | f          |        1
+ 50333484-52bc-4cc7-9a80-3f65b7833f65 | test.cancelled        | t         | f          |        1
+ aed7642b-8a82-4c83-a015-dc7401e9672e | test.scheduled        | t         | f          |        1
+ 2caf8c1d-0cc6-4a74-825c-5ba6d649f996 | test.result.published | t         | f          |        1
+ 2ff3b501-db86-4f6b-a5a5-eac4e0ea6223 | test.scheduled        | t         | f          |        1
+ 083cc20f-d2ef-44ff-97fb-1664aed29274 | test.reminder.due     | t         | f          |        1
+(7 rows)
+

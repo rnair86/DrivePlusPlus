@@ -1,0 +1,70 @@
+Calculating task graph as configuration cache cannot be reused because an input to unknown location has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:processTestResources NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:spotlessKotlinGradle UP-TO-DATE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:spotlessKotlinGradleApply UP-TO-DATE
+> Task :test-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+> Task :test-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :test-service:compileKotlin UP-TO-DATE
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :test-service:jar UP-TO-DATE
+> Task :test-service:quarkusBuildAppModel UP-TO-DATE
+> Task :test-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :test-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :test-service:quarkusBuild UP-TO-DATE
+> Task :test-service:assemble UP-TO-DATE
+> Task :test-service:spotlessKotlin
+> Task :test-service:spotlessKotlinApply
+> Task :test-service:spotlessApply
+> Task :test-service:spotlessKotlinCheck UP-TO-DATE
+> Task :test-service:spotlessCheck UP-TO-DATE
+> Task :test-service:compileTestKotlin
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :test-service:test
+
+Outbox event 6d6e1438-31a7-4632-8a96-b3514cd72cd6 (test.scheduled) not confirmed: ConnectException
+Outbox event 52950650-388c-4101-b95f-85b9174eae65 (test.reminder.due) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+> Task :test-service:check
+> Task :test-service:build
+
+BUILD SUCCESSFUL in 1m 17s
+34 actionable tasks: 4 executed, 30 up-to-date
+Configuration cache entry stored.

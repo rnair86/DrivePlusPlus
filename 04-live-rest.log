@@ -1,0 +1,8 @@
+POST /tests (A) 201
+PUT /tests/A 200
+DELETE /tests/A 204
+DELETE /tests/A again (rejected) 409
+POST /tests (B) 201
+POST /tests/B/result 204
+POST /tests (C, awaits reminder) 201
+{"student": "c89f6b14-528b-49a9-8431-5df0ec0c1391", "A": "3cb64bbf-c5b4-4442-9f84-2f11a816a794", "B": "9c24ed8d-fefa-4e76-a7f6-edadbf0996aa", "C": "45914393-37cc-460e-96cd-a1f73e946a06"}
