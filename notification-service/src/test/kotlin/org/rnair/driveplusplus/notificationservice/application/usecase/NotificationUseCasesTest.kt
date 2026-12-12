@@ -672,7 +672,12 @@ private class InMemoryPreferenceCache : PreferenceCacheRepository {
     override fun upsert(entry: PreferenceCacheEntry): Boolean {
         val key = Triple(entry.userId, entry.eventType, entry.channel)
         val cached = entries[key]
-        if (cached != null && entry.revision <= cached.revision && !(entry.revision == 0L && cached.revision == 0L)) return false
+        if (cached != null && entry.quietHoursSpecified && entry.revision < cached.revision) return false
+        if (cached != null && !entry.quietHoursSpecified && entry.revision <= cached.revision &&
+            !(entry.revision == 0L && cached.revision == 0L)
+        ) {
+            return false
+        }
         val kept =
             if (entry.quietHoursSpecified || cached == null) {
                 entry

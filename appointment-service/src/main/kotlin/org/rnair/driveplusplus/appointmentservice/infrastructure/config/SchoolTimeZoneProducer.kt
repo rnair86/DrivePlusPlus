@@ -14,6 +14,11 @@ import java.time.ZoneId
 class SchoolTimeZoneProducer(
     @ConfigProperty(name = "school.time-zone") zone: String,
 ) {
+    // ZoneId.of also accepts fixed offsets such as "+05:00", which have no DST rules; require an IANA id.
+    init {
+        require(zone in ZoneId.getAvailableZoneIds()) { "school.time-zone must be an IANA zone id, was: $zone" }
+    }
+
     private val zoneId: ZoneId = ZoneId.of(zone)
 
     @Produces

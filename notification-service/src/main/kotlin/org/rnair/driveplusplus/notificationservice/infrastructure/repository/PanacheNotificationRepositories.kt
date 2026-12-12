@@ -161,7 +161,9 @@ class PanachePreferenceCacheRepository :
     // concurrent deliveries all leave the highest revision. A legacy event (revision 0) only applies to a
     // key that has never held a revision, which keeps today's behaviour until the producer is upgraded.
     // An unspecified entry (a producer that predates quiet hours) leaves the cached window untouched;
-    // a specified one writes both endpoints, so explicit nulls clear the window.
+    // a specified one writes both endpoints, so explicit nulls clear the window. The specified branch
+    // also applies at equal revision: that is the same producer record (a snapshot republishing it),
+    // so rewriting it backfills quiet hours on rows cached before they were propagated.
     override fun upsert(entry: PreferenceCacheEntry): Boolean =
         if (entry.quietHoursSpecified) {
             getEntityManager()
@@ -174,8 +176,7 @@ class PanachePreferenceCacheRepository :
                         revision = EXCLUDED.revision,
                         quiet_hours_start = EXCLUDED.quiet_hours_start,
                         quiet_hours_end = EXCLUDED.quiet_hours_end
-                    WHERE EXCLUDED.revision > cache.revision
-                       OR (EXCLUDED.revision = 0 AND cache.revision = 0)
+                    WHERE EXCLUDED.revision >= cache.revision
                     """.trimIndent(),
                 ).setParameter(1, entry.userId)
                 .setParameter(2, entry.eventType.name)

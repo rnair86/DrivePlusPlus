@@ -120,10 +120,10 @@ class PanacheNotificationRepositoriesTest {
     fun replayingTheSameRevisionLeavesTheCacheUnchanged() {
         val repo = PanachePreferenceCacheRepository()
         val userId = UUID.randomUUID()
-        repo.upsert(cacheEntry(userId, enabled = false, revision = 2))
+        repo.upsert(cacheEntry(userId, enabled = false, revision = 2, quietHoursSpecified = false))
 
-        assertFalse(repo.upsert(cacheEntry(userId, enabled = false, revision = 2)))
-        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 2)))
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = false, revision = 2, quietHoursSpecified = false)))
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 2, quietHoursSpecified = false)))
 
         assertEquals(false to 2L, stored(repo, userId))
     }
@@ -201,12 +201,12 @@ class PanacheNotificationRepositoriesTest {
     fun aSnapshotAtAnUnchangedRevisionIsIgnoredUntilTheRevisionIsBumped() {
         val repo = PanachePreferenceCacheRepository()
         val userId = UUID.randomUUID()
-        repo.upsert(cacheEntry(userId, enabled = false, revision = 1))
+        repo.upsert(cacheEntry(userId, enabled = false, revision = 1, quietHoursSpecified = false))
 
-        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 1)))
+        assertFalse(repo.upsert(cacheEntry(userId, enabled = true, revision = 1, quietHoursSpecified = false)))
         assertEquals(false to 1L, stored(repo, userId))
 
-        assertTrue(repo.upsert(cacheEntry(userId, enabled = true, revision = 2)))
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = true, revision = 2, quietHoursSpecified = false)))
         assertEquals(true to 2L, stored(repo, userId))
     }
 
@@ -298,6 +298,24 @@ class PanacheNotificationRepositoriesTest {
         assertFalse(
             repo.upsert(
                 cacheEntry(userId, enabled = true, revision = 2, quietHoursStart = LocalTime.of(21, 0), quietHoursEnd = LocalTime.of(6, 0)),
+            ),
+        )
+
+        assertEquals(LocalTime.of(22, 0) to LocalTime.of(7, 0), storedQuietHours(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun aSnapshotAtTheSameRevisionFillsInTheSavedWindow() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        // The cache row was written before quiet hours were propagated, at the producer's current revision.
+        repo.upsert(cacheEntry(userId, enabled = true, revision = 2))
+        assertEquals(null to null, storedQuietHours(repo, userId))
+
+        assertTrue(
+            repo.upsert(
+                cacheEntry(userId, enabled = true, revision = 2, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
             ),
         )
 
