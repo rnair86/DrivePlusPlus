@@ -24,5 +24,8 @@ class ClassSessionNotificationFlowTest {
     }
 
     private fun sentIds(rows: JsonNode): List<String> =
-        rows.filter { it.path("status").asText() == "SENT" }.map { it.path("sourceEventId").asText() }
+        rows
+            .filter { it.path("status").asText() == "SENT" }
+            .map { it.path("sourceEventId").asText() }
+            .filter { it.isNotBlank() }
 }

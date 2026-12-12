@@ -36,4 +36,5 @@ The suite calls the running services over HTTP and waits for the broker, outbox 
 - [x] Run the suite twice against the local stack
 - [x] Stop notification-service and confirm the registration and session tests fail within 60 seconds with the last error
 - [x] Keep `e2eTest` from being skipped as up to date, and bound every request by the test's 60 second deadline
-- [ ] Cross-family review with Codex and Antigravity, then open the pull request
+- [x] Cross-family review with Codex and Antigravity. `doNotTrackState` covers up-to-date checks and the build cache. The 60-second budget starts at test entry. Blank `sourceEventId` values are ignored.
+- [x] Open the pull request
