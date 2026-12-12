@@ -65,7 +65,7 @@ class TestUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
         every { repo.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
@@ -87,7 +87,7 @@ class TestUseCasesTest {
         val newTime = Instant.parse("2026-11-22T15:00:00Z")
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
         every { repo.save(any()) } answers { firstArg() }
         every { publisher.publish(any()) } just runs
 
@@ -98,11 +98,41 @@ class TestUseCasesTest {
     }
 
     @Test
+    fun reschedulingToANewStartMakesTheNewStartEligibleForAReminder() {
+        val existing = schedule().copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = UUID.randomUUID())
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val updated = RescheduleTestUseCase(repo, publisher).execute(existing.id, Instant.parse("2026-11-21T15:00:00Z"))
+
+        assertEquals(null, updated.reminderSentAt)
+        assertEquals(null, updated.reminderEventId)
+    }
+
+    @Test
+    fun reschedulingToTheSameStartKeepsTheQueuedReminder() {
+        val existing = schedule().copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = UUID.randomUUID())
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val updated = RescheduleTestUseCase(repo, publisher).execute(existing.id, existing.scheduledAt)
+
+        assertEquals(existing.reminderSentAt, updated.reminderSentAt)
+        assertEquals(existing.reminderEventId, updated.reminderEventId)
+    }
+
+    @Test
     fun throwsWhenReschedulingACompletedTestAndPublishesNothing() {
         val existing = schedule(status = TestScheduleStatus.COMPLETED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCompletedException> {
             RescheduleTestUseCase(repo, publisher).execute(existing.id, Instant.parse("2026-11-21T15:00:00Z"))
@@ -116,7 +146,7 @@ class TestUseCasesTest {
         val id = TestScheduleId(UUID.randomUUID())
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(id) } returns null
+        every { repo.lockByTestScheduleId(id) } returns null
 
         assertThrows<TestScheduleNotFoundException> {
             RescheduleTestUseCase(repo, publisher).execute(id, Instant.parse("2026-11-21T15:00:00Z"))
@@ -129,7 +159,7 @@ class TestUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
         every { repo.updateStatus(existing.id, TestScheduleStatus.CANCELLED) } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
@@ -147,7 +177,7 @@ class TestUseCasesTest {
         val existing = schedule(status = TestScheduleStatus.COMPLETED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCompletedException> { CancelTestUseCase(repo, publisher).execute(existing.id) }
         verify(exactly = 0) { repo.updateStatus(any(), any()) }
@@ -159,7 +189,7 @@ class TestUseCasesTest {
         val existing = schedule(status = TestScheduleStatus.CANCELLED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCancelledException> { CancelTestUseCase(repo, publisher).execute(existing.id) }
         verify(exactly = 0) { repo.updateStatus(any(), any()) }
@@ -172,7 +202,7 @@ class TestUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
         every { repo.recordResult(existing.id, TestResult.PASS, "Clean run") } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
@@ -191,7 +221,7 @@ class TestUseCasesTest {
         val existing = schedule(status = TestScheduleStatus.COMPLETED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCompletedException> {
             RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null)
@@ -205,7 +235,7 @@ class TestUseCasesTest {
         val existing = schedule(status = TestScheduleStatus.CANCELLED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByTestScheduleId(existing.id) } returns existing
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCancelledException> {
             RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null)

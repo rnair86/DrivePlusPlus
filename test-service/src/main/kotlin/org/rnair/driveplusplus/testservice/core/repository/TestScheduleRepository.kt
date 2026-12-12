@@ -11,11 +11,19 @@ interface TestScheduleRepository {
 
     fun findByTestScheduleId(id: TestScheduleId): TestSchedule?
 
+    /** Reads the test and holds its row lock until the transaction ends, so a competing change waits and sees this one. */
+    fun lockByTestScheduleId(id: TestScheduleId): TestSchedule?
+
     fun listByStudent(studentId: UUID): List<TestSchedule>
 
-    fun findStartingWithinWithNoReminderSent(withinHours: Long): List<TestSchedule>
+    /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
+    fun claimDueReminders(withinHours: Long): List<TestSchedule>
 
-    fun markReminderSent(id: TestScheduleId)
+    /** Points the test at the reminder event this transaction is about to store. */
+    fun recordReminderEvent(
+        id: TestScheduleId,
+        eventId: UUID,
+    )
 
     fun updateStatus(
         id: TestScheduleId,

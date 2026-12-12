@@ -8,7 +8,8 @@ import java.sql.DriverManager
 import java.util.UUID
 
 /**
- * Own schema and exchange for an HTTP test, so rows and events stay off the shared test database and dpp.events.
+ * Own schema and exchange for an HTTP test. The relay publishes committed outbox rows to that exchange,
+ * so API calls never reach the shared dpp.events topology and rows never touch the shared database.
  */
 class TestDisposableInfrastructureResource : QuarkusTestResourceLifecycleManager {
     private val run = "dpp_test_" + UUID.randomUUID().toString().replace("-", "")
@@ -20,9 +21,12 @@ class TestDisposableInfrastructureResource : QuarkusTestResourceLifecycleManager
             createTopology()
             mapOf(
                 "quarkus.datasource.jdbc.url" to "$url?currentSchema=$run",
-                "mp.messaging.outgoing.dpp-events-out.exchange.name" to run,
-                "mp.messaging.outgoing.dpp-events-out.username" to "admin_user",
-                "mp.messaging.outgoing.dpp-events-out.password" to "AdminPassword123",
+                "dpp.outbox.relay.enabled" to "true",
+                "dpp.outbox.relay.interval" to "200ms",
+                "dpp.outbox.rabbitmq.host" to (System.getenv("RABBITMQ_HOST") ?: "localhost"),
+                "dpp.outbox.rabbitmq.exchange" to run,
+                "dpp.outbox.rabbitmq.username" to "admin_user",
+                "dpp.outbox.rabbitmq.password" to "AdminPassword123",
                 "quarkus.scheduler.enabled" to "false",
                 "test.run" to run,
             )

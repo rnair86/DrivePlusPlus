@@ -68,9 +68,18 @@ class RescheduleTestUseCase(
         id: TestScheduleId,
         newTime: Instant,
     ): TestSchedule {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         if (existing.status == TestScheduleStatus.COMPLETED) throw TestAlreadyCompletedException(id)
-        val updated = testScheduleRepository.save(existing.copy(scheduledAt = newTime, status = TestScheduleStatus.RESCHEDULED))
+        val moved = existing.scheduledAt != newTime
+        val updated =
+            testScheduleRepository.save(
+                existing.copy(
+                    scheduledAt = newTime,
+                    status = TestScheduleStatus.RESCHEDULED,
+                    reminderSentAt = if (moved) null else existing.reminderSentAt,
+                    reminderEventId = if (moved) null else existing.reminderEventId,
+                ),
+            )
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "test.rescheduled",
@@ -89,7 +98,7 @@ class CancelTestUseCase(
 ) {
     @Transactional
     fun execute(id: TestScheduleId) {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         rejectClosed(existing)
         testScheduleRepository.updateStatus(id, TestScheduleStatus.CANCELLED)
         eventPublisher.publish(
@@ -113,7 +122,7 @@ class RecordTestResultUseCase(
         result: TestResult,
         notes: String?,
     ) {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         rejectClosed(existing)
         testScheduleRepository.recordResult(id, result, notes)
         eventPublisher.publish(

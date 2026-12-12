@@ -22,15 +22,15 @@ class FindDueReminderTestsUseCase(
 ) {
     @Transactional
     fun execute() {
-        testScheduleRepository.findStartingWithinWithNoReminderSent(withinHours = 24).forEach { test ->
-            eventPublisher.publish(
+        testScheduleRepository.claimDueReminders(withinHours = 24).forEach { test ->
+            val envelope =
                 EventEnvelope(
                     eventType = "test.reminder.due",
                     source = "test-service",
                     payload = TestReminderDuePayload(test.id.value, test.studentId, test.testType.name, test.scheduledAt),
-                ),
-            )
-            testScheduleRepository.markReminderSent(test.id)
+                )
+            testScheduleRepository.recordReminderEvent(test.id, envelope.eventId)
+            eventPublisher.publish(envelope)
         }
     }
 }

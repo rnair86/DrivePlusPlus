@@ -43,6 +43,7 @@ class TestSecurityHttpTest {
         val before = TestDisposableInfrastructureResource.publishedEvents()
         val testId = scheduleAsAdmin(studentId, examinerId)
         val events = awaitEvents(before + 1)
+        val queued = outboxCount()
         val bearers = listOf(null, "not.a.jwt", tamper(token(UUID.randomUUID().toString(), "ADMIN")))
 
         bearers.forEach { bearer ->
@@ -88,6 +89,7 @@ class TestSecurityHttpTest {
         assertEquals("SCHEDULED", stored("SELECT status FROM test_schedules WHERE id = ?1", testId))
         assertEquals("", stored("SELECT COALESCE(result, '') FROM test_schedules WHERE id = ?1", testId))
         assertEquals(events, TestDisposableInfrastructureResource.publishedEvents())
+        assertEquals(queued, outboxCount())
     }
 
     @Test
@@ -100,6 +102,7 @@ class TestSecurityHttpTest {
         val testId = scheduleAsAdmin(studentId, examinerId)
         val unassignedId = scheduleAsAdmin(studentId, null)
         val events = awaitEvents(before + 2)
+        val queued = outboxCount()
         val student = token(studentId.toString(), "STUDENT")
         val otherStudent = token(otherStudentId.toString(), "STUDENT")
         val examiner = token(examinerId.toString(), "INSTRUCTOR")
@@ -176,6 +179,7 @@ class TestSecurityHttpTest {
         assertEquals("2026-11-20 15:00:00", stored(scheduledAtUtc, testId))
         assertEquals("2026-11-20 15:00:00", stored(scheduledAtUtc, unassignedId))
         assertEquals(events, TestDisposableInfrastructureResource.publishedEvents())
+        assertEquals(queued, outboxCount())
         assertEquals(2L, count("SELECT COUNT(*) FROM test_schedules WHERE student_id = ?1", studentId))
     }
 
@@ -184,6 +188,7 @@ class TestSecurityHttpTest {
         val student = token(UUID.randomUUID().toString(), "STUDENT")
         val instructor = token(UUID.randomUUID().toString(), "INSTRUCTOR")
         val before = TestDisposableInfrastructureResource.publishedEvents()
+        val queued = outboxCount()
 
         given()
             .auth()
@@ -219,6 +224,7 @@ class TestSecurityHttpTest {
             .statusCode(403)
 
         assertEquals(before, TestDisposableInfrastructureResource.publishedEvents())
+        assertEquals(queued, outboxCount())
     }
 
     @Test
@@ -336,6 +342,11 @@ class TestSecurityHttpTest {
                 .setParameter(1, id)
                 .singleResult
                 .toString()
+        }
+
+    private fun outboxCount(): Long =
+        QuarkusTransaction.requiringNew().call {
+            (entityManager.createNativeQuery("SELECT COUNT(*) FROM outbox_events").singleResult as Number).toLong()
         }
 
     private fun count(

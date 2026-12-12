@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.testservice.infrastructure.repository
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
@@ -31,17 +32,44 @@ class PanacheTestScheduleRepository :
 
     override fun findByTestScheduleId(id: TestScheduleId) = findById(id.value)?.let(TestScheduleMapper::toDomain)
 
+    override fun lockByTestScheduleId(id: TestScheduleId) =
+        findById(id.value, LockModeType.PESSIMISTIC_WRITE)?.let(TestScheduleMapper::toDomain)
+
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(TestScheduleMapper::toDomain)
 
-    override fun findStartingWithinWithNoReminderSent(withinHours: Long): List<TestSchedule> {
+    override fun claimDueReminders(withinHours: Long): List<TestSchedule> {
+        val entityManager = getEntityManager()
+        entityManager.flush()
         val cutoff = Instant.now().plus(withinHours, ChronoUnit.HOURS)
-        return find("scheduledAt <= ?1 and reminderSentAt is null and status = ?2", cutoff, TestScheduleStatus.SCHEDULED)
-            .list()
-            .map(TestScheduleMapper::toDomain)
+        val claimed =
+            entityManager
+                .createNativeQuery(
+                    """
+                    UPDATE test_schedules AS test
+                    SET reminder_sent_at = clock_timestamp()
+                    FROM (
+                        SELECT id FROM test_schedules
+                        WHERE scheduled_at > clock_timestamp()
+                          AND scheduled_at <= :cutoff
+                          AND reminder_sent_at IS NULL
+                          AND status IN ('SCHEDULED', 'RESCHEDULED')
+                        ORDER BY id
+                        FOR UPDATE SKIP LOCKED
+                    ) AS due
+                    WHERE test.id = due.id
+                    RETURNING test.id
+                    """.trimIndent(),
+                ).setParameter("cutoff", cutoff)
+                .resultList
+        entityManager.clear()
+        return claimed.map { findById(it as UUID)!!.let(TestScheduleMapper::toDomain) }
     }
 
-    override fun markReminderSent(id: TestScheduleId) {
-        update("reminderSentAt = ?1 where id = ?2", Instant.now(), id.value)
+    override fun recordReminderEvent(
+        id: TestScheduleId,
+        eventId: UUID,
+    ) {
+        update("reminderEventId = ?1 where id = ?2", eventId, id.value)
     }
 
     override fun updateStatus(
