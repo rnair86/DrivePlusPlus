@@ -11,6 +11,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.IdClass
 import jakarta.persistence.Table
 import java.io.Serializable
+import java.time.LocalTime
 import java.util.UUID
 
 @Entity
@@ -33,6 +34,12 @@ class PreferenceCacheJpaEntity : PanacheEntityBase {
     var enabled: Boolean = true
 
     var revision: Long = 0
+
+    @Column(name = "quiet_hours_start")
+    var quietHoursStart: LocalTime? = null
+
+    @Column(name = "quiet_hours_end")
+    var quietHoursEnd: LocalTime? = null
 }
 
 class PreferenceCacheKey(

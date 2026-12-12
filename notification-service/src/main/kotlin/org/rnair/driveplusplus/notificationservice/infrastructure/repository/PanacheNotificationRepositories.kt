@@ -160,24 +160,68 @@ class PanachePreferenceCacheRepository :
     // A single conditional statement decides in the database, so duplicates, older revisions and
     // concurrent deliveries all leave the highest revision. A legacy event (revision 0) only applies to a
     // key that has never held a revision, which keeps today's behaviour until the producer is upgraded.
+    // An unspecified entry (a producer that predates quiet hours) leaves the cached window untouched;
+    // a specified one writes both endpoints, so explicit nulls clear the window. The specified branch
+    // also applies at equal revision: that is the same producer record (a snapshot republishing it),
+    // so rewriting it backfills quiet hours on rows cached before they were propagated.
     override fun upsert(entry: PreferenceCacheEntry): Boolean =
-        getEntityManager()
-            .createNativeQuery(
-                """
-                INSERT INTO preference_cache AS cache (user_id, event_type, channel, enabled, revision)
-                VALUES (?1, ?2, ?3, ?4, ?5)
-                ON CONFLICT (user_id, event_type, channel) DO UPDATE SET
-                    enabled = EXCLUDED.enabled,
-                    revision = EXCLUDED.revision
-                WHERE EXCLUDED.revision > cache.revision
-                   OR (EXCLUDED.revision = 0 AND cache.revision = 0)
-                """.trimIndent(),
-            ).setParameter(1, entry.userId)
-            .setParameter(2, entry.eventType.name)
-            .setParameter(3, entry.channel.name)
-            .setParameter(4, entry.enabled)
-            .setParameter(5, entry.revision)
-            .executeUpdate() == 1
+        if (entry.quietHoursSpecified) {
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    INSERT INTO preference_cache AS cache (user_id, event_type, channel, enabled, revision, quiet_hours_start, quiet_hours_end)
+                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                    ON CONFLICT (user_id, event_type, channel) DO UPDATE SET
+                        enabled = EXCLUDED.enabled,
+                        revision = EXCLUDED.revision,
+                        quiet_hours_start = EXCLUDED.quiet_hours_start,
+                        quiet_hours_end = EXCLUDED.quiet_hours_end
+                    WHERE EXCLUDED.revision >= cache.revision
+                    """.trimIndent(),
+                ).setParameter(1, entry.userId)
+                .setParameter(2, entry.eventType.name)
+                .setParameter(3, entry.channel.name)
+                .setParameter(4, entry.enabled)
+                .setParameter(5, entry.revision)
+                .setParameter(6, entry.quietHoursStart?.let(java.sql.Time::valueOf))
+                .setParameter(7, entry.quietHoursEnd?.let(java.sql.Time::valueOf))
+                .executeUpdate() == 1
+        } else {
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    INSERT INTO preference_cache AS cache (user_id, event_type, channel, enabled, revision)
+                    VALUES (?1, ?2, ?3, ?4, ?5)
+                    ON CONFLICT (user_id, event_type, channel) DO UPDATE SET
+                        enabled = EXCLUDED.enabled,
+                        revision = EXCLUDED.revision
+                    WHERE EXCLUDED.revision > cache.revision
+                       OR (EXCLUDED.revision = 0 AND cache.revision = 0)
+                    """.trimIndent(),
+                ).setParameter(1, entry.userId)
+                .setParameter(2, entry.eventType.name)
+                .setParameter(3, entry.channel.name)
+                .setParameter(4, entry.enabled)
+                .setParameter(5, entry.revision)
+                .executeUpdate() == 1
+        }
+
+    override fun find(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+    ): PreferenceCacheEntry? =
+        findOne(userId, eventType, channel)?.let { entity ->
+            PreferenceCacheEntry(
+                userId = entity.userId,
+                eventType = entity.eventType,
+                channel = entity.channel,
+                enabled = entity.enabled,
+                revision = entity.revision,
+                quietHoursStart = entity.quietHoursStart,
+                quietHoursEnd = entity.quietHoursEnd,
+            )
+        }
 
     private fun findOne(
         userId: UUID,

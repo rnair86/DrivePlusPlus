@@ -661,7 +661,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
 
 private class InMemoryPreferenceCache : PreferenceCacheRepository {
     val disabled = mutableSetOf<Triple<UUID, NotificationEventType, NotificationChannel>>()
-    private val revisions = mutableMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, Long>()
+    private val entries = mutableMapOf<Triple<UUID, NotificationEventType, NotificationChannel>, PreferenceCacheEntry>()
 
     override fun isEnabled(
         userId: UUID,
@@ -671,12 +671,29 @@ private class InMemoryPreferenceCache : PreferenceCacheRepository {
 
     override fun upsert(entry: PreferenceCacheEntry): Boolean {
         val key = Triple(entry.userId, entry.eventType, entry.channel)
-        val cached = revisions[key]
-        if (cached != null && entry.revision <= cached && !(entry.revision == 0L && cached == 0L)) return false
-        revisions[key] = entry.revision
+        val cached = entries[key]
+        if (cached != null && entry.quietHoursSpecified && entry.revision < cached.revision) return false
+        if (cached != null && !entry.quietHoursSpecified && entry.revision <= cached.revision &&
+            !(entry.revision == 0L && cached.revision == 0L)
+        ) {
+            return false
+        }
+        val kept =
+            if (entry.quietHoursSpecified || cached == null) {
+                entry
+            } else {
+                entry.copy(quietHoursStart = cached.quietHoursStart, quietHoursEnd = cached.quietHoursEnd)
+            }
+        entries[key] = kept
         if (entry.enabled) disabled.remove(key) else disabled.add(key)
         return true
     }
+
+    override fun find(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+    ) = entries[Triple(userId, eventType, channel)]
 }
 
 private class InMemoryTemplates : TemplateRepository {

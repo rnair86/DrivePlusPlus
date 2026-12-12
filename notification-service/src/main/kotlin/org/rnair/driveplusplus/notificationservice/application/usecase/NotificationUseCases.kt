@@ -22,6 +22,7 @@ import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmai
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.util.UUID
 
 data class NotificationOutcomePayload(
@@ -205,7 +206,21 @@ class UpdatePreferenceCacheUseCase(
         channel: NotificationChannel,
         enabled: Boolean,
         revision: Long,
-    ) = repository.upsert(PreferenceCacheEntry(userId, eventType, channel, enabled, revision))
+        quietHoursStart: LocalTime? = null,
+        quietHoursEnd: LocalTime? = null,
+        quietHoursSpecified: Boolean = true,
+    ) = repository.upsert(
+        PreferenceCacheEntry(
+            userId,
+            eventType,
+            channel,
+            enabled,
+            revision,
+            quietHoursStart,
+            quietHoursEnd,
+            quietHoursSpecified,
+        ),
+    )
 }
 
 @ApplicationScoped

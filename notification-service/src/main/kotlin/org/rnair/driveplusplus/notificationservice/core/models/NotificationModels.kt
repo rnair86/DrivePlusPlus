@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.notificationservice.core.models
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import java.time.Instant
+import java.time.LocalTime
 import java.util.UUID
 
 enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE, CLAIMED, UNCERTAIN }
@@ -33,6 +34,10 @@ data class PreferenceCacheEntry(
     val enabled: Boolean,
     // 0 for entries that predate revisions and for legacy events that carry none.
     val revision: Long = 0,
+    val quietHoursStart: LocalTime? = null,
+    val quietHoursEnd: LocalTime? = null,
+    // False only for legacy events that carry no quiet-hours fields; those keep the cached window.
+    val quietHoursSpecified: Boolean = true,
 )
 
 data class NotificationTemplate(

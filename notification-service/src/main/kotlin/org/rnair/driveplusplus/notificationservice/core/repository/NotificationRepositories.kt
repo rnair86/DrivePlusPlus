@@ -53,6 +53,12 @@ interface PreferenceCacheRepository {
 
     /** Applies the entry only if its revision advances the cached one. Returns whether it was applied. */
     fun upsert(entry: PreferenceCacheEntry): Boolean
+
+    fun find(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+    ): PreferenceCacheEntry?
 }
 
 interface TemplateRepository {

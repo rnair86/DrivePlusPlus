@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
+import java.time.LocalTime
 import java.util.UUID
 
 data class PreferenceUpdatedPayload(
@@ -16,6 +17,8 @@ data class PreferenceUpdatedPayload(
     val channel: String,
     val enabled: Boolean,
     val revision: Long,
+    val quietHoursStart: LocalTime? = null,
+    val quietHoursEnd: LocalTime? = null,
 )
 
 @ApplicationScoped
@@ -45,7 +48,8 @@ class UpsertPreferencesUseCase(
     }
 }
 
-internal fun NotificationPreference.toPayload() = PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision)
+internal fun NotificationPreference.toPayload() =
+    PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision, quietHoursStart, quietHoursEnd)
 
 @ApplicationScoped
 class PublishPreferenceSnapshotUseCase(

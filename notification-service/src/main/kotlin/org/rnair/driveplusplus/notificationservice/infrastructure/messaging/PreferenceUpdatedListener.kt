@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
 import java.time.Instant
+import java.time.LocalTime
 import java.util.UUID
 
 data class PreferenceUpdatedPayload(
@@ -17,6 +18,11 @@ data class PreferenceUpdatedPayload(
     val enabled: Boolean,
     // Absent on events from producers that predate revisions.
     val revision: Long = 0,
+    // Absent on events from producers that predate quiet hours; the listener sets this from field
+    // presence, because an absent field and an explicit null both map to a null LocalTime here.
+    val quietHoursStart: LocalTime? = null,
+    val quietHoursEnd: LocalTime? = null,
+    val quietHoursSpecified: Boolean = false,
 )
 
 data class PreferenceUpdatedEnvelope(
@@ -35,7 +41,13 @@ class PreferenceUpdatedListener(
 ) {
     @Incoming("preference-updates")
     @RunOnVirtualThread
-    fun onMessage(message: JsonObject) = onMessage(message.mapTo(PreferenceUpdatedEnvelope::class.java))
+    fun onMessage(message: JsonObject) {
+        val envelope = message.mapTo(PreferenceUpdatedEnvelope::class.java)
+        val payload = message.getJsonObject("payload")
+        val specified =
+            payload?.containsKey("quietHoursStart") == true || payload?.containsKey("quietHoursEnd") == true
+        onMessage(envelope.copy(payload = envelope.payload.copy(quietHoursSpecified = specified)))
+    }
 
     fun onMessage(envelope: PreferenceUpdatedEnvelope) {
         val eventType = runCatching { NotificationEventType.valueOf(envelope.payload.eventType) }.getOrNull() ?: return
@@ -46,6 +58,9 @@ class PreferenceUpdatedListener(
             channel,
             envelope.payload.enabled,
             envelope.payload.revision,
+            envelope.payload.quietHoursStart,
+            envelope.payload.quietHoursEnd,
+            envelope.payload.quietHoursSpecified,
         )
     }
 }

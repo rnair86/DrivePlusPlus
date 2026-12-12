@@ -85,6 +85,38 @@ class PreferenceUseCasesTest {
     }
 
     @Test
+    fun publishedPayloadsCarryTheSavedQuietHoursIncludingAnExplicitClear() {
+        val userId = UUID.randomUUID()
+        val repo = InMemoryPreferenceRepository()
+        val publisher = mockk<DomainEventPublisher>()
+        val published = mutableListOf<EventEnvelope<*>>()
+        every { publisher.publish(capture(published)) } just runs
+        val upsert = UpsertPreferencesUseCase(repo, publisher)
+        val type = NotificationEventType.APPOINTMENT_REMINDER
+        val channel = NotificationChannel.EMAIL
+
+        upsert.execute(
+            userId,
+            listOf(
+                preference(
+                    userId,
+                    type,
+                    channel,
+                    quietHoursStart = LocalTime.of(22, 0),
+                    quietHoursEnd = LocalTime.of(7, 0),
+                ),
+            ),
+        )
+        TogglePreferenceUseCase(repo, publisher).execute(userId, type, channel, false)
+        upsert.execute(userId, listOf(preference(userId, type, channel, enabled = true)))
+        PublishPreferenceSnapshotUseCase(repo, publisher).execute()
+
+        val payloads = published.map { it.payload as PreferenceUpdatedPayload }
+        assertEquals(listOf(LocalTime.of(22, 0), LocalTime.of(22, 0), null, null), payloads.map { it.quietHoursStart })
+        assertEquals(listOf(LocalTime.of(7, 0), LocalTime.of(7, 0), null, null), payloads.map { it.quietHoursEnd })
+    }
+
+    @Test
     fun toggleKeepsQuietHoursOnAnExistingRow() {
         val userId = UUID.randomUUID()
         val repo = InMemoryPreferenceRepository()
