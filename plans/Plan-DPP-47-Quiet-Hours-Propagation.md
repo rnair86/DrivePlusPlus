@@ -145,6 +145,6 @@ Steps:
 - [x] Run `:notification-preference-service:test` and `:notification-service:test` (unit slices first, then full suites with local Postgres/RabbitMQ)
 - [x] Prove it works: real preference save -> event -> cache row with window; legacy event keeps it; explicit clear nulls it; snapshot backfills. Logs under `proof/DPP-47/`, evidence table per criterion
 - [x] Rebuild notification-service image and recreate container after V6.0.0 applies locally
-- [ ] Code review by Codex (GPT) and Claude Code (Claude), read-only on `git diff origin/main...HEAD` + acceptance criteria; fix valid findings and re-run affected proofs
+- [x] Code review by Codex (GPT) and Claude Code (Claude), read-only on `git diff origin/main...HEAD` + acceptance criteria; fix valid findings and re-run affected proofs
 - [ ] Push `fix/DPP-47-quiet-hours-propagation`, open PR against `main` with evidence table, link PR and DPP-47
 - [ ] After merge: move DPP-47 to Done with retrospective comment; then resume DPP-26 from its plan
