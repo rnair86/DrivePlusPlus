@@ -34,12 +34,20 @@ class TestReminderEligibility(
         val row =
             entityManager
                 .createNativeQuery(
-                    "SELECT status, scheduled_at, reminder_event_id, scheduled_at > clock_timestamp() FROM test_schedules WHERE id = ?1 FOR UPDATE",
+                    "SELECT status, scheduled_at, reminder_event_id FROM test_schedules WHERE id = ?1 FOR UPDATE",
                 ).setParameter(1, id)
                 .resultList
                 .firstOrNull() as Array<*>? ?: return null
-        return Current(row[0] as String, instant(row[1]), row[2] as UUID?, row[3] as Boolean)
+        return Current(row[0] as String, instant(row[1]), row[2] as UUID?, startsLater(id))
     }
+
+    // A separate statement, so the clock is read after the lock is held: PostgreSQL can evaluate
+    // a FOR UPDATE select list before it waits for the row.
+    private fun startsLater(id: UUID): Boolean =
+        entityManager
+            .createNativeQuery("SELECT scheduled_at > clock_timestamp() FROM test_schedules WHERE id = ?1")
+            .setParameter(1, id)
+            .singleResult as Boolean
 
     private fun instant(value: Any?): Instant =
         when (value) {

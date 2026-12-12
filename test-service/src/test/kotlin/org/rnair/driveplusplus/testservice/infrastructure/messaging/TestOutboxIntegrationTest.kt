@@ -105,11 +105,13 @@ class TestOutboxIntegrationTest {
         val cancelled = CountDownLatch(1)
         val release = CountDownLatch(1)
         val executor = Executors.newFixedThreadPool(2)
+        var holderPid = 0
         try {
             val holder =
                 executor.submit {
                     QuarkusTransaction.requiringNew().run {
                         cancel.execute(TestScheduleId(testId))
+                        holderPid = backendPid()
                         cancelled.countDown()
                         check(release.await(20, TimeUnit.SECONDS)) { "holder was never released" }
                     }
@@ -119,7 +121,7 @@ class TestOutboxIntegrationTest {
                 executor.submit {
                     QuarkusTransaction.requiringNew().run { recordResult.execute(TestScheduleId(testId), TestResult.PASS, null) }
                 }
-            awaitBlockedOnALock()
+            awaitBlockedBy(holderPid)
             release.countDown()
             holder.get(20, TimeUnit.SECONDS)
             val failure = runCatching { competitor.get(20, TimeUnit.SECONDS) }.exceptionOrNull()
@@ -197,24 +199,54 @@ class TestOutboxIntegrationTest {
     }
 
     @Test
+    fun aReminderWhoseTestStartsWhileTheRelayWaitsForTheRowIsSuppressed() {
+        reminders.execute()
+        drainAll()
+        val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d1b1"), upcomingStart())
+        reminders.execute()
+        val reminder = eventId(testId, "test.reminder.due")
+        val start = Instant.now().plus(Duration.ofSeconds(4)).truncatedTo(ChronoUnit.MICROS)
+        moveStart(testId, reminder, start)
+        val locked = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        var holderPid = 0
+        try {
+            val holder =
+                executor.submit {
+                    QuarkusTransaction.requiringNew().run {
+                        entityManager
+                            .createNativeQuery("SELECT id FROM test_schedules WHERE id = ?1 FOR UPDATE")
+                            .setParameter(1, testId)
+                            .resultList
+                        holderPid = backendPid()
+                        locked.countDown()
+                        check(release.await(20, TimeUnit.SECONDS)) { "holder was never released" }
+                    }
+                }
+            assertTrue(locked.await(20, TimeUnit.SECONDS))
+            val relayed = executor.submit<Int> { relay().drain() }
+            awaitBlockedBy(holderPid)
+            assertTrue(Instant.now().isBefore(start), "the relay must be waiting before the test starts")
+            Thread.sleep(Duration.between(Instant.now(), start).toMillis() + 500)
+            release.countDown()
+            holder.get(20, TimeUnit.SECONDS)
+            relayed.get(20, TimeUnit.SECONDS)
+        } finally {
+            release.countDown()
+            executor.shutdownNow()
+        }
+
+        assertNull(publishedAtEvent(reminder))
+        assertNotNull(stamp(reminder, "suppressed_at"))
+    }
+
+    @Test
     fun aReminderForAStartThatHasPassedIsSuppressed() {
         val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d161"), upcomingStart())
         reminders.execute()
         val reminder = eventId(testId, "test.reminder.due")
-        val started = Instant.now().minus(Duration.ofMinutes(1)).truncatedTo(ChronoUnit.SECONDS)
-        QuarkusTransaction.requiringNew().run {
-            entityManager
-                .createNativeQuery("UPDATE test_schedules SET scheduled_at = ?1 WHERE id = ?2")
-                .setParameter(1, started)
-                .setParameter(2, testId)
-                .executeUpdate()
-            entityManager
-                .createNativeQuery(
-                    "UPDATE outbox_events SET payload = jsonb_set(payload, '{scheduledAt}', to_jsonb(CAST(?1 AS text))) WHERE event_id = ?2",
-                ).setParameter(1, started.toString())
-                .setParameter(2, reminder)
-                .executeUpdate()
-        }
+        moveStart(testId, reminder, Instant.now().minus(Duration.ofMinutes(1)).truncatedTo(ChronoUnit.SECONDS))
 
         drainAll()
 
@@ -398,17 +430,39 @@ class TestOutboxIntegrationTest {
             testId.toString(),
         )
 
-    private fun awaitBlockedOnALock() {
+    /** Moves the stored start and the queued reminder's payload together, as if the reminder had been queued for it. */
+    private fun moveStart(
+        testId: UUID,
+        reminder: UUID,
+        start: Instant,
+    ) {
+        QuarkusTransaction.requiringNew().run {
+            entityManager
+                .createNativeQuery("UPDATE test_schedules SET scheduled_at = ?1 WHERE id = ?2")
+                .setParameter(1, start)
+                .setParameter(2, testId)
+                .executeUpdate()
+            entityManager
+                .createNativeQuery(
+                    "UPDATE outbox_events SET payload = jsonb_set(payload, '{scheduledAt}', to_jsonb(CAST(?1 AS text))) WHERE event_id = ?2",
+                ).setParameter(1, start.toString())
+                .setParameter(2, reminder)
+                .executeUpdate()
+        }
+    }
+
+    /** Must run inside the caller's transaction, so it names the connection that holds that transaction's locks. */
+    private fun backendPid(): Int = (entityManager.createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt()
+
+    private fun awaitBlockedBy(holderPid: Int) {
         val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
         while (System.nanoTime() < deadline) {
             val waiting =
-                query(
-                    "SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-                ).single()!!.toInt()
+                query("SELECT count(*)::text FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))", holderPid).single()!!.toInt()
             if (waiting > 0) return
             Thread.sleep(50)
         }
-        error("the competing mutation never waited on the test row")
+        error("nothing ever waited on the holder's lock")
     }
 
     private fun payloadOf(eventId: UUID) =
