@@ -19,7 +19,7 @@ import java.util.UUID
 
 class ReminderUseCaseTest {
     @Test
-    fun publishesReminderAndMarksItSent() {
+    fun queuesTheClaimedReminderAndPointsTheTestAtIt() {
         val test =
             TestSchedule(
                 id = TestScheduleId(UUID.fromString("00000000-0000-0000-0000-00000000a101")),
@@ -32,9 +32,9 @@ class ReminderUseCaseTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findStartingWithinWithNoReminderSent(24) } returns listOf(test)
+        every { repo.claimDueReminders(24) } returns listOf(test)
+        every { repo.recordReminderEvent(test.id, any()) } just runs
         every { publisher.publish(capture(envelope)) } just runs
-        every { repo.markReminderSent(test.id) } just runs
 
         FindDueReminderTestsUseCase(repo, publisher).execute()
 
@@ -44,6 +44,7 @@ class ReminderUseCaseTest {
         assertEquals(test.studentId, payload.studentId)
         assertEquals("MOCK_PRACTICAL", payload.testType)
         assertEquals(test.scheduledAt, payload.scheduledAt)
-        verify(exactly = 1) { repo.markReminderSent(test.id) }
+        verify(exactly = 1) { repo.claimDueReminders(24) }
+        verify(exactly = 1) { repo.recordReminderEvent(test.id, envelope.captured.eventId) }
     }
 }

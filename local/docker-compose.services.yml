@@ -61,7 +61,10 @@ services:
       <<: *build
       args:
         SERVICE: test-service
-    environment: *java
+    environment:
+      <<: *java
+      # Off until checked, events wait in the outbox. Set TEST_OUTBOX_RELAY_ENABLED=true only after the DPP-24 gates pass.
+      DPP_OUTBOX_RELAY_ENABLED: ${TEST_OUTBOX_RELAY_ENABLED:-false}
     ports: ["8083:8083"]
     networks: [infrastructure]
     restart: on-failure

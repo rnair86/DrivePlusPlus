@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.testservice.infrastructure.repository
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.testservice.core.models.TestResult
@@ -32,17 +33,40 @@ class PanacheTestScheduleRepositoryTest {
 
     @Test
     @TestTransaction
-    fun dueRemindersSkipSentNonScheduledAndFarFutureTests() {
+    fun claimingRemindersTakesUpcomingScheduledAndRescheduledTestsWithoutAReminder() {
         val repo = PanacheTestScheduleRepository()
-        val due = repo.save(schedule(Instant.now().plusSeconds(3600)))
-        repo.save(schedule(Instant.now().plusSeconds(3600)).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")))
-        repo.save(schedule(Instant.now().plusSeconds(3600), TestScheduleStatus.RESCHEDULED))
-        repo.save(schedule(Instant.now().plusSeconds(3600), TestScheduleStatus.CANCELLED))
-        repo.save(schedule(Instant.now().plusSeconds(60 * 60 * 48)))
+        val scheduled = repo.save(schedule(Instant.now().plusSeconds(3600)))
+        val rescheduled = repo.save(schedule(Instant.now().plusSeconds(3600), TestScheduleStatus.RESCHEDULED))
+        val skipped =
+            listOf(
+                repo.save(schedule(Instant.now().plusSeconds(3600)).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z"))),
+                repo.save(schedule(Instant.now().plusSeconds(3600), TestScheduleStatus.CANCELLED)),
+                repo.save(schedule(Instant.now().plusSeconds(3600), TestScheduleStatus.COMPLETED)),
+                repo.save(schedule(Instant.now().minusSeconds(60))),
+                repo.save(schedule(Instant.now().plusSeconds(60 * 60 * 48))),
+            )
+        val ours = (listOf(scheduled, rescheduled) + skipped).map { it.id }.toSet()
 
-        val dueIds = repo.findStartingWithinWithNoReminderSent(24).map { it.id }
+        val claimed = repo.claimDueReminders(24).filter { it.id in ours }
 
-        assertEquals(listOf(due.id), dueIds)
+        assertEquals(setOf(scheduled.id, rescheduled.id), claimed.map { it.id }.toSet())
+        claimed.forEach { assertNotNull(repo.findByTestScheduleId(it.id)?.reminderSentAt) }
+        val eventId = UUID.randomUUID()
+        repo.recordReminderEvent(scheduled.id, eventId)
+        assertEquals(eventId, repo.findByTestScheduleId(scheduled.id)?.reminderEventId)
+        assertEquals(emptyList<TestSchedule>(), repo.claimDueReminders(24).filter { it.id in ours })
+    }
+
+    @Test
+    @TestTransaction
+    fun theLockedReadSeesAChangeMadeEarlierInTheSameTransaction() {
+        val repo = PanacheTestScheduleRepository()
+        val saved = repo.save(schedule(Instant.now().plusSeconds(3600)))
+        repo.lockByTestScheduleId(saved.id)
+
+        repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
+
+        assertEquals(TestScheduleStatus.CANCELLED, repo.lockByTestScheduleId(saved.id)?.status)
     }
 
     @Test

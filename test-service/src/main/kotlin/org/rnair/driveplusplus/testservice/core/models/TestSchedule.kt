@@ -14,4 +14,5 @@ data class TestSchedule(
     val result: TestResult? = null,
     val resultNotes: String? = null,
     val reminderSentAt: Instant? = null,
+    val reminderEventId: UUID? = null,
 )

@@ -17,6 +17,7 @@ object TestScheduleMapper {
             e.result,
             e.resultNotes,
             e.reminderSentAt,
+            e.reminderEventId,
         )
 
     fun toEntity(t: TestSchedule) =
@@ -31,5 +32,6 @@ object TestScheduleMapper {
             result = t.result
             resultNotes = t.resultNotes
             reminderSentAt = t.reminderSentAt
+            reminderEventId = t.reminderEventId
         }
 }

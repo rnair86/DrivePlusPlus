@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
 import org.rnair.driveplusplus.testservice.core.models.TestType
 import org.rnair.driveplusplus.testservice.core.repository.TestScheduleRepository
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class TestScheduledPayload(
@@ -36,13 +37,14 @@ class ScheduleTestUseCase(
         location: String?,
         examinerId: UUID?,
     ): TestSchedule {
+        val start = storedPrecision(scheduledAt)
         val test =
             testScheduleRepository.save(
                 TestSchedule(
                     TestScheduleId(UUID.randomUUID()),
                     studentId,
                     testType,
-                    scheduledAt,
+                    start,
                     location,
                     examinerId,
                 ),
@@ -51,7 +53,7 @@ class ScheduleTestUseCase(
             EventEnvelope(
                 eventType = "test.scheduled",
                 source = "test-service",
-                payload = TestScheduledPayload(test.id.value, studentId, testType.name, scheduledAt),
+                payload = TestScheduledPayload(test.id.value, studentId, testType.name, start),
             ),
         )
         return test
@@ -68,14 +70,25 @@ class RescheduleTestUseCase(
         id: TestScheduleId,
         newTime: Instant,
     ): TestSchedule {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         if (existing.status == TestScheduleStatus.COMPLETED) throw TestAlreadyCompletedException(id)
-        val updated = testScheduleRepository.save(existing.copy(scheduledAt = newTime, status = TestScheduleStatus.RESCHEDULED))
+        val start = storedPrecision(newTime)
+        // A queued reminder stays valid only for an open test at the same start.
+        val keepReminder = existing.scheduledAt == start && existing.status != TestScheduleStatus.CANCELLED
+        val updated =
+            testScheduleRepository.save(
+                existing.copy(
+                    scheduledAt = start,
+                    status = TestScheduleStatus.RESCHEDULED,
+                    reminderSentAt = if (keepReminder) existing.reminderSentAt else null,
+                    reminderEventId = if (keepReminder) existing.reminderEventId else null,
+                ),
+            )
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "test.rescheduled",
                 source = "test-service",
-                payload = mapOf("testId" to id.value, "oldTime" to existing.scheduledAt, "newTime" to newTime),
+                payload = mapOf("testId" to id.value, "oldTime" to existing.scheduledAt, "newTime" to start),
             ),
         )
         return updated
@@ -89,7 +102,7 @@ class CancelTestUseCase(
 ) {
     @Transactional
     fun execute(id: TestScheduleId) {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         rejectClosed(existing)
         testScheduleRepository.updateStatus(id, TestScheduleStatus.CANCELLED)
         eventPublisher.publish(
@@ -113,7 +126,7 @@ class RecordTestResultUseCase(
         result: TestResult,
         notes: String?,
     ) {
-        val existing = testScheduleRepository.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         rejectClosed(existing)
         testScheduleRepository.recordResult(id, result, notes)
         eventPublisher.publish(
@@ -139,6 +152,9 @@ class ListTestsForStudentUseCase(
 ) {
     fun execute(studentId: UUID): List<TestSchedule> = repo.listByStudent(studentId)
 }
+
+/** PostgreSQL keeps microseconds, so a start is compared and published at that precision. */
+private fun storedPrecision(start: Instant): Instant = start.truncatedTo(ChronoUnit.MICROS)
 
 private fun rejectClosed(test: TestSchedule) {
     when (test.status) {
