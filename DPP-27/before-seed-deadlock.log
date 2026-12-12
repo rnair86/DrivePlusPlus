@@ -1,0 +1,17 @@
+Before student seeding used the same lock order as a bulk edit, a first write of PAYMENT_DUE and TEST_SCHEDULED deadlocked with student seeding.
+
+Command:
+.\gradlew.bat :notification-preference-service:test --tests org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.repository.PanacheNotificationPreferenceRepositoryTest.explicitBulkFirstWriteAndStudentSeedBothSucceed
+
+Result: FAILED. 1 test completed, 1 failed.
+
+HHH000247: ErrorCode: 0, SQLState: 40P01
+ERROR: deadlock detected
+  Detail: Process 71 waits for ShareLock on transaction 30981; blocked by process 70.
+Process 70 waits for ShareLock on transaction 30982; blocked by process 71.
+  Where: while inserting index tuple (0,4) in relation "notification_preferences"
+
+PanacheNotificationPreferenceRepositoryTest > explicitBulkFirstWriteAndStudentSeedBothSucceed() FAILED
+    jakarta.persistence.PessimisticLockException
+        Caused by: org.hibernate.exception.LockAcquisitionException
+            Caused by: org.postgresql.util.PSQLException

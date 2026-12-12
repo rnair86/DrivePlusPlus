@@ -1,0 +1,26 @@
+After locking bulk preference writes in key order.
+
+Command:
+.\gradlew.bat :notification-preference-service:check
+
+Tests (0 failures, 0 errors, 0 skipped):
+- PanacheNotificationPreferenceRepositoryTest: 11
+- PreferenceUseCasesTest: 13
+- PreferenceOutboxIntegrationTest: 7
+- PreferenceRelayStartupTest: 1
+- UserRegisteredListenerDatabaseTest: 3
+- UserRegisteredBrokerTest: 3
+- UserRegisteredListenerTest: 2
+- PreferenceResourceHttpTest: 6
+- PreferenceResourceTest: 4
+Total: 50
+
+The three new PostgreSQL races passed in the same run:
+- theLaterCommittedExplicitWriteWinsAndBothFirstWritesSucceed
+- aToggleThatCommitsAfterAQuietHoursEditKeepsThoseHours
+- oppositeBulkBatchesBothCommit
+
+spotlessKotlinCheck failed on import order, then spotlessApply fixed it.
+Forced rerun: :notification-preference-service:spotlessKotlinCheck BUILD SUCCESSFUL.
+
+The existing concurrent seed test, concurrentSeedBlocksOnAnOpenExplicitPreferenceAndDoesNotOverwriteIt, also passed in this run. It keeps the explicit opt-out and quiet hours, and both the explicit write and the seed complete.

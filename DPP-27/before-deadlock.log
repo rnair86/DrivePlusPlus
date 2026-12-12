@@ -1,0 +1,18 @@
+Before the key-order change, opposite bulk edits deadlock on PostgreSQL.
+
+Command:
+.\gradlew.bat :notification-preference-service:test --tests org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.repository.PanacheNotificationPreferenceRepositoryTest.oppositeBulkBatchesBothCommit
+
+Result: FAILED. 1 test completed, 1 failed.
+
+HHH000247: ErrorCode: 0, SQLState: 40P01
+ERROR: deadlock detected
+  Detail: Process 78 waits for ShareLock on transaction 30800; blocked by process 79.
+Process 79 waits for ShareLock on transaction 30799; blocked by process 78.
+  Hint: See server log for query details.
+  Where: while inserting index tuple (0,2) in relation "notification_preferences"
+
+PanacheNotificationPreferenceRepositoryTest > oppositeBulkBatchesBothCommit() FAILED
+    jakarta.persistence.PessimisticLockException
+        Caused by: org.hibernate.exception.LockAcquisitionException
+            Caused by: org.postgresql.util.PSQLException
