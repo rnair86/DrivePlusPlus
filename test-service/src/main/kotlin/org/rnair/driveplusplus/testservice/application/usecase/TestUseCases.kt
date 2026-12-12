@@ -127,6 +127,13 @@ class RecordTestResultUseCase(
 }
 
 @ApplicationScoped
+class GetTestUseCase(
+    private val repo: TestScheduleRepository,
+) {
+    fun execute(id: TestScheduleId): TestSchedule = repo.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+}
+
+@ApplicationScoped
 class ListTestsForStudentUseCase(
     private val repo: TestScheduleRepository,
 ) {

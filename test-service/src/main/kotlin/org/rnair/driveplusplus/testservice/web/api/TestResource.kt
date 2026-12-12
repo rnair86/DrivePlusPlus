@@ -1,7 +1,9 @@
 package org.rnair.driveplusplus.testservice.web.api
 
+import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.PUT
@@ -9,11 +11,14 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.GetTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
+import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.web.dtos.RecordTestResultRequest
@@ -29,10 +34,13 @@ class TestResource(
     private val rescheduleTestUseCase: RescheduleTestUseCase,
     private val cancelTestUseCase: CancelTestUseCase,
     private val recordTestResultUseCase: RecordTestResultUseCase,
+    private val getTestUseCase: GetTestUseCase,
+    private val securityIdentity: SecurityIdentity,
 ) {
     @POST
     @RunOnVirtualThread
     fun schedule(request: ScheduleTestRequest): Response {
+        requireAdmin()
         val test =
             scheduleTestUseCase.execute(
                 request.studentId,
@@ -48,7 +56,10 @@ class TestResource(
     @RunOnVirtualThread
     fun list(
         @QueryParam("studentId") studentId: UUID,
-    ): List<TestScheduleResponse> = listTestsForStudentUseCase.execute(studentId).map(::toResponse)
+    ): List<TestScheduleResponse> {
+        requireOwnStudentOrAdmin(studentId)
+        return listTestsForStudentUseCase.execute(studentId).map(::toResponse)
+    }
 
     @PUT
     @Path("/{id}")
@@ -56,7 +67,10 @@ class TestResource(
     fun reschedule(
         @PathParam("id") id: UUID,
         request: RescheduleTestRequest,
-    ): TestScheduleResponse = toResponse(rescheduleTestUseCase.execute(TestScheduleId(id), request.scheduledAt))
+    ): TestScheduleResponse {
+        requireAdmin()
+        return toResponse(rescheduleTestUseCase.execute(TestScheduleId(id), request.scheduledAt))
+    }
 
     @DELETE
     @Path("/{id}")
@@ -64,6 +78,7 @@ class TestResource(
     fun cancel(
         @PathParam("id") id: UUID,
     ): Response {
+        requireAdmin()
         cancelTestUseCase.execute(TestScheduleId(id))
         return Response.noContent().build()
     }
@@ -75,7 +90,16 @@ class TestResource(
         @PathParam("id") id: UUID,
         request: RecordTestResultRequest,
     ): Response {
-        recordTestResultUseCase.execute(TestScheduleId(id), request.result, request.notes)
+        val testId = TestScheduleId(id)
+        val existing =
+            try {
+                getTestUseCase.execute(testId)
+            } catch (missing: TestScheduleNotFoundException) {
+                if ("ADMIN" in securityIdentity.roles) throw missing
+                throw ForbiddenException()
+            }
+        requireCanRecord(existing)
+        recordTestResultUseCase.execute(testId, request.result, request.notes)
         return Response.noContent().build()
     }
 
@@ -92,4 +116,23 @@ class TestResource(
             test.resultNotes,
             test.reminderSentAt,
         )
+
+    private fun requireAdmin() {
+        if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
+    }
+
+    private fun requireOwnStudentOrAdmin(studentId: UUID) {
+        if ("ADMIN" in securityIdentity.roles) return
+        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
+        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || subject != studentId.toString()) {
+            throw ForbiddenException()
+        }
+    }
+
+    private fun requireCanRecord(test: TestSchedule) {
+        if ("ADMIN" in securityIdentity.roles) return
+        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
+        val examiner = test.examinerOrInstructorId?.toString()
+        if ("INSTRUCTOR" !in securityIdentity.roles || examiner == null || subject != examiner) throw ForbiddenException()
+    }
 }
