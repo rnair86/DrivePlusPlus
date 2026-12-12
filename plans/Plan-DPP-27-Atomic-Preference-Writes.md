@@ -46,4 +46,4 @@ Row locks are held until the batch transaction commits. Sorting the writes gives
 - [x] Prove the acceptance criteria and record evidence
 - [x] Codex review: no findings
 - [x] Antigravity re-review: seed lock order and race latches, no remaining findings
-- [ ] Open the pull request
+- [x] Open the pull request
