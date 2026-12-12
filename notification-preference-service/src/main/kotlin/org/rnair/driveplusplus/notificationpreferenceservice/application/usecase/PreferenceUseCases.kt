@@ -30,12 +30,19 @@ class UpsertPreferencesUseCase(
     fun execute(
         userId: UUID,
         preferences: List<NotificationPreference>,
-    ): List<NotificationPreference> =
-        preferences.map { preference ->
-            val saved = repository.upsert(preference.copy(userId = userId))
-            publish(saved)
-            saved
-        }
+    ): List<NotificationPreference> {
+        val indexed = preferences.mapIndexed { index, preference -> index to preference.copy(userId = userId) }
+        // Lock rows in key order. Equal keys keep their request order so a repeated entry still applies after the earlier one.
+        val saved =
+            indexed
+                .sortedWith(compareBy({ it.second.eventType.name }, { it.second.channel.name }, { it.first }))
+                .map { (index, preference) ->
+                    val stored = repository.upsert(preference)
+                    publish(stored)
+                    index to stored
+                }
+        return saved.sortedBy { it.first }.map { it.second }
+    }
 
     private fun publish(saved: NotificationPreference) {
         eventPublisher.publish(

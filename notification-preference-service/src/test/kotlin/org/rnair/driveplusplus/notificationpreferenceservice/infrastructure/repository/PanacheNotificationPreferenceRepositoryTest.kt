@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 @QuarkusTest
@@ -365,6 +366,239 @@ class PanacheNotificationPreferenceRepositoryTest {
         }
     }
 
+    @Test
+    fun theLaterCommittedExplicitWriteWinsAndBothFirstWritesSucceed() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val userId = UUID.randomUUID()
+        val type = NotificationEventType.PAYMENT_DUE
+        val channel = NotificationChannel.EMAIL
+        val firstName = "dpp27-first-$userId"
+        val secondName = "dpp27-second-$userId"
+        val visible = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val firstFailure = AtomicReference<Throwable>()
+        val secondFailure = AtomicReference<Throwable>()
+        val secondSaved = AtomicReference<NotificationPreference>()
+
+        val firstThread =
+            Thread({
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, firstName)
+                        repo.upsert(
+                            preference(
+                                userId,
+                                type,
+                                channel,
+                                enabled = false,
+                                quietHoursStart = LocalTime.of(21, 0),
+                                quietHoursEnd = LocalTime.of(6, 0),
+                            ),
+                        )
+                        repo.getSession().flush()
+                        visible.countDown()
+                        if (!release.await(15, TimeUnit.SECONDS)) {
+                            throw IllegalStateException("timed out waiting to commit the first preference")
+                        }
+                    }
+                } catch (error: Throwable) {
+                    firstFailure.set(error)
+                } finally {
+                    visible.countDown()
+                }
+            }, "first-preference")
+        val secondThread =
+            Thread({
+                try {
+                    if (!visible.await(10, TimeUnit.SECONDS)) {
+                        throw IllegalStateException("timed out waiting for the first preference insert")
+                    }
+                    firstFailure.get()?.let { throw it }
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, secondName)
+                        secondSaved.set(repo.upsert(preference(userId, type, channel, enabled = true)))
+                    }
+                } catch (error: Throwable) {
+                    secondFailure.set(error)
+                }
+            }, "second-preference")
+
+        try {
+            firstThread.start()
+            secondThread.start()
+            assertTrue(
+                waitUntilOneBlocksTheOther(repo, secondName, firstName, secondThread, firstThread, secondFailure, firstFailure),
+                "second write did not block on the open first write",
+            )
+            release.countDown()
+            firstThread.join(15_000)
+            secondThread.join(15_000)
+            firstFailure.get()?.let { throw it }
+            secondFailure.get()?.let { throw it }
+
+            val stored = secondSaved.get()
+            assertEquals(true, stored.enabled)
+            assertNull(stored.quietHoursStart)
+            assertNull(stored.quietHoursEnd)
+            assertEquals(2L, stored.revision)
+            val row = QuarkusTransaction.requiringNew().call { repo.findOne(userId, type, channel) }
+            assertEquals(stored, row)
+        } finally {
+            release.countDown()
+            if (firstThread.state != Thread.State.NEW) firstThread.join(15_000)
+            if (secondThread.state != Thread.State.NEW) secondThread.join(15_000)
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
+    @Test
+    fun aToggleThatCommitsAfterAQuietHoursEditKeepsThoseHours() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val toggle = TogglePreferenceUseCase(repo, IgnoringPublisher)
+        val userId = UUID.randomUUID()
+        val type = NotificationEventType.APPOINTMENT_REMINDER
+        val channel = NotificationChannel.EMAIL
+        val editName = "dpp27-hours-$userId"
+        val toggleName = "dpp27-toggle-$userId"
+        val visible = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val editFailure = AtomicReference<Throwable>()
+        val toggleFailure = AtomicReference<Throwable>()
+        val toggled = AtomicReference<NotificationPreference>()
+
+        val editThread =
+            Thread({
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, editName)
+                        repo.upsert(
+                            preference(
+                                userId,
+                                type,
+                                channel,
+                                enabled = true,
+                                quietHoursStart = LocalTime.of(22, 0),
+                                quietHoursEnd = LocalTime.of(7, 0),
+                            ),
+                        )
+                        repo.getSession().flush()
+                        visible.countDown()
+                        if (!release.await(15, TimeUnit.SECONDS)) {
+                            throw IllegalStateException("timed out waiting to commit quiet hours")
+                        }
+                    }
+                } catch (error: Throwable) {
+                    editFailure.set(error)
+                } finally {
+                    visible.countDown()
+                }
+            }, "quiet-hours")
+        val toggleThread =
+            Thread({
+                try {
+                    if (!visible.await(10, TimeUnit.SECONDS)) {
+                        throw IllegalStateException("timed out waiting for the quiet-hours edit")
+                    }
+                    editFailure.get()?.let { throw it }
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, toggleName)
+                        toggled.set(toggle.execute(userId, type, channel, false))
+                    }
+                } catch (error: Throwable) {
+                    toggleFailure.set(error)
+                }
+            }, "toggle-preference")
+
+        try {
+            editThread.start()
+            toggleThread.start()
+            assertTrue(
+                waitUntilOneBlocksTheOther(repo, toggleName, editName, toggleThread, editThread, toggleFailure, editFailure),
+                "toggle did not block on the open quiet-hours edit",
+            )
+            release.countDown()
+            editThread.join(15_000)
+            toggleThread.join(15_000)
+            editFailure.get()?.let { throw it }
+            toggleFailure.get()?.let { throw it }
+
+            val stored = toggled.get()
+            assertEquals(false, stored.enabled)
+            assertEquals(LocalTime.of(22, 0), stored.quietHoursStart)
+            assertEquals(LocalTime.of(7, 0), stored.quietHoursEnd)
+            assertEquals(2L, stored.revision)
+            val row = QuarkusTransaction.requiringNew().call { repo.findOne(userId, type, channel) }
+            assertEquals(stored, row)
+        } finally {
+            release.countDown()
+            if (editThread.state != Thread.State.NEW) editThread.join(15_000)
+            if (toggleThread.state != Thread.State.NEW) toggleThread.join(15_000)
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
+    @Test
+    fun oppositeBulkBatchesBothCommit() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val upsert = UpsertPreferencesUseCase(repo, IgnoringPublisher)
+        val userId = UUID.randomUUID()
+        val appointment =
+            preference(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, enabled = true)
+        val reminder =
+            preference(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL, enabled = false)
+        val nameA = "dpp27-bulk-a-$userId"
+        val nameB = "dpp27-bulk-b-$userId"
+        val release = CountDownLatch(1)
+        val finished = AtomicInteger()
+        val failureA = AtomicReference<Throwable>()
+        val failureB = AtomicReference<Throwable>()
+
+        fun runBatch(
+            name: String,
+            preferences: List<NotificationPreference>,
+            failure: AtomicReference<Throwable>,
+        ) {
+            try {
+                QuarkusTransaction.requiringNew().run {
+                    setLocalApplicationName(repo, name)
+                    upsert.execute(userId, preferences)
+                    if (finished.incrementAndGet() == 1) {
+                        if (!release.await(15, TimeUnit.SECONDS)) {
+                            throw IllegalStateException("timed out holding the first bulk edit")
+                        }
+                    }
+                }
+            } catch (error: Throwable) {
+                failure.set(error)
+            }
+        }
+
+        val threadA = Thread({ runBatch(nameA, listOf(reminder, appointment), failureA) }, "bulk-a")
+        val threadB = Thread({ runBatch(nameB, listOf(appointment, reminder), failureB) }, "bulk-b")
+        try {
+            threadA.start()
+            threadB.start()
+            assertTrue(
+                waitUntilOneBlocksTheOther(repo, nameA, nameB, threadA, threadB, failureA, failureB),
+                "bulk edits did not overlap",
+            )
+            release.countDown()
+            threadA.join(15_000)
+            threadB.join(15_000)
+            failureA.get()?.let { throw it }
+            failureB.get()?.let { throw it }
+            assertFalse(threadA.isAlive)
+            assertFalse(threadB.isAlive)
+            val rows = QuarkusTransaction.requiringNew().call { repo.findAllForUser(userId) }
+            assertEquals(2, rows.size)
+        } finally {
+            release.countDown()
+            if (threadA.state != Thread.State.NEW) threadA.join(15_000)
+            if (threadB.state != Thread.State.NEW) threadB.join(15_000)
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
     private fun setLocalApplicationName(
         repo: PanacheNotificationPreferenceRepository,
         name: String,
@@ -401,6 +635,32 @@ class PanacheNotificationPreferenceRepositoryTest {
         return false
     }
 
+    private fun waitUntilOneBlocksTheOther(
+        repo: PanacheNotificationPreferenceRepository,
+        firstName: String,
+        secondName: String,
+        firstThread: Thread,
+        secondThread: Thread,
+        firstFailure: AtomicReference<Throwable>,
+        secondFailure: AtomicReference<Throwable>,
+    ): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            firstFailure.get()?.let { throw it }
+            secondFailure.get()?.let { throw it }
+            if (seedBlockedByExplicit(repo, firstName, secondName) || seedBlockedByExplicit(repo, secondName, firstName)) {
+                return true
+            }
+            if (!firstThread.isAlive || !secondThread.isAlive) {
+                firstFailure.get()?.let { throw it }
+                secondFailure.get()?.let { throw it }
+                throw IllegalStateException("a preference write finished before the two transactions overlapped")
+            }
+            Thread.yield()
+        }
+        return false
+    }
+
     private fun seedBlockedByExplicit(
         repo: PanacheNotificationPreferenceRepository,
         seedName: String,
@@ -424,6 +684,10 @@ class PanacheNotificationPreferenceRepositoryTest {
         quietHoursStart: LocalTime? = null,
         quietHoursEnd: LocalTime? = null,
     ) = NotificationPreference(userId, eventType, channel, enabled, quietHoursStart, quietHoursEnd)
+}
+
+private object IgnoringPublisher : DomainEventPublisher {
+    override fun publish(envelope: EventEnvelope<*>) = Unit
 }
 
 private val seedBlockedByExplicitSql =
