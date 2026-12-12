@@ -8,5 +8,6 @@ sourceSets.named("test") {
 
 dependencies {
     implementation(project(":dpp-commons"))
+    implementation("io.quarkus:quarkus-scheduler")
     testImplementation("io.mockk:mockk:1.14.11")
 }

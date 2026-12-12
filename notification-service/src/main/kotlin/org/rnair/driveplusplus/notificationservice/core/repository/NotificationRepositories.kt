@@ -42,6 +42,21 @@ interface NotificationLogRepository {
         from: Instant?,
         to: Instant?,
     ): List<NotificationLogEntry>
+
+    /** Deferred rows whose earliest send time has arrived, earliest first. */
+    fun dueDeferred(
+        now: Instant,
+        limit: Int,
+    ): List<NotificationLogEntry>
+
+    /**
+     * Atomically moves one due DEFERRED row back to CLAIMED with a fresh claimed-at, so exactly one
+     * worker owns the send attempt. Returns the claimed row, or null when another worker won it.
+     */
+    fun claimDeferred(
+        id: UUID,
+        now: Instant,
+    ): NotificationLogEntry?
 }
 
 interface PreferenceCacheRepository {
@@ -86,6 +101,9 @@ data class ClaimOutcome(
     val status: DeliveryStatus,
     val providerMessageId: String?,
     val errorMessage: String?,
+    val nextAttemptAt: Instant? = null,
+    val templateValues: Map<String, String> = emptyMap(),
+    val relevantUntil: Instant? = null,
 )
 
 sealed interface DeliveryClaim {

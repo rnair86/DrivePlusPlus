@@ -13,6 +13,7 @@ import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
+import org.rnair.driveplusplus.notificationservice.core.repository.ClaimOutcome
 import java.time.Instant
 import java.time.LocalTime
 import java.util.UUID
@@ -372,6 +373,65 @@ class PanacheNotificationRepositoriesTest {
                 .setParameter(1, userId)
                 .singleResult as Array<*>
         return (row[0] as Boolean) to (row[1] as Number).toLong()
+    }
+
+    @Test
+    @TestTransaction
+    fun deferredRowsAreDueOrderedAndClaimedExactlyOnce() {
+        val repo = PanacheNotificationLogRepository()
+        val userId = UUID.randomUUID()
+        val later = entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
+            status = DeliveryStatus.DEFERRED,
+            nextAttemptAt = Instant.parse("2026-06-02T12:00:00Z"),
+            templateValues = mapOf("sessionDate" to "2026-06-03"),
+            relevantUntil = Instant.parse("2026-06-03T00:00:00Z"),
+        )
+        val sooner = entry(UUID.randomUUID(), userId, Instant.parse("2026-06-02T03:00:00Z")).copy(
+            status = DeliveryStatus.DEFERRED,
+            nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            templateValues = mapOf("sessionDate" to "2026-06-04"),
+        )
+        repo.save(later)
+        repo.save(sooner)
+
+        val due = repo.dueDeferred(Instant.parse("2026-06-02T11:30:00Z"), 10)
+        assertEquals(listOf(sooner.id), due.map { it.id })
+
+        val claimed = repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z"))
+        assertEquals(DeliveryStatus.CLAIMED, claimed?.status)
+        assertEquals(Instant.parse("2026-06-02T11:30:00Z"), claimed?.claimedAt)
+        assertEquals(null, repo.claimDeferred(sooner.id, Instant.parse("2026-06-02T11:30:00Z")))
+        assertEquals(null, repo.claimDeferred(later.id, Instant.parse("2026-06-02T11:30:00Z")))
+
+        val outcome =
+            repo.withOwnedClaim(claimed!!.id, Instant.parse("2026-06-02T11:30:00Z"), java.time.Duration.ofHours(24)) { entry ->
+                assertEquals(mapOf("sessionDate" to "2026-06-04"), entry.templateValues)
+                ClaimOutcome(DeliveryStatus.SENT, "provider-1", null)
+            }
+        assertEquals(DeliveryStatus.SENT, outcome?.status)
+        val stored = repo.history(userId, null, null, null).single { it.id == sooner.id }
+        assertEquals(null, stored.nextAttemptAt)
+    }
+
+    @Test
+    @TestTransaction
+    fun deferredFieldsSurviveARoundTripThroughTheRepository() {
+        val repo = PanacheNotificationLogRepository()
+        val deferred =
+            entry(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+                status = DeliveryStatus.DEFERRED,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                templateValues = mapOf("sessionDate" to "2026-06-03", "startTime" to "09:00"),
+                relevantUntil = Instant.parse("2026-06-03T14:00:00Z"),
+            )
+        repo.save(deferred)
+
+        val stored = repo.dueDeferred(Instant.parse("2026-06-02T11:00:00Z"), 1).single()
+        assertEquals(deferred.id, stored.id)
+        assertEquals(Instant.parse("2026-06-02T11:00:00Z"), stored.nextAttemptAt)
+        assertEquals(deferred.templateValues, stored.templateValues)
+        assertEquals(Instant.parse("2026-06-03T14:00:00Z"), stored.relevantUntil)
+        assertEquals(deferred.providerKey, stored.providerKey)
     }
 
     private fun entry(

@@ -101,7 +101,8 @@ class PanacheNotificationLogRepository :
                 .createNativeQuery(
                     """
                     UPDATE notification_log
-                    SET status = ?2, provider_message_id = ?3, error_message = ?4
+                    SET status = ?2, provider_message_id = ?3, error_message = ?4,
+                        next_attempt_at = ?6, template_values = ?7, relevant_until = ?8
                     WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
                     """.trimIndent(),
                 ).setParameter(1, id)
@@ -109,12 +110,51 @@ class PanacheNotificationLogRepository :
                 .setParameter(3, outcome.providerMessageId)
                 .setParameter(4, outcome.errorMessage)
                 .setParameter(5, entity.claimedAt)
+                .setParameter(6, outcome.nextAttemptAt)
+                .setParameter(7, NotificationLogMapper.encodeValues(outcome.templateValues))
+                .setParameter(8, outcome.relevantUntil)
                 .executeUpdate() == 1
         if (!updated) return null
         entity.status = outcome.status
         entity.providerMessageId = outcome.providerMessageId
         entity.errorMessage = outcome.errorMessage
+        entity.nextAttemptAt = outcome.nextAttemptAt
+        entity.templateValues = NotificationLogMapper.encodeValues(outcome.templateValues)
+        entity.relevantUntil = outcome.relevantUntil
         return outcome
+    }
+
+    override fun dueDeferred(
+        now: Instant,
+        limit: Int,
+    ): List<NotificationLogEntry> =
+        find(
+            "status = ?1 and nextAttemptAt <= ?2 order by nextAttemptAt asc",
+            DeliveryStatus.DEFERRED,
+            now,
+        ).page(0, limit).list().map(NotificationLogMapper::toDomain)
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun claimDeferred(
+        id: UUID,
+        now: Instant,
+    ): NotificationLogEntry? {
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    UPDATE notification_log
+                    SET status = 'CLAIMED', claimed_at = ?2
+                    WHERE id = ?1 AND status = 'DEFERRED' AND next_attempt_at <= ?2
+                    """.trimIndent(),
+                ).setParameter(1, id)
+                .setParameter(2, now)
+                .executeUpdate() == 1
+        if (!updated) return null
+        val entity = find("id", id).firstResult() ?: return null
+        // The native update bypassed the persistence context, so reload the row before mapping it.
+        getEntityManager().refresh(entity)
+        return NotificationLogMapper.toDomain(entity)
     }
 
     override fun history(
