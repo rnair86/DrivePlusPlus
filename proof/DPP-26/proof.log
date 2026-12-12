@@ -1,0 +1,11 @@
+== DPP-26 proof 2026-12-12T13:45:33.7635091-05:00 ==
+recipient student=4757053d-f362-4152-b415-0a62917985d2
+quiet window (school zone) 12:45:34-13:47:04
+published fresh=a24b8a97-47ce-430f-bb7d-7ba76113e575 stale=c7bba863-beef-4bb6-9665-5ce7b6821655
+PASS (DEFERRED): DEFERRED|2026-12-12 18:47:04+00|2026-12-13 18:45:34+00
+PASS (EXPIRED): EXPIRED||
+restarting notification-service while both rows are deferred
+PASS (SENT): SENT||
+PASS (EXPIRED): EXPIRED||
+rows for both events: 2 (expected 2)
+== DPP-26 proof complete ==
