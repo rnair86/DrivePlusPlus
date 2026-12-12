@@ -32,11 +32,12 @@ class UpsertPreferencesUseCase(
         preferences: List<NotificationPreference>,
     ): List<NotificationPreference> {
         val indexed = preferences.mapIndexed { index, preference -> index to preference.copy(userId = userId) }
-        // Lock rows in key order. Equal keys keep their request order so a repeated entry still applies after the earlier one.
+        // Same lock order as default seeding. Equal keys keep request order so a repeated entry still applies later.
         val saved =
             indexed
-                .sortedWith(compareBy({ it.second.eventType.name }, { it.second.channel.name }, { it.first }))
-                .map { (index, preference) ->
+                .sortedWith(
+                    byPreferenceLock<Pair<Int, NotificationPreference>>({ it.second.eventType }, { it.second.channel }).thenBy { it.first },
+                ).map { (index, preference) ->
                     val stored = repository.upsert(preference)
                     publish(stored)
                     index to stored
@@ -54,6 +55,12 @@ class UpsertPreferencesUseCase(
         )
     }
 }
+
+/** Row locks for explicit batches and default seeding. Event type name, then channel name. */
+internal fun <T> byPreferenceLock(
+    eventType: (T) -> NotificationEventType,
+    channel: (T) -> NotificationChannel,
+): Comparator<T> = compareBy({ eventType(it).name }, { channel(it).name })
 
 internal fun NotificationPreference.toPayload() =
     PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision, quietHoursStart, quietHoursEnd)
@@ -120,7 +127,7 @@ class SeedDefaultPreferencesUseCase(
         role: String,
     ) {
         val events = if (role == "STUDENT") studentEvents else instructorEvents
-        events.forEach { eventType ->
+        events.sortedWith(byPreferenceLock({ it }, { NotificationChannel.EMAIL })).forEach { eventType ->
             repository.insertIfAbsent(
                 NotificationPreference(
                     userId = userId,

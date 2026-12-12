@@ -17,6 +17,7 @@ import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
+import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import java.time.LocalTime
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -540,7 +541,8 @@ class PanacheNotificationPreferenceRepositoryTest {
     @Test
     fun oppositeBulkBatchesBothCommit() {
         val repo = PanacheNotificationPreferenceRepository()
-        val upsert = UpsertPreferencesUseCase(repo, IgnoringPublisher)
+        val gate = FirstWriteOverlap(repo)
+        val upsert = UpsertPreferencesUseCase(gate, IgnoringPublisher)
         val userId = UUID.randomUUID()
         val appointment =
             preference(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, enabled = true)
@@ -591,12 +593,162 @@ class PanacheNotificationPreferenceRepositoryTest {
             assertFalse(threadB.isAlive)
             val rows = QuarkusTransaction.requiringNew().call { repo.findAllForUser(userId) }
             assertEquals(2, rows.size)
+            assertTrue(rows.all { it.revision == 2L })
         } finally {
             release.countDown()
             if (threadA.state != Thread.State.NEW) threadA.join(15_000)
             if (threadB.state != Thread.State.NEW) threadB.join(15_000)
             QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
         }
+    }
+
+    @Test
+    fun explicitBulkFirstWriteAndStudentSeedBothSucceed() {
+        val repo = PanacheNotificationPreferenceRepository()
+        val gate = SeedOverlapGate(repo)
+        val upsert = UpsertPreferencesUseCase(gate, IgnoringPublisher)
+        val seed = SeedDefaultPreferencesUseCase(gate)
+        val userId = UUID.randomUUID()
+        val paymentDue =
+            preference(
+                userId,
+                NotificationEventType.PAYMENT_DUE,
+                NotificationChannel.EMAIL,
+                enabled = false,
+                quietHoursStart = LocalTime.of(22, 0),
+                quietHoursEnd = LocalTime.of(7, 0),
+            )
+        val testScheduled =
+            preference(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                enabled = false,
+                quietHoursStart = LocalTime.of(21, 0),
+                quietHoursEnd = LocalTime.of(6, 0),
+            )
+        val explicitName = "dpp27-explicit-$userId"
+        val seedName = "dpp27-seed-$userId"
+        val txRelease = CountDownLatch(1)
+        val finished = AtomicInteger()
+        val explicitFailure = AtomicReference<Throwable>()
+        val seedFailure = AtomicReference<Throwable>()
+
+        fun holdFirstToFinish() {
+            if (finished.incrementAndGet() == 1 && !txRelease.await(15, TimeUnit.SECONDS)) {
+                throw IllegalStateException("timed out holding the first preference transaction")
+            }
+        }
+
+        val explicitThread =
+            Thread({
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, explicitName)
+                        upsert.execute(userId, listOf(testScheduled, paymentDue))
+                        holdFirstToFinish()
+                    }
+                } catch (error: Throwable) {
+                    explicitFailure.set(error)
+                }
+            }, "explicit-bulk")
+        val seedThread =
+            Thread({
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        setLocalApplicationName(repo, seedName)
+                        seed.execute(userId, "STUDENT")
+                        holdFirstToFinish()
+                    }
+                } catch (error: Throwable) {
+                    seedFailure.set(error)
+                }
+            }, "student-seed")
+
+        try {
+            explicitThread.start()
+            seedThread.start()
+            steerSeedOverlap(repo, gate, explicitName, seedName, explicitThread, seedThread, explicitFailure, seedFailure)
+            txRelease.countDown()
+            explicitThread.join(15_000)
+            seedThread.join(15_000)
+            explicitFailure.get()?.let { throw it }
+            seedFailure.get()?.let { throw it }
+            assertFalse(explicitThread.isAlive)
+            assertFalse(seedThread.isAlive)
+
+            val rows = QuarkusTransaction.requiringNew().call { repo.findAllForUser(userId) }
+            assertEquals(7, rows.size)
+            val due = rows.single { it.eventType == NotificationEventType.PAYMENT_DUE }
+            val scheduled = rows.single { it.eventType == NotificationEventType.TEST_SCHEDULED }
+            assertEquals(false, due.enabled)
+            assertEquals(LocalTime.of(22, 0), due.quietHoursStart)
+            assertEquals(LocalTime.of(7, 0), due.quietHoursEnd)
+            assertEquals(false, scheduled.enabled)
+            assertEquals(LocalTime.of(21, 0), scheduled.quietHoursStart)
+            assertEquals(LocalTime.of(6, 0), scheduled.quietHoursEnd)
+            assertTrue(
+                rows
+                    .filter {
+                        it.eventType != NotificationEventType.PAYMENT_DUE && it.eventType != NotificationEventType.TEST_SCHEDULED
+                    }.all { it.enabled && it.quietHoursStart == null && it.quietHoursEnd == null },
+            )
+        } finally {
+            gate.releaseExplicit()
+            gate.releaseSeed()
+            txRelease.countDown()
+            if (explicitThread.state != Thread.State.NEW) explicitThread.join(15_000)
+            if (seedThread.state != Thread.State.NEW) seedThread.join(15_000)
+            QuarkusTransaction.requiringNew().run { repo.delete("userId", userId) }
+        }
+    }
+
+    private fun steerSeedOverlap(
+        repo: PanacheNotificationPreferenceRepository,
+        gate: SeedOverlapGate,
+        explicitName: String,
+        seedName: String,
+        explicitThread: Thread,
+        seedThread: Thread,
+        explicitFailure: AtomicReference<Throwable>,
+        seedFailure: AtomicReference<Throwable>,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        var releasedExplicit = false
+        var releasedSeed = false
+        while (System.nanoTime() < deadline) {
+            explicitFailure.get()?.let { throw it }
+            seedFailure.get()?.let { throw it }
+            val explicitHasPaymentDue = gate.explicitLockedPaymentDue.count == 0L
+            val seedHasTestScheduled = gate.seedLockedTestScheduled.count == 0L
+            if (explicitHasPaymentDue && seedHasTestScheduled) {
+                gate.releaseExplicit()
+                gate.releaseSeed()
+                return
+            }
+            if (!releasedExplicit && explicitHasPaymentDue &&
+                seedBlockedByExplicit(repo, seedName, explicitName)
+            ) {
+                gate.releaseExplicit()
+                releasedExplicit = true
+            }
+            if (!releasedSeed && seedHasTestScheduled &&
+                seedBlockedByExplicit(repo, explicitName, seedName)
+            ) {
+                gate.releaseSeed()
+                releasedSeed = true
+            }
+            if (releasedExplicit || releasedSeed) {
+                return
+            }
+            if (!explicitThread.isAlive || !seedThread.isAlive) {
+                explicitFailure.get()?.let { throw it }
+                seedFailure.get()?.let { throw it }
+                throw IllegalStateException("a preference write finished before the seed and explicit batch overlapped")
+            }
+            Thread.yield()
+        }
+        throw IllegalStateException("seed and explicit batch did not overlap")
     }
 
     private fun setLocalApplicationName(
@@ -684,6 +836,70 @@ class PanacheNotificationPreferenceRepositoryTest {
         quietHoursStart: LocalTime? = null,
         quietHoursEnd: LocalTime? = null,
     ) = NotificationPreference(userId, eventType, channel, enabled, quietHoursStart, quietHoursEnd)
+}
+
+private class FirstWriteOverlap(
+    private val delegate: PanacheNotificationPreferenceRepository,
+) : NotificationPreferenceRepository by delegate {
+    private val entered = AtomicInteger()
+    private val callsByThread = java.util.concurrent.ConcurrentHashMap<Long, AtomicInteger>()
+
+    override fun upsert(preference: NotificationPreference): NotificationPreference {
+        val mine = callsByThread.computeIfAbsent(Thread.currentThread().threadId()) { AtomicInteger() }
+        val call = mine.incrementAndGet()
+        val seen = entered.incrementAndGet()
+        val stored = delegate.upsert(preference)
+        delegate.getSession().flush()
+        if (call == 1 && seen == 1) {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (entered.get() < 2) {
+                if (System.nanoTime() > deadline) {
+                    throw IllegalStateException("second bulk edit did not enter upsert")
+                }
+                Thread.yield()
+            }
+        }
+        return stored
+    }
+}
+
+private class SeedOverlapGate(
+    private val delegate: PanacheNotificationPreferenceRepository,
+) : NotificationPreferenceRepository by delegate {
+    val explicitLockedPaymentDue = CountDownLatch(1)
+    val seedLockedTestScheduled = CountDownLatch(1)
+    private val releaseExplicitLatch = CountDownLatch(1)
+    private val releaseSeedLatch = CountDownLatch(1)
+
+    fun releaseExplicit() = releaseExplicitLatch.countDown()
+
+    fun releaseSeed() = releaseSeedLatch.countDown()
+
+    override fun upsert(preference: NotificationPreference): NotificationPreference {
+        val stored = delegate.upsert(preference)
+        delegate.getSession().flush()
+        if (preference.eventType == NotificationEventType.PAYMENT_DUE) {
+            explicitLockedPaymentDue.countDown()
+            if (!releaseExplicitLatch.await(15, TimeUnit.SECONDS)) {
+                throw IllegalStateException("timed out holding PAYMENT_DUE")
+            }
+        }
+        return stored
+    }
+
+    override fun insertIfAbsent(preference: NotificationPreference): Boolean {
+        val inserted = delegate.insertIfAbsent(preference)
+        delegate.getSession().flush()
+        if (preference.eventType == NotificationEventType.TEST_SCHEDULED) {
+            seedLockedTestScheduled.countDown()
+            // Wait only while the explicit batch has not yet been released past PAYMENT_DUE.
+            // Once that batch has moved on, this row is no longer the other side of the crossing.
+            if (releaseExplicitLatch.count > 0L && !releaseSeedLatch.await(15, TimeUnit.SECONDS)) {
+                throw IllegalStateException("timed out holding TEST_SCHEDULED")
+            }
+        }
+        return inserted
+    }
 }
 
 private object IgnoringPublisher : DomainEventPublisher {

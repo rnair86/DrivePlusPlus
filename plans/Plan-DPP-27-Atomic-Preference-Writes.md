@@ -41,6 +41,8 @@ Row locks are held until the batch transaction commits. Sorting the writes gives
 - [x] PostgreSQL: a toggle that commits after a quiet-hours edit keeps those quiet hours
 - [x] PostgreSQL: opposite bulk batches both commit
 - [x] Existing seed-versus-explicit test still shows both succeed and the explicit row wins
+- [x] Sort seeded rows with the same lock order and prove a multi-key explicit batch races seeding without a deadlock
 - [x] `:notification-preference-service:test` passes
 - [ ] Prove the acceptance criteria and record evidence
-- [ ] Codex and Antigravity review, then open the pull request
+- [x] Codex review: no findings
+- [ ] Antigravity re-review of the seed lock-order fix, then open the pull request
