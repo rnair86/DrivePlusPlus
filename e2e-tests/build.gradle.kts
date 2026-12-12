@@ -27,6 +27,7 @@ tasks.register<Test>("e2eTest") {
             .output.classesDirs
     classpath = sourceSets.named("test").get().runtimeClasspath
     useJUnitPlatform()
+    doNotTrackState("Tests depend on the running local stack")
     systemProperty("e2e.userUrl", e2eProperty("e2e.userUrl", "http://localhost:8080"))
     systemProperty("e2e.courseUrl", e2eProperty("e2e.courseUrl", "http://localhost:8081"))
     systemProperty("e2e.paymentUrl", e2eProperty("e2e.paymentUrl", "http://localhost:8084"))

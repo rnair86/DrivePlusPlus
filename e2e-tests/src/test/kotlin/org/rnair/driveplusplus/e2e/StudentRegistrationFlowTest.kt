@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 class StudentRegistrationFlowTest {
     @Test
     fun aRegisteredStudentReceivesASentWelcome() {
+        E2e.begin()
         val token = E2e.login()
         val userId = E2e.createStudent(token, E2e.suffix())
 

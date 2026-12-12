@@ -12,11 +12,7 @@ import java.util.UUID
 
 object E2e {
     private val mapper = jacksonObjectMapper()
-    private val client =
-        HttpClient
-            .newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .build()
+    private var deadlineNanos: Long = Long.MAX_VALUE
 
     val userUrl: String = url("e2e.userUrl", "http://localhost:8080")
     val courseUrl: String = url("e2e.courseUrl", "http://localhost:8081")
@@ -24,6 +20,10 @@ object E2e {
     val notificationUrl: String = url("e2e.notificationUrl", "http://localhost:8086")
     val adminEmail: String = System.getProperty("e2e.adminEmail").orEmpty()
     val adminPassword: String = System.getProperty("e2e.adminPassword").orEmpty()
+
+    fun begin() {
+        deadlineNanos = System.nanoTime() + Duration.ofSeconds(60).toNanos()
+    }
 
     fun login(): String {
         require(adminEmail.isNotBlank() && adminPassword.isNotBlank()) {
@@ -194,22 +194,26 @@ object E2e {
     }
 
     fun eventually(check: () -> Unit) {
-        val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
         var last = "no attempt"
         while (true) {
+            if (remaining().isZero) throw AssertionError(last)
             try {
                 check()
                 return
             } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
                 throw e
+            } catch (e: DeadlineReached) {
+                throw AssertionError(last)
             } catch (e: Exception) {
                 last = e.message ?: e.toString()
             } catch (e: AssertionError) {
                 last = e.message ?: e.toString()
             }
-            if (System.nanoTime() >= deadline) throw AssertionError(last)
-            Thread.sleep(500)
+            val pause = remaining()
+            if (pause.isZero) throw AssertionError(last)
+            val sleep = pause.coerceAtMost(Duration.ofMillis(500))
+            Thread.sleep(sleep.toMillis())
         }
     }
 
@@ -246,10 +250,19 @@ object E2e {
         token: String?,
         body: ObjectNode?,
     ): HttpResult {
+        val budget = remaining()
+        if (budget.isZero) throw DeadlineReached()
+        val requestTimeout = budget.coerceAtMost(Duration.ofSeconds(10))
+        val connectTimeout = requestTimeout.coerceAtMost(Duration.ofSeconds(5))
+        val http =
+            HttpClient
+                .newBuilder()
+                .connectTimeout(connectTimeout)
+                .build()
         val request =
             HttpRequest
                 .newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(10))
+                .timeout(requestTimeout)
                 .header("Accept", "application/json")
         if (token != null) request.header("Authorization", "Bearer $token")
         val publisher =
@@ -259,8 +272,13 @@ object E2e {
                 request.header("Content-Type", "application/json")
                 HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body))
             }
-        val response = client.send(request.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString())
+        val response = http.send(request.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString())
         return HttpResult(response.statusCode(), response.body())
+    }
+
+    private fun remaining(): Duration {
+        val left = deadlineNanos - System.nanoTime()
+        return if (left < 1_000_000) Duration.ZERO else Duration.ofNanos(left)
     }
 
     private fun obj(fill: ObjectNode.() -> Unit): ObjectNode = mapper.createObjectNode().apply(fill)
@@ -276,6 +294,8 @@ object E2e {
         val courseId: String,
         val batchId: String,
     )
+
+    private class DeadlineReached : RuntimeException("deadline")
 
     private class HttpFailure(
         response: HttpResult,

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 class EnrollmentInvoiceFlowTest {
     @Test
     fun enrollmentCreatesAnInvoiceForThatEnrollment() {
+        E2e.begin()
         val token = E2e.login()
         val school = E2e.school(token)
         val enrollmentId = E2e.enroll(token, school.studentId, school.batchId)

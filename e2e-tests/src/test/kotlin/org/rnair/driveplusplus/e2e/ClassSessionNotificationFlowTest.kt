@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 class ClassSessionNotificationFlowTest {
     @Test
     fun aScheduledSessionNotifiesTheStudentAndInstructorOnce() {
+        E2e.begin()
         val token = E2e.login()
         val school = E2e.school(token)
         E2e.enroll(token, school.studentId, school.batchId)
