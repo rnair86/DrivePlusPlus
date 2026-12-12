@@ -669,6 +669,8 @@ class PanacheNotificationPreferenceRepositoryTest {
             explicitThread.start()
             seedThread.start()
             steerSeedOverlap(repo, gate, explicitName, seedName, explicitThread, seedThread, explicitFailure, seedFailure)
+            gate.releaseExplicit()
+            gate.releaseSeed()
             txRelease.countDown()
             explicitThread.join(15_000)
             seedThread.join(15_000)
@@ -735,10 +737,11 @@ class PanacheNotificationPreferenceRepositoryTest {
             if (!releasedSeed && seedHasTestScheduled &&
                 seedBlockedByExplicit(repo, explicitName, seedName)
             ) {
-                gate.releaseSeed()
                 releasedSeed = true
             }
             if (releasedExplicit || releasedSeed) {
+                gate.releaseExplicit()
+                gate.releaseSeed()
                 return
             }
             if (!explicitThread.isAlive || !seedThread.isAlive) {
