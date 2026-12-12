@@ -224,6 +224,16 @@ class TestUseCasesTest {
         assertEquals(expected, ListTestsForStudentUseCase(repo).execute(studentId))
     }
 
+    @Test
+    fun getReturnsTheStoredScheduleAndRejectsAMissingOne() {
+        val existing = schedule()
+        val repo = mockk<TestScheduleRepository>()
+        every { repo.findByTestScheduleId(existing.id) } returns existing andThen null
+
+        assertEquals(existing, GetTestScheduleUseCase(repo).execute(existing.id))
+        assertThrows<TestScheduleNotFoundException> { GetTestScheduleUseCase(repo).execute(existing.id) }
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

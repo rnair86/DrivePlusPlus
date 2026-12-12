@@ -5,15 +5,20 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.ws.rs.ForbiddenException
+import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
@@ -42,6 +47,25 @@ class TestResourceTest {
         verify(exactly = 1) {
             schedule.execute(studentId, TestType.MOCK_THEORY, scheduledAt, "Room 2", examinerId)
         }
+    }
+
+    @Test
+    fun aNonAdminCannotScheduleATest() {
+        val schedule = mockk<ScheduleTestUseCase>()
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000a231")
+        val request = ScheduleTestRequest(studentId, TestType.MOCK_THEORY, Instant.parse("2026-11-20T15:00:00Z"), "Room 2", null)
+        every { schedule.execute(any(), any(), any(), any(), any()) } returns
+            test(studentId, null, Instant.parse("2026-11-20T15:00:00Z"))
+
+        listOf(
+            identity(setOf("STUDENT"), studentId.toString()),
+            identity(setOf("INSTRUCTOR"), UUID.randomUUID().toString()),
+            identity(emptySet(), studentId.toString()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> { resource(schedule = schedule, identity = who).schedule(request) }
+        }
+
+        verify(exactly = 0) { schedule.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -74,6 +98,49 @@ class TestResourceTest {
     }
 
     @Test
+    fun aNonAdminCannotRescheduleOrCancelATest() {
+        val reschedule = mockk<RescheduleTestUseCase>()
+        val cancel = mockk<CancelTestUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a240")
+        val whenAt = Instant.parse("2026-11-21T15:00:00Z")
+        every { reschedule.execute(any(), any()) } returns test(UUID.randomUUID(), null, whenAt, TestScheduleId(id))
+        every { cancel.execute(any()) } just runs
+        listOf(
+            identity(setOf("STUDENT"), UUID.randomUUID().toString()),
+            identity(setOf("INSTRUCTOR"), UUID.randomUUID().toString()),
+            identity(emptySet(), UUID.randomUUID().toString()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> {
+                resource(reschedule = reschedule, identity = who).reschedule(id, RescheduleTestRequest(whenAt))
+            }
+            assertThrows<ForbiddenException> { resource(cancel = cancel, identity = who).cancel(id) }
+        }
+
+        verify(exactly = 0) { reschedule.execute(any(), any()) }
+        verify(exactly = 0) { cancel.execute(any()) }
+    }
+
+    @Test
+    fun aStudentListsOnlyTheirOwnTests() {
+        val list = mockk<ListTestsForStudentUseCase>()
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000a251")
+        val otherId = UUID.fromString("00000000-0000-0000-0000-00000000a252")
+        every { list.execute(any()) } returns emptyList()
+        val api = resource(list = list, identity = identity(setOf("STUDENT"), studentId.toString()))
+
+        assertEquals(emptyList<Any>(), api.list(studentId))
+        assertThrows<ForbiddenException> { api.list(otherId) }
+        assertThrows<ForbiddenException> {
+            resource(list = list, identity = identity(setOf("STUDENT"), studentId.toString().uppercase())).list(studentId)
+        }
+        assertThrows<ForbiddenException> {
+            resource(list = list, identity = identity(setOf("INSTRUCTOR"), studentId.toString())).list(studentId)
+        }
+
+        verify(exactly = 1) { list.execute(studentId) }
+    }
+
+    @Test
     fun propagatesCompletedConflict() {
         val reschedule = mockk<RescheduleTestUseCase>()
         val id = UUID.randomUUID()
@@ -98,13 +165,104 @@ class TestResourceTest {
     @Test
     fun recordsResultAndReturnsNoContent() {
         val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
         every { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") } just runs
 
-        val response = resource(record = record).recordResult(id, RecordTestResultRequest(TestResult.PASS, "Clean run"))
+        val response = resource(record = record, get = get).recordResult(id, RecordTestResultRequest(TestResult.PASS, "Clean run"))
 
         assertEquals(204, response.status)
         verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+    }
+
+    @Test
+    fun onlyAnAdminOrTheAssignedExaminerCanRecordAResult() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a261")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a262")
+        val otherId = UUID.fromString("00000000-0000-0000-0000-00000000a263")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000a264")
+        val stored = test(studentId, examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+        val request = RecordTestResultRequest(TestResult.PASS, "Clean run")
+        every { get.execute(TestScheduleId(id)) } returns stored
+        every { record.execute(any(), any(), any()) } just runs
+
+        assertEquals(
+            204,
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
+                .recordResult(id, request)
+                .status,
+        )
+        assertEquals(
+            204,
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+                .recordResult(id, request)
+                .status,
+        )
+        listOf(
+            identity(setOf("INSTRUCTOR"), otherId.toString()),
+            identity(setOf("STUDENT"), studentId.toString()),
+            identity(setOf("INSTRUCTOR"), examinerId.toString().uppercase()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> { resource(record = record, get = get, identity = who).recordResult(id, request) }
+        }
+        every { get.execute(TestScheduleId(id)) } returns stored.copy(examinerOrInstructorId = null)
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
+                .recordResult(id, request)
+        }
+        assertEquals(
+            204,
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+                .recordResult(id, request)
+                .status,
+        )
+
+        verify(exactly = 3) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+    }
+
+    @Test
+    fun aCallerWhoIsNotAnInstructorIsDeniedBeforeTheScheduleIsLoaded() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a281")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a282")
+        val request = RecordTestResultRequest(TestResult.FAIL, null)
+
+        listOf(
+            identity(setOf("STUDENT"), examinerId.toString()),
+            identity(emptySet(), examinerId.toString()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> {
+                resource(record = record, get = get, identity = who).recordResult(id, request)
+            }
+        }
+
+        verify(exactly = 0) { get.execute(any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any()) }
+    }
+
+    @Test
+    fun aMissingTestIsNotFoundForAnAdminAndHiddenFromAnyoneElse() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a271")
+        val request = RecordTestResultRequest(TestResult.FAIL, null)
+        every { get.execute(TestScheduleId(id)) } throws TestScheduleNotFoundException(TestScheduleId(id))
+
+        assertThrows<TestScheduleNotFoundException> {
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+                .recordResult(id, request)
+        }
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), UUID.randomUUID().toString()))
+                .recordResult(id, request)
+        }
+
+        verify(exactly = 0) { record.execute(any(), any(), any()) }
     }
 
     private fun resource(
@@ -113,7 +271,23 @@ class TestResourceTest {
         reschedule: RescheduleTestUseCase = mockk(),
         cancel: CancelTestUseCase = mockk(),
         record: RecordTestResultUseCase = mockk(),
-    ) = TestResource(schedule, list, reschedule, cancel, record)
+        get: GetTestScheduleUseCase = mockk(),
+        identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
+    ) = TestResource(schedule, list, reschedule, cancel, record, get, identity)
+
+    private fun identity(
+        roles: Set<String>,
+        subject: String?,
+    ): SecurityIdentity {
+        val principalJwt =
+            mockk<JsonWebToken> {
+                every { this@mockk.subject } returns subject
+            }
+        return mockk {
+            every { this@mockk.roles } returns roles
+            every { principal } returns principalJwt
+        }
+    }
 
     private fun test(
         studentId: UUID,
