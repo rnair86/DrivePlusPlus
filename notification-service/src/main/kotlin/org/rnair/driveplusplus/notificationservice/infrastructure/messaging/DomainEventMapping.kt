@@ -3,6 +3,11 @@ package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 import com.fasterxml.jackson.databind.JsonNode
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 object DomainEventMapping {
@@ -73,6 +78,53 @@ object DomainEventMapping {
                 }
             }
         return mapped?.takeIf { it.second.isNotEmpty() }
+    }
+
+    /**
+     * When a deferred delivery stops being relevant: the start of the appointment, test, or class
+     * session it announces. Null for events that carry no start, which never expire.
+     */
+    fun relevantUntil(
+        eventType: String,
+        payload: JsonNode,
+        zone: ZoneId,
+    ): Instant? =
+        when (eventType) {
+            "appointment.reminder.due" -> {
+                instant(payload, "startAt")
+            }
+
+            "test.reminder.due" -> {
+                instant(payload, "scheduledAt")
+            }
+
+            "class.session.scheduled", "class.session.cancelled" -> {
+                localStart(payload, "sessionDate", "startTime", zone)
+            }
+
+            "class.session.rescheduled" -> {
+                localStart(payload, "newDate", "newStartTime", zone) ?: localStart(payload, "sessionDate", "startTime", zone)
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    private fun instant(
+        payload: JsonNode,
+        field: String,
+    ): Instant? = text(payload, field)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+    private fun localStart(
+        payload: JsonNode,
+        dateField: String,
+        timeField: String,
+        zone: ZoneId,
+    ): Instant? {
+        val date = text(payload, dateField)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+        val time = text(payload, timeField)?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: return null
+        return LocalDateTime.of(date, time).atZone(zone).toInstant()
     }
 
     fun templateValues(

@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 data class DomainEventEnvelope(
@@ -23,6 +24,7 @@ data class DomainEventEnvelope(
 @ApplicationScoped
 class DomainEventListener(
     private val processDomainEventUseCase: ProcessDomainEventUseCase,
+    private val schoolZone: ZoneId,
 ) {
     @Incoming("user-events")
     @RunOnVirtualThread
@@ -53,6 +55,7 @@ class DomainEventListener(
             mapped.first,
             mapped.second,
             DomainEventMapping.templateValues(envelope.eventType, envelope.payload),
+            DomainEventMapping.relevantUntil(envelope.eventType, envelope.payload, schoolZone),
         )
     }
 }

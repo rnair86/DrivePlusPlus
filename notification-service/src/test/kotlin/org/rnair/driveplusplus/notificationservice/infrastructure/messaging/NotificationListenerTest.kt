@@ -13,6 +13,7 @@ import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDo
 import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 class NotificationListenerTest {
@@ -21,30 +22,30 @@ class NotificationListenerTest {
         val process = mockk<ProcessDomainEventUseCase>()
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d101")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d102")
-        every { process.execute(any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
                 .put("studentId", studentId.toString())
                 .put("email", "student@example.com")
 
-        DomainEventListener(process).dispatch(domainEnvelope(eventId, "user.student.registered", payload))
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(domainEnvelope(eventId, "user.student.registered", payload))
 
         verify(exactly = 1) {
-            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "")), emptyMap())
+            process.execute(eventId, NotificationEventType.STUDENT_REGISTERED, listOf(Recipient(studentId, "")), emptyMap(), null, any())
         }
     }
 
     @Test
     fun ignoresAnUnmappedDomainEvent() {
         val process = mockk<ProcessDomainEventUseCase>()
-        every { process.execute(any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any()) } just runs
 
-        DomainEventListener(process).dispatch(
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
             domainEnvelope(UUID.randomUUID(), "class.session.scheduled", JsonNodeFactory.instance.objectNode()),
         )
 
-        verify(exactly = 0) { process.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { process.execute(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -53,7 +54,7 @@ class NotificationListenerTest {
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d111")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d112")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d113")
-        every { process.execute(any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance.objectNode().apply {
                 putArray("recipientIds").add(studentId.toString()).add(instructorId.toString()).add(studentId.toString())
@@ -65,7 +66,7 @@ class NotificationListenerTest {
                 put("newEndTime", "15:00")
             }
 
-        DomainEventListener(process).dispatch(domainEnvelope(eventId, "class.session.rescheduled", payload))
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(domainEnvelope(eventId, "class.session.rescheduled", payload))
 
         verify(exactly = 1) {
             process.execute(
@@ -80,6 +81,8 @@ class NotificationListenerTest {
                     "oldEndTime" to "11:00",
                     "newEndTime" to "15:00",
                 ),
+                Instant.parse("2026-11-10T18:00:00Z"),
+                any(),
             )
         }
     }

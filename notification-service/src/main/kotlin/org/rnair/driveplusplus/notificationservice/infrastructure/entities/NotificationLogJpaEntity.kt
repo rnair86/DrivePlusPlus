@@ -45,4 +45,16 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "claimed_at")
     lateinit var claimedAt: Instant
+
+    @Column(name = "next_attempt_at")
+    var nextAttemptAt: Instant? = null
+
+    @Column(name = "template_values")
+    var templateValues: String? = null
+
+    @Column(name = "relevant_until")
+    var relevantUntil: Instant? = null
+
+    @Column(name = "first_attempt_at")
+    var firstAttemptAt: Instant? = null
 }

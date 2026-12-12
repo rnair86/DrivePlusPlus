@@ -132,6 +132,41 @@ class DomainEventMappingTest {
         )
     }
 
+    @Test
+    fun relevanceInstantsComeFromReminderAndClassStarts() {
+        val zone = java.time.ZoneId.of("America/New_York")
+
+        assertEquals(
+            java.time.Instant.parse("2026-11-03T14:00:00Z"),
+            DomainEventMapping.relevantUntil("appointment.reminder.due", payload("startAt" to "2026-11-03T14:00:00Z"), zone),
+        )
+        assertEquals(
+            java.time.Instant.parse("2026-11-04T15:00:00Z"),
+            DomainEventMapping.relevantUntil("test.reminder.due", payload("scheduledAt" to "2026-11-04T15:00:00Z"), zone),
+        )
+        assertEquals(
+            java.time.Instant.parse("2026-11-03T14:00:00Z"),
+            DomainEventMapping.relevantUntil(
+                "class.session.scheduled",
+                payload("sessionDate" to "2026-11-03", "startTime" to "09:00:00"),
+                zone,
+            ),
+        )
+        assertEquals(
+            java.time.Instant.parse("2026-11-10T18:00:00Z"),
+            DomainEventMapping.relevantUntil(
+                "class.session.rescheduled",
+                payload("newDate" to "2026-11-10", "newStartTime" to "13:00:00"),
+                zone,
+            ),
+        )
+        assertNull(
+            DomainEventMapping.relevantUntil("appointment.created", payload("startAt" to "2026-11-03T14:00:00Z"), zone),
+        )
+        assertNull(DomainEventMapping.relevantUntil("payment.reminder.due", payload(), zone))
+        assertNull(DomainEventMapping.relevantUntil("test.reminder.due", payload("scheduledAt" to "not-a-time"), zone))
+    }
+
     private fun payload(vararg fields: Pair<String, Any>) =
         JsonNodeFactory.instance.objectNode().apply {
             fields.forEach { (name, value) -> put(name, value.toString()) }

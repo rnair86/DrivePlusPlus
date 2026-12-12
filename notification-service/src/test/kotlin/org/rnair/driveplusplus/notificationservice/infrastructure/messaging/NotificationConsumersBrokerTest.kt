@@ -67,6 +67,19 @@ class NotificationConsumersBrokerTest {
             "class.session.cancelled" to "CLASS_SESSION_CANCELLED",
         ).forEach { (eventType, notificationType) ->
             val fixture = JsonObject(javaClass.getResource("/events/$eventType.json")!!.readText())
+            // The shared contract fixtures use fixed past dates; a session that has already started expires instead of sending.
+            val fixturePayload = fixture.getJsonObject("payload")
+            for (dateField in listOf("sessionDate", "newDate", "oldDate")) {
+                fixturePayload.getString(dateField)?.let {
+                    fixturePayload.put(
+                        dateField,
+                        java.time.LocalDate
+                            .parse(it)
+                            .plusYears(1)
+                            .toString(),
+                    )
+                }
+            }
             fixture.put("eventId", UUID.randomUUID().toString())
             val eventId = UUID.fromString(fixture.getString("eventId"))
             DisposableInfrastructureResource.publishRawAsOutboxRelay(eventType, fixture.encode().toByteArray())
@@ -83,9 +96,9 @@ class NotificationConsumersBrokerTest {
                 ),
             )
         }
-        val scheduledBody = "Hi %s, a class is scheduled for 2026-11-03 from 09:00:00 to 11:00:00."
-        val rescheduledBody = "Hi %s, a class moved from 2026-11-03 09:00:00-11:00:00 to 2026-11-10 13:00:00-15:00:00."
-        val cancelledBody = "Hi %s, the class on 2026-11-10 from 13:00:00 to 15:00:00 was cancelled."
+        val scheduledBody = "Hi %s, a class is scheduled for 2027-11-03 from 09:00:00 to 11:00:00."
+        val rescheduledBody = "Hi %s, a class moved from 2027-11-03 09:00:00-11:00:00 to 2027-11-10 13:00:00-15:00:00."
+        val cancelledBody = "Hi %s, the class on 2027-11-10 from 13:00:00 to 15:00:00 was cancelled."
         awaitDelivered(
             sentBefore,
             listOf(studentAddress, instructorAddress)
@@ -145,7 +158,7 @@ class NotificationConsumersBrokerTest {
                         "sessionId" to UUID.randomUUID(),
                         "batchId" to UUID.randomUUID(),
                         "recipientIds" to listOf(studentId.toString(), instructorId.toString()),
-                        "sessionDate" to "2026-11-03",
+                        "sessionDate" to "2027-11-03",
                         "startTime" to "09:00",
                         "endTime" to "11:00",
                     ),

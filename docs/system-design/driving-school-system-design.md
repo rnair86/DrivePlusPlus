@@ -1570,6 +1570,8 @@ data class UserRegisteredPayload(
 
 ### 4.7 notification-service
 
+Implemented deviations from the sketch below: deliveries are claimed before sending (DPP-29) with a stable provider key and a dedup window; `preference.updated` carries quiet hours and the preference cache stores them with the school time zone from `school.time-zone` config (DPP-47); a delivery that falls in quiet hours is persisted as `DEFERRED` with its template values, earliest send time, and relevance instant, and a scheduled job sends it when due after rechecking preference state, current quiet hours, and relevance — stale reminders are recorded `EXPIRED` on the same row (DPP-26). Statuses are therefore `SENT, FAILED, SUPPRESSED_BY_PREFERENCE, CLAIMED, UNCERTAIN, DEFERRED, EXPIRED`.
+
 **Domain**
 ```kotlin
 enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE }

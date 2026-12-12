@@ -26,8 +26,9 @@ interface NotificationLogRepository {
     ): DeliveryClaim
 
     /**
-     * Locks a CLAIMED row for the whole provider call. The original claimed_at is the deduplication
-     * deadline and is not moved. A row this worker no longer owns is left unchanged.
+     * Locks a CLAIMED row for the whole provider call. The dedup deadline is the first-attempt time
+     * when the row has one (deferred retries do not move it), otherwise the original claimed_at,
+     * which is not moved here. A row this worker no longer owns is left unchanged.
      */
     fun withOwnedClaim(
         id: UUID,
@@ -42,6 +43,28 @@ interface NotificationLogRepository {
         from: Instant?,
         to: Instant?,
     ): List<NotificationLogEntry>
+
+    /**
+     * Deferred rows whose earliest send time has arrived, earliest first, plus CLAIMED rows abandoned
+     * by a dead worker (claimed before [staleBefore] and still carrying a due next-attempt time).
+     */
+    fun dueDeferred(
+        now: Instant,
+        limit: Int,
+        staleBefore: Instant,
+    ): List<NotificationLogEntry>
+
+    /**
+     * Atomically moves one due DEFERRED row (or an abandoned CLAIMED one) back to CLAIMED with a fresh
+     * claimed-at, so exactly one worker owns the send attempt. The first-attempt time is set once and
+     * never moved, so the dedup deadline survives retries. Returns the claimed row, or null when
+     * another worker won it.
+     */
+    fun claimDeferred(
+        id: UUID,
+        now: Instant,
+        staleBefore: Instant,
+    ): NotificationLogEntry?
 }
 
 interface PreferenceCacheRepository {
@@ -86,6 +109,9 @@ data class ClaimOutcome(
     val status: DeliveryStatus,
     val providerMessageId: String?,
     val errorMessage: String?,
+    val nextAttemptAt: Instant? = null,
+    val templateValues: Map<String, String> = emptyMap(),
+    val relevantUntil: Instant? = null,
 )
 
 sealed interface DeliveryClaim {

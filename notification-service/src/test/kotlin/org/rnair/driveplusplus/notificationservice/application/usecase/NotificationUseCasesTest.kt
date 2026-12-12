@@ -30,6 +30,7 @@ import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmai
 import org.rnair.driveplusplus.notificationservice.core.repository.TemplateRepository
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 class NotificationUseCasesTest {
@@ -266,6 +267,7 @@ class NotificationUseCasesTest {
                 publisher,
                 ScriptedEmailLookup(),
                 Duration.ofHours(24),
+                ZoneId.of("America/New_York"),
             )
         val sourceEventId = UUID.randomUUID()
         val recipient = Recipient(UUID.randomUUID(), "")
@@ -368,6 +370,7 @@ class NotificationUseCasesTest {
                 publisher,
                 ScriptedEmailLookup(),
                 Duration.ofHours(24),
+                ZoneId.of("America/New_York"),
             )
         val recipient = Recipient(UUID.randomUUID(), "")
         val sourceEventId = UUID.randomUUID()
@@ -416,6 +419,466 @@ class NotificationUseCasesTest {
         UpdatePreferenceCacheUseCase(cache).execute(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL, false, 1)
 
         assertFalse(cache.isEnabled(userId, NotificationEventType.APPOINTMENT_CREATED, NotificationChannel.EMAIL))
+    }
+
+    @Test
+    fun deliveryInsideQuietHoursIsDeferredUntilTheWindowEnds() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+        val relevantUntil = Instant.parse("2026-06-03T00:00:00Z")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(recipient),
+            templateValues = mapOf("sessionDate" to "2026-06-03"),
+            relevantUntil = relevantUntil,
+            now = Instant.parse("2026-06-02T03:00:00Z"),
+        )
+
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(Instant.parse("2026-06-02T11:00:00Z"), entry.nextAttemptAt)
+        assertEquals(mapOf("sessionDate" to "2026-06-03"), entry.templateValues)
+        assertEquals(relevantUntil, entry.relevantUntil)
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun deliveryOutsideQuietHoursStillSends() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(recipient),
+            now = Instant.parse("2026-06-02T16:00:00Z"),
+        )
+
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertEquals(1, harness.published.size)
+    }
+
+    @Test
+    fun repeatedEventWhileDeferredDoesNotSendOrDuplicate() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+        val now = Instant.parse("2026-06-02T03:00:00Z")
+
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient), now = now)
+        harness.process.execute(harness.sourceEventId, NotificationEventType.TEST_SCHEDULED, listOf(recipient), now = now)
+
+        assertEquals(1, harness.logs.entries.size)
+        assertEquals(
+            DeliveryStatus.DEFERRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun disabledPreferenceIsSuppressedEvenInsideQuietHours() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                false,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(recipient),
+            now = Instant.parse("2026-06-02T03:00:00Z"),
+        )
+
+        assertEquals(
+            DeliveryStatus.SUPPRESSED_BY_PREFERENCE,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun dueDeferredRowSendsWithStoredValuesAndTheSameProviderKey() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.templates.save(
+            NotificationTemplate(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_REMINDER,
+                NotificationChannel.EMAIL,
+                "Reminder",
+                "Starts {{sessionDate}}",
+            ),
+        )
+        val userId = UUID.randomUUID()
+        val providerKey = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_REMINDER,
+                providerKey,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                templateValues = mapOf("sessionDate" to "2026-06-03"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.SENT, entry.status)
+        assertEquals(listOf(providerKey), harness.sender.keys)
+        assertEquals(listOf("Starts 2026-06-03"), harness.sender.bodies)
+        assertEquals("notification.sent", harness.published.single().eventType)
+    }
+
+    @Test
+    fun notYetDueDeferredRowIsLeftAlone() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T10:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.DEFERRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun deferredRowIsSuppressedWhenThePreferenceWasDisabledSince() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+        harness.cache.upsert(
+            PreferenceCacheEntry(userId, NotificationEventType.TEST_SCHEDULED, NotificationChannel.EMAIL, false, 2),
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.SUPPRESSED_BY_PREFERENCE,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun deferredRowReDefersWhenQuietHoursChanged() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                templateValues = mapOf("sessionDate" to "2026-06-03"),
+            )
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                2,
+                java.time.LocalTime.of(6, 0),
+                java.time.LocalTime.of(8, 0),
+                true,
+            ),
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(Instant.parse("2026-06-02T12:00:00Z"), entry.nextAttemptAt)
+        assertEquals(mapOf("sessionDate" to "2026-06-03"), entry.templateValues)
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun staleReminderExpiresInsteadOfSending() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_REMINDER,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                relevantUntil = Instant.parse("2026-06-02T10:00:00Z"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun aSecondDeferredRunAfterSendingDoesNotSendAgain() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+        val now = Instant.parse("2026-06-02T11:00:00Z")
+
+        harness.deferred.execute(now = now)
+        harness.deferred.execute(now = now)
+
+        assertEquals(1, harness.sender.keys.size)
+        assertEquals(1, harness.published.size)
+    }
+
+    @Test
+    fun retryableProviderFailureReDefersForOneMinuteLater() {
+        val harness = harness(SendResult(false, null, "provider down", retryable = true))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(Instant.parse("2026-06-02T11:01:00Z"), entry.nextAttemptAt)
+        assertTrue(harness.published.isEmpty())
+    }
+
+    private fun deferredEntry(
+        userId: UUID,
+        eventType: NotificationEventType,
+        providerKey: UUID,
+        nextAttemptAt: Instant,
+        templateValues: Map<String, String> = emptyMap(),
+        relevantUntil: Instant? = null,
+    ) = NotificationLogEntry(
+        id = UUID.randomUUID(),
+        userId = userId,
+        sourceEventId = UUID.randomUUID(),
+        eventType = eventType,
+        channel = NotificationChannel.EMAIL,
+        status = DeliveryStatus.DEFERRED,
+        providerMessageId = null,
+        sentAt = Instant.parse("2026-06-02T03:00:00Z"),
+        errorMessage = null,
+        providerKey = providerKey,
+        claimedAt = Instant.parse("2026-06-02T03:00:00Z"),
+        nextAttemptAt = nextAttemptAt,
+        templateValues = templateValues,
+        relevantUntil = relevantUntil,
+    )
+
+    @Test
+    fun staleReminderArrivingOutsideQuietHoursExpiresWithoutSending() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_REMINDER,
+            listOf(recipient),
+            relevantUntil = Instant.parse("2026-06-02T10:00:00Z"),
+            now = Instant.parse("2026-06-02T16:00:00Z"),
+        )
+
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun staleReminderInsideQuietHoursExpiresInsteadOfDeferring() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                recipient.userId,
+                NotificationEventType.TEST_REMINDER,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_REMINDER,
+            listOf(recipient),
+            relevantUntil = Instant.parse("2026-06-02T02:00:00Z"),
+            now = Instant.parse("2026-06-02T03:00:00Z"),
+        )
+
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun abandonedDeferredClaimIsRecoveredAndSent() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        val providerKey = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                providerKey,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.parse("2026-06-02T10:30:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.SENT,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertEquals(listOf(providerKey), harness.sender.keys)
+    }
+
+    @Test
+    fun freshlyClaimedDeferredRowIsNotPickedUpAgain() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(status = DeliveryStatus.CLAIMED, claimedAt = Instant.parse("2026-06-02T10:59:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.CLAIMED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun retriesPastTheDedupWindowBecomeUncertainWithoutSending() {
+        val harness = harness(SendResult(true, "provider-9", null), Duration.ofMinutes(10))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(firstAttemptAt = Instant.parse("2026-06-02T10:49:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.UNCERTAIN,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+        assertTrue(harness.published.isEmpty())
     }
 
     @Test
@@ -504,6 +967,17 @@ class NotificationUseCasesTest {
                 publisher,
                 lookup,
                 dedupWindow,
+                ZoneId.of("America/New_York"),
+            ),
+            ProcessDeferredDeliveriesUseCase(
+                cache,
+                templates,
+                logs,
+                sender,
+                publisher,
+                lookup,
+                dedupWindow,
+                ZoneId.of("America/New_York"),
             ),
             logs,
             cache,
@@ -517,6 +991,7 @@ class NotificationUseCasesTest {
 
     private data class Harness(
         val process: ProcessDomainEventUseCase,
+        val deferred: ProcessDeferredDeliveriesUseCase,
         val logs: InMemoryNotificationLog,
         val cache: InMemoryPreferenceCache,
         val templates: InMemoryTemplates,
@@ -636,7 +1111,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
             if (index < 0) return null
             val row = entries[index]
             if (row.status != DeliveryStatus.CLAIMED) return null
-            if (now.isAfter(row.claimedAt.plus(dedupWindow))) {
+            if (now.isAfter((row.firstAttemptAt ?: row.claimedAt).plus(dedupWindow))) {
                 entries[index] =
                     row.copy(status = DeliveryStatus.UNCERTAIN, errorMessage = "acceptance unknown after deduplication window")
                 return null
@@ -647,8 +1122,48 @@ private class InMemoryNotificationLog : NotificationLogRepository {
                     status = outcome.status,
                     providerMessageId = outcome.providerMessageId,
                     errorMessage = outcome.errorMessage,
+                    nextAttemptAt = outcome.nextAttemptAt,
+                    templateValues = outcome.templateValues,
+                    relevantUntil = outcome.relevantUntil,
                 )
             outcome
+        }
+
+    override fun dueDeferred(
+        now: Instant,
+        limit: Int,
+        staleBefore: Instant,
+    ) = synchronized(entries) {
+        entries
+            .filter { entry ->
+                entry.nextAttemptAt != null && !entry.nextAttemptAt.isAfter(now) &&
+                    (
+                        entry.status == DeliveryStatus.DEFERRED ||
+                            (entry.status == DeliveryStatus.CLAIMED && !entry.claimedAt.isAfter(staleBefore))
+                    )
+            }.sortedBy { it.nextAttemptAt }
+            .take(limit)
+    }
+
+    override fun claimDeferred(
+        id: UUID,
+        now: Instant,
+        staleBefore: Instant,
+    ): NotificationLogEntry? =
+        synchronized(entries) {
+            val index = entries.indexOfFirst { it.id == id }
+            if (index < 0) return null
+            val row = entries[index]
+            val claimable =
+                row.nextAttemptAt != null && !row.nextAttemptAt.isAfter(now) &&
+                    (
+                        row.status == DeliveryStatus.DEFERRED ||
+                            (row.status == DeliveryStatus.CLAIMED && !row.claimedAt.isAfter(staleBefore))
+                    )
+            if (!claimable) return null
+            val claimed = row.copy(status = DeliveryStatus.CLAIMED, claimedAt = now, firstAttemptAt = row.firstAttemptAt ?: now)
+            entries[index] = claimed
+            claimed
         }
 
     override fun history(
@@ -693,7 +1208,10 @@ private class InMemoryPreferenceCache : PreferenceCacheRepository {
         userId: UUID,
         eventType: NotificationEventType,
         channel: NotificationChannel,
-    ) = entries[Triple(userId, eventType, channel)]
+    ): PreferenceCacheEntry? {
+        val key = Triple(userId, eventType, channel)
+        return entries[key] ?: if (key in disabled) PreferenceCacheEntry(userId, eventType, channel, false) else null
+    }
 }
 
 private class InMemoryTemplates : TemplateRepository {

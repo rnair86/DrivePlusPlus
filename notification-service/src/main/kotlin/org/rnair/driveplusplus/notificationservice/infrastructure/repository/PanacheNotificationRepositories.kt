@@ -90,7 +90,8 @@ class PanacheNotificationLogRepository :
     ): ClaimOutcome? {
         val entity = find("id", id).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult() ?: return null
         if (entity.status != DeliveryStatus.CLAIMED) return null
-        if (now.isAfter(entity.claimedAt.plus(dedupWindow))) {
+        val dedupBase = entity.firstAttemptAt ?: entity.claimedAt
+        if (now.isAfter(dedupBase.plus(dedupWindow))) {
             entity.status = DeliveryStatus.UNCERTAIN
             entity.errorMessage = "acceptance unknown after deduplication window"
             return null
@@ -101,7 +102,8 @@ class PanacheNotificationLogRepository :
                 .createNativeQuery(
                     """
                     UPDATE notification_log
-                    SET status = ?2, provider_message_id = ?3, error_message = ?4
+                    SET status = ?2, provider_message_id = ?3, error_message = ?4,
+                        next_attempt_at = ?6, template_values = ?7, relevant_until = ?8
                     WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
                     """.trimIndent(),
                 ).setParameter(1, id)
@@ -109,12 +111,60 @@ class PanacheNotificationLogRepository :
                 .setParameter(3, outcome.providerMessageId)
                 .setParameter(4, outcome.errorMessage)
                 .setParameter(5, entity.claimedAt)
+                .setParameter(6, outcome.nextAttemptAt)
+                .setParameter(7, NotificationLogMapper.encodeValues(outcome.templateValues))
+                .setParameter(8, outcome.relevantUntil)
                 .executeUpdate() == 1
         if (!updated) return null
         entity.status = outcome.status
         entity.providerMessageId = outcome.providerMessageId
         entity.errorMessage = outcome.errorMessage
+        entity.nextAttemptAt = outcome.nextAttemptAt
+        entity.templateValues = NotificationLogMapper.encodeValues(outcome.templateValues)
+        entity.relevantUntil = outcome.relevantUntil
         return outcome
+    }
+
+    override fun dueDeferred(
+        now: Instant,
+        limit: Int,
+        staleBefore: Instant,
+    ): List<NotificationLogEntry> =
+        find(
+            """
+            (status = ?1 and nextAttemptAt <= ?3) or (status = ?2 and nextAttemptAt <= ?3 and claimedAt <= ?4)
+            order by nextAttemptAt asc
+            """.trimIndent(),
+            DeliveryStatus.DEFERRED,
+            DeliveryStatus.CLAIMED,
+            now,
+            staleBefore,
+        ).page(0, limit).list().map(NotificationLogMapper::toDomain)
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun claimDeferred(
+        id: UUID,
+        now: Instant,
+        staleBefore: Instant,
+    ): NotificationLogEntry? {
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    """
+                    UPDATE notification_log
+                    SET status = 'CLAIMED', claimed_at = ?2, first_attempt_at = COALESCE(first_attempt_at, ?2)
+                    WHERE id = ?1 AND next_attempt_at <= ?2
+                      AND (status = 'DEFERRED' OR (status = 'CLAIMED' AND claimed_at <= ?3))
+                    """.trimIndent(),
+                ).setParameter(1, id)
+                .setParameter(2, now)
+                .setParameter(3, staleBefore)
+                .executeUpdate() == 1
+        if (!updated) return null
+        val entity = find("id", id).firstResult() ?: return null
+        // The native update bypassed the persistence context, so reload the row before mapping it.
+        getEntityManager().refresh(entity)
+        return NotificationLogMapper.toDomain(entity)
     }
 
     override fun history(

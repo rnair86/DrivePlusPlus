@@ -1,11 +1,20 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.mappers
 
+import com.fasterxml.jackson.core.type.TypeReference
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.NotificationLogJpaEntity
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.TemplateJpaEntity
 
 object NotificationLogMapper {
+    private val mapper = ObjectMapper()
+    private val valuesType = object : TypeReference<Map<String, String>>() {}
+
+    fun encodeValues(values: Map<String, String>): String = mapper.writeValueAsString(values)
+
+    fun decodeValues(encoded: String?): Map<String, String> = encoded?.let { mapper.readValue(it, valuesType) } ?: emptyMap()
+
     fun toDomain(entity: NotificationLogJpaEntity) =
         NotificationLogEntry(
             id = entity.id,
@@ -19,6 +28,10 @@ object NotificationLogMapper {
             errorMessage = entity.errorMessage,
             providerKey = entity.providerKey,
             claimedAt = entity.claimedAt,
+            nextAttemptAt = entity.nextAttemptAt,
+            templateValues = decodeValues(entity.templateValues),
+            relevantUntil = entity.relevantUntil,
+            firstAttemptAt = entity.firstAttemptAt,
         )
 
     fun toEntity(entry: NotificationLogEntry) =
@@ -34,6 +47,10 @@ object NotificationLogMapper {
             errorMessage = entry.errorMessage
             providerKey = entry.providerKey
             claimedAt = entry.claimedAt
+            nextAttemptAt = entry.nextAttemptAt
+            templateValues = encodeValues(entry.templateValues)
+            relevantUntil = entry.relevantUntil
+            firstAttemptAt = entry.firstAttemptAt
         }
 }
 

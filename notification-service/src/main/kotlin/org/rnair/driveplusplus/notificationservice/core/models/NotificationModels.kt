@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalTime
 import java.util.UUID
 
-enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE, CLAIMED, UNCERTAIN }
+enum class DeliveryStatus { SENT, FAILED, SUPPRESSED_BY_PREFERENCE, CLAIMED, UNCERTAIN, DEFERRED, EXPIRED }
 
 data class Recipient(
     val userId: UUID,
@@ -25,6 +25,10 @@ data class NotificationLogEntry(
     val errorMessage: String?,
     val providerKey: UUID = UUID.randomUUID(),
     val claimedAt: Instant = sentAt,
+    val nextAttemptAt: Instant? = null,
+    val templateValues: Map<String, String> = emptyMap(),
+    val relevantUntil: Instant? = null,
+    val firstAttemptAt: Instant? = null,
 )
 
 data class PreferenceCacheEntry(
