@@ -96,6 +96,19 @@ docker compose -f local/docker-compose.services.yml up -d --build
 
 `gradlew :user-service:quarkusDev` still uses `localhost`. The containers use the Postgres and RabbitMQ hostnames on the infrastructure network.
 
+## End-to-end tests
+
+Start infrastructure first, because the service compose file joins its external network. The course relay is off by default, and the enrollment and session flows time out without it. Use the admin account of that database. Bootstrap credentials create an admin only when the account table is empty.
+
+```shell
+docker compose -f local/docker-compose.infrastructure.yml up -d
+./gradlew quarkusBuild -x test
+COURSE_OUTBOX_RELAY_ENABLED=true docker compose -f local/docker-compose.services.yml up -d --build user-service course-service payment-service notification-service notification-preference-service
+./gradlew :e2e-tests:e2eTest -Pe2e.adminEmail=... -Pe2e.adminPassword=...
+```
+
+`:e2e-tests:build` does not run these tests.
+
 Put Traefik in front of those containers:
 
 ```shell
