@@ -205,8 +205,8 @@ class TestOutboxIntegrationTest {
         val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d1b1"), upcomingStart())
         reminders.execute()
         val reminder = eventId(testId, "test.reminder.due")
-        val start = Instant.now().plus(Duration.ofSeconds(4)).truncatedTo(ChronoUnit.MICROS)
-        moveStart(testId, reminder, start)
+        // Eligibility reads PostgreSQL's clock, so the start and every timing check use it too.
+        moveStart(testId, reminder, databaseNow().plus(Duration.ofSeconds(8)).truncatedTo(ChronoUnit.MICROS))
         val locked = CountDownLatch(1)
         val release = CountDownLatch(1)
         val executor = Executors.newFixedThreadPool(2)
@@ -227,8 +227,10 @@ class TestOutboxIntegrationTest {
             assertTrue(locked.await(20, TimeUnit.SECONDS))
             val relayed = executor.submit<Int> { relay().drain() }
             awaitBlockedBy(holderPid)
-            assertTrue(Instant.now().isBefore(start), "the relay must be waiting before the test starts")
-            Thread.sleep(Duration.between(Instant.now(), start).toMillis() + 500)
+            assertTrue(startsLater(testId), "the relay must be waiting before the test starts")
+            val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+            while (startsLater(testId) && System.nanoTime() < deadline) Thread.sleep(100)
+            assertTrue(!startsLater(testId), "the test never started")
             release.countDown()
             holder.get(20, TimeUnit.SECONDS)
             relayed.get(20, TimeUnit.SECONDS)
@@ -450,6 +452,12 @@ class TestOutboxIntegrationTest {
                 .executeUpdate()
         }
     }
+
+    private fun databaseNow(): Instant =
+        Instant.parse(query("SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')").single())
+
+    private fun startsLater(testId: UUID): Boolean =
+        query("SELECT (scheduled_at > clock_timestamp())::text FROM test_schedules WHERE id = ?1", testId).single() == "true"
 
     /** Must run inside the caller's transaction, so it names the connection that holds that transaction's locks. */
     private fun backendPid(): Int = (entityManager.createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt()
