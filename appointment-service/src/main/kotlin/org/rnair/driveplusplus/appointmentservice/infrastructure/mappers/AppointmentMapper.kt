@@ -17,6 +17,7 @@ object AppointmentMapper {
             e.status,
             e.notes,
             e.reminderSentAt,
+            e.reminderEventId,
         )
 
     fun toEntity(a: Appointment) =
@@ -31,5 +32,6 @@ object AppointmentMapper {
             status = a.status
             notes = a.notes
             reminderSentAt = a.reminderSentAt
+            reminderEventId = a.reminderEventId
         }
 }

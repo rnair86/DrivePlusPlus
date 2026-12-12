@@ -38,4 +38,7 @@ class AppointmentJpaEntity : BaseJpaEntity() {
 
     @Column(name = "reminder_sent_at")
     var reminderSentAt: Instant? = null
+
+    @Column(name = "reminder_event_id")
+    var reminderEventId: UUID? = null
 }

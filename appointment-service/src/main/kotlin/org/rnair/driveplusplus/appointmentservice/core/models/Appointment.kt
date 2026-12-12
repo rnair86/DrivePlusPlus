@@ -14,4 +14,5 @@ data class Appointment(
     val status: AppointmentStatus = AppointmentStatus.CONFIRMED,
     val notes: String? = null,
     val reminderSentAt: Instant? = null,
+    val reminderEventId: UUID? = null,
 )

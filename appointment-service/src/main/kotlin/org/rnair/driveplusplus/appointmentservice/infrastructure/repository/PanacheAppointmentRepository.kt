@@ -132,6 +132,73 @@ class PanacheAppointmentRepository :
         return query.list().map(AppointmentMapper::toDomain)
     }
 
+    override fun claimDueReminders(withinHours: Long): List<Appointment> {
+        val entityManager = getEntityManager()
+        entityManager.flush()
+        val cutoff = Instant.now().plus(withinHours, ChronoUnit.HOURS)
+        val rows =
+            entityManager
+                .createNativeQuery(
+                    """
+                    UPDATE appointments AS appointment
+                    SET reminder_sent_at = clock_timestamp()
+                    FROM (
+                        SELECT id FROM appointments
+                        WHERE start_at > clock_timestamp()
+                          AND start_at <= :cutoff
+                          AND reminder_sent_at IS NULL
+                          AND status IN ('CONFIRMED', 'RESCHEDULED')
+                        ORDER BY id
+                        FOR UPDATE SKIP LOCKED
+                    ) AS claimed
+                    WHERE appointment.id = claimed.id
+                    RETURNING appointment.id, appointment.student_id, appointment.instructor_id, appointment.vehicle_id,
+                              appointment.start_at, appointment.end_at, appointment.pickup_location, appointment.status,
+                              appointment.notes, appointment.reminder_sent_at
+                    """.trimIndent(),
+                ).setParameter("cutoff", cutoff)
+                .resultList
+        entityManager.clear()
+
+        @Suppress("UNCHECKED_CAST")
+        return (rows as List<Array<Any?>>).map { row ->
+            Appointment(
+                id = AppointmentId(row[0] as UUID),
+                studentId = row[1] as UUID,
+                instructorId = row[2] as UUID,
+                vehicleId = row[3] as String?,
+                startAt = instant(row[4]),
+                endAt = instant(row[5]),
+                pickupLocation = row[6] as String?,
+                status = AppointmentStatus.valueOf(row[7] as String),
+                notes = row[8] as String?,
+                reminderSentAt = instantOrNull(row[9]),
+            )
+        }
+    }
+
+    override fun recordReminderEvent(
+        id: AppointmentId,
+        eventId: UUID,
+    ) {
+        getEntityManager()
+            .createNativeQuery("UPDATE appointments SET reminder_event_id = ?1 WHERE id = ?2")
+            .setParameter(1, eventId)
+            .setParameter(2, id.value)
+            .executeUpdate()
+    }
+
+    private fun instant(value: Any?): Instant = instantOrNull(value) ?: error("Unexpected timestamp ${value?.javaClass?.name}")
+
+    private fun instantOrNull(value: Any?): Instant? =
+        when (value) {
+            null -> null
+            is Instant -> value
+            is java.sql.Timestamp -> value.toInstant()
+            is java.time.OffsetDateTime -> value.toInstant()
+            else -> error("Unexpected timestamp ${value.javaClass.name}")
+        }
+
     override fun findStartingWithinWithNoReminderSent(withinHours: Long): List<Appointment> {
         val cutoff = Instant.now().plus(withinHours, ChronoUnit.HOURS)
         return find("startAt <= ?1 and reminderSentAt is null and status = ?2", cutoff, AppointmentStatus.CONFIRMED)
