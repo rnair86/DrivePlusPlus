@@ -195,6 +195,41 @@ class AppointmentOutboxIntegrationTest {
     }
 
     @Test
+    fun aLessonMovedBackToItsOriginalStartPublishesOnlyTheLatestReminder() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c2a1")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c2a2")
+        DayOfWeek.entries.forEach { open(instructorId, it) }
+        val start = upcomingStart()
+        val moved = start.plus(Duration.ofHours(2))
+        val appointmentId =
+            committed { book.execute(studentId, instructorId, start, start.plus(Duration.ofHours(1)), "School gate").id.value }
+        reminders.execute()
+        committed {
+            reschedule.execute(AppointmentId(appointmentId), moved, moved.plus(Duration.ofHours(1)))
+            appointmentId
+        }
+        reminders.execute()
+        committed {
+            reschedule.execute(AppointmentId(appointmentId), start, start.plus(Duration.ofHours(1)))
+            appointmentId
+        }
+        reminders.execute()
+
+        relay().drain()
+
+        val published =
+            query(
+                """
+                SELECT payload->>'startAt' FROM outbox_events
+                WHERE payload->>'appointmentId' = ?1 AND event_type = 'appointment.reminder.due' AND published_at IS NOT NULL
+                ORDER BY id
+                """.trimIndent(),
+                appointmentId.toString(),
+            )
+        assertEquals(listOf(start), published.map { Instant.parse(it) })
+    }
+
+    @Test
     fun rescheduleCancelAndReminderRollBackWithTheirEvents() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c251")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c252")

@@ -33,6 +33,7 @@ class ReminderUseCaseTest {
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.claimDueReminders(24) } returns listOf(appointment)
+        every { repo.recordReminderEvent(appointment.id, any()) } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
         FindDueReminderAppointmentsUseCase(repo, publisher).execute()
@@ -45,5 +46,6 @@ class ReminderUseCaseTest {
         assertEquals(appointment.startAt, payload.startAt)
         assertEquals("School gate", payload.pickupLocation)
         verify(exactly = 1) { repo.claimDueReminders(24) }
+        verify(exactly = 1) { repo.recordReminderEvent(appointment.id, envelope.captured.eventId) }
     }
 }

@@ -30,6 +30,12 @@ interface AppointmentRepository {
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinHours: Long): List<Appointment>
 
+    /** Points the appointment at the reminder event this transaction is about to store. */
+    fun recordReminderEvent(
+        id: AppointmentId,
+        eventId: UUID,
+    )
+
     fun markReminderSent(id: AppointmentId)
 
     fun updateStatus(

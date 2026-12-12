@@ -24,7 +24,7 @@ class FindDueReminderAppointmentsUseCase(
     @Transactional
     fun execute() {
         appointmentRepository.claimDueReminders(withinHours = 24).forEach { appointment ->
-            eventPublisher.publish(
+            val envelope =
                 EventEnvelope(
                     eventType = "appointment.reminder.due",
                     source = "appointment-service",
@@ -36,8 +36,9 @@ class FindDueReminderAppointmentsUseCase(
                             appointment.startAt,
                             appointment.pickupLocation,
                         ),
-                ),
-            )
+                )
+            appointmentRepository.recordReminderEvent(appointment.id, envelope.eventId)
+            eventPublisher.publish(envelope)
         }
     }
 }

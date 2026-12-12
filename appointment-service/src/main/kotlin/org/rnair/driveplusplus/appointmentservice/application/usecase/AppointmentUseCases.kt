@@ -191,6 +191,7 @@ class RescheduleAppointmentUseCase(
                     endAt = newEnd,
                     status = AppointmentStatus.RESCHEDULED,
                     reminderSentAt = if (existing.startAt == newStart) existing.reminderSentAt else null,
+                    reminderEventId = if (existing.startAt == newStart) existing.reminderEventId else null,
                 ),
             )
         eventPublisher.publish(

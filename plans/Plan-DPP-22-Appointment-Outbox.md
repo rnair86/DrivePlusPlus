@@ -44,4 +44,5 @@ Follow the payment and course adoption: add `:dpp-outbox`, Flyway `V1.0.2` with 
 - [x] The outbox publisher is the only appointment publisher
 - [x] Run `:appointment-service:test`
 - [x] Codex review: future claims, reset reminder on reschedule, outage-then-move, full-day availability, appointment-scoped event count
-- [ ] Adversarial Claude review, then open the pull request
+- [x] Adversarial review: only the latest reminder for a start is published, and rejected HTTP calls are checked in the outbox
+- [x] Open the pull request

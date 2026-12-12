@@ -27,18 +27,19 @@ class AppointmentReminderEligibility(
         if (current.status != "CONFIRMED" && current.status != "RESCHEDULED") return Eligibility.SUPPRESS
         if (current.startAt != scheduledStart) return Eligibility.SUPPRESS
         if (!current.startAt.isAfter(Instant.now())) return Eligibility.SUPPRESS
+        if (current.reminderEventId != row.eventId) return Eligibility.SUPPRESS
         return Eligibility.SEND
     }
 
     private fun lock(id: UUID): Current? {
         val rows =
             entityManager
-                .createNativeQuery("SELECT status, start_at FROM appointments WHERE id = ?1 FOR UPDATE")
+                .createNativeQuery("SELECT status, start_at, reminder_event_id FROM appointments WHERE id = ?1 FOR UPDATE")
                 .setParameter(1, id)
                 .resultList
         if (rows.isEmpty()) return null
         val row = rows[0] as Array<*>
-        return Current(row[0] as String, instant(row[1]))
+        return Current(row[0] as String, instant(row[1]), row[2] as UUID?)
     }
 
     private fun instant(value: Any?): Instant =
@@ -52,5 +53,6 @@ class AppointmentReminderEligibility(
     private data class Current(
         val status: String,
         val startAt: Instant,
+        val reminderEventId: UUID?,
     )
 }

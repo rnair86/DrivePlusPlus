@@ -177,6 +177,17 @@ class PanacheAppointmentRepository :
         }
     }
 
+    override fun recordReminderEvent(
+        id: AppointmentId,
+        eventId: UUID,
+    ) {
+        getEntityManager()
+            .createNativeQuery("UPDATE appointments SET reminder_event_id = ?1 WHERE id = ?2")
+            .setParameter(1, eventId)
+            .setParameter(2, id.value)
+            .executeUpdate()
+    }
+
     private fun instant(value: Any?): Instant = instantOrNull(value) ?: error("Unexpected timestamp ${value?.javaClass?.name}")
 
     private fun instantOrNull(value: Any?): Instant? =

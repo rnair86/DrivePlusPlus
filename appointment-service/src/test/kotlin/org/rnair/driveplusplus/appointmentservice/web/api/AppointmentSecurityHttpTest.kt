@@ -488,8 +488,7 @@ class AppointmentSecurityHttpTest {
         val body =
             """{"studentId":"$studentId","instructorId":"$instructorId",""" +
                 """"startAt":"2026-11-02T14:00:00Z","endAt":"2026-11-02T15:00:00Z","pickupLocation":"School gate"}"""
-        val publishedBefore = settledPublishedEvents()
-
+        val outboxBefore = outboxCount()
         given()
             .auth()
             .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
@@ -509,9 +508,10 @@ class AppointmentSecurityHttpTest {
             .then()
             .statusCode(409)
         assertEquals(0, count("SELECT COUNT(*) FROM appointments WHERE instructor_id = ?1", instructorId))
-        assertPublishedDelta(publishedBefore, 0)
+        assertEquals(outboxBefore, outboxCount())
 
         ensureFullMondayAvailability(instructorId)
+        val publishedBefore = settledPublishedEvents()
         val appointmentId =
             UUID.fromString(
                 given()
@@ -552,7 +552,13 @@ class AppointmentSecurityHttpTest {
             .statusCode(409)
         assertEquals(startBefore, storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId))
         assertEquals(endBefore, storedText("SELECT end_at::text FROM appointments WHERE id = ?1", appointmentId))
-        assertPublishedDelta(publishedBefore, 1)
+        assertEquals(
+            1L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = (SELECT id::text FROM appointments WHERE id = ?1)",
+                appointmentId,
+            ),
+        )
     }
 
     @Test
@@ -868,6 +874,11 @@ class AppointmentSecurityHttpTest {
                 .setParameter(1, id)
                 .singleResult
                 .toString()
+        }
+
+    private fun outboxCount(): Long =
+        QuarkusTransaction.requiringNew().call {
+            (entityManager.createNativeQuery("SELECT COUNT(*) FROM outbox_events").singleResult as Number).toLong()
         }
 
     private fun count(
