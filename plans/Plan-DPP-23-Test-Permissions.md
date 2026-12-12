@@ -36,4 +36,6 @@ The resource is the seam that already sees the JWT. The use cases stay free of r
 - [x] Student lists only their own tests
 - [x] Instructor records only an assigned test; admin records any; others are denied before the record use case
 - [x] Run `test-service` tests
-- [ ] Codex and Antigravity review, then open the pull request
+- [x] HTTP tests: unauthenticated 401, authenticated 403, unchanged rows, no new events
+- [x] Container `@RolesAllowed` rejects disallowed roles before parameter binding
+- [x] Codex and Antigravity review, then open the pull request

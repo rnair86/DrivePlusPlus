@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.testservice.web.api
 
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
+import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
@@ -38,6 +39,7 @@ class TestResource(
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun schedule(request: ScheduleTestRequest): Response {
         requireAdmin()
@@ -53,6 +55,7 @@ class TestResource(
     }
 
     @GET
+    @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
     fun list(
         @QueryParam("studentId") studentId: UUID,
@@ -63,6 +66,7 @@ class TestResource(
 
     @PUT
     @Path("/{id}")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun reschedule(
         @PathParam("id") id: UUID,
@@ -74,6 +78,7 @@ class TestResource(
 
     @DELETE
     @Path("/{id}")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun cancel(
         @PathParam("id") id: UUID,
@@ -85,11 +90,13 @@ class TestResource(
 
     @POST
     @Path("/{id}/result")
+    @RolesAllowed("ADMIN", "INSTRUCTOR")
     @RunOnVirtualThread
     fun recordResult(
         @PathParam("id") id: UUID,
         request: RecordTestResultRequest,
     ): Response {
+        if ("ADMIN" !in securityIdentity.roles && "INSTRUCTOR" !in securityIdentity.roles) throw ForbiddenException()
         val testId = TestScheduleId(id)
         val existing =
             try {

@@ -105,12 +105,16 @@ class TestResourceTest {
         val whenAt = Instant.parse("2026-11-21T15:00:00Z")
         every { reschedule.execute(any(), any()) } returns test(UUID.randomUUID(), null, whenAt, TestScheduleId(id))
         every { cancel.execute(any()) } just runs
-        val who = identity(setOf("STUDENT"), UUID.randomUUID().toString())
-
-        assertThrows<ForbiddenException> {
-            resource(reschedule = reschedule, identity = who).reschedule(id, RescheduleTestRequest(whenAt))
+        listOf(
+            identity(setOf("STUDENT"), UUID.randomUUID().toString()),
+            identity(setOf("INSTRUCTOR"), UUID.randomUUID().toString()),
+            identity(emptySet(), UUID.randomUUID().toString()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> {
+                resource(reschedule = reschedule, identity = who).reschedule(id, RescheduleTestRequest(whenAt))
+            }
+            assertThrows<ForbiddenException> { resource(cancel = cancel, identity = who).cancel(id) }
         }
-        assertThrows<ForbiddenException> { resource(cancel = cancel, identity = who).cancel(id) }
 
         verify(exactly = 0) { reschedule.execute(any(), any()) }
         verify(exactly = 0) { cancel.execute(any()) }
@@ -210,8 +214,35 @@ class TestResourceTest {
             resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
                 .recordResult(id, request)
         }
+        assertEquals(
+            204,
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+                .recordResult(id, request)
+                .status,
+        )
 
-        verify(exactly = 2) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+        verify(exactly = 3) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+    }
+
+    @Test
+    fun aCallerWhoIsNotAnInstructorIsDeniedBeforeTheScheduleIsLoaded() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a281")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a282")
+        val request = RecordTestResultRequest(TestResult.FAIL, null)
+
+        listOf(
+            identity(setOf("STUDENT"), examinerId.toString()),
+            identity(emptySet(), examinerId.toString()),
+        ).forEach { who ->
+            assertThrows<ForbiddenException> {
+                resource(record = record, get = get, identity = who).recordResult(id, request)
+            }
+        }
+
+        verify(exactly = 0) { get.execute(any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any()) }
     }
 
     @Test
