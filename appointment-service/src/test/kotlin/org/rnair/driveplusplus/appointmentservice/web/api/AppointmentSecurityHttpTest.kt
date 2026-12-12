@@ -143,10 +143,7 @@ class AppointmentSecurityHttpTest {
         val otherStudentId = UUID.fromString("00000000-0000-0000-0000-0000000e182b")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182c")
         val otherInstructorId = UUID.fromString("00000000-0000-0000-0000-0000000e182d")
-        val beforeCreate = AppointmentDisposableInfrastructureResource.publishedEvents()
         val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
-        assertPublishedDelta(beforeCreate, 1)
-        val publishedBefore = AppointmentDisposableInfrastructureResource.publishedEvents()
         val startBefore = storedText("SELECT start_at::text FROM appointments WHERE id = ?1", appointmentId)
         val instructorSlotsBefore = count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", instructorId)
         val otherInstructorSlotsBefore =
@@ -245,8 +242,13 @@ class AppointmentSecurityHttpTest {
             otherInstructorSlotsBefore,
             count("SELECT COUNT(*) FROM instructor_availability WHERE instructor_id = ?1", otherInstructorId),
         )
-        Thread.sleep(500)
-        assertEquals(publishedBefore, AppointmentDisposableInfrastructureResource.publishedEvents())
+        assertEquals(
+            1L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = (SELECT id::text FROM appointments WHERE id = ?1)",
+                appointmentId,
+            ),
+        )
     }
 
     @Test

@@ -154,19 +154,44 @@ class AppointmentOutboxIntegrationTest {
     }
 
     @Test
-    fun aReminderForALessonThatAlreadyStartedIsSuppressed() {
+    fun anAlreadyStartedLessonIsNotQueued() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c241")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c242")
         val start = Instant.now().minus(Duration.ofMinutes(30)).truncatedTo(ChronoUnit.MINUTES)
         val end = start.plus(Duration.ofHours(1))
         listOf(start, end).map { it.atZone(SCHOOL).dayOfWeek }.distinct().forEach { open(instructorId, it) }
         val appointmentId = committed { book.execute(studentId, instructorId, start, end, "School gate").id.value }
+
         reminders.execute()
 
-        relay().drain()
+        assertEquals("", reminderAt(appointmentId))
+        assertEquals(emptyList<String>(), types(appointmentId).filter { it == "appointment.reminder.due" })
+    }
 
-        assertNull(stamp(appointmentId, "appointment.reminder.due", "published_at"))
-        assertTrue(stamp(appointmentId, "appointment.reminder.due", "suppressed_at") != null)
+    @Test
+    fun aRescheduledLessonQueuesAReminderForTheNewStart() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c271")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c272")
+        DayOfWeek.entries.forEach { open(instructorId, it) }
+        val start = upcomingStart()
+        val appointmentId =
+            committed { book.execute(studentId, instructorId, start, start.plus(Duration.ofHours(1)), "School gate").id.value }
+        reminders.execute()
+        val moved = start.plus(Duration.ofHours(2))
+        committed {
+            reschedule.execute(AppointmentId(appointmentId), moved, moved.plus(Duration.ofHours(1)))
+            appointmentId
+        }
+
+        reminders.execute()
+
+        assertEquals(2, types(appointmentId).count { it == "appointment.reminder.due" })
+        val secondStart =
+            query(
+                "SELECT payload->>'startAt' FROM outbox_events WHERE payload->>'appointmentId' = ?1 AND event_type = 'appointment.reminder.due' ORDER BY id",
+                appointmentId.toString(),
+            ).last()
+        assertEquals(moved, Instant.parse(secondStart))
     }
 
     @Test
@@ -276,6 +301,73 @@ class AppointmentOutboxIntegrationTest {
         assertTrue(publisher is OutboxEventPublisher)
     }
 
+    @Test
+    fun aFailedReminderIsSuppressedWhenTheLessonMovesBeforeRecovery() {
+        while (relay().drain() > 0) {
+        }
+        purgeQueue()
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c291")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c292")
+        DayOfWeek.entries.forEach { open(instructorId, it) }
+        val start = upcomingStart()
+        val appointmentId =
+            committed { book.execute(studentId, instructorId, start, start.plus(Duration.ofHours(1)), "School gate").id.value }
+        assertTrue(relay().drain() >= 1)
+        purgeQueue()
+        reminders.execute()
+        val reminderId = eventId(appointmentId, "appointment.reminder.due")
+
+        OutboxBrokerProxy.cut()
+        var outageFailure: Throwable? = null
+        try {
+            assertEquals(0, relay().drain())
+        } catch (failure: Throwable) {
+            outageFailure = failure
+        } finally {
+            try {
+                OutboxBrokerProxy.start()
+            } catch (restart: Throwable) {
+                if (outageFailure == null) outageFailure = restart else outageFailure.addSuppressed(restart)
+            }
+        }
+        if (outageFailure != null) throw outageFailure
+        assertNull(publishedAtEvent(reminderId))
+        assertEquals(1, attempts(reminderId))
+
+        val moved = start.plus(Duration.ofHours(2))
+        committed {
+            reschedule.execute(AppointmentId(appointmentId), moved, moved.plus(Duration.ofHours(1)))
+            appointmentId
+        }
+        val rescheduledId = eventId(appointmentId, "appointment.rescheduled")
+        var published = 0
+        while (publishedAtEvent(rescheduledId) == null && published < 10) {
+            val batch = relay().drain()
+            if (batch == 0) break
+            published += batch
+        }
+
+        assertNull(publishedAtEvent(reminderId))
+        assertTrue(stamp(appointmentId, "appointment.reminder.due", "suppressed_at") != null)
+        val deliveries = takeMessages().associateBy { UUID.fromString(mapper.readTree(it.body).get("eventId").asText()) }
+        assertEquals(null, deliveries[reminderId])
+        assertContract(rescheduledId, deliveries.getValue(rescheduledId))
+    }
+
+    @Test
+    fun aLessonEndingAtLocalMidnightCanBeBooked() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c281")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c282")
+        val start = ZonedDateTime.of(2026, 12, 14, 23, 0, 0, 0, SCHOOL).toInstant()
+        val end = ZonedDateTime.of(2026, 12, 15, 0, 0, 0, 0, SCHOOL).toInstant()
+        open(instructorId, DayOfWeek.MONDAY)
+        open(instructorId, DayOfWeek.TUESDAY)
+
+        val appointmentId = committed { book.execute(studentId, instructorId, start, end, "School gate").id.value }
+
+        assertEquals(listOf("appointment.created"), types(appointmentId))
+    }
+
     private fun openMonday(instructorId: UUID) = open(instructorId, DayOfWeek.MONDAY)
 
     private fun open(
@@ -283,7 +375,7 @@ class AppointmentOutboxIntegrationTest {
         day: DayOfWeek,
     ) {
         committed {
-            availability.execute(instructorId, day, LocalTime.of(0, 0), LocalTime.of(23, 59, 59))
+            availability.execute(instructorId, day, LocalTime.MIDNIGHT, LocalTime.of(23, 59, 59, 999_999_999))
             instructorId
         }
     }
@@ -455,6 +547,7 @@ class AppointmentOutboxIntegrationTest {
         vararg params: Any,
     ): List<String?> =
         QuarkusTransaction.requiringNew().call {
+            entityManager.clear()
             val native = entityManager.createNativeQuery(sql)
             params.forEachIndexed { index, value -> native.setParameter(index + 1, value) }
             @Suppress("UNCHECKED_CAST")

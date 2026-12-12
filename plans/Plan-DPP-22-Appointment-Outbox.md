@@ -43,4 +43,5 @@ Follow the payment and course adoption: add `:dpp-outbox`, Flyway `V1.0.2` with 
 - [x] A moved, cancelled, or already-started reminder is suppressed and not published
 - [x] The outbox publisher is the only appointment publisher
 - [x] Run `:appointment-service:test`
-- [ ] Codex and adversarial Claude review, then open the pull request
+- [x] Codex review: future claims, reset reminder on reschedule, outage-then-move, full-day availability, appointment-scoped event count
+- [ ] Adversarial Claude review, then open the pull request

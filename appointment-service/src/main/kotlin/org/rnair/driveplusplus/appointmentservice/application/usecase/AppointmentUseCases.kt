@@ -186,7 +186,12 @@ class RescheduleAppointmentUseCase(
         }
         val updated =
             appointmentRepository.save(
-                existing.copy(startAt = newStart, endAt = newEnd, status = AppointmentStatus.RESCHEDULED),
+                existing.copy(
+                    startAt = newStart,
+                    endAt = newEnd,
+                    status = AppointmentStatus.RESCHEDULED,
+                    reminderSentAt = if (existing.startAt == newStart) existing.reminderSentAt else null,
+                ),
             )
         eventPublisher.publish(
             EventEnvelope(

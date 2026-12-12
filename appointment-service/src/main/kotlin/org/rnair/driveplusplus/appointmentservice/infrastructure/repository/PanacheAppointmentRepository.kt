@@ -144,9 +144,10 @@ class PanacheAppointmentRepository :
                     SET reminder_sent_at = clock_timestamp()
                     FROM (
                         SELECT id FROM appointments
-                        WHERE start_at <= :cutoff
+                        WHERE start_at > clock_timestamp()
+                          AND start_at <= :cutoff
                           AND reminder_sent_at IS NULL
-                          AND status = 'CONFIRMED'
+                          AND status IN ('CONFIRMED', 'RESCHEDULED')
                         ORDER BY id
                         FOR UPDATE SKIP LOCKED
                     ) AS claimed
