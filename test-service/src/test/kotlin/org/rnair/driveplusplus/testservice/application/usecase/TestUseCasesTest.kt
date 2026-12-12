@@ -128,6 +128,49 @@ class TestUseCasesTest {
     }
 
     @Test
+    fun reopeningACancelledTestAtTheSameStartMakesItEligibleForAFreshReminder() {
+        val existing =
+            schedule(status = TestScheduleStatus.CANCELLED)
+                .copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = UUID.randomUUID())
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val updated = RescheduleTestUseCase(repo, publisher).execute(existing.id, existing.scheduledAt)
+
+        assertEquals(null, updated.reminderSentAt)
+        assertEquals(null, updated.reminderEventId)
+    }
+
+    @Test
+    fun startsAreKeptToTheMicrosecondTheDatabaseStores() {
+        val existing = schedule().copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = UUID.randomUUID())
+        val envelope = slot<EventEnvelope<*>>()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(capture(envelope)) } just runs
+
+        val sameStart = RescheduleTestUseCase(repo, publisher).execute(existing.id, existing.scheduledAt.plusNanos(100))
+        val scheduled =
+            ScheduleTestUseCase(repo, publisher).execute(
+                existing.studentId,
+                TestType.MOCK_THEORY,
+                Instant.parse("2026-11-20T15:00:00.123456789Z"),
+                null,
+                null,
+            )
+
+        assertEquals(existing.scheduledAt, sameStart.scheduledAt)
+        assertEquals(existing.reminderEventId, sameStart.reminderEventId)
+        assertEquals(Instant.parse("2026-11-20T15:00:00.123456Z"), scheduled.scheduledAt)
+        assertEquals(scheduled.scheduledAt, (envelope.captured.payload as TestScheduledPayload).scheduledAt)
+    }
+
+    @Test
     fun throwsWhenReschedulingACompletedTestAndPublishesNothing() {
         val existing = schedule(status = TestScheduleStatus.COMPLETED)
         val repo = mockk<TestScheduleRepository>()

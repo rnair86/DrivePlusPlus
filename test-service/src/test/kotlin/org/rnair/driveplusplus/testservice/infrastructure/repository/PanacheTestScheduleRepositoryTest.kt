@@ -56,6 +56,18 @@ class PanacheTestScheduleRepositoryTest {
 
     @Test
     @TestTransaction
+    fun theLockedReadSeesAChangeMadeEarlierInTheSameTransaction() {
+        val repo = PanacheTestScheduleRepository()
+        val saved = repo.save(schedule(Instant.now().plusSeconds(3600)))
+        repo.lockByTestScheduleId(saved.id)
+
+        repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
+
+        assertEquals(TestScheduleStatus.CANCELLED, repo.lockByTestScheduleId(saved.id)?.status)
+    }
+
+    @Test
+    @TestTransaction
     fun saveUpdatesAnExistingTest() {
         val repo = PanacheTestScheduleRepository()
         val saved = repo.save(schedule(Instant.parse("2026-11-20T15:00:00Z")))

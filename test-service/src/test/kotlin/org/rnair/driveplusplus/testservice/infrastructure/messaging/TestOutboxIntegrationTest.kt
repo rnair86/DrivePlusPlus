@@ -30,6 +30,7 @@ import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledE
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestType
+import org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -53,6 +54,8 @@ class TestOutboxIntegrationTest {
     @Inject lateinit var recordResult: RecordTestResultUseCase
 
     @Inject lateinit var reminders: FindDueReminderTestsUseCase
+
+    @Inject lateinit var reminderJob: TestReminderJob
 
     @Inject lateinit var repository: OutboxRepository
 
@@ -116,7 +119,7 @@ class TestOutboxIntegrationTest {
                 executor.submit {
                     QuarkusTransaction.requiringNew().run { recordResult.execute(TestScheduleId(testId), TestResult.PASS, null) }
                 }
-            Thread.sleep(500)
+            awaitBlockedOnALock()
             release.countDown()
             holder.get(20, TimeUnit.SECONDS)
             val failure = runCatching { competitor.get(20, TimeUnit.SECONDS) }.exceptionOrNull()
@@ -135,7 +138,7 @@ class TestOutboxIntegrationTest {
     fun overlappingReminderRunsQueueOneReminder() {
         val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d131"), upcomingStart())
 
-        holdFirstRun { reminders.execute() }
+        holdFirstRun { reminderJob.run() }
 
         assertEquals(1, types(testId).count { it == "test.reminder.due" })
         assertTrue(reminderAt(testId).isNotEmpty())
@@ -176,6 +179,29 @@ class TestOutboxIntegrationTest {
             assertNull(publishedAtEvent(reminder))
             assertNotNull(stamp(reminder, "suppressed_at"))
         }
+    }
+
+    @Test
+    fun aCancelledTestReopenedAtTheSameStartIsRemindedAgain() {
+        val start = upcomingStart()
+        val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d1a1"), start)
+        reminderJob.run()
+        committed { cancel.execute(TestScheduleId(testId)) }
+        drainAll()
+        committed { reschedule.execute(TestScheduleId(testId), start) }
+
+        reminderJob.run()
+        drainAll()
+
+        val reminders =
+            query(
+                """
+                SELECT CASE WHEN published_at IS NOT NULL THEN 'published' WHEN suppressed_at IS NOT NULL THEN 'suppressed' END
+                FROM outbox_events WHERE payload->>'testId' = ?1 AND event_type = 'test.reminder.due' ORDER BY id
+                """.trimIndent(),
+                testId.toString(),
+            )
+        assertEquals(listOf("suppressed", "published"), reminders)
     }
 
     @Test
@@ -250,6 +276,8 @@ class TestOutboxIntegrationTest {
                 eventId(remindedId, "test.reminder.due"),
             )
 
+        val committedPayloads = expected.associateWith { payloadOf(it) }
+
         duringOutage { assertEquals(0, relay().drain()) }
         expected.forEach { id -> assertNull(publishedAtEvent(id)) }
         assertTrue(attempts(expected.first()) >= 1)
@@ -257,7 +285,10 @@ class TestOutboxIntegrationTest {
         drainAll()
 
         val deliveries = takeMessages().associateBy { UUID.fromString(mapper.readTree(it.body).get("eventId").asText()) }
-        expected.forEach { id -> assertContract(id, deliveries.getValue(id)) }
+        expected.forEach { id ->
+            assertContract(id, deliveries.getValue(id))
+            assertEquals(committedPayloads.getValue(id), mapper.readTree(deliveries.getValue(id).body).get("payload"))
+        }
     }
 
     @Test
@@ -365,6 +396,22 @@ class TestOutboxIntegrationTest {
         val restarted = relay()
         repeat(50) { if (restarted.drain() == 0) return }
     }
+
+    private fun awaitBlockedOnALock() {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (System.nanoTime() < deadline) {
+            val waiting =
+                query(
+                    "SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+                ).single()!!.toInt()
+            if (waiting > 0) return
+            Thread.sleep(50)
+        }
+        error("the competing mutation never waited on the test row")
+    }
+
+    private fun payloadOf(eventId: UUID) =
+        mapper.readTree(query("SELECT payload::text FROM outbox_events WHERE event_id = ?1", eventId).single())
 
     private fun rootCause(failure: Throwable): Throwable = generateSequence(failure) { it.cause }.last()
 

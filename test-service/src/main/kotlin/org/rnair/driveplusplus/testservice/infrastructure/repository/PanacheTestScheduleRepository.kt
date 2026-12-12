@@ -32,8 +32,13 @@ class PanacheTestScheduleRepository :
 
     override fun findByTestScheduleId(id: TestScheduleId) = findById(id.value)?.let(TestScheduleMapper::toDomain)
 
-    override fun lockByTestScheduleId(id: TestScheduleId) =
-        findById(id.value, LockModeType.PESSIMISTIC_WRITE)?.let(TestScheduleMapper::toDomain)
+    // Refresh, not find: a managed entity would keep state that a bulk update in this transaction already changed.
+    override fun lockByTestScheduleId(id: TestScheduleId): TestSchedule? {
+        getEntityManager().flush()
+        return findById(id.value)
+            ?.also { getEntityManager().refresh(it, LockModeType.PESSIMISTIC_WRITE) }
+            ?.let(TestScheduleMapper::toDomain)
+    }
 
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(TestScheduleMapper::toDomain)
 

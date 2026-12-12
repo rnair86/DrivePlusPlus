@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
 import org.rnair.driveplusplus.testservice.core.models.TestType
 import org.rnair.driveplusplus.testservice.core.repository.TestScheduleRepository
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class TestScheduledPayload(
@@ -36,13 +37,14 @@ class ScheduleTestUseCase(
         location: String?,
         examinerId: UUID?,
     ): TestSchedule {
+        val start = storedPrecision(scheduledAt)
         val test =
             testScheduleRepository.save(
                 TestSchedule(
                     TestScheduleId(UUID.randomUUID()),
                     studentId,
                     testType,
-                    scheduledAt,
+                    start,
                     location,
                     examinerId,
                 ),
@@ -51,7 +53,7 @@ class ScheduleTestUseCase(
             EventEnvelope(
                 eventType = "test.scheduled",
                 source = "test-service",
-                payload = TestScheduledPayload(test.id.value, studentId, testType.name, scheduledAt),
+                payload = TestScheduledPayload(test.id.value, studentId, testType.name, start),
             ),
         )
         return test
@@ -70,21 +72,23 @@ class RescheduleTestUseCase(
     ): TestSchedule {
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         if (existing.status == TestScheduleStatus.COMPLETED) throw TestAlreadyCompletedException(id)
-        val moved = existing.scheduledAt != newTime
+        val start = storedPrecision(newTime)
+        // A queued reminder stays valid only for an open test at the same start.
+        val keepReminder = existing.scheduledAt == start && existing.status != TestScheduleStatus.CANCELLED
         val updated =
             testScheduleRepository.save(
                 existing.copy(
-                    scheduledAt = newTime,
+                    scheduledAt = start,
                     status = TestScheduleStatus.RESCHEDULED,
-                    reminderSentAt = if (moved) null else existing.reminderSentAt,
-                    reminderEventId = if (moved) null else existing.reminderEventId,
+                    reminderSentAt = if (keepReminder) existing.reminderSentAt else null,
+                    reminderEventId = if (keepReminder) existing.reminderEventId else null,
                 ),
             )
         eventPublisher.publish(
             EventEnvelope(
                 eventType = "test.rescheduled",
                 source = "test-service",
-                payload = mapOf("testId" to id.value, "oldTime" to existing.scheduledAt, "newTime" to newTime),
+                payload = mapOf("testId" to id.value, "oldTime" to existing.scheduledAt, "newTime" to start),
             ),
         )
         return updated
@@ -148,6 +152,9 @@ class ListTestsForStudentUseCase(
 ) {
     fun execute(studentId: UUID): List<TestSchedule> = repo.listByStudent(studentId)
 }
+
+/** PostgreSQL keeps microseconds, so a start is compared and published at that precision. */
+private fun storedPrecision(start: Instant): Instant = start.truncatedTo(ChronoUnit.MICROS)
 
 private fun rejectClosed(test: TestSchedule) {
     when (test.status) {

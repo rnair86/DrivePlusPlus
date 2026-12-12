@@ -26,18 +26,19 @@ class TestReminderEligibility(
         val testId = UUID.fromString(payload.get("testId").asText())
         val scheduledAt = Instant.parse(payload.get("scheduledAt").asText())
         val current = lock(testId) ?: return Eligibility.SUPPRESS
-        val upcoming = current.status in OPEN && current.scheduledAt == scheduledAt && current.scheduledAt.isAfter(Instant.now())
+        val upcoming = current.status in OPEN && current.scheduledAt == scheduledAt && current.upcoming
         return if (upcoming && current.reminderEventId == row.eventId) Eligibility.SEND else Eligibility.SUPPRESS
     }
 
     private fun lock(id: UUID): Current? {
         val row =
             entityManager
-                .createNativeQuery("SELECT status, scheduled_at, reminder_event_id FROM test_schedules WHERE id = ?1 FOR UPDATE")
-                .setParameter(1, id)
+                .createNativeQuery(
+                    "SELECT status, scheduled_at, reminder_event_id, scheduled_at > clock_timestamp() FROM test_schedules WHERE id = ?1 FOR UPDATE",
+                ).setParameter(1, id)
                 .resultList
                 .firstOrNull() as Array<*>? ?: return null
-        return Current(row[0] as String, instant(row[1]), row[2] as UUID?)
+        return Current(row[0] as String, instant(row[1]), row[2] as UUID?, row[3] as Boolean)
     }
 
     private fun instant(value: Any?): Instant =
@@ -52,6 +53,7 @@ class TestReminderEligibility(
         val status: String,
         val scheduledAt: Instant,
         val reminderEventId: UUID?,
+        val upcoming: Boolean,
     )
 
     private companion object {
