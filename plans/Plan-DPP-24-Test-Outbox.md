@@ -11,13 +11,13 @@ Test-driven, one behavior at a time: write one failing test, run it, add the sma
 - Add `:dpp-outbox` to `test-service`. Flyway `V1.0.1` creates `outbox_events` with the fresh-table DDL from `design/outbox-reuse-decision.md` 5.1, and `V1.0.2` adds `test_schedules.reminder_event_id`.
 - Delete `RabbitMqEventPublisher` and the `dpp-events-out` channel. Configure `dpp.outbox.*` with `test_user`, and `dpp.outbox.relay.enabled=false` in the deployment configuration. Local compose gets `TEST_OUTBOX_RELAY_ENABLED` (default `false`), like course-service.
 - Mutations (reschedule, cancel, record result) read the test with `SELECT ... FOR UPDATE` (`lockByTestScheduleId`, which refreshes the row under the lock), so a competing mutation re-evaluates the committed state and the losing call throws before it writes an outbox row. Existing transition rules stay, including rescheduling a cancelled test.
-- Rescheduling to a new start clears `reminder_sent_at` and `reminder_event_id`; the same start keeps them.
+- Rescheduling to a new start, or reopening a cancelled test, clears `reminder_sent_at` and `reminder_event_id`; an open test rescheduled to the same start keeps them. Starts are truncated to the microsecond PostgreSQL stores.
 - `FindDueReminderTestsUseCase` claims due tests with one `UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED)` (status `SCHEDULED` or `RESCHEDULED`, start after now and within 24 hours, no reminder), records the reminder event id on the row, and publishes to the outbox in the same transaction. `reminder_sent_at` means queued, not delivered.
-- `TestReminderEligibility` (an `OutboxEligibility` bean) locks the test row in the relay claim transaction and suppresses `test.reminder.due` when the test is missing, cancelled or completed, moved, already started, or no longer points at this reminder event.
+- `TestReminderEligibility` (an `OutboxEligibility` bean) locks the test row in the relay claim transaction and suppresses `test.reminder.due` when the test is missing, cancelled or completed, moved, already started (checked against database time after the lock is held), or no longer points at this reminder event.
 
 Tests:
 
-- `TestUseCasesTest` (unit): mutations use the locked read; reschedule resets reminder bookkeeping only when the start changes.
+- `TestUseCasesTest` (unit): mutations use the locked read; reschedule keeps reminder bookkeeping only for an open test at the same start, and clears it for a new start or a reopened cancelled test; starts are kept to the microsecond.
 - `ReminderUseCaseTest` (unit): the claim, the recorded event id, and the published envelope share one id.
 - `TestOutboxIntegrationTest` (PostgreSQL + RabbitMQ, own schema and exchange): commit and forced rollback for all five producers; competing cancel vs. result emits one event; concurrent reminder runs queue one; moved, cancelled, completed, and started reminders are suppressed; outage -> reschedule -> recovery suppresses the stale reminder; outage keeps the five ids and a new relay publishes them with the original id, routing key, persistent delivery, and payload; the outbox publisher is the only `DomainEventPublisher`.
 - `TestSecurityHttpTest`: rejected calls are checked against the outbox, since the relay is now what publishes.
@@ -47,7 +47,7 @@ Proof for `prove-it-works`: the `:test-service:test` run log, plus a live run of
 - [x] Committed schedule stores `test.scheduled`; a rolled-back schedule stores nothing
 - [x] Reschedule, cancel, and record result commit and roll back with their events
 - [x] Competing cancel and result on one test emit one event
-- [x] Reschedule resets reminder bookkeeping only when the start changes
+- [x] Reschedule keeps reminder bookkeeping only for an open test at the same start
 - [x] Reminder bookkeeping and outbox row commit and roll back together
 - [x] Concurrent reminder runs queue one reminder; past tests are not queued
 - [x] Moved, cancelled, completed, or started reminders are suppressed
