@@ -329,17 +329,16 @@ class PanacheNotificationRepositoriesTest {
         quietHoursStart: LocalTime? = null,
         quietHoursEnd: LocalTime? = null,
         quietHoursSpecified: Boolean = true,
-    ) =
-        PreferenceCacheEntry(
-            userId,
-            NotificationEventType.PAYMENT_DUE,
-            NotificationChannel.EMAIL,
-            enabled,
-            revision,
-            quietHoursStart,
-            quietHoursEnd,
-            quietHoursSpecified,
-        )
+    ) = PreferenceCacheEntry(
+        userId,
+        NotificationEventType.PAYMENT_DUE,
+        NotificationChannel.EMAIL,
+        enabled,
+        revision,
+        quietHoursStart,
+        quietHoursEnd,
+        quietHoursSpecified,
+    )
 
     private fun storedQuietHours(
         repo: PanachePreferenceCacheRepository,
@@ -351,6 +350,7 @@ class PanacheNotificationRepositoriesTest {
                 .createNativeQuery("SELECT quiet_hours_start, quiet_hours_end FROM preference_cache WHERE user_id = ?1")
                 .setParameter(1, userId)
                 .singleResult as Array<*>
+
         fun asLocalTime(value: Any?): LocalTime? =
             when (value) {
                 null -> null

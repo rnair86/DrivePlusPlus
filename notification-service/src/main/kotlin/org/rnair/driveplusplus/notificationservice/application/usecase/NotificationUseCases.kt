@@ -209,19 +209,18 @@ class UpdatePreferenceCacheUseCase(
         quietHoursStart: LocalTime? = null,
         quietHoursEnd: LocalTime? = null,
         quietHoursSpecified: Boolean = true,
-    ) =
-        repository.upsert(
-            PreferenceCacheEntry(
-                userId,
-                eventType,
-                channel,
-                enabled,
-                revision,
-                quietHoursStart,
-                quietHoursEnd,
-                quietHoursSpecified,
-            ),
-        )
+    ) = repository.upsert(
+        PreferenceCacheEntry(
+            userId,
+            eventType,
+            channel,
+            enabled,
+            revision,
+            quietHoursStart,
+            quietHoursEnd,
+            quietHoursSpecified,
+        ),
+    )
 }
 
 @ApplicationScoped

@@ -98,8 +98,7 @@ class PreferenceUpdatedEnvelopeJsonTest {
     private fun json(
         userId: UUID,
         extraFields: String,
-    ) =
-        """
+    ) = """
         {"eventId":"${UUID.randomUUID()}","eventType":"preference.updated","occurredAt":"2026-10-22T12:00:00Z",
          "version":"1.0","source":"notification-preference-service",
          "payload":{"userId":"$userId","eventType":"PAYMENT_DUE","channel":"EMAIL","enabled":true$extraFields}}
