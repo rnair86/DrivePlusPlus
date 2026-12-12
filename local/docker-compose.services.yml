@@ -99,6 +99,7 @@ services:
         SERVICE: notification-service
     environment:
       <<: *java
+      SCHOOL_TIME_ZONE: ${SCHOOL_TIME_ZONE:-America/New_York}
       USER_SERVICE_URL: http://user-service:8080
       NOTIFICATION_SERVICE_CREDENTIAL: ${NOTIFICATION_SERVICE_CREDENTIAL:-local-notification-credential}
       NOTIFICATION_EMAIL_PROVIDER: ${NOTIFICATION_EMAIL_PROVIDER:-logging}

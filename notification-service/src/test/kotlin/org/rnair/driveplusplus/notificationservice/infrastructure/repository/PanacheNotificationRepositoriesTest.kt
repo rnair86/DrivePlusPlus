@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEn
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.PreferenceCacheEntry
 import java.time.Instant
+import java.time.LocalTime
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -238,11 +239,109 @@ class PanacheNotificationRepositoriesTest {
         }
     }
 
+    @Test
+    @TestTransaction
+    fun aSpecifiedQuietHoursWindowIsStoredAndReadable() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+
+        assertTrue(
+            repo.upsert(
+                cacheEntry(userId, enabled = true, revision = 1, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
+            ),
+        )
+
+        val storedEntry = repo.find(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL)
+        assertEquals(LocalTime.of(22, 0), storedEntry?.quietHoursStart)
+        assertEquals(LocalTime.of(7, 0), storedEntry?.quietHoursEnd)
+        assertEquals(LocalTime.of(22, 0) to LocalTime.of(7, 0), storedQuietHours(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun aLegacyEventCannotClearStoredQuietHours() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(
+            cacheEntry(userId, enabled = true, revision = 1, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
+        )
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = false, revision = 2, quietHoursSpecified = false)))
+
+        assertEquals(LocalTime.of(22, 0) to LocalTime.of(7, 0), storedQuietHours(repo, userId))
+        assertFalse(repo.isEnabled(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL))
+    }
+
+    @Test
+    @TestTransaction
+    fun anExplicitClearRemovesStoredQuietHours() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(
+            cacheEntry(userId, enabled = true, revision = 1, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
+        )
+
+        assertTrue(repo.upsert(cacheEntry(userId, enabled = true, revision = 2)))
+
+        assertEquals(null to null, storedQuietHours(repo, userId))
+    }
+
+    @Test
+    @TestTransaction
+    fun anOlderRevisionCannotOverwriteANewerQuietHoursWindow() {
+        val repo = PanachePreferenceCacheRepository()
+        val userId = UUID.randomUUID()
+        repo.upsert(
+            cacheEntry(userId, enabled = true, revision = 3, quietHoursStart = LocalTime.of(22, 0), quietHoursEnd = LocalTime.of(7, 0)),
+        )
+
+        assertFalse(
+            repo.upsert(
+                cacheEntry(userId, enabled = true, revision = 2, quietHoursStart = LocalTime.of(21, 0), quietHoursEnd = LocalTime.of(6, 0)),
+            ),
+        )
+
+        assertEquals(LocalTime.of(22, 0) to LocalTime.of(7, 0), storedQuietHours(repo, userId))
+    }
+
     private fun cacheEntry(
         userId: UUID,
         enabled: Boolean,
         revision: Long,
-    ) = PreferenceCacheEntry(userId, NotificationEventType.PAYMENT_DUE, NotificationChannel.EMAIL, enabled, revision)
+        quietHoursStart: LocalTime? = null,
+        quietHoursEnd: LocalTime? = null,
+        quietHoursSpecified: Boolean = true,
+    ) =
+        PreferenceCacheEntry(
+            userId,
+            NotificationEventType.PAYMENT_DUE,
+            NotificationChannel.EMAIL,
+            enabled,
+            revision,
+            quietHoursStart,
+            quietHoursEnd,
+            quietHoursSpecified,
+        )
+
+    private fun storedQuietHours(
+        repo: PanachePreferenceCacheRepository,
+        userId: UUID,
+    ): Pair<LocalTime?, LocalTime?> {
+        val row =
+            repo
+                .getEntityManager()
+                .createNativeQuery("SELECT quiet_hours_start, quiet_hours_end FROM preference_cache WHERE user_id = ?1")
+                .setParameter(1, userId)
+                .singleResult as Array<*>
+        fun asLocalTime(value: Any?): LocalTime? =
+            when (value) {
+                null -> null
+                is LocalTime -> value
+                is java.sql.Time -> value.toLocalTime()
+                else -> LocalTime.parse(value.toString())
+            }
+        return asLocalTime(row[0]) to asLocalTime(row[1])
+    }
 
     private fun stored(
         repo: PanachePreferenceCacheRepository,
