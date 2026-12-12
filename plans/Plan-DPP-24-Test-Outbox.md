@@ -57,5 +57,5 @@ Proof for `prove-it-works`: the `:test-service:test` run log, plus a live run of
 - [x] Security HTTP test checks the outbox
 - [x] Run `:test-service:test`, spotless, build; rebuild the service image
 - [x] Prove it works (evidence table)
-- [ ] Codex adversarial review and Antigravity review; fix valid findings; re-reviews clear
+- [x] Codex adversarial review and Antigravity review; fix valid findings; re-reviews clear
 - [ ] Open the pull request
