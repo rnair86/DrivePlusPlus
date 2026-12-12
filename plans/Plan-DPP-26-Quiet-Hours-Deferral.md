@@ -175,20 +175,20 @@ API changes, other services' migrations.
 
 ## Execution Checklist
 
-- [ ] Confirm seams and DPP-47 scope with user (TDD rule: no test at an unconfirmed seam)
-- [ ] Red: quiet-hours calculator tests (same-day, overnight, DST spring/fall, equal/one-sided/null windows)
-- [ ] Green: calculator in core; calculator tests pass
-- [ ] Red: `ProcessDomainEventUseCase` defers inside quiet hours, sends outside (fake harness, fixed instants via relative windows or injected clock seam as confirmed)
-- [ ] Green: deferral via claim outcome `DEFERRED` + persisted template values/relevance; no outcome event while deferred
-- [ ] Red: deferred processing rechecks disabled preference, changed quiet hours (re-defer), expired relevance, and sends when due with same provider key
-- [ ] Green: `ProcessDeferredDeliveriesUseCase` + due-row repository query + atomic DEFERRED->CLAIMED transition
-- [ ] Red: preference propagation (producer payload, legacy-absent vs explicit-clear, cache columns)
-- [ ] Green: payload/entity/mapper/upsert changes on both services; snapshot backfill covers existing rows
-- [ ] Green: `SchoolTimeZoneProducer` + `school.time-zone` config in notification-service; relevance instants from DomainEventMapping
-- [ ] Green: `@Scheduled` deferred worker job; add `quarkus-scheduler` dependency
-- [ ] Integration: extend `PanacheNotificationRepositoriesTest` and `NotificationListenerTest`; deferred row survives repository round-trip and due query ordering
-- [ ] Run `./gradlew.bat :notification-service:test :notification-preference-service:test` with local Postgres/RabbitMQ up; rebuild notification image and recreate container after migrations
-- [ ] Prove it works: local run calling the real flow (preference event with quiet hours -> domain event -> DEFERRED row -> due processing -> sent), logs saved under `proof/DPP-26/`, evidence table per acceptance criterion
-- [ ] Code review by Codex (GPT) and Claude Code (Claude), read-only on `git diff origin/main...HEAD` + acceptance criteria; fix valid findings, re-run affected proofs
-- [ ] Update system design doc for the deviations (scheduler job, new statuses/columns, producer payload)
-- [ ] Push `fix/DPP-26-quiet-hours-deferral`, open PR against `main` with evidence table, link PR and DPP-26
+- [x] Confirm seams and DPP-47 scope with user (TDD rule: no test at an unconfirmed seam)
+- [x] Red: quiet-hours calculator tests (same-day, overnight, DST spring/fall, equal/one-sided/null windows)
+- [x] Green: calculator in core; calculator tests pass
+- [x] Red: `ProcessDomainEventUseCase` defers inside quiet hours, sends outside (fake harness, fixed instants via relative windows or injected clock seam as confirmed)
+- [x] Green: deferral via claim outcome `DEFERRED` + persisted template values/relevance; no outcome event while deferred
+- [x] Red: deferred processing rechecks disabled preference, changed quiet hours (re-defer), expired relevance, and sends when due with same provider key
+- [x] Green: `ProcessDeferredDeliveriesUseCase` + due-row repository query + atomic DEFERRED->CLAIMED transition
+- [x] Red: preference propagation (producer payload, legacy-absent vs explicit-clear, cache columns)
+- [x] Green: payload/entity/mapper/upsert changes on both services; snapshot backfill covers existing rows
+- [x] Green: `SchoolTimeZoneProducer` + `school.time-zone` config in notification-service; relevance instants from DomainEventMapping
+- [x] Green: `@Scheduled` deferred worker job; add `quarkus-scheduler` dependency
+- [x] Integration: extend `PanacheNotificationRepositoriesTest` and `NotificationListenerTest`; deferred row survives repository round-trip and due query ordering
+- [x] Run `./gradlew.bat :notification-service:test :notification-preference-service:test` with local Postgres/RabbitMQ up; rebuild notification image and recreate container after migrations
+- [x] Prove it works: local run calling the real flow (preference event with quiet hours -> domain event -> DEFERRED row -> due processing -> sent), logs saved under `proof/DPP-26/`, evidence table per acceptance criterion
+- [x] Code review by Codex (GPT) and Claude Code (Claude), read-only on `git diff origin/main...HEAD` + acceptance criteria; fix valid findings, re-run affected proofs
+- [x] Update system design doc for the deviations (scheduler job, new statuses/columns, producer payload)
+- [x] Push `fix/DPP-26-quiet-hours-deferral`, open PR against `main` with evidence table, link PR and DPP-26
