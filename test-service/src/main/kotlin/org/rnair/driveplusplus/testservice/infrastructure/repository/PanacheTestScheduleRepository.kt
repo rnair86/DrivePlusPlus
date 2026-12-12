@@ -67,14 +67,15 @@ class PanacheTestScheduleRepository :
                 ).setParameter("cutoff", cutoff)
                 .resultList
         entityManager.clear()
-        return claimed.map { findById(it as UUID)!!.let(TestScheduleMapper::toDomain) }
+        if (claimed.isEmpty()) return emptyList()
+        return list("id in ?1", claimed.map { it as UUID }).map(TestScheduleMapper::toDomain)
     }
 
     override fun recordReminderEvent(
         id: TestScheduleId,
         eventId: UUID,
     ) {
-        update("reminderEventId = ?1 where id = ?2", eventId, id.value)
+        findById(id.value)!!.reminderEventId = eventId
     }
 
     override fun updateStatus(

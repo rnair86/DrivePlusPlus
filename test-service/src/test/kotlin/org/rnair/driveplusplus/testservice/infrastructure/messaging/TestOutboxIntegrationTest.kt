@@ -193,15 +193,7 @@ class TestOutboxIntegrationTest {
         reminderJob.run()
         drainAll()
 
-        val reminders =
-            query(
-                """
-                SELECT CASE WHEN published_at IS NOT NULL THEN 'published' WHEN suppressed_at IS NOT NULL THEN 'suppressed' END
-                FROM outbox_events WHERE payload->>'testId' = ?1 AND event_type = 'test.reminder.due' ORDER BY id
-                """.trimIndent(),
-                testId.toString(),
-            )
-        assertEquals(listOf("suppressed", "published"), reminders)
+        assertEquals(listOf("suppressed", "published"), reminderOutcomes(testId))
     }
 
     @Test
@@ -243,16 +235,8 @@ class TestOutboxIntegrationTest {
 
         drainAll()
 
-        val published =
-            query(
-                """
-                SELECT payload->>'scheduledAt' FROM outbox_events
-                WHERE payload->>'testId' = ?1 AND event_type = 'test.reminder.due' AND published_at IS NOT NULL
-                ORDER BY id
-                """.trimIndent(),
-                testId.toString(),
-            )
-        assertEquals(listOf(start), published.map { Instant.parse(it) })
+        assertEquals(listOf("suppressed", "suppressed", "published"), reminderOutcomes(testId))
+        assertEquals(listOf(start, moved, start), reminderStarts(testId))
     }
 
     @Test
@@ -394,8 +378,25 @@ class TestOutboxIntegrationTest {
 
     private fun drainAll() {
         val restarted = relay()
-        repeat(50) { if (restarted.drain() == 0) return }
+        repeat(50) {
+            restarted.drain()
+            if (query("SELECT count(*)::text FROM outbox_events WHERE published_at IS NULL AND suppressed_at IS NULL").single() ==
+                "0"
+            ) {
+                return
+            }
+        }
+        error("pending outbox rows were not drained")
     }
+
+    private fun reminderOutcomes(testId: UUID): List<String?> =
+        query(
+            """
+            SELECT CASE WHEN published_at IS NOT NULL THEN 'published' WHEN suppressed_at IS NOT NULL THEN 'suppressed' ELSE 'pending' END
+            FROM outbox_events WHERE payload->>'testId' = ?1 AND event_type = 'test.reminder.due' ORDER BY id
+            """.trimIndent(),
+            testId.toString(),
+        )
 
     private fun awaitBlockedOnALock() {
         val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()

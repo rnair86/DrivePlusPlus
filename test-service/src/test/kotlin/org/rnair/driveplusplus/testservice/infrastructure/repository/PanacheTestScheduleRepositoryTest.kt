@@ -51,6 +51,9 @@ class PanacheTestScheduleRepositoryTest {
 
         assertEquals(setOf(scheduled.id, rescheduled.id), claimed.map { it.id }.toSet())
         claimed.forEach { assertNotNull(repo.findByTestScheduleId(it.id)?.reminderSentAt) }
+        val eventId = UUID.randomUUID()
+        repo.recordReminderEvent(scheduled.id, eventId)
+        assertEquals(eventId, repo.findByTestScheduleId(scheduled.id)?.reminderEventId)
         assertEquals(emptyList<TestSchedule>(), repo.claimDueReminders(24).filter { it.id in ours })
     }
 
