@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
 
 jobs:
   e2e:
@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 30
     env:
       DPP_BOOTSTRAP_ADMIN_EMAIL: e2e-admin@example.test
-      DPP_BOOTSTRAP_ADMIN_PASSWORD: e2e-admin-pass
       COURSE_OUTBOX_RELAY_ENABLED: "true"
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +29,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+
+      - name: Create a throwaway admin password
+        run: |
+          set -euo pipefail
+          password=$(openssl rand -base64 24 | tr -d '\n')
+          echo "::add-mask::$password"
+          echo "DPP_BOOTSTRAP_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
 
       - name: Generate a throwaway JWT key pair
         run: |

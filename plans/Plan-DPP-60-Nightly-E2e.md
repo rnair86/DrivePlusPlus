@@ -32,4 +32,5 @@ The suite is too slow for every pull request. Running it after merge and nightly
 
 - [x] Add `e2e.yml`
 - [x] Run actionlint
-- [ ] Codex and Antigravity review, then open the pull request
+- [x] Codex review: random masked admin password, and one concurrency group per commit
+- [ ] Antigravity review, then open the pull request
