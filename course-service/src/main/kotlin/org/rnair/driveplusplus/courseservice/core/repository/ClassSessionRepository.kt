@@ -7,7 +7,10 @@ import org.rnair.driveplusplus.courseservice.core.models.SessionId
 interface ClassSessionRepository {
     fun save(session: ClassSession): ClassSession
 
-    fun findBySessionId(id: SessionId): ClassSession?
+    fun findByBatchIdAndSessionId(
+        batchId: BatchId,
+        sessionId: SessionId,
+    ): ClassSession?
 
     fun listByBatch(batchId: BatchId): List<ClassSession>
 }

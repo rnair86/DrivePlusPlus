@@ -26,7 +26,13 @@ class PanacheClassSessionRepository :
         return ClassSessionMapper.toDomain(managed)
     }
 
-    override fun findBySessionId(id: SessionId) = findById(id.value)?.let(ClassSessionMapper::toDomain)
+    override fun findByBatchIdAndSessionId(
+        batchId: BatchId,
+        sessionId: SessionId,
+    ) = find("batchId = ?1 and id = ?2", batchId.value, sessionId.value)
+        .list()
+        .firstOrNull()
+        ?.let(ClassSessionMapper::toDomain)
 
     override fun listByBatch(batchId: BatchId) = find("batchId", batchId.value).list().map(ClassSessionMapper::toDomain)
 }

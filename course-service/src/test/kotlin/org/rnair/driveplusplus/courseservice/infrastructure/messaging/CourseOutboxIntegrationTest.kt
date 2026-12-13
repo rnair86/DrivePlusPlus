@@ -90,7 +90,7 @@ class CourseOutboxIntegrationTest {
         assertEquals(listOf("class.session.scheduled"), types("sessionId", sessionId))
 
         committed {
-            reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
+            reschedule.execute(BatchId(batchId), SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
             sessionId
         }
         assertEquals(listOf("class.session.scheduled", "class.session.rescheduled"), types("sessionId", sessionId))
@@ -100,7 +100,7 @@ class CourseOutboxIntegrationTest {
                 schedule.execute(BatchId(batchId), SESSION_DATE.plusDays(2), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 2").id.value
             }
         committed {
-            cancel.execute(SessionId(cancelledSessionId))
+            cancel.execute(BatchId(batchId), SessionId(cancelledSessionId))
             cancelledSessionId
         }
         assertEquals(listOf("class.session.scheduled", "class.session.cancelled"), types("sessionId", cancelledSessionId))
@@ -143,7 +143,7 @@ class CourseOutboxIntegrationTest {
         )
 
         forcedRollback {
-            reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(7), LocalTime.of(16, 0), LocalTime.of(18, 0))
+            reschedule.execute(BatchId(batchId), SessionId(sessionId), SESSION_DATE.plusDays(7), LocalTime.of(16, 0), LocalTime.of(18, 0))
         }
         assertEquals(SESSION_DATE.plusDays(1).toString(), status("SELECT session_date::text FROM class_sessions WHERE id = ?1", sessionId))
         assertEquals(
@@ -151,7 +151,7 @@ class CourseOutboxIntegrationTest {
             types("sessionId", sessionId),
         )
 
-        forcedRollback { cancel.execute(SessionId(sessionId)) }
+        forcedRollback { cancel.execute(BatchId(batchId), SessionId(sessionId)) }
         assertEquals("PLANNED", status("SELECT status FROM class_sessions WHERE id = ?1", sessionId))
         assertEquals(
             listOf("class.session.scheduled", "class.session.rescheduled"),
@@ -198,8 +198,14 @@ class CourseOutboxIntegrationTest {
             QuarkusTransaction.requiringNew().run {
                 lateEnrollmentId = enroll.execute(fixture.lateStudentId, BatchId(batchId)).id.value
                 withdraw.execute(EnrollmentId(enrollmentId))
-                reschedule.execute(SessionId(sessionId), SESSION_DATE.plusDays(1), LocalTime.of(13, 0), LocalTime.of(15, 0))
-                cancel.execute(SessionId(sessionId))
+                reschedule.execute(
+                    BatchId(batchId),
+                    SessionId(sessionId),
+                    SESSION_DATE.plusDays(1),
+                    LocalTime.of(13, 0),
+                    LocalTime.of(15, 0),
+                )
+                cancel.execute(BatchId(batchId), SessionId(sessionId))
             }
             assertEquals(0, relay(sender).drain())
         } catch (failure: Throwable) {
@@ -283,11 +289,17 @@ class CourseOutboxIntegrationTest {
                     .id.value
             }
         committed {
-            reschedule.execute(SessionId(sessionId), LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+            reschedule.execute(
+                BatchId(CONTRACT_BATCH),
+                SessionId(sessionId),
+                LocalDate.of(2026, 11, 10),
+                LocalTime.of(13, 0),
+                LocalTime.of(15, 0),
+            )
             sessionId
         }
         committed {
-            cancel.execute(SessionId(sessionId))
+            cancel.execute(BatchId(CONTRACT_BATCH), SessionId(sessionId))
             sessionId
         }
 
