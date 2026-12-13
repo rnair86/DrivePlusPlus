@@ -85,6 +85,7 @@ Files:
 - [x] Slice 9: the listener returns after a handled delivery and still propagates a crash.
 - [x] Update the notification-service deviation paragraph.
 - [x] `:notification-service:test` passes.
+- [x] Review fixes: elapsed limit before a retry, broker redelivery leaves a scheduled claim alone, fresh clock before send.
 - [ ] Proof, cross-family review, then the pull request.
 
 ## Task 1: Missing template

@@ -77,7 +77,7 @@ class PanacheNotificationLogRepository :
                 draft.userId,
                 draft.channel,
             ).firstResult() ?: return DeliveryClaim.Skip
-        if (existing.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
+        if (existing.status != DeliveryStatus.CLAIMED || existing.nextAttemptAt != null) return DeliveryClaim.Skip
         return DeliveryClaim.Ready(NotificationLogMapper.toDomain(existing))
     }
 

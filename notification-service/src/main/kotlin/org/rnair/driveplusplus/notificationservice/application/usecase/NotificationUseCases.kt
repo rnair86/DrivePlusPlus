@@ -74,6 +74,15 @@ internal fun publishOutcome(
 
 internal const val MAX_TEMPORARY_ATTEMPTS = 5
 internal val MAX_RETRY_ELAPSED: Duration = Duration.ofHours(1)
+internal const val RETRY_WINDOW_ELAPSED = "retry window elapsed"
+
+internal fun retryWindowElapsed(
+    claimed: NotificationLogEntry,
+    now: Instant,
+): Boolean {
+    val first = claimed.firstAttemptAt ?: return false
+    return now.isAfter(first.plus(MAX_RETRY_ELAPSED))
+}
 
 internal fun retryBackoff(attemptCount: Int): Duration {
     val shift = (attemptCount - 1).coerceIn(0, 3)
@@ -319,13 +328,14 @@ class ProcessDeferredDeliveriesUseCase
         fun execute(
             now: Instant = Instant.now(),
             limit: Int = BATCH_SIZE,
+            clock: () -> Instant = { now },
         ) {
             val staleBefore = now.minus(STALE_CLAIM_AGE)
             notificationLogRepository.dueDeferred(now, limit, staleBefore).forEach { due ->
                 // One bad row (or a crash mid-send, recovered later as a stale claim) must not stop the batch.
                 try {
                     val claimed = notificationLogRepository.claimDeferred(due.id, now, staleBefore) ?: return@forEach
-                    process(claimed, now)
+                    process(claimed, now, clock)
                 } catch (e: RuntimeException) {
                     // The claimed row stays CLAIMED and is recovered once it turns stale.
                 }
@@ -335,6 +345,7 @@ class ProcessDeferredDeliveriesUseCase
         private fun process(
             claimed: NotificationLogEntry,
             now: Instant,
+            clock: () -> Instant,
         ) {
             val cached = preferenceCacheRepository.find(claimed.userId, claimed.eventType, claimed.channel)
             if (cached != null && !cached.enabled) {
@@ -353,12 +364,24 @@ class ProcessDeferredDeliveriesUseCase
                 }
                 return
             }
-            complete(claimed, now) { ownedEntry -> sendOutcome(ownedEntry, now) }
+            if (retryWindowElapsed(claimed, now)) {
+                complete(claimed, now) {
+                    ClaimOutcome(
+                        DeliveryStatus.FAILED,
+                        null,
+                        RETRY_WINDOW_ELAPSED,
+                        attemptCount = claimed.attemptCount,
+                        firstAttemptAt = claimed.firstAttemptAt,
+                    )
+                }
+                return
+            }
+            complete(claimed, now) { ownedEntry -> sendOutcome(ownedEntry, clock) }
         }
 
         private fun sendOutcome(
             claimed: NotificationLogEntry,
-            now: Instant,
+            clock: () -> Instant,
         ): ClaimOutcome {
             val template =
                 templateRepository.find(claimed.eventType, claimed.channel)
@@ -369,13 +392,15 @@ class ProcessDeferredDeliveriesUseCase
                     )
             return when (val lookedUp = recipientEmailLookup.lookup(claimed.userId)) {
                 is EmailLookup.Unavailable -> {
-                    scheduledRetry(
-                        claimed,
-                        now,
-                        ProcessDomainEventUseCase.LOOKUP_UNAVAILABLE,
-                        claimed.templateValues,
-                        claimed.relevantUntil,
-                    )
+                    val attemptAt = clock()
+                    deadlineOutcome(claimed, attemptAt)
+                        ?: scheduledRetry(
+                            claimed,
+                            attemptAt,
+                            ProcessDomainEventUseCase.LOOKUP_UNAVAILABLE,
+                            claimed.templateValues,
+                            claimed.relevantUntil,
+                        )
                 }
 
                 EmailLookup.Missing -> {
@@ -391,31 +416,60 @@ class ProcessDeferredDeliveriesUseCase
                     if (!isUsableEmail(email)) {
                         ClaimOutcome(DeliveryStatus.FAILED, null, ProcessDomainEventUseCase.ADDRESS_UNAVAILABLE)
                     } else {
-                        val recipient = Recipient(claimed.userId, email)
-                        val result =
-                            notificationSender.send(
-                                claimed.channel,
-                                email,
-                                template.renderSubject(recipient, claimed.templateValues),
-                                template.render(recipient, claimed.templateValues),
-                                claimed.providerKey,
-                            )
-                        when {
-                            result.success -> {
-                                ClaimOutcome(DeliveryStatus.SENT, result.providerMessageId, null)
-                            }
+                        val attemptAt = clock()
+                        deadlineOutcome(claimed, attemptAt)
+                            ?: run {
+                                val recipient = Recipient(claimed.userId, email)
+                                val result =
+                                    notificationSender.send(
+                                        claimed.channel,
+                                        email,
+                                        template.renderSubject(recipient, claimed.templateValues),
+                                        template.render(recipient, claimed.templateValues),
+                                        claimed.providerKey,
+                                    )
+                                when {
+                                    result.success -> {
+                                        ClaimOutcome(DeliveryStatus.SENT, result.providerMessageId, null)
+                                    }
 
-                            result.retryable -> {
-                                scheduledRetry(claimed, now, result.error, claimed.templateValues, claimed.relevantUntil)
-                            }
+                                    result.retryable -> {
+                                        scheduledRetry(claimed, attemptAt, result.error, claimed.templateValues, claimed.relevantUntil)
+                                    }
 
-                            else -> {
-                                ClaimOutcome(DeliveryStatus.FAILED, null, result.error)
+                                    else -> {
+                                        ClaimOutcome(DeliveryStatus.FAILED, null, result.error)
+                                    }
+                                }
                             }
-                        }
                     }
                 }
             }
+        }
+
+        private fun deadlineOutcome(
+            claimed: NotificationLogEntry,
+            attemptAt: Instant,
+        ): ClaimOutcome? {
+            if (claimed.relevantUntil != null && !claimed.relevantUntil.isAfter(attemptAt)) {
+                return ClaimOutcome(
+                    DeliveryStatus.EXPIRED,
+                    null,
+                    null,
+                    templateValues = claimed.templateValues,
+                    relevantUntil = claimed.relevantUntil,
+                )
+            }
+            if (retryWindowElapsed(claimed, attemptAt)) {
+                return ClaimOutcome(
+                    DeliveryStatus.FAILED,
+                    null,
+                    RETRY_WINDOW_ELAPSED,
+                    attemptCount = claimed.attemptCount,
+                    firstAttemptAt = claimed.firstAttemptAt,
+                )
+            }
+            return null
         }
 
         private fun complete(

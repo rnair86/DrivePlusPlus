@@ -20,6 +20,10 @@ interface NotificationLogRepository {
 
     fun save(entry: NotificationLogEntry): NotificationLogEntry
 
+    /**
+     * Inserts a new claim, or returns the existing one when a crashed send left it CLAIMED with no
+     * retry schedule. A CLAIMED row that already has a next attempt belongs to the deferred worker.
+     */
     fun beginClaim(
         draft: NotificationLogEntry,
         now: Instant,

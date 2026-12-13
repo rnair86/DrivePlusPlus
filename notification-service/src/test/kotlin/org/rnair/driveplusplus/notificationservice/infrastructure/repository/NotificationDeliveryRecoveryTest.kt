@@ -82,6 +82,48 @@ class NotificationDeliveryRecoveryTest {
     }
 
     @Test
+    fun brokerRedeliveryDoesNotTakeAScheduledRetryClaim() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+                    attemptCount = 1,
+                    firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                )
+            }
+            val owned =
+                repository.claimDeferred(
+                    row.id,
+                    Instant.parse("2026-06-02T15:01:00Z"),
+                    Instant.parse("2026-06-02T14:00:00Z"),
+                )
+            assertEquals(DeliveryStatus.CLAIMED, owned?.status)
+            assertEquals(Instant.parse("2026-06-02T15:01:00Z"), owned?.nextAttemptAt)
+
+            val redelivery =
+                repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T14:00:00Z"))
+            assertEquals(DeliveryClaim.Skip, redelivery)
+
+            val stored =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(DeliveryStatus.CLAIMED, stored.status)
+            assertEquals(Instant.parse("2026-06-02T15:01:00Z"), stored.nextAttemptAt)
+            assertEquals(row.providerKey, stored.providerKey)
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
     fun aScheduledRetrySurvivesANewTransactionAndIsNotClaimedEarly() {
         val sourceEventId = UUID.randomUUID()
         val userId = UUID.randomUUID()

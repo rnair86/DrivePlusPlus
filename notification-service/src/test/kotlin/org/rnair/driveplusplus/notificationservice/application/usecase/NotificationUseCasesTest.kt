@@ -798,7 +798,7 @@ class NotificationUseCasesTest {
 
     @Test
     fun temporaryFailureAfterOneHourIsFinal() {
-        val harness = harness(SendResult(false, null, "provider down", retryable = true))
+        val harness = harness(SendResult(true, "provider-9", null))
         harness.logs.entries +=
             deferredEntry(
                 UUID.randomUUID(),
@@ -809,13 +809,58 @@ class NotificationUseCasesTest {
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:01:00Z"))
 
+        assertTrue(harness.sender.keys.isEmpty())
         val entry = harness.logs.entries.single()
         assertEquals(DeliveryStatus.FAILED, entry.status)
-        assertEquals(2, entry.attemptCount)
+        assertEquals(1, entry.attemptCount)
         assertEquals(null, entry.nextAttemptAt)
-        assertEquals("provider down", entry.errorMessage)
+        assertEquals("retry window elapsed", entry.errorMessage)
         assertEquals(Instant.parse("2026-06-02T10:00:00Z"), entry.firstAttemptAt)
         assertEquals("notification.failed", harness.published.single().eventType)
+    }
+
+    @Test
+    fun reminderThatBecomesStaleBeforeTheProviderCallIsNotSent() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T10:59:00Z"),
+                relevantUntil = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T10:59:00Z"), clock = { Instant.parse("2026-06-02T11:00:30Z") })
+
+        assertTrue(harness.sender.keys.isEmpty())
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.published.isEmpty())
+    }
+
+    @Test
+    fun backoffStartsWhenTheFailureIsRecorded() {
+        val harness = harness(SendResult(false, null, "provider down", retryable = true))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"), clock = { Instant.parse("2026-06-02T11:03:00Z") })
+
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(Instant.parse("2026-06-02T11:04:00Z"), entry.nextAttemptAt)
+        assertEquals(1, entry.attemptCount)
+        assertEquals(Instant.parse("2026-06-02T11:00:00Z"), entry.firstAttemptAt)
     }
 
     @Test
@@ -918,6 +963,37 @@ class NotificationUseCasesTest {
                 .status,
         )
         assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
+    fun redeliveryLeavesAScheduledRetryClaimToTheDeferredWorker() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        val providerKey = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                providerKey,
+                nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+            ).copy(
+                status = DeliveryStatus.CLAIMED,
+                sourceEventId = harness.sourceEventId,
+                claimedAt = Instant.parse("2026-06-02T15:01:00Z"),
+            )
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_SCHEDULED,
+            listOf(Recipient(userId, "student@example.com")),
+            now = Instant.parse("2026-06-02T14:00:00Z"),
+        )
+
+        assertTrue(harness.sender.keys.isEmpty())
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.CLAIMED, entry.status)
+        assertEquals(Instant.parse("2026-06-02T15:01:00Z"), entry.nextAttemptAt)
+        assertEquals(providerKey, entry.providerKey)
     }
 
     @Test
@@ -1204,7 +1280,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
                 return DeliveryClaim.Ready(stored)
             }
             val row = entries[existing]
-            if (row.status != DeliveryStatus.CLAIMED) return DeliveryClaim.Skip
+            if (row.status != DeliveryStatus.CLAIMED || row.nextAttemptAt != null) return DeliveryClaim.Skip
             DeliveryClaim.Ready(row)
         }
 
