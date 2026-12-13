@@ -3,15 +3,20 @@ package org.rnair.driveplusplus.courseservice.infrastructure.repository
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
+import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourseUseCase
 import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -20,8 +25,11 @@ import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
+import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
+import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -29,12 +37,23 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 @QuarkusTest
+// Disposable schema so committed outbox rows stay invisible to the docker course-service relay polling the shared DB.
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class PanacheCourseRepositoriesTest {
     @Inject
     lateinit var updateCourse: UpdateCourseUseCase
 
     @Inject
     lateinit var enroll: EnrollStudentUseCase
+
+    @Inject
+    lateinit var scheduleSession: ScheduleSessionUseCase
+
+    @Inject
+    lateinit var rescheduleSession: RescheduleSessionUseCase
+
+    @Inject
+    lateinit var cancelSession: CancelSessionUseCase
 
     @Test
     @TestTransaction
@@ -220,6 +239,134 @@ class PanacheCourseRepositoriesTest {
 
         assertEquals(BatchStatus.COMPLETED, batches.findByIdForUpdate(saved.id)?.status)
     }
+
+    @Test
+    fun concurrentCancelAndRescheduleNeverPublishesRescheduleForCancelledSession() {
+        val saved = committed { PanacheCourseRepository().save(course("Race theory")) }
+        val batch =
+            committed {
+                PanacheClassBatchRepository().save(
+                    ClassBatch(
+                        BatchId(UUID.randomUUID()),
+                        saved.id,
+                        UUID.randomUUID(),
+                        LocalDate.of(2026, 11, 2),
+                        LocalDate.of(2026, 12, 11),
+                        8,
+                        BatchStatus.SCHEDULED,
+                    ),
+                )
+            }
+        var sessionIdValue: UUID? = null
+        try {
+            val session =
+                committed {
+                    scheduleSession.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), null)
+                }
+            sessionIdValue = session.id.value
+            val holderPid = CompletableFuture<Int>()
+            val waiterPid = CompletableFuture<Int>()
+            val release = CountDownLatch(1)
+            val executor = Executors.newFixedThreadPool(2)
+            try {
+                val held =
+                    executor.submit {
+                        try {
+                            QuarkusTransaction.requiringNew().run {
+                                cancelSession.execute(batch.id, session.id)
+                                PanacheClassSessionRepository().getEntityManager().flush()
+                                holderPid.complete(backendPid())
+                                if (!release.await(30, TimeUnit.SECONDS)) throw AssertionError("cancellation was never released")
+                            }
+                        } catch (failure: Throwable) {
+                            holderPid.completeExceptionally(failure)
+                            throw failure
+                        }
+                    }
+                val pid = holderPid.get(20, TimeUnit.SECONDS)
+                val waiter =
+                    executor.submit<Result<Unit>> {
+                        try {
+                            QuarkusTransaction.requiringNew().run {
+                                if (!waiterPid.isDone) waiterPid.complete(backendPid())
+                                rescheduleSession.execute(
+                                    batch.id,
+                                    session.id,
+                                    LocalDate.of(2026, 11, 10),
+                                    LocalTime.of(13, 0),
+                                    LocalTime.of(15, 0),
+                                )
+                            }
+                            Result.success(Unit)
+                        } catch (failure: Throwable) {
+                            if (!waiterPid.isDone) waiterPid.completeExceptionally(failure)
+                            Result.failure(failure)
+                        }
+                    }
+                val waiting = waiterPid.get(20, TimeUnit.SECONDS)
+                var blocked = false
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+                while (System.nanoTime() < deadline) {
+                    if (waiter.isDone) break
+                    if (holderBlocks(pid, waiting)) {
+                        blocked = true
+                        break
+                    }
+                    Thread.sleep(20)
+                }
+                try {
+                    assertTrue(blocked, "reschedule finished without waiting for the cancellation lock")
+                } finally {
+                    release.countDown()
+                }
+                held.get(30, TimeUnit.SECONDS)
+
+                val rescheduleResult = waiter.get(30, TimeUnit.SECONDS)
+                assertTrue(
+                    rescheduleResult.exceptionOrNull() is SessionNotPlannedException,
+                    rescheduleResult.toString(),
+                )
+                val stored =
+                    committed {
+                        PanacheClassSessionRepository().findByBatchIdAndSessionId(batch.id, session.id)
+                    }
+                assertEquals(SessionStatus.CANCELLED, stored?.status)
+                assertEquals(LocalDate.of(2026, 11, 3), stored?.sessionDate)
+                assertEquals(LocalTime.of(9, 0), stored?.startTime)
+                assertEquals(LocalTime.of(11, 0), stored?.endTime)
+                assertEquals(0, countBySessionEvent(session.id.value.toString(), "class.session.rescheduled"))
+                assertEquals(1, countBySessionEvent(session.id.value.toString(), "class.session.cancelled"))
+            } finally {
+                release.countDown()
+                executor.shutdownNow()
+            }
+        } finally {
+            committed {
+                val em = PanacheCourseRepository().getEntityManager()
+                em
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'sessionId' = ?1")
+                    .setParameter(1, sessionIdValue.toString())
+                    .executeUpdate()
+                em.createNativeQuery("DELETE FROM class_sessions WHERE batch_id = ?1").setParameter(1, batch.id.value).executeUpdate()
+                em.createNativeQuery("DELETE FROM class_batches WHERE id = ?1").setParameter(1, batch.id.value).executeUpdate()
+                em.createNativeQuery("DELETE FROM courses WHERE id = ?1").setParameter(1, saved.id.value).executeUpdate()
+            }
+        }
+    }
+
+    private fun countBySessionEvent(
+        sessionId: String,
+        eventType: String,
+    ): Long =
+        committed {
+            PanacheCourseRepository()
+                .getEntityManager()
+                .createNativeQuery(
+                    "SELECT count(*) FROM outbox_events WHERE payload->>'sessionId' = ?1 AND event_type = ?2",
+                ).setParameter(1, sessionId)
+                .setParameter(2, eventType)
+                .singleResult as Number
+        }.toLong()
 
     private fun course(
         title: String,

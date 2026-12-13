@@ -2,11 +2,15 @@ package org.rnair.driveplusplus.courseservice.core.exceptions
 
 import com.rnair.drivingplusplus.commons.error.ConflictException
 import com.rnair.drivingplusplus.commons.error.NotFoundException
+import com.rnair.drivingplusplus.commons.error.ValidationException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
+import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 class CourseNotFoundException(
@@ -42,3 +46,19 @@ class EnrollmentNotFoundException(
 class SessionNotFoundException(
     id: SessionId,
 ) : NotFoundException("Session not found: ${id.value}")
+
+class SessionOutsideBatchRangeException(
+    date: LocalDate,
+    batchStart: LocalDate,
+    batchEnd: LocalDate,
+) : ValidationException("Session date $date is outside batch range $batchStart to $batchEnd")
+
+class InvalidSessionIntervalException(
+    start: LocalTime,
+    end: LocalTime,
+) : ValidationException("Session end $end must be after start $start")
+
+class SessionNotPlannedException(
+    id: SessionId,
+    status: SessionStatus,
+) : ConflictException("Session ${id.value} is $status")
