@@ -74,6 +74,12 @@ class PanacheAppointmentRepository :
 
     override fun findByAppointmentId(id: AppointmentId) = findById(id.value)?.let(AppointmentMapper::toDomain)
 
+    override fun findByAppointmentIdForUpdate(id: AppointmentId) =
+        find("id", id.value)
+            .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+            .firstResult()
+            ?.let(AppointmentMapper::toDomain)
+
     override fun overlapsExisting(
         instructorId: UUID,
         startAt: Instant,

@@ -196,6 +196,18 @@ class DomainEventMappingTest {
         assertNull(DomainEventMapping.supersededAppointment(payload("appointmentId" to appointmentId)))
     }
 
+    @Test
+    fun anEndTimeOnlyRescheduleSupersedesNothing() {
+        val payload =
+            payload(
+                "appointmentId" to UUID.randomUUID(),
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-03T14:00:00Z",
+            )
+
+        assertNull(DomainEventMapping.supersededAppointment(payload))
+    }
+
     private fun payload(vararg fields: Pair<String, Any>) =
         JsonNodeFactory.instance.objectNode().apply {
             fields.forEach { (name, value) -> put(name, value.toString()) }

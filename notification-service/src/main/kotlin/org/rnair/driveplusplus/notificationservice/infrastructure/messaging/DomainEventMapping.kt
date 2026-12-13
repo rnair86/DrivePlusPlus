@@ -117,10 +117,15 @@ object DomainEventMapping {
         payload: JsonNode,
     ): UUID? = if (eventType == "appointment.reminder.due") uuid(payload, "appointmentId") else null
 
-    /** The appointment and superseded start from an `appointment.rescheduled` payload. */
+    /**
+     * The appointment and superseded start from an `appointment.rescheduled` payload.
+     * An end-time-only reschedule keeps the start, so it supersedes nothing.
+     */
     fun supersededAppointment(payload: JsonNode): Pair<UUID, Instant>? {
         val appointmentId = uuid(payload, "appointmentId") ?: return null
         val oldStart = instant(payload, "oldStart") ?: return null
+        val newStart = instant(payload, "newStart") ?: return null
+        if (newStart == oldStart) return null
         return appointmentId to oldStart
     }
 

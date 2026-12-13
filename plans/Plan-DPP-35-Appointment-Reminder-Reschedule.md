@@ -31,7 +31,7 @@ The claim and the outbox eligibility check (DPP-22) already make the producer ra
 - `recordReminderEvent` signature change breaks mockk stubs in tests; update them in the same slice.
 - Flyway: only add V11, never edit applied migrations. Tests run against the shared local PostgreSQL, so the notification-service image must be rebuilt and the container recreated in the same session.
 - Expiring CLAIMED reminder rows races an in-flight send: `withOwnedClaim` requires status CLAIMED, so an expired row's owner outcome update matches 0 rows and nothing is sent after expiry wins the row lock.
-- A reschedule event processed before the deferred row exists cannot expire it (narrow ordering race on the appointment-events queue); the row still expires at the original start via `relevantUntil`.
+- A reschedule event processed before the deferred row exists (or before it carries `relevant_until`) cannot expire it (narrow ordering race on the appointment-events queue); the row then expires only at the original start, so it can still be sent with the old time before that. Known gap, recorded for the PR; closing it needs the superseded start remembered or rechecked at send time. Rows deferred before V11 have a null `appointment_id` and are likewise not expired by a later move.
 - Clock source: `claimDueReminders` uses DB time for the lower bound and app time for the cutoff; left as is (same host locally, unchanged by this ticket's criteria).
 - Cancellation of a deferred reminder is the same shape but outside DPP-35's acceptance criteria; noted as a follow-up, not implemented.
 

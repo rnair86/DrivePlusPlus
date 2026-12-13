@@ -11,6 +11,12 @@ interface AppointmentRepository {
 
     fun findByAppointmentId(id: AppointmentId): Appointment?
 
+    /**
+     * Loads the appointment with its row locked for the caller's transaction, so a concurrent
+     * reminder claim cannot change the reminder bookkeeping between this read and the save.
+     */
+    fun findByAppointmentIdForUpdate(id: AppointmentId): Appointment?
+
     fun overlapsExisting(
         instructorId: UUID,
         startAt: Instant,
