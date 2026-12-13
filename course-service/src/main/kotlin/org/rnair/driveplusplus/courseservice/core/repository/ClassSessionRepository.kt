@@ -12,5 +12,10 @@ interface ClassSessionRepository {
         sessionId: SessionId,
     ): ClassSession?
 
+    fun findByBatchIdAndSessionIdForUpdate(
+        batchId: BatchId,
+        sessionId: SessionId,
+    ): ClassSession? // infra implements with SELECT ... FOR UPDATE
+
     fun listByBatch(batchId: BatchId): List<ClassSession>
 }

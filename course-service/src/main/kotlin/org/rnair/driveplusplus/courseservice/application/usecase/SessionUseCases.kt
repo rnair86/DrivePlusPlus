@@ -5,7 +5,10 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidSessionIntervalException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionOutsideBatchRangeException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
@@ -43,6 +46,8 @@ class ScheduleSessionUseCase(
         location: String?,
     ): ClassSession {
         val batch = batchRepository.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
+        validateSessionDate(batch, date)
+        validateSessionInterval(start, end)
         val session =
             sessionRepository.save(
                 ClassSession(
@@ -101,8 +106,11 @@ class RescheduleSessionUseCase(
         newEnd: LocalTime,
     ): ClassSession {
         val existing =
-            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
+            sessionRepository.findByBatchIdAndSessionIdForUpdate(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
+        validateSessionDate(batch, newDate)
+        validateSessionInterval(newStart, newEnd)
+        requirePlanned(existing)
         val updated = sessionRepository.save(existing.copy(sessionDate = newDate, startTime = newStart, endTime = newEnd))
         eventPublisher.publish(
             EventEnvelope(
@@ -148,8 +156,9 @@ class CancelSessionUseCase(
         sessionId: SessionId,
     ) {
         val existing =
-            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
+            sessionRepository.findByBatchIdAndSessionIdForUpdate(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
+        requirePlanned(existing)
         sessionRepository.save(existing.copy(status = SessionStatus.CANCELLED))
         eventPublisher.publish(
             EventEnvelope(
@@ -167,6 +176,26 @@ class CancelSessionUseCase(
             ),
         )
     }
+}
+
+private fun validateSessionDate(
+    batch: ClassBatch,
+    date: LocalDate,
+) {
+    if (date.isBefore(batch.startDate) || date.isAfter(batch.endDate)) {
+        throw SessionOutsideBatchRangeException(date, batch.startDate, batch.endDate)
+    }
+}
+
+private fun validateSessionInterval(
+    start: LocalTime,
+    end: LocalTime,
+) {
+    if (!end.isAfter(start)) throw InvalidSessionIntervalException(start, end)
+}
+
+private fun requirePlanned(session: ClassSession) {
+    if (session.status != SessionStatus.PLANNED) throw SessionNotPlannedException(session.id, session.status)
 }
 
 private fun sessionAudience(

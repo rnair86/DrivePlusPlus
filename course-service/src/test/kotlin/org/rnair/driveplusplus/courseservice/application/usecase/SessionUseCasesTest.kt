@@ -12,7 +12,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidSessionIntervalException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionOutsideBatchRangeException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
@@ -91,6 +94,72 @@ class SessionUseCasesTest {
     }
 
     @Test
+    fun schedulesSessionOnEitherBatchBoundaryDate() {
+        val batchId = BatchId(UUID.fromString("00000000-0000-0000-0000-000000004001"))
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { batchRepository.findByBatchId(batchId) } returns batch(batchId, instructorId)
+        every { enrollmentRepository.listActiveStudentIds(batchId) } returns emptyList()
+        every { sessionRepository.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+        val useCase = ScheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        assertEquals(
+            LocalDate.of(2026, 11, 2),
+            useCase.execute(batchId, LocalDate.of(2026, 11, 2), LocalTime.of(9, 0), LocalTime.of(11, 0), null).sessionDate,
+        )
+        assertEquals(
+            LocalDate.of(2026, 12, 11),
+            useCase.execute(batchId, LocalDate.of(2026, 12, 11), LocalTime.of(9, 0), LocalTime.of(11, 0), null).sessionDate,
+        )
+    }
+
+    @Test
+    fun rejectsSchedulingOutsideBatchRange() {
+        val batchId = BatchId(UUID.fromString("00000000-0000-0000-0000-000000004001"))
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { batchRepository.findByBatchId(batchId) } returns batch(batchId, instructorId)
+        val useCase = ScheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        assertThrows<SessionOutsideBatchRangeException> {
+            useCase.execute(batchId, LocalDate.of(2026, 11, 1), LocalTime.of(9, 0), LocalTime.of(11, 0), null)
+        }
+        assertThrows<SessionOutsideBatchRangeException> {
+            useCase.execute(batchId, LocalDate.of(2026, 12, 12), LocalTime.of(9, 0), LocalTime.of(11, 0), null)
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsSchedulingWhenEndIsNotAfterStart() {
+        val batchId = BatchId(UUID.fromString("00000000-0000-0000-0000-000000004001"))
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { batchRepository.findByBatchId(batchId) } returns batch(batchId, instructorId)
+        val useCase = ScheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        assertThrows<InvalidSessionIntervalException> {
+            useCase.execute(batchId, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(9, 0), null)
+        }
+        assertThrows<InvalidSessionIntervalException> {
+            useCase.execute(batchId, LocalDate.of(2026, 11, 3), LocalTime.of(11, 0), LocalTime.of(9, 0), null)
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
     fun reschedulesSessionAndPublishesRescheduledEvent() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000004101")
@@ -101,7 +170,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
         every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
         every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns listOf(studentId)
         every { sessionRepository.save(any()) } answers { firstArg() }
@@ -139,7 +208,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) } returns null
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(batchId, sessionId) } returns null
 
         assertThrows<SessionNotFoundException> {
             RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
@@ -162,7 +231,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(otherBatchId, session.id) } returns null
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(otherBatchId, session.id) } returns null
 
         assertThrows<SessionNotFoundException> {
             RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher).execute(
@@ -187,7 +256,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
         every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
         every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns withdrawnOnly
         every { sessionRepository.save(any()) } answers { firstArg() }
@@ -214,7 +283,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(session.batchId, session.id) } returns session
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
         every { batchRepository.findByBatchId(session.batchId) } returns null
 
         assertThrows<BatchNotFoundException> {
@@ -233,7 +302,7 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(otherBatchId, session.id) } returns null
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(otherBatchId, session.id) } returns null
 
         assertThrows<SessionNotFoundException> {
             CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
@@ -251,11 +320,95 @@ class SessionUseCasesTest {
         val sessionRepository = mockk<ClassSessionRepository>()
         val enrollmentRepository = mockk<EnrollmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) } returns null
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(batchId, sessionId) } returns null
 
         assertThrows<SessionNotFoundException> {
             CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
                 .execute(batchId, sessionId)
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsReschedulingOutsideBatchRange() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val session = session()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+        val useCase = RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        assertThrows<SessionOutsideBatchRangeException> {
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 11, 1), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        }
+        assertThrows<SessionOutsideBatchRangeException> {
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 12, 12), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsReschedulingWhenEndIsNotAfterStart() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val session = session()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+        val useCase = RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        assertThrows<InvalidSessionIntervalException> {
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(13, 0))
+        }
+        assertThrows<InvalidSessionIntervalException> {
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(15, 0), LocalTime.of(13, 0))
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsReschedulingHeldOrCancelledSession() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val useCase = RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+        every { batchRepository.findByBatchId(any()) } returns batch(BatchId(UUID.randomUUID()), instructorId)
+
+        listOf(SessionStatus.HELD, SessionStatus.CANCELLED).forEach { status ->
+            val session = session().copy(status = status)
+            every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
+            assertThrows<SessionNotPlannedException> {
+                useCase.execute(session.batchId, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+            }
+        }
+        verify(exactly = 0) { sessionRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsCancellingHeldOrCancelledSession() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val useCase = CancelSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+        every { batchRepository.findByBatchId(any()) } returns batch(BatchId(UUID.randomUUID()), instructorId)
+
+        listOf(SessionStatus.HELD, SessionStatus.CANCELLED).forEach { status ->
+            val session = session().copy(status = status)
+            every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
+            assertThrows<SessionNotPlannedException> { useCase.execute(session.batchId, session.id) }
         }
         verify(exactly = 0) { sessionRepository.save(any()) }
         verify(exactly = 0) { publisher.publish(any()) }

@@ -7,13 +7,17 @@ import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
+import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
+import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
 import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheClassBatchRepository
 import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheClassSessionRepository
@@ -96,6 +100,61 @@ class SessionChangeRepositoryTest {
         assertEquals(listOf(activeStudentId, instructorId), roster(events.sent[2]))
         assertEquals(
             listOf("class.session.scheduled", "class.session.rescheduled", "class.session.cancelled"),
+            events.sent.map { it.eventType },
+        )
+    }
+
+    @Test
+    @TestTransaction
+    fun cancelledAndHeldSessionsCannotBeRescheduledOrCancelledAgain() {
+        events.sent.clear()
+        val courseId = CourseId(UUID.randomUUID())
+        courses.save(
+            Course(courseId, "States", "States", CourseType.THEORY, 10, BigDecimal("100.00")),
+        )
+        val batch =
+            batches.save(
+                ClassBatch(
+                    BatchId(UUID.randomUUID()),
+                    courseId,
+                    UUID.randomUUID(),
+                    LocalDate.of(2026, 11, 2),
+                    LocalDate.of(2026, 12, 11),
+                ),
+            )
+        val session =
+            schedule.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
+        cancel.execute(batch.id, session.id)
+
+        assertThrows<SessionNotPlannedException> {
+            reschedule.execute(batch.id, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        }
+        assertThrows<SessionNotPlannedException> { cancel.execute(batch.id, session.id) }
+
+        val held =
+            sessions.save(
+                ClassSession(
+                    SessionId(UUID.randomUUID()),
+                    batch.id,
+                    LocalDate.of(2026, 11, 4),
+                    LocalTime.of(9, 0),
+                    LocalTime.of(11, 0),
+                    null,
+                    SessionStatus.HELD,
+                ),
+            )
+        assertThrows<SessionNotPlannedException> {
+            reschedule.execute(batch.id, held.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        }
+        assertThrows<SessionNotPlannedException> { cancel.execute(batch.id, held.id) }
+
+        val stored = sessions.findByBatchIdAndSessionId(batch.id, session.id)!!
+        assertEquals(SessionStatus.CANCELLED, stored.status)
+        assertEquals(LocalDate.of(2026, 11, 3), stored.sessionDate)
+        assertEquals(LocalTime.of(9, 0), stored.startTime)
+        assertEquals(SessionStatus.HELD, sessions.findByBatchIdAndSessionId(batch.id, held.id)?.status)
+        assertEquals(
+            listOf("class.session.scheduled", "class.session.cancelled"),
             events.sent.map { it.eventType },
         )
     }

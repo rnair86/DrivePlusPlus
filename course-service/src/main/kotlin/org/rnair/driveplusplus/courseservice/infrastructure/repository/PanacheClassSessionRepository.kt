@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.courseservice.infrastructure.repository
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
@@ -32,6 +33,14 @@ class PanacheClassSessionRepository :
     ) = find("batchId = ?1 and id = ?2", batchId.value, sessionId.value)
         .list()
         .firstOrNull()
+        ?.let(ClassSessionMapper::toDomain)
+
+    override fun findByBatchIdAndSessionIdForUpdate(
+        batchId: BatchId,
+        sessionId: SessionId,
+    ) = find("batchId = ?1 and id = ?2", batchId.value, sessionId.value)
+        .withLock(LockModeType.PESSIMISTIC_WRITE)
+        .firstResult()
         ?.let(ClassSessionMapper::toDomain)
 
     override fun listByBatch(batchId: BatchId) = find("batchId", batchId.value).list().map(ClassSessionMapper::toDomain)

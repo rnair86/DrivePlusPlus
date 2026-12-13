@@ -598,6 +598,120 @@ class CourseSecurityHttpTest {
         assertEquals(outboxTotalBefore, count("SELECT COUNT(*) FROM outbox_events"))
     }
 
+    @Test
+    fun invalidSessionDatesTimesAndStateChangesReturn422Or409AndLeaveSessionUnchanged() {
+        val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d185"))
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+
+        listOf(
+            """{"sessionDate":"2026-11-01","startTime":"09:00:00","endTime":"11:00:00"}""",
+            """{"sessionDate":"2026-12-12","startTime":"09:00:00","endTime":"11:00:00"}""",
+            """{"sessionDate":"2026-11-03","startTime":"09:00:00","endTime":"09:00:00"}""",
+            """{"sessionDate":"2026-11-03","startTime":"11:00:00","endTime":"09:00:00"}""",
+        ).forEach { body ->
+            given()
+                .auth()
+                .oauth2(admin)
+                .contentType(ContentType.JSON)
+                .body(body)
+                .`when`()
+                .post("/api/v1/batches/${fixture.batchId}/sessions")
+                .then()
+                .statusCode(422)
+        }
+        listOf("2026-11-02", "2026-12-11").forEach { date ->
+            val created =
+                UUID.fromString(
+                    given()
+                        .auth()
+                        .oauth2(admin)
+                        .contentType(ContentType.JSON)
+                        .body("""{"sessionDate":"$date","startTime":"09:00:00","endTime":"11:00:00"}""")
+                        .`when`()
+                        .post("/api/v1/batches/${fixture.batchId}/sessions")
+                        .then()
+                        .statusCode(201)
+                        .extract()
+                        .path<String>("id"),
+                )
+            sessionIds += created
+        }
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"sessionDate":"2026-12-12","startTime":"09:00:00","endTime":"11:00:00"}""")
+            .`when`()
+            .put("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(422)
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"sessionDate":"2026-11-06","startTime":"13:00:00","endTime":"13:00:00"}""")
+            .`when`()
+            .put("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(422)
+        assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("2026-11-03", storedText("SELECT session_date::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"sessionDate":"2026-11-06","startTime":"13:00:00","endTime":"15:00:00"}""")
+            .`when`()
+            .put("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(200)
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(204)
+        given()
+            .auth()
+            .oauth2(admin)
+            .contentType(ContentType.JSON)
+            .body("""{"sessionDate":"2026-11-07","startTime":"13:00:00","endTime":"15:00:00"}""")
+            .`when`()
+            .put("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/batches/${fixture.batchId}/sessions/${fixture.sessionId}")
+            .then()
+            .statusCode(409)
+
+        assertEquals("CANCELLED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("2026-11-06", storedText("SELECT session_date::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(
+            1,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text) AND event_type='class.session.rescheduled'",
+                fixture.sessionId,
+            ),
+        )
+        assertEquals(
+            1,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text) AND event_type='class.session.cancelled'",
+                fixture.sessionId,
+            ),
+        )
+        assertEquals(
+            2,
+            count("SELECT COUNT(*) FROM class_sessions WHERE batch_id = ?1 AND status = 'PLANNED'", fixture.batchId),
+        )
+    }
+
     private inner class Fixture(
         seed: UUID,
         val studentId: UUID = UUID.fromString("00000000-0000-0000-0000-${seed.toString().takeLast(12)}"),
