@@ -15,4 +15,4 @@
   - [x] Verify: full `:course-service:test` + spotless check pass; start local infra (`docker compose -f local/docker-compose.infrastructure.yml up -d`) if not already up for Quarkus tests
   - [x] Prove-it-works evidence table against every DPP-33 acceptance criterion
   - [x] Code reviews: Codex reviewer and Claude reviewer (separate model families, read-only, on `git diff origin/main...HEAD` + acceptance criteria); fix valid findings, re-run affected proofs, re-review until clean
-  - [ ] PR against `main` titled `fix(DPP-33): validate course session dates, times, and state changes`; link Jira DPP-33, comment PR link on ticket; leave ticket In Progress until merged
+  - [x] PR against `main` titled `fix(DPP-33): validate course session dates, times, and state changes`; link Jira DPP-33, comment PR link on ticket; leave ticket In Progress until merged
