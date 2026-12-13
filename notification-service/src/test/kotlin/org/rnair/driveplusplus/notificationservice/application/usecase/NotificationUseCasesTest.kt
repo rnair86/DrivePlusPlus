@@ -805,7 +805,11 @@ class NotificationUseCasesTest {
                 NotificationEventType.TEST_SCHEDULED,
                 UUID.randomUUID(),
                 nextAttemptAt = Instant.parse("2026-06-02T11:01:00Z"),
-            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+            ).copy(
+                attemptCount = 1,
+                firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"),
+                retryBudgetStartedAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:01:00Z"))
 
@@ -829,7 +833,11 @@ class NotificationUseCasesTest {
                 NotificationEventType.TEST_SCHEDULED,
                 UUID.randomUUID(),
                 nextAttemptAt = Instant.parse("2026-06-02T11:01:00Z"),
-            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+            ).copy(
+                attemptCount = 1,
+                firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"),
+                retryBudgetStartedAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
         harness.cache.upsert(
             PreferenceCacheEntry(
                 userId,
@@ -862,7 +870,11 @@ class NotificationUseCasesTest {
                 NotificationEventType.TEST_SCHEDULED,
                 UUID.randomUUID(),
                 nextAttemptAt = Instant.parse("2026-06-02T10:59:00Z"),
-            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+            ).copy(
+                attemptCount = 1,
+                firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"),
+                retryBudgetStartedAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T10:59:00Z"), clock = { Instant.parse("2026-06-02T11:01:00Z") })
 
@@ -880,6 +892,97 @@ class NotificationUseCasesTest {
                 .single()
                 .errorMessage,
         )
+    }
+
+    @Test
+    fun quietHoursWaitingDoesNotConsumeTheRetryBudget() {
+        val harness = harness(SendResult(false, null, "provider down", retryable = true))
+        val userId = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+            )
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(6, 0),
+                java.time.LocalTime.of(9, 0),
+                true,
+            ),
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        val waiting = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, waiting.status)
+        assertEquals(Instant.parse("2026-06-02T13:00:00Z"), waiting.nextAttemptAt)
+        assertEquals(null, waiting.retryBudgetStartedAt)
+        assertTrue(harness.sender.keys.isEmpty())
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T13:00:00Z"))
+
+        assertEquals(1, harness.sender.keys.size)
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(1, entry.attemptCount)
+        assertEquals(Instant.parse("2026-06-02T13:01:00Z"), entry.nextAttemptAt)
+        assertEquals(Instant.parse("2026-06-02T13:00:00Z"), entry.retryBudgetStartedAt)
+    }
+
+    @Test
+    fun quietHoursDeferralRestartsTheRetryBudget() {
+        val harness = harness(SendResult(false, null, "provider down", retryable = true))
+        val userId = UUID.randomUUID()
+        val providerKey = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                providerKey,
+                nextAttemptAt = Instant.parse("2026-06-03T02:00:00Z"),
+            ).copy(
+                attemptCount = 1,
+                firstAttemptAt = Instant.parse("2026-06-03T01:59:00Z"),
+                retryBudgetStartedAt = Instant.parse("2026-06-03T01:59:00Z"),
+            )
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(22, 0),
+                java.time.LocalTime.of(7, 0),
+                true,
+            ),
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-03T02:00:00Z"))
+
+        val waiting = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, waiting.status)
+        assertEquals(Instant.parse("2026-06-03T11:00:00Z"), waiting.nextAttemptAt)
+        assertEquals(null, waiting.retryBudgetStartedAt)
+        assertEquals(Instant.parse("2026-06-03T01:59:00Z"), waiting.firstAttemptAt)
+        assertEquals(1, waiting.attemptCount)
+        assertTrue(harness.sender.keys.isEmpty())
+
+        harness.deferred.execute(now = Instant.parse("2026-06-03T11:00:00Z"))
+
+        assertEquals(listOf(providerKey), harness.sender.keys)
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.DEFERRED, entry.status)
+        assertEquals(2, entry.attemptCount)
+        assertEquals(Instant.parse("2026-06-03T11:02:00Z"), entry.nextAttemptAt)
+        assertEquals(Instant.parse("2026-06-03T11:00:00Z"), entry.retryBudgetStartedAt)
     }
 
     @Test
@@ -944,7 +1047,11 @@ class NotificationUseCasesTest {
                 NotificationEventType.TEST_SCHEDULED,
                 UUID.randomUUID(),
                 nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
-            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+            ).copy(
+                attemptCount = 1,
+                firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"),
+                retryBudgetStartedAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
@@ -1387,6 +1494,8 @@ private class InMemoryNotificationLog : NotificationLogRepository {
                     relevantUntil = outcome.relevantUntil,
                     attemptCount = outcome.attemptCount ?: row.attemptCount,
                     firstAttemptAt = outcome.firstAttemptAt ?: row.firstAttemptAt,
+                    retryBudgetStartedAt =
+                        if (outcome.updateRetryBudget) outcome.retryBudgetStartedAt else row.retryBudgetStartedAt,
                 )
             outcome
         }

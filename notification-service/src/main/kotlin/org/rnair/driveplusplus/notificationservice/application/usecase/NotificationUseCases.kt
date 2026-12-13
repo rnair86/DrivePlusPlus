@@ -80,8 +80,8 @@ internal fun retryWindowElapsed(
     claimed: NotificationLogEntry,
     now: Instant,
 ): Boolean {
-    val first = claimed.firstAttemptAt ?: return false
-    return now.isAfter(first.plus(MAX_RETRY_ELAPSED))
+    val started = claimed.retryBudgetStartedAt ?: return false
+    return now.isAfter(started.plus(MAX_RETRY_ELAPSED))
 }
 
 internal fun retryBackoff(attemptCount: Int): Duration {
@@ -97,8 +97,10 @@ internal fun scheduledRetry(
     relevantUntil: Instant?,
 ): ClaimOutcome {
     val attempts = claimed.attemptCount + 1
-    val first = claimed.firstAttemptAt ?: now
-    if (attempts >= MAX_TEMPORARY_ATTEMPTS || now.isAfter(first.plus(MAX_RETRY_ELAPSED))) {
+    val started = claimed.retryBudgetStartedAt ?: now
+    val firstAttemptAt = claimed.firstAttemptAt ?: now
+    val budgetExpired = now.isAfter(started.plus(MAX_RETRY_ELAPSED))
+    if (attempts >= MAX_TEMPORARY_ATTEMPTS || budgetExpired) {
         return ClaimOutcome(
             status = DeliveryStatus.FAILED,
             providerMessageId = null,
@@ -106,7 +108,9 @@ internal fun scheduledRetry(
             templateValues = templateValues,
             relevantUntil = relevantUntil,
             attemptCount = attempts,
-            firstAttemptAt = first,
+            firstAttemptAt = firstAttemptAt,
+            retryBudgetStartedAt = started,
+            updateRetryBudget = true,
         )
     }
     return ClaimOutcome(
@@ -117,7 +121,9 @@ internal fun scheduledRetry(
         templateValues = templateValues,
         relevantUntil = relevantUntil,
         attemptCount = attempts,
-        firstAttemptAt = first,
+        firstAttemptAt = firstAttemptAt,
+        retryBudgetStartedAt = started,
+        updateRetryBudget = true,
     )
 }
 
@@ -185,6 +191,7 @@ class ProcessDomainEventUseCase
                                 nextAllowed,
                                 templateValues,
                                 relevantUntil,
+                                updateRetryBudget = true,
                             )
                         }
                     }
@@ -373,7 +380,15 @@ class ProcessDeferredDeliveriesUseCase
                 QuietHoursCalculator.nextAllowedSendTime(attemptAt, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
             if (nextAllowed != null) {
                 complete(claimed, now) {
-                    ClaimOutcome(DeliveryStatus.DEFERRED, null, null, nextAllowed, claimed.templateValues, claimed.relevantUntil)
+                    ClaimOutcome(
+                        DeliveryStatus.DEFERRED,
+                        null,
+                        null,
+                        nextAllowed,
+                        claimed.templateValues,
+                        claimed.relevantUntil,
+                        updateRetryBudget = true,
+                    )
                 }
                 return
             }

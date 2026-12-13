@@ -105,7 +105,8 @@ class PanacheNotificationLogRepository :
                     SET status = ?2, provider_message_id = ?3, error_message = ?4,
                         next_attempt_at = ?6, template_values = ?7, relevant_until = ?8,
                         attempt_count = COALESCE(?9, attempt_count),
-                        first_attempt_at = COALESCE(?10, first_attempt_at)
+                        first_attempt_at = COALESCE(?10, first_attempt_at),
+                        retry_budget_started_at = CASE WHEN ?12 THEN ?11 ELSE retry_budget_started_at END
                     WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
                     """.trimIndent(),
                 ).setParameter(1, id)
@@ -118,6 +119,8 @@ class PanacheNotificationLogRepository :
                 .setParameter(8, outcome.relevantUntil)
                 .setParameter(9, outcome.attemptCount)
                 .setParameter(10, outcome.firstAttemptAt)
+                .setParameter(11, outcome.retryBudgetStartedAt)
+                .setParameter(12, outcome.updateRetryBudget)
                 .executeUpdate() == 1
         if (!updated) return null
         entity.status = outcome.status
@@ -128,6 +131,7 @@ class PanacheNotificationLogRepository :
         entity.relevantUntil = outcome.relevantUntil
         if (outcome.attemptCount != null) entity.attemptCount = outcome.attemptCount
         if (outcome.firstAttemptAt != null) entity.firstAttemptAt = outcome.firstAttemptAt
+        if (outcome.updateRetryBudget) entity.retryBudgetStartedAt = outcome.retryBudgetStartedAt
         return outcome
     }
 

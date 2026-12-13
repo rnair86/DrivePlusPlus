@@ -60,4 +60,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "attempt_count")
     var attemptCount: Int = 0
+
+    @Column(name = "retry_budget_started_at")
+    var retryBudgetStartedAt: Instant? = null
 }

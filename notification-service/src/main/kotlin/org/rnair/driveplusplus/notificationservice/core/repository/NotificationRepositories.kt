@@ -118,6 +118,8 @@ data class ClaimOutcome(
     val relevantUntil: Instant? = null,
     val attemptCount: Int? = null,
     val firstAttemptAt: Instant? = null,
+    val retryBudgetStartedAt: Instant? = null,
+    val updateRetryBudget: Boolean = false,
 )
 
 sealed interface DeliveryClaim {

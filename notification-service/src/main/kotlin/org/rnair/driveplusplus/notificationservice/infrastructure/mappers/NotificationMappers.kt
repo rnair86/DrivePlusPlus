@@ -33,6 +33,7 @@ object NotificationLogMapper {
             relevantUntil = entity.relevantUntil,
             firstAttemptAt = entity.firstAttemptAt,
             attemptCount = entity.attemptCount,
+            retryBudgetStartedAt = entity.retryBudgetStartedAt,
         )
 
     fun toEntity(entry: NotificationLogEntry) =
@@ -53,6 +54,7 @@ object NotificationLogMapper {
             relevantUntil = entry.relevantUntil
             firstAttemptAt = entry.firstAttemptAt
             attemptCount = entry.attemptCount
+            retryBudgetStartedAt = entry.retryBudgetStartedAt
         }
 }
 

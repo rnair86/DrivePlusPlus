@@ -30,6 +30,7 @@ data class NotificationLogEntry(
     val relevantUntil: Instant? = null,
     val firstAttemptAt: Instant? = null,
     val attemptCount: Int = 0,
+    val retryBudgetStartedAt: Instant? = null,
 )
 
 data class PreferenceCacheEntry(

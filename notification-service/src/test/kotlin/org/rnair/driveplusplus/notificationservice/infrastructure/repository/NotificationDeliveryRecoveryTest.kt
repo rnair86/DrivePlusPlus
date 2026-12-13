@@ -159,6 +159,58 @@ class NotificationDeliveryRecoveryTest {
     }
 
     @Test
+    fun retryBudgetSurvivesAndCanBeClearedWithoutMovingTheDedupClock() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+                    attemptCount = 1,
+                    firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                    retryBudgetStartedAt = Instant.parse("2026-06-02T15:00:00Z"),
+                    updateRetryBudget = true,
+                )
+            }
+            val scheduled =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(Instant.parse("2026-06-02T15:00:00Z"), scheduled.retryBudgetStartedAt)
+
+            val owned =
+                repository.claimDeferred(
+                    row.id,
+                    Instant.parse("2026-06-02T15:01:00Z"),
+                    Instant.parse("2026-06-02T14:00:00Z"),
+                )
+            assertEquals(DeliveryStatus.CLAIMED, owned?.status)
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:01:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = null,
+                    nextAttemptAt = Instant.parse("2026-06-02T19:00:00Z"),
+                    updateRetryBudget = true,
+                )
+            }
+            val cleared =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(null, cleared.retryBudgetStartedAt)
+            assertEquals(Instant.parse("2026-06-02T15:00:00Z"), cleared.firstAttemptAt)
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
     fun aFinalFailureIsNotRetried() {
         val sourceEventId = UUID.randomUUID()
         val userId = UUID.randomUUID()
