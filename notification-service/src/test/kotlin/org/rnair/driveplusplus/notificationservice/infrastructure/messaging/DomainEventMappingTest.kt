@@ -167,6 +167,35 @@ class DomainEventMappingTest {
         assertNull(DomainEventMapping.relevantUntil("test.reminder.due", payload("scheduledAt" to "not-a-time"), zone))
     }
 
+    @Test
+    fun appointmentRemindersCarryTheirAppointmentId() {
+        val appointmentId = UUID.randomUUID()
+
+        assertEquals(
+            appointmentId,
+            DomainEventMapping.appointmentId("appointment.reminder.due", payload("appointmentId" to appointmentId)),
+        )
+        assertNull(DomainEventMapping.appointmentId("appointment.created", payload("appointmentId" to appointmentId)))
+        assertNull(DomainEventMapping.appointmentId("appointment.reminder.due", payload()))
+    }
+
+    @Test
+    fun rescheduledAppointmentsNameTheSupersededStart() {
+        val appointmentId = UUID.randomUUID()
+        val payload =
+            payload(
+                "appointmentId" to appointmentId,
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-04T14:00:00Z",
+            )
+
+        assertEquals(
+            appointmentId to java.time.Instant.parse("2026-11-03T14:00:00Z"),
+            DomainEventMapping.supersededAppointment(payload),
+        )
+        assertNull(DomainEventMapping.supersededAppointment(payload("appointmentId" to appointmentId)))
+    }
+
     private fun payload(vararg fields: Pair<String, Any>) =
         JsonNodeFactory.instance.objectNode().apply {
             fields.forEach { (name, value) -> put(name, value.toString()) }

@@ -33,7 +33,7 @@ class ReminderUseCaseTest {
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.claimDueReminders(24) } returns listOf(appointment)
-        every { repo.recordReminderEvent(appointment.id, any()) } just runs
+        every { repo.recordReminderEvent(appointment.id, any(), appointment.startAt) } returns true
         every { publisher.publish(capture(envelope)) } just runs
 
         FindDueReminderAppointmentsUseCase(repo, publisher).execute()
@@ -46,6 +46,29 @@ class ReminderUseCaseTest {
         assertEquals(appointment.startAt, payload.startAt)
         assertEquals("School gate", payload.pickupLocation)
         verify(exactly = 1) { repo.claimDueReminders(24) }
-        verify(exactly = 1) { repo.recordReminderEvent(appointment.id, envelope.captured.eventId) }
+        verify(exactly = 1) { repo.recordReminderEvent(appointment.id, envelope.captured.eventId, appointment.startAt) }
+    }
+
+    @Test
+    fun doesNotPublishWhenTheClaimedScheduleIsNoLongerCurrent() {
+        val appointment =
+            Appointment(
+                id = AppointmentId(UUID.fromString("00000000-0000-0000-0000-000000009311")),
+                studentId = UUID.fromString("00000000-0000-0000-0000-000000009312"),
+                instructorId = UUID.fromString("00000000-0000-0000-0000-000000009313"),
+                vehicleId = null,
+                startAt = Instant.parse("2026-11-02T14:00:00Z"),
+                endAt = Instant.parse("2026-11-02T15:00:00Z"),
+                pickupLocation = null,
+            )
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.claimDueReminders(24) } returns listOf(appointment)
+        every { repo.recordReminderEvent(appointment.id, any(), appointment.startAt) } returns false
+        every { publisher.publish(any()) } just runs
+
+        FindDueReminderAppointmentsUseCase(repo, publisher).execute()
+
+        verify(exactly = 0) { publisher.publish(any()) }
     }
 }

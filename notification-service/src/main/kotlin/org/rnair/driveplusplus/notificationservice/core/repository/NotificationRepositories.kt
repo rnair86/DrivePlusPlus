@@ -69,6 +69,15 @@ interface NotificationLogRepository {
         now: Instant,
         staleBefore: Instant,
     ): NotificationLogEntry?
+
+    /**
+     * Expires pending appointment-reminder rows that name [scheduledStart] for [appointmentId]:
+     * the appointment moved, so that start is no longer relevant. Returns the rows expired.
+     */
+    fun expireDeferredAppointmentReminders(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+    ): Int
 }
 
 interface PreferenceCacheRepository {

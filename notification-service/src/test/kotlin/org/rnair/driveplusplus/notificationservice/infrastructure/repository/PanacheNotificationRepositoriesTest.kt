@@ -464,6 +464,45 @@ class PanacheNotificationRepositoriesTest {
         assertEquals(Instant.parse("2026-06-02T11:06:00Z"), reclaimed?.claimedAt)
     }
 
+    @Test
+    @TestTransaction
+    fun expiringDeferredAppointmentRemindersOnlyTouchesTheSupersededSchedule() {
+        val repo = PanacheNotificationLogRepository()
+        val appointmentId = UUID.randomUUID()
+        val oldStart = Instant.parse("2026-06-02T14:00:00Z")
+
+        fun reminder(
+            subject: UUID,
+            relevantUntil: Instant,
+            status: DeliveryStatus = DeliveryStatus.DEFERRED,
+        ) = entry(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+            eventType = NotificationEventType.APPOINTMENT_REMINDER,
+            channel = NotificationChannel.EMAIL,
+            status = status,
+            providerMessageId = null,
+            appointmentId = subject,
+            relevantUntil = relevantUntil,
+            nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+        )
+        val superseded = reminder(appointmentId, oldStart)
+        val movedAgain = reminder(appointmentId, oldStart.plusSeconds(3600))
+        val otherAppointment = reminder(UUID.randomUUID(), oldStart)
+        val alreadySent = reminder(appointmentId, oldStart, DeliveryStatus.SENT)
+        listOf(superseded, movedAgain, otherAppointment, alreadySent).forEach(repo::save)
+
+        val expired = repo.expireDeferredAppointmentReminders(appointmentId, oldStart)
+
+        assertEquals(1, expired)
+        // The expiry ran in its own transaction; drop this test's persistence context to reload.
+        repo.getEntityManager().clear()
+        val byId = repo.history(null, NotificationEventType.APPOINTMENT_REMINDER, null, null).associateBy { it.id }
+        assertEquals(DeliveryStatus.EXPIRED, byId[superseded.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[movedAgain.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[otherAppointment.id]?.status)
+        assertEquals(DeliveryStatus.SENT, byId[alreadySent.id]?.status)
+        assertEquals(appointmentId, byId[movedAgain.id]?.appointmentId)
+    }
+
     private fun entry(
         sourceEventId: UUID,
         userId: UUID,

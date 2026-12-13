@@ -180,12 +180,19 @@ class PanacheAppointmentRepository :
     override fun recordReminderEvent(
         id: AppointmentId,
         eventId: UUID,
-    ) {
-        getEntityManager()
-            .createNativeQuery("UPDATE appointments SET reminder_event_id = ?1 WHERE id = ?2")
-            .setParameter(1, eventId)
-            .setParameter(2, id.value)
-            .executeUpdate()
+        scheduledStart: Instant,
+    ): Boolean {
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    "UPDATE appointments SET reminder_event_id = ?1 WHERE id = ?2 AND start_at = ?3 AND reminder_sent_at IS NOT NULL",
+                ).setParameter(1, eventId)
+                .setParameter(2, id.value)
+                .setParameter(3, scheduledStart)
+                .executeUpdate() == 1
+        // The native update bypassed the persistence context; drop it so later reads reload the row.
+        getEntityManager().clear()
+        return updated
     }
 
     private fun instant(value: Any?): Instant = instantOrNull(value) ?: error("Unexpected timestamp ${value?.javaClass?.name}")
@@ -198,17 +205,6 @@ class PanacheAppointmentRepository :
             is java.time.OffsetDateTime -> value.toInstant()
             else -> error("Unexpected timestamp ${value.javaClass.name}")
         }
-
-    override fun findStartingWithinWithNoReminderSent(withinHours: Long): List<Appointment> {
-        val cutoff = Instant.now().plus(withinHours, ChronoUnit.HOURS)
-        return find("startAt <= ?1 and reminderSentAt is null and status = ?2", cutoff, AppointmentStatus.CONFIRMED)
-            .list()
-            .map(AppointmentMapper::toDomain)
-    }
-
-    override fun markReminderSent(id: AppointmentId) {
-        update("reminderSentAt = ?1 where id = ?2", Instant.now(), id.value)
-    }
 
     private companion object {
         const val OVERLAP_CONSTRAINT = "appointments_no_instructor_overlap"

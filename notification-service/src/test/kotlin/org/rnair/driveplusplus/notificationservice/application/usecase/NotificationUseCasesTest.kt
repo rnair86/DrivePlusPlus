@@ -1088,6 +1088,49 @@ class NotificationUseCasesTest {
     )
 
     @Test
+    fun deferredAppointmentReminderExpiresWhenTheAppointmentMoves() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val appointmentId = UUID.randomUUID()
+        val oldStart = Instant.parse("2026-06-02T14:00:00Z")
+        val superseded =
+            deferredEntry(UUID.randomUUID(), NotificationEventType.APPOINTMENT_REMINDER, UUID.randomUUID(), oldStart)
+                .copy(appointmentId = appointmentId, relevantUntil = oldStart)
+        val otherAppointment =
+            deferredEntry(UUID.randomUUID(), NotificationEventType.APPOINTMENT_REMINDER, UUID.randomUUID(), oldStart)
+                .copy(appointmentId = UUID.randomUUID(), relevantUntil = oldStart)
+        harness.logs.entries += listOf(superseded, otherAppointment)
+
+        harness.process.expireDeferredAppointmentReminder(appointmentId, oldStart)
+
+        val byId = harness.logs.entries.associateBy { it.id }
+        assertEquals(DeliveryStatus.EXPIRED, byId[superseded.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[otherAppointment.id]?.status)
+    }
+
+    @Test
+    fun appointmentRemindersAreLoggedAgainstTheirAppointment() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val appointmentId = UUID.randomUUID()
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.APPOINTMENT_REMINDER,
+            listOf(recipient),
+            relevantUntil = Instant.parse("2026-06-02T16:00:00Z"),
+            appointmentId = appointmentId,
+            now = Instant.parse("2026-06-02T10:00:00Z"),
+        )
+
+        assertEquals(
+            appointmentId,
+            harness.logs.entries
+                .single()
+                .appointmentId,
+        )
+    }
+
+    @Test
     fun staleReminderArrivingOutsideQuietHoursExpiresWithoutSending() {
         val harness = harness(SendResult(true, "provider-1", null))
         val recipient = Recipient(UUID.randomUUID(), "student@example.com")
@@ -1446,6 +1489,27 @@ private class InMemoryNotificationLog : NotificationLogRepository {
         entries += entry
         return entry
     }
+
+    override fun expireDeferredAppointmentReminders(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+    ): Int =
+        synchronized(entries) {
+            var expired = 0
+            for (index in entries.indices) {
+                val row = entries[index]
+                if (
+                    row.eventType == NotificationEventType.APPOINTMENT_REMINDER &&
+                    row.appointmentId == appointmentId &&
+                    row.relevantUntil == scheduledStart &&
+                    (row.status == DeliveryStatus.DEFERRED || row.status == DeliveryStatus.CLAIMED)
+                ) {
+                    entries[index] = row.copy(status = DeliveryStatus.EXPIRED)
+                    expired++
+                }
+            }
+            expired
+        }
 
     override fun beginClaim(
         draft: NotificationLogEntry,

@@ -111,6 +111,19 @@ object DomainEventMapping {
             }
         }
 
+    /** The appointment a reminder names, so its log rows can be expired if the lesson moves. */
+    fun appointmentId(
+        eventType: String,
+        payload: JsonNode,
+    ): UUID? = if (eventType == "appointment.reminder.due") uuid(payload, "appointmentId") else null
+
+    /** The appointment and superseded start from an `appointment.rescheduled` payload. */
+    fun supersededAppointment(payload: JsonNode): Pair<UUID, Instant>? {
+        val appointmentId = uuid(payload, "appointmentId") ?: return null
+        val oldStart = instant(payload, "oldStart") ?: return null
+        return appointmentId to oldStart
+    }
+
     private fun instant(
         payload: JsonNode,
         field: String,

@@ -57,8 +57,8 @@ class PanacheNotificationLogRepository :
                     """
                     INSERT INTO notification_log (
                         id, user_id, source_event_id, event_type, channel, status,
-                        provider_message_id, sent_at, error_message, provider_key, claimed_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6)
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8)
                     ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
                     """.trimIndent(),
                 ).setParameter(1, draft.id)
@@ -68,6 +68,7 @@ class PanacheNotificationLogRepository :
                 .setParameter(5, draft.channel.name)
                 .setParameter(6, now)
                 .setParameter(7, draft.providerKey)
+                .setParameter(8, draft.appointmentId)
                 .executeUpdate() == 1
         if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
         val existing =
@@ -176,6 +177,22 @@ class PanacheNotificationLogRepository :
         getEntityManager().refresh(entity)
         return NotificationLogMapper.toDomain(entity)
     }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun expireDeferredAppointmentReminders(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+    ): Int =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                UPDATE notification_log SET status = 'EXPIRED'
+                WHERE appointment_id = ?1 AND event_type = 'APPOINTMENT_REMINDER'
+                  AND relevant_until = ?2 AND status IN ('DEFERRED', 'CLAIMED')
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .executeUpdate()
 
     override fun history(
         userId: UUID?,

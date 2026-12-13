@@ -63,4 +63,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "retry_budget_started_at")
     var retryBudgetStartedAt: Instant? = null
+
+    @Column(name = "appointment_id")
+    var appointmentId: UUID? = null
 }

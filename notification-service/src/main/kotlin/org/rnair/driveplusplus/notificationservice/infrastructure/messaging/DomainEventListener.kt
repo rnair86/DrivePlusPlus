@@ -49,6 +49,12 @@ class DomainEventListener(
     private fun decode(message: JsonObject) = message.mapTo(DomainEventEnvelope::class.java)
 
     fun dispatch(envelope: DomainEventEnvelope) {
+        if (envelope.eventType == "appointment.rescheduled") {
+            DomainEventMapping.supersededAppointment(envelope.payload)?.let { (appointmentId, oldStart) ->
+                processDomainEventUseCase.expireDeferredAppointmentReminder(appointmentId, oldStart)
+            }
+            return
+        }
         val mapped = DomainEventMapping.map(envelope.eventType, envelope.payload) ?: return
         processDomainEventUseCase.execute(
             envelope.eventId,
@@ -56,6 +62,7 @@ class DomainEventListener(
             mapped.second,
             DomainEventMapping.templateValues(envelope.eventType, envelope.payload),
             DomainEventMapping.relevantUntil(envelope.eventType, envelope.payload, schoolZone),
+            DomainEventMapping.appointmentId(envelope.eventType, envelope.payload),
         )
     }
 }

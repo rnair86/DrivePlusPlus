@@ -148,6 +148,7 @@ class ProcessDomainEventUseCase
             recipients: List<Recipient>,
             templateValues: Map<String, String> = emptyMap(),
             relevantUntil: Instant? = null,
+            appointmentId: UUID? = null,
             now: Instant = Instant.now(),
         ) {
             val channel = NotificationChannel.EMAIL
@@ -155,14 +156,14 @@ class ProcessDomainEventUseCase
             recipients.forEach { recipient ->
                 val cached = preferenceCacheRepository.find(recipient.userId, eventType, channel)
                 if (cached != null && !cached.enabled) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null) }
                     }
                     return@forEach
                 }
                 if (relevantUntil != null && !relevantUntil.isAfter(now)) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
                     }
@@ -170,7 +171,7 @@ class ProcessDomainEventUseCase
                 }
                 val template = templateRepository.find(eventType, channel)
                 if (template == null) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) {
                             ClaimOutcome(DeliveryStatus.FAILED, null, templateUnavailable(eventType, channel))
@@ -181,7 +182,7 @@ class ProcessDomainEventUseCase
                 val nextAllowed =
                     QuietHoursCalculator.nextAllowedSendTime(now, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
                 if (nextAllowed != null) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) {
                             ClaimOutcome(
@@ -199,7 +200,7 @@ class ProcessDomainEventUseCase
                 }
                 val lookedUp = recipientEmailLookup.lookup(recipient.userId)
                 if (lookedUp is EmailLookup.Unavailable) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ownedEntry ->
                             scheduledRetry(ownedEntry, now, LOOKUP_UNAVAILABLE, templateValues, relevantUntil)
@@ -210,7 +211,7 @@ class ProcessDomainEventUseCase
                 ready += ReadyDelivery(recipient, template, lookedUp)
             }
             ready.forEach { delivery ->
-                val claim = claim(delivery.recipient, sourceEventId, eventType, channel, now)
+                val claim = claim(delivery.recipient, sourceEventId, eventType, channel, appointmentId, now)
                 if (claim !is DeliveryClaim.Ready) return@forEach
                 owned(claim.entry, now) { ownedEntry ->
                     when (val lookedUp = delivery.lookup) {
@@ -253,6 +254,15 @@ class ProcessDomainEventUseCase
             }
         }
 
+        /** The appointment moved away from [scheduledStart], so its deferred reminder is obsolete. */
+        @Transactional
+        fun expireDeferredAppointmentReminder(
+            appointmentId: UUID,
+            scheduledStart: Instant,
+        ) {
+            notificationLogRepository.expireDeferredAppointmentReminders(appointmentId, scheduledStart)
+        }
+
         private fun owned(
             claimed: NotificationLogEntry,
             now: Instant,
@@ -267,10 +277,22 @@ class ProcessDomainEventUseCase
             sourceEventId: UUID,
             eventType: NotificationEventType,
             channel: NotificationChannel,
+            appointmentId: UUID?,
             now: Instant,
         ): DeliveryClaim =
             notificationLogRepository.beginClaim(
-                logEntry(recipient, sourceEventId, eventType, channel, DeliveryStatus.CLAIMED, null, null, UUID.randomUUID(), now),
+                logEntry(
+                    recipient,
+                    sourceEventId,
+                    eventType,
+                    channel,
+                    DeliveryStatus.CLAIMED,
+                    null,
+                    null,
+                    UUID.randomUUID(),
+                    now,
+                    appointmentId,
+                ),
                 now,
             )
 
@@ -296,6 +318,7 @@ class ProcessDomainEventUseCase
             errorMessage: String?,
             providerKey: UUID,
             claimedAt: Instant,
+            appointmentId: UUID? = null,
         ) = NotificationLogEntry(
             id = UUID.randomUUID(),
             userId = recipient.userId,
@@ -308,6 +331,7 @@ class ProcessDomainEventUseCase
             errorMessage = errorMessage,
             providerKey = providerKey,
             claimedAt = claimedAt,
+            appointmentId = appointmentId,
         )
     }
 

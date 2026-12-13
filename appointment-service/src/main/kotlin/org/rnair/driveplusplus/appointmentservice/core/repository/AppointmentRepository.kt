@@ -25,18 +25,19 @@ interface AppointmentRepository {
         to: Instant?,
     ): List<Appointment>
 
-    fun findStartingWithinWithNoReminderSent(withinHours: Long): List<Appointment>
-
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinHours: Long): List<Appointment>
 
-    /** Points the appointment at the reminder event this transaction is about to store. */
+    /**
+     * Points the appointment at the reminder event this transaction is about to store, but only
+     * while [scheduledStart] is still the current start and the reminder was claimed for it.
+     * Returns false when the schedule has moved on, so a stale job publishes nothing.
+     */
     fun recordReminderEvent(
         id: AppointmentId,
         eventId: UUID,
-    )
-
-    fun markReminderSent(id: AppointmentId)
+        scheduledStart: Instant,
+    ): Boolean
 
     fun updateStatus(
         id: AppointmentId,

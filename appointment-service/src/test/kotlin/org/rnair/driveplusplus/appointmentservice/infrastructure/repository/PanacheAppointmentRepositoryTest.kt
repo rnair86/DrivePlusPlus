@@ -202,42 +202,50 @@ class PanacheAppointmentRepositoryTest {
 
     @Test
     @TestTransaction
-    fun dueRemindersSkipSentCancelledAndFarFutureAppointments() {
+    fun claimDueRemindersTakesUpcomingConfirmedAndRescheduledAppointmentsOnlyOnce() {
         val repo = PanacheAppointmentRepository()
-        val due =
+        val now = Instant.now()
+
+        fun due(
+            startAt: Instant,
+            status: AppointmentStatus = AppointmentStatus.CONFIRMED,
+        ) = appointment(UUID.randomUUID(), startAt, startAt.plusSeconds(3600), status)
+        val confirmed = repo.save(due(now.plusSeconds(3600)))
+        val rescheduled = repo.save(due(now.plusSeconds(7200), AppointmentStatus.RESCHEDULED))
+        val justInsideWindow = repo.save(due(now.plusSeconds(24 * 3600 - 60)))
+        repo.save(due(now.minusSeconds(3600)))
+        repo.save(due(now.plusSeconds(3600), AppointmentStatus.COMPLETED))
+        repo.save(due(now.plusSeconds(3600), AppointmentStatus.CANCELLED))
+        repo.save(due(now.plusSeconds(25 * 3600)))
+        repo.save(due(now.plusSeconds(3600)).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")))
+
+        val claimed = repo.claimDueReminders(24).filter { it.id in setOf(confirmed.id, rescheduled.id, justInsideWindow.id) }
+
+        assertEquals(setOf(confirmed.id, rescheduled.id, justInsideWindow.id), claimed.map { it.id }.toSet())
+        assertEquals(emptyList<Appointment>(), repo.claimDueReminders(24).filter { it.id == confirmed.id })
+    }
+
+    @Test
+    @TestTransaction
+    fun recordingAReminderEventForAStaleScheduleLeavesTheAppointmentUntouched() {
+        val repo = PanacheAppointmentRepository()
+        val start = Instant.now().plusSeconds(3600)
+        val reminded =
             repo.save(
-                appointment(
-                    UUID.randomUUID(),
-                    Instant.now().plusSeconds(3600),
-                    Instant.now().plusSeconds(7200),
-                ),
+                appointment(UUID.randomUUID(), start, start.plusSeconds(3600))
+                    .copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")),
             )
-        repo.save(
-            appointment(
-                UUID.randomUUID(),
-                Instant.now().plusSeconds(3600),
-                Instant.now().plusSeconds(7200),
-            ).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")),
-        )
-        repo.save(
-            appointment(
-                UUID.randomUUID(),
-                Instant.now().plusSeconds(3600),
-                Instant.now().plusSeconds(7200),
-                AppointmentStatus.CANCELLED,
-            ),
-        )
-        repo.save(
-            appointment(
-                UUID.randomUUID(),
-                Instant.now().plusSeconds(60 * 60 * 48),
-                Instant.now().plusSeconds(60 * 60 * 49),
-            ),
-        )
+        val staleEventId = UUID.randomUUID()
+        // The claimed schedule comes back from the database, whose timestamps carry
+        // microsecond precision; compare against the stored start, not the in-memory one.
+        val storedStart = repo.findByAppointmentId(reminded.id)!!.startAt
 
-        val dueIds = repo.findStartingWithinWithNoReminderSent(24).map { it.id }
+        assertFalse(repo.recordReminderEvent(reminded.id, staleEventId, storedStart.plusSeconds(3600)))
+        assertEquals(null, repo.findByAppointmentId(reminded.id)?.reminderEventId)
 
-        assertEquals(listOf(due.id), dueIds)
+        val currentEventId = UUID.randomUUID()
+        assertTrue(repo.recordReminderEvent(reminded.id, currentEventId, storedStart))
+        assertEquals(currentEventId, repo.findByAppointmentId(reminded.id)?.reminderEventId)
     }
 
     @Test
