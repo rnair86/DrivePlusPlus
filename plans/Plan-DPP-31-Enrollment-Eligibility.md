@@ -65,4 +65,5 @@ Eligibility is a domain rule on the enrollment use case, beside the capacity and
 - [x] `:course-service:test` passes with local PostgreSQL and RabbitMQ up.
 - [x] Live enroll call: success on an active scheduled batch, and a rejection with no enrollment row and no enrollment event.
 - [x] Codex review finding: replace the table-level lock assertion with a two-transaction deactivation test.
-- [ ] Re-review the fix, then open the pull request.
+- [x] Antigravity review: same lock test, plus flush and clear before the locked batch read.
+- [ ] Re-review the fixes, then open the pull request.

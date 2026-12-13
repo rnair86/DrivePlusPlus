@@ -178,7 +178,7 @@ class PanacheCourseRepositoriesTest {
             assertEquals(
                 0L,
                 count(
-                    "SELECT count(*) FROM outbox_events WHERE payload->>'studentId' = ?1",
+                    "SELECT count(*) FROM outbox_events WHERE event_type = 'course.enrollment.created' AND payload->>'studentId' = ?1",
                     studentId.toString(),
                 ),
             )
@@ -213,6 +213,9 @@ class PanacheCourseRepositoriesTest {
                     BatchStatus.COMPLETED,
                 ),
             )
+        val em = batches.getEntityManager()
+        em.flush()
+        em.clear()
 
         assertEquals(BatchStatus.COMPLETED, batches.findByIdForUpdate(saved.id)?.status)
     }
