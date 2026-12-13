@@ -14,9 +14,12 @@ import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.AlreadyEnrolledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchAtCapacityException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotScheduledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
@@ -42,7 +45,7 @@ class EnrollmentUseCasesTest {
         val repos = repos()
 
         every { repos.batches.findByIdForUpdate(batch.id) } returns batch
-        every { repos.courses.findByCourseId(batch.courseId) } returns course
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course
         every { repos.enrollments.countActiveForBatch(batch.id) } returns 1
         every { repos.enrollments.existsActive(studentId, batch.id) } returns false
         every { repos.enrollments.save(any()) } answers { firstArg() }
@@ -80,7 +83,7 @@ class EnrollmentUseCasesTest {
         val batch = batch(capacity = 2)
         val repos = repos()
         every { repos.batches.findByIdForUpdate(batch.id) } returns batch
-        every { repos.courses.findByCourseId(batch.courseId) } returns null
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns null
 
         assertThrows<CourseNotFoundException> {
             EnrollStudentUseCase(repos.courses, repos.batches, repos.enrollments, repos.publisher).execute(UUID.randomUUID(), batch.id)
@@ -90,11 +93,82 @@ class EnrollmentUseCasesTest {
     }
 
     @Test
+    fun rejectsInactiveCourseAndSavesNothing() {
+        val batch = batch(capacity = 2)
+        val repos = repos()
+        every { repos.batches.findByIdForUpdate(batch.id) } returns batch
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN, active = false)
+        every { repos.enrollments.countActiveForBatch(batch.id) } returns 0
+        every { repos.enrollments.existsActive(any(), batch.id) } returns false
+        every { repos.enrollments.save(any()) } answers { firstArg() }
+        every { repos.publisher.publish(any()) } just runs
+
+        val failure =
+            assertThrows<InactiveCourseException> {
+                EnrollStudentUseCase(repos.courses, repos.batches, repos.enrollments, repos.publisher)
+                    .execute(UUID.randomUUID(), batch.id)
+            }
+
+        assertEquals("Course is inactive: ${batch.courseId.value}", failure.message)
+        verify(exactly = 0) { repos.enrollments.save(any()) }
+        verify(exactly = 0) { repos.publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsInactiveCourseFromTheLockedReadAndIgnoresAnUnlockedActiveRead() {
+        val batch = batch(capacity = 2)
+        val repos = repos()
+        every { repos.batches.findByIdForUpdate(batch.id) } returns batch
+        every { repos.courses.findByCourseId(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN, active = true)
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN, active = false)
+        every { repos.enrollments.countActiveForBatch(batch.id) } returns 0
+        every { repos.enrollments.existsActive(any(), batch.id) } returns false
+        every { repos.enrollments.save(any()) } answers { firstArg() }
+        every { repos.publisher.publish(any()) } just runs
+
+        val failure =
+            assertThrows<InactiveCourseException> {
+                EnrollStudentUseCase(repos.courses, repos.batches, repos.enrollments, repos.publisher)
+                    .execute(UUID.randomUUID(), batch.id)
+            }
+
+        assertEquals("Course is inactive: ${batch.courseId.value}", failure.message)
+        verify(exactly = 1) { repos.courses.findByCourseIdForUpdate(batch.courseId) }
+        verify(exactly = 0) { repos.enrollments.save(any()) }
+        verify(exactly = 0) { repos.publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsBatchThatIsNotScheduledAndSavesNothing() {
+        val studentId = UUID.randomUUID()
+        listOf(BatchStatus.IN_PROGRESS, BatchStatus.COMPLETED, BatchStatus.CANCELLED).forEach { status ->
+            val batch = batch(capacity = 2, status = status)
+            val repos = repos()
+            every { repos.batches.findByIdForUpdate(batch.id) } returns batch
+            every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN)
+            every { repos.enrollments.countActiveForBatch(batch.id) } returns 0
+            every { repos.enrollments.existsActive(studentId, batch.id) } returns false
+            every { repos.enrollments.save(any()) } answers { firstArg() }
+            every { repos.publisher.publish(any()) } just runs
+
+            val failure =
+                assertThrows<BatchNotScheduledException> {
+                    EnrollStudentUseCase(repos.courses, repos.batches, repos.enrollments, repos.publisher)
+                        .execute(studentId, batch.id)
+                }
+
+            assertEquals("Batch is not scheduled: ${batch.id.value} (${status.name})", failure.message)
+            verify(exactly = 0) { repos.enrollments.save(any()) }
+            verify(exactly = 0) { repos.publisher.publish(any()) }
+        }
+    }
+
+    @Test
     fun throwsWhenBatchIsAtCapacityAndSavesNothing() {
         val batch = batch(capacity = 1)
         val repos = repos()
         every { repos.batches.findByIdForUpdate(batch.id) } returns batch
-        every { repos.courses.findByCourseId(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN)
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN)
         every { repos.enrollments.countActiveForBatch(batch.id) } returns 1
 
         assertThrows<BatchAtCapacityException> {
@@ -110,7 +184,7 @@ class EnrollmentUseCasesTest {
         val batch = batch(capacity = 5)
         val repos = repos()
         every { repos.batches.findByIdForUpdate(batch.id) } returns batch
-        every { repos.courses.findByCourseId(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN)
+        every { repos.courses.findByCourseIdForUpdate(batch.courseId) } returns course(batch.courseId, BigDecimal.TEN)
         every { repos.enrollments.countActiveForBatch(batch.id) } returns 1
         every { repos.enrollments.existsActive(studentId, batch.id) } returns true
 
@@ -197,20 +271,24 @@ class EnrollmentUseCasesTest {
             publisher = mockk(),
         )
 
-    private fun batch(capacity: Int) =
-        ClassBatch(
-            id = BatchId(UUID.fromString("00000000-0000-0000-0000-000000005010")),
-            courseId = CourseId(UUID.fromString("00000000-0000-0000-0000-000000005011")),
-            instructorId = UUID.randomUUID(),
-            startDate = LocalDate.of(2026, 11, 2),
-            endDate = LocalDate.of(2026, 12, 11),
-            capacity = capacity,
-        )
+    private fun batch(
+        capacity: Int,
+        status: BatchStatus = BatchStatus.SCHEDULED,
+    ) = ClassBatch(
+        id = BatchId(UUID.fromString("00000000-0000-0000-0000-000000005010")),
+        courseId = CourseId(UUID.fromString("00000000-0000-0000-0000-000000005011")),
+        instructorId = UUID.randomUUID(),
+        startDate = LocalDate.of(2026, 11, 2),
+        endDate = LocalDate.of(2026, 12, 11),
+        capacity = capacity,
+        status = status,
+    )
 
     private fun course(
         id: CourseId,
         price: BigDecimal,
-    ) = Course(id, "Combo", "Theory and practical", CourseType.COMBO, 30, price)
+        active: Boolean = true,
+    ) = Course(id, "Combo", "Theory and practical", CourseType.COMBO, 30, price, active)
 }
 
 private data class EnrollmentRepos(

@@ -1,12 +1,17 @@
 package org.rnair.driveplusplus.courseservice.infrastructure.repository
 
 import com.rnair.drivingplusplus.commons.paging.PageRequest
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourseUseCase
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -18,9 +23,19 @@ import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 class PanacheCourseRepositoriesTest {
+    @Inject
+    lateinit var updateCourse: UpdateCourseUseCase
+
+    @Inject
+    lateinit var enroll: EnrollStudentUseCase
+
     @Test
     @TestTransaction
     fun listsBatchesByCourseInstructorAndStatus() {
@@ -134,6 +149,78 @@ class PanacheCourseRepositoriesTest {
         assertEquals(1, courses.list(false, null, PageRequest(0, 100)).items.count { it.id == saved.id })
     }
 
+    @Test
+    fun enrollmentWaitsForAnOpenDeactivationAndRejectsWhenItCommits() {
+        val saved = committed { PanacheCourseRepository().save(course("Open theory")) }
+        val batch =
+            committed {
+                PanacheClassBatchRepository().save(
+                    ClassBatch(
+                        BatchId(UUID.randomUUID()),
+                        saved.id,
+                        UUID.randomUUID(),
+                        LocalDate.of(2026, 11, 2),
+                        LocalDate.of(2026, 12, 11),
+                        8,
+                        BatchStatus.SCHEDULED,
+                    ),
+                )
+            }
+        val studentId = UUID.randomUUID()
+        try {
+            val outcome =
+                whileDeactivationHeld(saved) {
+                    enroll.execute(studentId, batch.id)
+                }
+
+            assertTrue(outcome.exceptionOrNull() is InactiveCourseException, outcome.toString())
+            assertEquals(0L, count("SELECT count(*) FROM enrollments WHERE student_id = ?1", studentId))
+            assertEquals(
+                0L,
+                count(
+                    "SELECT count(*) FROM outbox_events WHERE event_type = 'course.enrollment.created' AND payload->>'studentId' = ?1",
+                    studentId.toString(),
+                ),
+            )
+        } finally {
+            committed {
+                val em = PanacheCourseRepository().getEntityManager()
+                em
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'studentId' = ?1")
+                    .setParameter(1, studentId.toString())
+                    .executeUpdate()
+                em.createNativeQuery("DELETE FROM enrollments WHERE batch_id = ?1").setParameter(1, batch.id.value).executeUpdate()
+                em.createNativeQuery("DELETE FROM class_batches WHERE id = ?1").setParameter(1, batch.id.value).executeUpdate()
+                em.createNativeQuery("DELETE FROM courses WHERE id = ?1").setParameter(1, saved.id.value).executeUpdate()
+            }
+        }
+    }
+
+    @Test
+    @TestTransaction
+    fun lockedBatchReadReturnsThePersistedStatus() {
+        val courses = PanacheCourseRepository()
+        val batches = PanacheClassBatchRepository()
+        val course = courses.save(course("Closed batch"))
+        val saved =
+            batches.save(
+                ClassBatch(
+                    BatchId(UUID.randomUUID()),
+                    course.id,
+                    UUID.randomUUID(),
+                    LocalDate.of(2026, 11, 2),
+                    LocalDate.of(2026, 12, 11),
+                    8,
+                    BatchStatus.COMPLETED,
+                ),
+            )
+        val em = batches.getEntityManager()
+        em.flush()
+        em.clear()
+
+        assertEquals(BatchStatus.COMPLETED, batches.findByIdForUpdate(saved.id)?.status)
+    }
+
     private fun course(
         title: String,
         type: CourseType = CourseType.THEORY,
@@ -145,4 +232,84 @@ class PanacheCourseRepositoriesTest {
         durationHours = 10,
         price = BigDecimal("100.00"),
     )
+
+    private fun <T> committed(work: () -> T): T = QuarkusTransaction.requiringNew().call(work)
+
+    private fun count(
+        sql: String,
+        parameter: Any,
+    ): Long =
+        committed {
+            PanacheCourseRepository()
+                .getEntityManager()
+                .createNativeQuery(sql)
+                .setParameter(1, parameter)
+                .singleResult as Number
+        }.toLong()
+
+    private fun whileDeactivationHeld(
+        course: Course,
+        waiter: () -> Unit,
+    ): Result<Unit> {
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val holderPid = CompletableFuture<Int>()
+            val waiterPid = CompletableFuture<Int>()
+            val release = CountDownLatch(1)
+            val held =
+                executor.submit {
+                    try {
+                        QuarkusTransaction.requiringNew().run {
+                            updateCourse.execute(course.copy(active = false))
+                            PanacheCourseRepository().getEntityManager().flush()
+                            holderPid.complete(backendPid())
+                            if (!release.await(20, TimeUnit.SECONDS)) throw AssertionError("deactivation was never released")
+                        }
+                    } catch (failure: Throwable) {
+                        holderPid.completeExceptionally(failure)
+                        throw failure
+                    }
+                }
+            val pid = holderPid.get(20, TimeUnit.SECONDS)
+            val waiting =
+                executor.submit<Result<Unit>> {
+                    runCatching {
+                        QuarkusTransaction.requiringNew().run {
+                            waiterPid.complete(backendPid())
+                            waiter()
+                        }
+                    }.onFailure { if (!waiterPid.isDone) waiterPid.completeExceptionally(it) }
+                }
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            val enrollmentPid = waiterPid.get(20, TimeUnit.SECONDS)
+            while (System.nanoTime() < deadline) {
+                if (waiting.isDone) throw AssertionError("enrollment finished without waiting for the course lock")
+                if (holderBlocks(pid, enrollmentPid)) break
+                Thread.sleep(20)
+            }
+            if (!holderBlocks(pid, enrollmentPid)) throw AssertionError("enrollment never waited for the course lock")
+            release.countDown()
+            held.get(20, TimeUnit.SECONDS)
+            return waiting.get(20, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+            executor.awaitTermination(20, TimeUnit.SECONDS)
+        }
+    }
+
+    private fun backendPid(): Int =
+        (PanacheCourseRepository().getEntityManager().createNativeQuery("select pg_backend_pid()").singleResult as Number).toInt()
+
+    private fun holderBlocks(
+        holderPid: Int,
+        waiterPid: Int,
+    ): Boolean =
+        committed {
+            PanacheCourseRepository()
+                .getEntityManager()
+                .createNativeQuery("select cast(?1 as int) = any(pg_blocking_pids(cast(?2 as int)))")
+                .setParameter(1, holderPid)
+                .setParameter(2, waiterPid)
+                .singleResult as Boolean
+        }
 }

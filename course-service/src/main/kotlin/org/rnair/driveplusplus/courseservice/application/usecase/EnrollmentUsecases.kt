@@ -7,9 +7,12 @@ import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.AlreadyEnrolledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchAtCapacityException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotScheduledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
@@ -40,7 +43,9 @@ class EnrollStudentUseCase(
         batchId: BatchId,
     ): Enrollment {
         val batch = batchRepository.findByIdForUpdate(batchId) ?: throw BatchNotFoundException(batchId)
-        val course = courseRepository.findByCourseId(batch.courseId) ?: throw CourseNotFoundException(batch.courseId)
+        val course = courseRepository.findByCourseIdForUpdate(batch.courseId) ?: throw CourseNotFoundException(batch.courseId)
+        if (!course.active) throw InactiveCourseException(course.id)
+        if (batch.status != BatchStatus.SCHEDULED) throw BatchNotScheduledException(batch.id, batch.status)
 
         if (enrollmentRepository.countActiveForBatch(batch.id) >= batch.capacity) throw BatchAtCapacityException(batch.id)
         if (enrollmentRepository.existsActive(studentId, batch.id)) throw AlreadyEnrolledException(studentId, batch.id)

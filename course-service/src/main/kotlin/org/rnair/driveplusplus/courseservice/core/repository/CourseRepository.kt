@@ -11,6 +11,8 @@ interface CourseRepository {
 
     fun findByCourseId(id: CourseId): Course?
 
+    fun findByCourseIdForUpdate(id: CourseId): Course?
+
     fun list(
         activeOnly: Boolean,
         type: CourseType?,

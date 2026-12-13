@@ -51,5 +51,8 @@ class UpdateCourseUseCase(
     private val repo: CourseRepository,
 ) {
     @Transactional
-    fun execute(course: Course): Course = repo.save(course)
+    fun execute(course: Course): Course {
+        repo.findByCourseIdForUpdate(course.id)
+        return repo.save(course)
+    }
 }

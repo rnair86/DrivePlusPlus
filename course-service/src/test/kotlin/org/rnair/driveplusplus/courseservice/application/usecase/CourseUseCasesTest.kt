@@ -5,6 +5,7 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -78,10 +79,26 @@ class CourseUseCasesTest {
     fun updatesCourse() {
         val course = course(CourseId(UUID.randomUUID())).copy(title = "Updated")
         val repo = mockk<CourseRepository>()
+        every { repo.findByCourseIdForUpdate(course.id) } returns course
         every { repo.save(course) } returns course
 
         assertEquals(course, UpdateCourseUseCase(repo).execute(course))
         verify(exactly = 1) { repo.save(course) }
+    }
+
+    @Test
+    fun locksTheCourseBeforeSavingADeactivation() {
+        val id = CourseId(UUID.fromString("00000000-0000-0000-0000-000000002010"))
+        val deactivated = course(id).copy(active = false)
+        val repo = mockk<CourseRepository>()
+        every { repo.findByCourseIdForUpdate(id) } returns course(id)
+        every { repo.save(deactivated) } returns deactivated
+
+        assertEquals(deactivated, UpdateCourseUseCase(repo).execute(deactivated))
+        verifyOrder {
+            repo.findByCourseIdForUpdate(id)
+            repo.save(deactivated)
+        }
     }
 
     private fun course(id: CourseId) =
