@@ -57,8 +57,8 @@ class PanacheNotificationLogRepository :
                     """
                     INSERT INTO notification_log (
                         id, user_id, source_event_id, event_type, channel, status,
-                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8)
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id, source_occurred_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8, ?9)
                     ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
                     """.trimIndent(),
                 ).setParameter(1, draft.id)
@@ -69,6 +69,7 @@ class PanacheNotificationLogRepository :
                 .setParameter(6, now)
                 .setParameter(7, draft.providerKey)
                 .setParameter(8, draft.appointmentId)
+                .setParameter(9, draft.sourceOccurredAt)
                 .executeUpdate() == 1
         if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
         val existing =
@@ -182,6 +183,7 @@ class PanacheNotificationLogRepository :
     override fun expireDeferredAppointmentReminders(
         appointmentId: UUID,
         scheduledStart: Instant,
+        supersededAt: Instant,
     ): Int =
         getEntityManager()
             .createNativeQuery(
@@ -189,10 +191,47 @@ class PanacheNotificationLogRepository :
                 UPDATE notification_log SET status = 'EXPIRED'
                 WHERE appointment_id = ?1 AND event_type = 'APPOINTMENT_REMINDER'
                   AND relevant_until = ?2 AND status IN ('DEFERRED', 'CLAIMED')
+                  AND (source_occurred_at IS NULL OR source_occurred_at <= ?3)
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
+            .setParameter(3, supersededAt)
             .executeUpdate()
+
+    override fun recordAppointmentReminderSupersession(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+    ) {
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO appointment_reminder_supersessions (appointment_id, superseded_start, occurred_at)
+                VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .setParameter(3, supersededAt)
+            .executeUpdate()
+    }
+
+    override fun isAppointmentReminderSuperseded(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        reminderOccurredAt: Instant,
+    ): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM appointment_reminder_supersessions
+                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND occurred_at >= ?3
+                )
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .setParameter(3, reminderOccurredAt)
+            .singleResult as Boolean
 
     override fun history(
         userId: UUID?,

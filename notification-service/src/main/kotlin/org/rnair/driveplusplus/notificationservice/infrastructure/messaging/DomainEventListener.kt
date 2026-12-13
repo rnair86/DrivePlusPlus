@@ -51,7 +51,7 @@ class DomainEventListener(
     fun dispatch(envelope: DomainEventEnvelope) {
         if (envelope.eventType == "appointment.rescheduled") {
             DomainEventMapping.supersededAppointment(envelope.payload)?.let { (appointmentId, oldStart) ->
-                processDomainEventUseCase.expireDeferredAppointmentReminder(appointmentId, oldStart)
+                processDomainEventUseCase.expireDeferredAppointmentReminder(appointmentId, oldStart, envelope.occurredAt)
             }
             return
         }
@@ -63,6 +63,7 @@ class DomainEventListener(
             DomainEventMapping.templateValues(envelope.eventType, envelope.payload),
             DomainEventMapping.relevantUntil(envelope.eventType, envelope.payload, schoolZone),
             DomainEventMapping.appointmentId(envelope.eventType, envelope.payload),
+            envelope.occurredAt,
         )
     }
 }

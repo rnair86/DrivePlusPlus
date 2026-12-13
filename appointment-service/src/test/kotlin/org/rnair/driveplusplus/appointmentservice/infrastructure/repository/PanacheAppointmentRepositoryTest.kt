@@ -213,16 +213,41 @@ class PanacheAppointmentRepositoryTest {
         val confirmed = repo.save(due(now.plusSeconds(3600)))
         val rescheduled = repo.save(due(now.plusSeconds(7200), AppointmentStatus.RESCHEDULED))
         val justInsideWindow = repo.save(due(now.plusSeconds(24 * 3600 - 60)))
-        repo.save(due(now.minusSeconds(3600)))
-        repo.save(due(now.plusSeconds(3600), AppointmentStatus.COMPLETED))
-        repo.save(due(now.plusSeconds(3600), AppointmentStatus.CANCELLED))
-        repo.save(due(now.plusSeconds(25 * 3600)))
-        repo.save(due(now.plusSeconds(3600)).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")))
+        val past = repo.save(due(now.minusSeconds(3600)))
+        val completed = repo.save(due(now.plusSeconds(3600), AppointmentStatus.COMPLETED))
+        val cancelled = repo.save(due(now.plusSeconds(3600), AppointmentStatus.CANCELLED))
+        val outsideWindow = repo.save(due(now.plusSeconds(25 * 3600)))
+        val alreadyReminded =
+            repo.save(due(now.plusSeconds(3600)).copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")))
+        val fixtures =
+            setOf(
+                confirmed.id,
+                rescheduled.id,
+                justInsideWindow.id,
+                past.id,
+                completed.id,
+                cancelled.id,
+                outsideWindow.id,
+                alreadyReminded.id,
+            )
+        val expected = setOf(confirmed.id, rescheduled.id, justInsideWindow.id)
 
-        val claimed = repo.claimDueReminders(24).filter { it.id in setOf(confirmed.id, rescheduled.id, justInsideWindow.id) }
+        val claimed =
+            repo
+                .claimDueReminders(24)
+                .map { it.id }
+                .filter { it in fixtures }
+                .toSet()
 
-        assertEquals(setOf(confirmed.id, rescheduled.id, justInsideWindow.id), claimed.map { it.id }.toSet())
-        assertEquals(emptyList<Appointment>(), repo.claimDueReminders(24).filter { it.id == confirmed.id })
+        assertEquals(expected, claimed)
+        assertEquals(
+            emptySet<AppointmentId>(),
+            repo
+                .claimDueReminders(24)
+                .map { it.id }
+                .filter { it in fixtures }
+                .toSet(),
+        )
     }
 
     @Test

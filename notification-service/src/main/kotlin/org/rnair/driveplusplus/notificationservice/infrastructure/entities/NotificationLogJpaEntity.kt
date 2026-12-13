@@ -66,4 +66,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "appointment_id")
     var appointmentId: UUID? = null
+
+    @Column(name = "source_occurred_at")
+    var sourceOccurredAt: Instant? = null
 }
