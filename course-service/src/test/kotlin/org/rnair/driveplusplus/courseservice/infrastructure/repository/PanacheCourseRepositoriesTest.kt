@@ -134,6 +134,51 @@ class PanacheCourseRepositoriesTest {
         assertEquals(1, courses.list(false, null, PageRequest(0, 100)).items.count { it.id == saved.id })
     }
 
+    @Test
+    @TestTransaction
+    fun lockedCourseReadReturnsTheInactiveFlagAndHoldsTheRow() {
+        val courses = PanacheCourseRepository()
+        val saved = courses.save(course("Inactive theory").copy(active = false))
+
+        val locked = courses.findByCourseIdForUpdate(saved.id)
+
+        assertEquals(saved.id, locked?.id)
+        assertEquals(false, locked?.active)
+        val rowShareLocks =
+            courses.getEntityManager().createNativeQuery(
+                """
+                select count(*) from pg_locks l
+                join pg_class c on c.oid = l.relation
+                where c.relname = 'courses'
+                  and l.mode = 'RowShareLock'
+                  and l.pid = pg_backend_pid()
+                """.trimIndent(),
+            ).singleResult
+        assertEquals(1L, (rowShareLocks as Number).toLong())
+    }
+
+    @Test
+    @TestTransaction
+    fun lockedBatchReadReturnsThePersistedStatus() {
+        val courses = PanacheCourseRepository()
+        val batches = PanacheClassBatchRepository()
+        val course = courses.save(course("Closed batch"))
+        val saved =
+            batches.save(
+                ClassBatch(
+                    BatchId(UUID.randomUUID()),
+                    course.id,
+                    UUID.randomUUID(),
+                    LocalDate.of(2026, 11, 2),
+                    LocalDate.of(2026, 12, 11),
+                    8,
+                    BatchStatus.COMPLETED,
+                ),
+            )
+
+        assertEquals(BatchStatus.COMPLETED, batches.findByIdForUpdate(saved.id)?.status)
+    }
+
     private fun course(
         title: String,
         type: CourseType = CourseType.THEORY,

@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
@@ -29,6 +30,12 @@ class PanacheCourseRepository :
     }
 
     override fun findByCourseId(id: CourseId): Course? = findById(id.value)?.let(CourseMapper::toDomain)
+
+    override fun findByCourseIdForUpdate(id: CourseId): Course? =
+        find("id", id.value)
+            .withLock(LockModeType.PESSIMISTIC_WRITE)
+            .firstResult()
+            ?.let(CourseMapper::toDomain)
 
     override fun list(
         activeOnly: Boolean,

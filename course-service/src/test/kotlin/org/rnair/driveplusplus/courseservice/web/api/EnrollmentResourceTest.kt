@@ -16,8 +16,12 @@ import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUs
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchAtCapacityException
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotScheduledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
+import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
+import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
@@ -48,6 +52,49 @@ class EnrollmentResourceTest {
 
         assertThrows<BatchAtCapacityException> {
             resource(enroll = enroll).enroll(EnrollRequest(UUID.randomUUID(), batchId))
+        }
+    }
+
+    @Test
+    fun studentAndAdministratorSeeTheSameInactiveCourseConflict() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-000000008040")
+        val batchId = UUID.fromString("00000000-0000-0000-0000-000000008041")
+        val courseId = CourseId(UUID.fromString("00000000-0000-0000-0000-000000008042"))
+        val callers =
+            listOf(
+                identity(setOf("STUDENT"), studentId.toString()),
+                identity(setOf("ADMIN"), UUID.randomUUID().toString()),
+            )
+
+        callers.forEach { who ->
+            val enroll = mockk<EnrollStudentUseCase>()
+            every { enroll.execute(any(), any()) } throws InactiveCourseException(courseId)
+            val failure =
+                assertThrows<InactiveCourseException> {
+                    resource(enroll = enroll, identity = who).enroll(EnrollRequest(studentId, batchId))
+                }
+            assertEquals("Course is inactive: ${courseId.value}", failure.message)
+        }
+    }
+
+    @Test
+    fun studentAndAdministratorSeeTheSameClosedBatchConflict() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-000000008043")
+        val batchId = UUID.fromString("00000000-0000-0000-0000-000000008044")
+        val callers =
+            listOf(
+                identity(setOf("STUDENT"), studentId.toString()),
+                identity(setOf("ADMIN"), UUID.randomUUID().toString()),
+            )
+
+        callers.forEach { who ->
+            val enroll = mockk<EnrollStudentUseCase>()
+            every { enroll.execute(any(), any()) } throws BatchNotScheduledException(BatchId(batchId), BatchStatus.CANCELLED)
+            val failure =
+                assertThrows<BatchNotScheduledException> {
+                    resource(enroll = enroll, identity = who).enroll(EnrollRequest(studentId, batchId))
+                }
+            assertEquals("Batch is not scheduled: $batchId (CANCELLED)", failure.message)
         }
     }
 
