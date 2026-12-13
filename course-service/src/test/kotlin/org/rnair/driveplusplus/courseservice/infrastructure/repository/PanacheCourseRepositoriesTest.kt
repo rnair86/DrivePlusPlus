@@ -185,7 +185,8 @@ class PanacheCourseRepositoriesTest {
         } finally {
             committed {
                 val em = PanacheCourseRepository().getEntityManager()
-                em.createNativeQuery("DELETE FROM outbox_events WHERE payload->>'studentId' = ?1")
+                em
+                    .createNativeQuery("DELETE FROM outbox_events WHERE payload->>'studentId' = ?1")
                     .setParameter(1, studentId.toString())
                     .executeUpdate()
                 em.createNativeQuery("DELETE FROM enrollments WHERE batch_id = ?1").setParameter(1, batch.id.value).executeUpdate()
@@ -239,7 +240,11 @@ class PanacheCourseRepositoriesTest {
         parameter: Any,
     ): Long =
         committed {
-            PanacheCourseRepository().getEntityManager().createNativeQuery(sql).setParameter(1, parameter).singleResult as Number
+            PanacheCourseRepository()
+                .getEntityManager()
+                .createNativeQuery(sql)
+                .setParameter(1, parameter)
+                .singleResult as Number
         }.toLong()
 
     private fun whileDeactivationHeld(
