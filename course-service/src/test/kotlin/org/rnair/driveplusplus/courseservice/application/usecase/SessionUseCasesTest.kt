@@ -331,6 +331,35 @@ class SessionUseCasesTest {
     }
 
     @Test
+    fun reschedulesSessionOnEitherBatchBoundaryDate() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
+        val studentId = UUID.fromString("00000000-0000-0000-0000-000000004101")
+        val session = session()
+        val envelope = slot<EventEnvelope<*>>()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val sessionRepository = mockk<ClassSessionRepository>()
+        val enrollmentRepository = mockk<EnrollmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { sessionRepository.findByBatchIdAndSessionIdForUpdate(session.batchId, session.id) } returns session
+        every { batchRepository.findByBatchId(session.batchId) } returns batch(session.batchId, instructorId)
+        every { enrollmentRepository.listActiveStudentIds(session.batchId) } returns listOf(studentId)
+        every { sessionRepository.save(any()) } answers { firstArg() }
+        every { publisher.publish(capture(envelope)) } just runs
+        val useCase = RescheduleSessionUseCase(batchRepository, sessionRepository, enrollmentRepository, publisher)
+
+        val movedToStart =
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 11, 2), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        assertEquals(LocalDate.of(2026, 11, 2), movedToStart.sessionDate)
+        assertEquals(LocalDate.of(2026, 11, 2), (envelope.captured.payload as SessionRescheduledPayload).newDate)
+
+        val movedToEnd =
+            useCase.execute(session.batchId, session.id, LocalDate.of(2026, 12, 11), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        assertEquals(LocalDate.of(2026, 12, 11), movedToEnd.sessionDate)
+        assertEquals(LocalDate.of(2026, 12, 11), (envelope.captured.payload as SessionRescheduledPayload).newDate)
+        verify(exactly = 2) { publisher.publish(any()) }
+    }
+
+    @Test
     fun rejectsReschedulingOutsideBatchRange() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000004102")
         val session = session()

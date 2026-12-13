@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.courseservice.infrastructure.repository
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
+import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,6 +26,7 @@ import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
+import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
@@ -35,6 +37,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 @QuarkusTest
+// Disposable schema so committed outbox rows stay invisible to the docker course-service relay polling the shared DB.
+@QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class PanacheCourseRepositoriesTest {
     @Inject
     lateinit var updateCourse: UpdateCourseUseCase
@@ -260,52 +264,80 @@ class PanacheCourseRepositoriesTest {
                     scheduleSession.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), null)
                 }
             sessionIdValue = session.id.value
-            val gate = CountDownLatch(1)
+            val holderPid = CompletableFuture<Int>()
+            val waiterPid = CompletableFuture<Int>()
+            val release = CountDownLatch(1)
             val executor = Executors.newFixedThreadPool(2)
             try {
-                val rescheduleOutcome =
-                    executor.submit<Result<Unit>> {
-                        gate.await(10, TimeUnit.SECONDS)
-                        runCatching {
-                            rescheduleSession.execute(
-                                batch.id,
-                                session.id,
-                                LocalDate.of(2026, 11, 10),
-                                LocalTime.of(13, 0),
-                                LocalTime.of(15, 0),
-                            )
-                            Unit
+                val held =
+                    executor.submit {
+                        try {
+                            QuarkusTransaction.requiringNew().run {
+                                cancelSession.execute(batch.id, session.id)
+                                PanacheClassSessionRepository().getEntityManager().flush()
+                                holderPid.complete(backendPid())
+                                if (!release.await(30, TimeUnit.SECONDS)) throw AssertionError("cancellation was never released")
+                            }
+                        } catch (failure: Throwable) {
+                            holderPid.completeExceptionally(failure)
+                            throw failure
                         }
                     }
-                val cancelOutcome =
+                val pid = holderPid.get(20, TimeUnit.SECONDS)
+                val waiter =
                     executor.submit<Result<Unit>> {
-                        gate.await(10, TimeUnit.SECONDS)
-                        runCatching { cancelSession.execute(batch.id, session.id) }
+                        try {
+                            QuarkusTransaction.requiringNew().run {
+                                if (!waiterPid.isDone) waiterPid.complete(backendPid())
+                                rescheduleSession.execute(
+                                    batch.id,
+                                    session.id,
+                                    LocalDate.of(2026, 11, 10),
+                                    LocalTime.of(13, 0),
+                                    LocalTime.of(15, 0),
+                                )
+                            }
+                            Result.success(Unit)
+                        } catch (failure: Throwable) {
+                            if (!waiterPid.isDone) waiterPid.completeExceptionally(failure)
+                            Result.failure(failure)
+                        }
                     }
-                gate.countDown()
-
-                val rescheduleResult = rescheduleOutcome.get(30, TimeUnit.SECONDS)
-                val cancelResult = cancelOutcome.get(30, TimeUnit.SECONDS)
-
-                assertTrue(cancelResult.isSuccess, cancelResult.toString())
-                val rescheduled = rescheduleResult.isSuccess
-                if (!rescheduled) {
-                    assertTrue(
-                        rescheduleResult.exceptionOrNull() is SessionNotPlannedException,
-                        rescheduleResult.toString(),
-                    )
+                val waiting = waiterPid.get(20, TimeUnit.SECONDS)
+                var blocked = false
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+                while (System.nanoTime() < deadline) {
+                    if (waiter.isDone) break
+                    if (holderBlocks(pid, waiting)) {
+                        blocked = true
+                        break
+                    }
+                    Thread.sleep(20)
                 }
+                try {
+                    assertTrue(blocked, "reschedule finished without waiting for the cancellation lock")
+                } finally {
+                    release.countDown()
+                }
+                held.get(30, TimeUnit.SECONDS)
+
+                val rescheduleResult = waiter.get(30, TimeUnit.SECONDS)
+                assertTrue(
+                    rescheduleResult.exceptionOrNull() is SessionNotPlannedException,
+                    rescheduleResult.toString(),
+                )
                 val stored =
                     committed {
                         PanacheClassSessionRepository().findByBatchIdAndSessionId(batch.id, session.id)
                     }
                 assertEquals(SessionStatus.CANCELLED, stored?.status)
-                assertEquals(
-                    if (rescheduled) 1L else 0L,
-                    countBySessionEvent(session.id.value.toString(), "class.session.rescheduled"),
-                )
+                assertEquals(LocalDate.of(2026, 11, 3), stored?.sessionDate)
+                assertEquals(LocalTime.of(9, 0), stored?.startTime)
+                assertEquals(LocalTime.of(11, 0), stored?.endTime)
+                assertEquals(0, countBySessionEvent(session.id.value.toString(), "class.session.rescheduled"))
                 assertEquals(1, countBySessionEvent(session.id.value.toString(), "class.session.cancelled"))
             } finally {
+                release.countDown()
                 executor.shutdownNow()
             }
         } finally {
