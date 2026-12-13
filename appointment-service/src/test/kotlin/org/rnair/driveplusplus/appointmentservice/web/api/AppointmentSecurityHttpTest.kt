@@ -658,7 +658,6 @@ class AppointmentSecurityHttpTest {
                 "2026-11-02T16:00:00Z",
                 "2026-11-02T17:00:00Z",
             )
-        val publishedBefore = settledPublishedEvents()
         val originalRows =
             listOf(first, second).associateWith {
                 storedText("SELECT a::text FROM appointments a WHERE id = ?1", it)
@@ -691,7 +690,6 @@ class AppointmentSecurityHttpTest {
         assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
 
         assertEquals(listOf(200, 409), results.map { it.second }.sorted())
-        assertPublishedDelta(publishedBefore, 1)
         assertEquals(
             1,
             count(
@@ -701,6 +699,16 @@ class AppointmentSecurityHttpTest {
         )
         val loserId = results.single { it.second == 409 }.first
         val winnerId = results.single { it.second == 200 }.first
+        val rescheduledEvents =
+            "SELECT COUNT(*) FROM outbox_events WHERE event_type = 'appointment.rescheduled' AND payload->>'appointmentId' = CAST(?1 AS text)"
+        assertEquals(0, count(rescheduledEvents, loserId))
+        assertEquals(1, count(rescheduledEvents, winnerId))
+        val publishedEvent = "$rescheduledEvents AND published_at IS NOT NULL"
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (count(publishedEvent, winnerId) == 0L && System.nanoTime() < deadline) {
+            Thread.sleep(100)
+        }
+        assertEquals(1, count(publishedEvent, winnerId))
         assertEquals(originalRows[loserId], storedText("SELECT a::text FROM appointments a WHERE id = ?1", loserId))
         assertEquals(
             true,
