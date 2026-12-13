@@ -86,7 +86,7 @@ Files:
 - [x] Update the notification-service deviation paragraph.
 - [x] `:notification-service:test` passes.
 - [x] Review fixes: elapsed limit before a retry, broker redelivery leaves a scheduled claim alone, fresh clock before send.
-- [ ] Proof, cross-family review, then the pull request.
+- [x] Proof, cross-family review, then the pull request. Residual: a slow claim lock or template load can still start recipient lookup after the deadline. The post-lookup check still stops the send. Left after two Codex fix rounds.
 
 ## Task 1: Missing template
 
