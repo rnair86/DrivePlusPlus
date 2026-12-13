@@ -72,16 +72,22 @@ internal fun publishOutcome(
     )
 }
 
-/** Whether this log entry's appointment reminder names a start that has since been superseded. */
+/** Whether the identified appointment reminder names a start that has since been superseded. */
+internal fun supersededReminder(
+    repository: NotificationLogRepository,
+    appointmentId: UUID?,
+    scheduledStart: Instant?,
+    reminderOccurredAt: Instant?,
+    reminderEventId: UUID,
+): Boolean {
+    if (appointmentId == null || scheduledStart == null || reminderOccurredAt == null) return false
+    return repository.isAppointmentReminderSuperseded(appointmentId, scheduledStart, reminderOccurredAt, reminderEventId)
+}
+
 internal fun supersededReminder(
     repository: NotificationLogRepository,
     entry: NotificationLogEntry,
-): Boolean {
-    val appointmentId = entry.appointmentId ?: return false
-    val scheduledStart = entry.relevantUntil ?: return false
-    val occurredAt = entry.sourceOccurredAt ?: return false
-    return repository.isAppointmentReminderSuperseded(appointmentId, scheduledStart, occurredAt, entry.sourceEventId)
-}
+): Boolean = supersededReminder(repository, entry.appointmentId, entry.relevantUntil, entry.sourceOccurredAt, entry.sourceEventId)
 
 internal const val MAX_TEMPORARY_ATTEMPTS = 5
 internal val MAX_RETRY_ELAPSED: Duration = Duration.ofHours(1)
@@ -237,8 +243,17 @@ class ProcessDomainEventUseCase
                     claim(delivery.recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
                 if (claim !is DeliveryClaim.Ready) return@forEach
                 owned(claim.entry, now) { ownedEntry ->
-                    // The move may have landed after the checks above; recheck under the claim.
-                    if (supersededReminder(notificationLogRepository, ownedEntry)) {
+                    // The move may have landed after the checks above; recheck under the claim,
+                    // from this event's own fields, which a redelivered claim row may lack.
+                    if (
+                        supersededReminder(
+                            notificationLogRepository,
+                            appointmentId,
+                            relevantUntil,
+                            sourceOccurredAt,
+                            sourceEventId,
+                        )
+                    ) {
                         ClaimOutcome(DeliveryStatus.EXPIRED, null, null)
                     } else {
                         when (val lookedUp = delivery.lookup) {
@@ -293,6 +308,7 @@ class ProcessDomainEventUseCase
             supersededAt: Instant,
             supersededReminderEventId: UUID?,
         ) {
+            if (supersededReminderEventId == null) return
             notificationLogRepository.recordAppointmentReminderSupersession(
                 appointmentId,
                 scheduledStart,

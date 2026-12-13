@@ -189,10 +189,7 @@ class DomainEventMappingTest {
                 "newStart" to "2026-11-04T14:00:00Z",
             )
 
-        assertEquals(
-            Triple(appointmentId, java.time.Instant.parse("2026-11-03T14:00:00Z"), null),
-            DomainEventMapping.supersededAppointment(payload),
-        )
+        assertNull(DomainEventMapping.supersededAppointment(payload))
         val supersededEventId = UUID.randomUUID()
         assertEquals(
             supersededEventId,
@@ -207,6 +204,28 @@ class DomainEventMappingTest {
                 )?.third,
         )
         assertNull(DomainEventMapping.supersededAppointment(payload("appointmentId" to appointmentId)))
+    }
+
+    @Test
+    fun aMoveThatSupersededNoReminderSupersedesNothing() {
+        val payload =
+            payload(
+                "appointmentId" to UUID.randomUUID(),
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-04T14:00:00Z",
+            )
+        // No supersededReminderEventId field: a legacy event, and an explicit null from the
+        // current producer both mean no reminder is identified as superseded.
+        assertNull(DomainEventMapping.supersededAppointment(payload))
+
+        val explicitNull =
+            JsonNodeFactory.instance.objectNode().apply {
+                put("appointmentId", UUID.randomUUID().toString())
+                put("oldStart", "2026-11-03T14:00:00Z")
+                put("newStart", "2026-11-04T14:00:00Z")
+                putNull("supersededReminderEventId")
+            }
+        assertNull(DomainEventMapping.supersededAppointment(explicitNull))
     }
 
     @Test

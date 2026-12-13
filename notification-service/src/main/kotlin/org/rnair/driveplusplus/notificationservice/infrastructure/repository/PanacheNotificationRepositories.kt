@@ -57,8 +57,9 @@ class PanacheNotificationLogRepository :
                     """
                     INSERT INTO notification_log (
                         id, user_id, source_event_id, event_type, channel, status,
-                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id, source_occurred_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8, ?9)
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id, source_occurred_at,
+                        relevant_until
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8, ?9, ?10)
                     ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
                     """.trimIndent(),
                 ).setParameter(1, draft.id)
@@ -70,6 +71,7 @@ class PanacheNotificationLogRepository :
                 .setParameter(7, draft.providerKey)
                 .setParameter(8, draft.appointmentId)
                 .setParameter(9, draft.sourceOccurredAt)
+                .setParameter(10, draft.relevantUntil)
                 .executeUpdate() == 1
         if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
         val existing =
@@ -192,15 +194,11 @@ class PanacheNotificationLogRepository :
                 UPDATE notification_log SET status = 'EXPIRED'
                 WHERE appointment_id = ?1 AND event_type = 'APPOINTMENT_REMINDER'
                   AND relevant_until = ?2 AND status IN ('DEFERRED', 'CLAIMED')
-                  AND (
-                      (CAST(?4 AS uuid) IS NOT NULL AND source_event_id = CAST(?4 AS uuid))
-                      OR (CAST(?4 AS uuid) IS NULL AND (source_occurred_at IS NULL OR source_occurred_at <= ?3))
-                  )
+                  AND CAST(?3 AS uuid) IS NOT NULL AND source_event_id = CAST(?3 AS uuid)
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
-            .setParameter(3, supersededAt)
-            .setParameter(4, supersededReminderEventId)
+            .setParameter(3, supersededReminderEventId)
             .executeUpdate()
 
     // Commits on its own so a send-time recheck can see the move before the bulk expiry below
@@ -237,16 +235,12 @@ class PanacheNotificationLogRepository :
                 """
                 SELECT EXISTS (
                     SELECT 1 FROM appointment_reminder_supersessions
-                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND (
-                        (superseded_reminder_event_id IS NOT NULL AND superseded_reminder_event_id = ?4)
-                        OR (superseded_reminder_event_id IS NULL AND occurred_at >= ?3)
-                    )
+                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND superseded_reminder_event_id = ?3
                 )
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
-            .setParameter(3, reminderOccurredAt)
-            .setParameter(4, reminderEventId)
+            .setParameter(3, reminderEventId)
             .singleResult as Boolean
 
     override fun history(

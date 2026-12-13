@@ -1100,7 +1100,12 @@ class NotificationUseCasesTest {
                 .copy(appointmentId = UUID.randomUUID(), relevantUntil = oldStart)
         harness.logs.entries += listOf(superseded, otherAppointment)
 
-        harness.process.expireDeferredAppointmentReminder(appointmentId, oldStart, Instant.parse("2026-06-02T13:00:00Z"), null)
+        harness.process.expireDeferredAppointmentReminder(
+            appointmentId,
+            oldStart,
+            Instant.parse("2026-06-02T13:00:00Z"),
+            superseded.sourceEventId,
+        )
 
         val byId = harness.logs.entries.associateBy { it.id }
         assertEquals(DeliveryStatus.EXPIRED, byId[superseded.id]?.status)
@@ -1116,7 +1121,7 @@ class NotificationUseCasesTest {
             appointmentId,
             start,
             Instant.parse("2026-06-02T12:00:00Z"),
-            null,
+            harness.sourceEventId,
         )
         val recipient = Recipient(UUID.randomUUID(), "student@example.com")
 
@@ -1171,7 +1176,12 @@ class NotificationUseCasesTest {
                 sourceOccurredAt = Instant.parse("2026-06-02T10:00:00Z"),
             )
         harness.logs.entries += deferred
-        harness.logs.recordAppointmentReminderSupersession(appointmentId, start, Instant.parse("2026-06-02T11:30:00Z"), null)
+        harness.logs.recordAppointmentReminderSupersession(
+            appointmentId,
+            start,
+            Instant.parse("2026-06-02T11:30:00Z"),
+            deferred.sourceEventId,
+        )
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
 
@@ -1320,7 +1330,12 @@ class NotificationUseCasesTest {
         val appointmentId = UUID.randomUUID()
         val start = Instant.parse("2026-06-02T16:00:00Z")
         harness.lookup.onLookup = {
-            harness.logs.recordAppointmentReminderSupersession(appointmentId, start, Instant.parse("2026-06-02T12:00:00Z"), null)
+            harness.logs.recordAppointmentReminderSupersession(
+                appointmentId,
+                start,
+                Instant.parse("2026-06-02T12:00:00Z"),
+                harness.sourceEventId,
+            )
         }
         val recipient = Recipient(UUID.randomUUID(), "student@example.com")
 
@@ -1370,7 +1385,12 @@ class NotificationUseCasesTest {
             )
         harness.logs.entries += deferred
         harness.lookup.onLookup = {
-            harness.logs.recordAppointmentReminderSupersession(appointmentId, start, Instant.parse("2026-06-02T11:30:00Z"), null)
+            harness.logs.recordAppointmentReminderSupersession(
+                appointmentId,
+                start,
+                Instant.parse("2026-06-02T11:30:00Z"),
+                deferred.sourceEventId,
+            )
         }
 
         harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
@@ -1788,12 +1808,7 @@ private class InMemoryNotificationLog : NotificationLogRepository {
             var expired = 0
             for (index in entries.indices) {
                 val row = entries[index]
-                val identified =
-                    if (supersededReminderEventId != null) {
-                        row.sourceEventId == supersededReminderEventId
-                    } else {
-                        row.sourceOccurredAt == null || !row.sourceOccurredAt.isAfter(supersededAt)
-                    }
+                val identified = supersededReminderEventId != null && row.sourceEventId == supersededReminderEventId
                 if (
                     row.eventType == NotificationEventType.APPOINTMENT_REMINDER &&
                     row.appointmentId == appointmentId &&
@@ -1827,13 +1842,10 @@ private class InMemoryNotificationLog : NotificationLogRepository {
     ): Boolean =
         synchronized(supersessions) {
             supersessions.any { supersession ->
-                if (supersession.appointmentId != appointmentId || supersession.scheduledStart != scheduledStart) {
-                    false
-                } else if (supersession.reminderEventId != null) {
+                supersession.appointmentId == appointmentId &&
+                    supersession.scheduledStart == scheduledStart &&
+                    supersession.reminderEventId != null &&
                     supersession.reminderEventId == reminderEventId
-                } else {
-                    !supersession.supersededAt.isBefore(reminderOccurredAt)
-                }
             }
         }
 

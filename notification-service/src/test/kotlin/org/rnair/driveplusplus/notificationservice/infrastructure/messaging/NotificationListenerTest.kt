@@ -185,12 +185,13 @@ class NotificationListenerTest {
     fun expiresDeferredRemindersWhenAnAppointmentIsRescheduled() {
         val process = mockk<ProcessDomainEventUseCase>()
         val appointmentId = UUID.randomUUID()
+        val supersededReminderEventId = UUID.randomUUID()
         every {
             process.expireDeferredAppointmentReminder(
                 appointmentId,
                 Instant.parse("2026-11-03T14:00:00Z"),
                 Instant.parse("2026-10-22T12:00:00Z"),
-                null,
+                supersededReminderEventId,
             )
         } just runs
         val payload =
@@ -199,6 +200,7 @@ class NotificationListenerTest {
                 .put("appointmentId", appointmentId.toString())
                 .put("oldStart", "2026-11-03T14:00:00Z")
                 .put("newStart", "2026-11-04T14:00:00Z")
+                .put("supersededReminderEventId", supersededReminderEventId.toString())
 
         DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
             domainEnvelope(UUID.randomUUID(), "appointment.rescheduled", payload),
@@ -209,7 +211,7 @@ class NotificationListenerTest {
                 appointmentId,
                 Instant.parse("2026-11-03T14:00:00Z"),
                 Instant.parse("2026-10-22T12:00:00Z"),
-                null,
+                supersededReminderEventId,
             )
         }
     }

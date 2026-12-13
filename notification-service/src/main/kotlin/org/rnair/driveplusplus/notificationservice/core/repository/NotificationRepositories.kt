@@ -91,10 +91,9 @@ interface NotificationLogRepository {
     )
 
     /**
-     * Whether the reminder identified by [reminderEventId] (issued at [reminderOccurredAt]) names
-     * a start that has been superseded. A supersession that names the reminder event id decides
-     * by id alone, because producer clocks need not agree on the order of moves and reminders;
-     * one without an id falls back to superseding reminders issued at or before it.
+     * Whether the reminder identified by [reminderEventId] names a start that has been
+     * superseded. Matching is by reminder event id alone: producer clocks need not agree on
+     * the order of moves and reminders, so timestamps never decide this.
      */
     fun isAppointmentReminderSuperseded(
         appointmentId: UUID,
