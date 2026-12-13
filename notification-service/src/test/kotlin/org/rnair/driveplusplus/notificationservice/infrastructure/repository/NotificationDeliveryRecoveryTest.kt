@@ -81,6 +81,208 @@ class NotificationDeliveryRecoveryTest {
         }
     }
 
+    @Test
+    fun brokerRedeliveryDoesNotTakeAScheduledRetryClaim() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+                    attemptCount = 1,
+                    firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                )
+            }
+            val owned =
+                repository.claimDeferred(
+                    row.id,
+                    Instant.parse("2026-06-02T15:01:00Z"),
+                    Instant.parse("2026-06-02T14:00:00Z"),
+                )
+            assertEquals(DeliveryStatus.CLAIMED, owned?.status)
+            assertEquals(Instant.parse("2026-06-02T15:01:00Z"), owned?.nextAttemptAt)
+
+            val redelivery =
+                repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T14:00:00Z"))
+            assertEquals(DeliveryClaim.Skip, redelivery)
+
+            val stored =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(DeliveryStatus.CLAIMED, stored.status)
+            assertEquals(Instant.parse("2026-06-02T15:01:00Z"), stored.nextAttemptAt)
+            assertEquals(row.providerKey, stored.providerKey)
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
+    fun aScheduledRetrySurvivesANewTransactionAndIsNotClaimedEarly() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            val outcome =
+                repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                    ClaimOutcome(
+                        status = DeliveryStatus.DEFERRED,
+                        providerMessageId = null,
+                        errorMessage = "provider down",
+                        nextAttemptAt = Instant.parse("2026-06-02T15:02:00Z"),
+                        attemptCount = 2,
+                        firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                    )
+                }
+            assertEquals(DeliveryStatus.DEFERRED, outcome?.status)
+            val stored =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(2, stored.attemptCount)
+            assertEquals(Instant.parse("2026-06-02T15:02:00Z"), stored.nextAttemptAt)
+            assertEquals(Instant.parse("2026-06-02T15:00:00Z"), stored.firstAttemptAt)
+            assertEquals(
+                null,
+                repository.claimDeferred(row.id, Instant.parse("2026-06-02T15:01:00Z"), Instant.parse("2026-06-02T14:00:00Z")),
+            )
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
+    fun retryBudgetSurvivesAndCanBeClearedWithoutMovingTheDedupClock() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+                    attemptCount = 1,
+                    firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                    retryBudgetStartedAt = Instant.parse("2026-06-02T15:00:00Z"),
+                    updateRetryBudget = true,
+                )
+            }
+            val scheduled =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(Instant.parse("2026-06-02T15:00:00Z"), scheduled.retryBudgetStartedAt)
+
+            val owned =
+                repository.claimDeferred(
+                    row.id,
+                    Instant.parse("2026-06-02T15:01:00Z"),
+                    Instant.parse("2026-06-02T14:00:00Z"),
+                )
+            assertEquals(DeliveryStatus.CLAIMED, owned?.status)
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:01:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = null,
+                    nextAttemptAt = Instant.parse("2026-06-02T19:00:00Z"),
+                    updateRetryBudget = true,
+                )
+            }
+            val cleared =
+                QuarkusTransaction.requiringNew().call {
+                    repository.history(userId, NotificationEventType.TEST_SCHEDULED, null, null).single()
+                }
+            assertEquals(null, cleared.retryBudgetStartedAt)
+            assertEquals(Instant.parse("2026-06-02T15:00:00Z"), cleared.firstAttemptAt)
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
+    fun aFinalFailureIsNotRetried() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.FAILED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    attemptCount = 5,
+                    firstAttemptAt = Instant.parse("2026-06-02T14:00:00Z"),
+                )
+            }
+            val due =
+                repository.dueDeferred(
+                    Instant.parse("2026-06-02T18:00:00Z"),
+                    50,
+                    Instant.parse("2026-06-02T17:00:00Z"),
+                )
+            assertTrue(due.none { it.id == row.id })
+            assertEquals(
+                null,
+                repository.claimDeferred(row.id, Instant.parse("2026-06-02T18:00:00Z"), Instant.parse("2026-06-02T17:00:00Z")),
+            )
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
+    @Test
+    fun twoWorkersCannotBothClaimOneDueRetry() {
+        val sourceEventId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        try {
+            val claimed = repository.beginClaim(draft(sourceEventId, userId), Instant.parse("2026-06-02T15:00:00Z"))
+            val row = (claimed as DeliveryClaim.Ready).entry
+            repository.withOwnedClaim(row.id, Instant.parse("2026-06-02T15:00:00Z"), Duration.ofHours(24)) {
+                ClaimOutcome(
+                    status = DeliveryStatus.DEFERRED,
+                    providerMessageId = null,
+                    errorMessage = "provider down",
+                    nextAttemptAt = Instant.parse("2026-06-02T15:01:00Z"),
+                    attemptCount = 1,
+                    firstAttemptAt = Instant.parse("2026-06-02T15:00:00Z"),
+                )
+            }
+            val wins = AtomicInteger()
+            val pool = Executors.newFixedThreadPool(2)
+            try {
+                listOf(1, 2)
+                    .map {
+                        pool.submit {
+                            val owned =
+                                repository.claimDeferred(
+                                    row.id,
+                                    Instant.parse("2026-06-02T15:01:00Z"),
+                                    Instant.parse("2026-06-02T14:00:00Z"),
+                                )
+                            if (owned != null) wins.incrementAndGet()
+                        }
+                    }.forEach { it.get(10, TimeUnit.SECONDS) }
+                assertEquals(1, wins.get())
+            } finally {
+                pool.shutdownNow()
+            }
+        } finally {
+            delete(sourceEventId)
+        }
+    }
+
     private fun draft(
         sourceEventId: UUID,
         userId: UUID,

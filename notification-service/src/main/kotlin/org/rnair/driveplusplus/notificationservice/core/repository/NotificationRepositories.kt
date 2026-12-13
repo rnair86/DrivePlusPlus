@@ -20,6 +20,10 @@ interface NotificationLogRepository {
 
     fun save(entry: NotificationLogEntry): NotificationLogEntry
 
+    /**
+     * Inserts a new claim, or returns the existing one when a crashed send left it CLAIMED with no
+     * retry schedule. A CLAIMED row that already has a next attempt belongs to the deferred worker.
+     */
     fun beginClaim(
         draft: NotificationLogEntry,
         now: Instant,
@@ -112,6 +116,10 @@ data class ClaimOutcome(
     val nextAttemptAt: Instant? = null,
     val templateValues: Map<String, String> = emptyMap(),
     val relevantUntil: Instant? = null,
+    val attemptCount: Int? = null,
+    val firstAttemptAt: Instant? = null,
+    val retryBudgetStartedAt: Instant? = null,
+    val updateRetryBudget: Boolean = false,
 )
 
 sealed interface DeliveryClaim {

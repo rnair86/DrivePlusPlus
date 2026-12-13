@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase
 import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
@@ -83,6 +84,40 @@ class NotificationListenerTest {
                 ),
                 Instant.parse("2026-11-10T18:00:00Z"),
                 any(),
+            )
+        }
+    }
+
+    @Test
+    fun dispatchReturnsWhenTheUseCaseFinishesAScheduledRetry() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d121")
+        every { process.execute(any(), any(), any(), any(), any(), any()) } just runs
+        val payload =
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("studentId", studentId.toString())
+                .put("email", "student@example.com")
+
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
+            domainEnvelope(UUID.fromString("00000000-0000-0000-0000-00000000d120"), "user.student.registered", payload),
+        )
+    }
+
+    @Test
+    fun dispatchPropagatesACrashSoTheBrokerCanRedeliver() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d131")
+        every { process.execute(any(), any(), any(), any(), any(), any()) } throws IllegalStateException("crash after acceptance")
+        val payload =
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("studentId", studentId.toString())
+                .put("email", "student@example.com")
+
+        assertThrows<IllegalStateException> {
+            DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
+                domainEnvelope(UUID.fromString("00000000-0000-0000-0000-00000000d130"), "user.student.registered", payload),
             )
         }
     }

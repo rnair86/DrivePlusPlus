@@ -4,6 +4,7 @@ import io.quarkus.scheduler.Scheduled
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.enterprise.context.ApplicationScoped
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDeferredDeliveriesUseCase
+import java.time.Instant
 
 @ApplicationScoped
 class DeferredNotificationJob(
@@ -11,5 +12,5 @@ class DeferredNotificationJob(
 ) {
     @Scheduled(every = "1m")
     @RunOnVirtualThread
-    fun run() = processDeferredDeliveriesUseCase.execute()
+    fun run() = processDeferredDeliveriesUseCase.execute(clock = Instant::now)
 }
