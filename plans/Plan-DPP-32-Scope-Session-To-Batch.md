@@ -56,4 +56,4 @@ Files changed:
 - [x] Run `./gradlew.bat :course-service:test` (infra stack up) and Spotless check; all green (`proof/DPP-32/full-after-spotless.log`)
 - [x] Prove-it-works: built jar run on port 18081 with ephemeral JWT keypair; HTTP driver exercised matching/mismatched/unknown reschedule and cancel (`proof/DPP-32/live-http.log`, all checks passed); Postgres shows exactly 3 outbox events for the session and the stored row rescheduled+CANCELLED (`proof/DPP-32/db-outbox.log`); evidence table in the PR
 - [x] Codex review on diff + acceptance criteria; Claude review likewise; fix valid findings; re-run affected proof; re-review delta (Claude: HTTP coverage minor, then unknown-session nit, then total-outbox minor — all fixed, final re-review clean. Codex: field/total-outbox minor — fixed, final re-review clean)
-- [ ] Commit (code + tests + this plan), push, open PR against `main` with evidence table and review notes; link PR on DPP-32
+- [x] Commit (code + tests + this plan), push, open PR against `main` with evidence table and review notes; link PR on DPP-32 (PR #48)
