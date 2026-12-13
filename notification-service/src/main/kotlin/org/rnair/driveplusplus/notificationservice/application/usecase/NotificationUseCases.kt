@@ -352,19 +352,12 @@ class ProcessDeferredDeliveriesUseCase
                 complete(claimed, now) { ClaimOutcome(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null) }
                 return
             }
-            if (claimed.relevantUntil != null && !claimed.relevantUntil.isAfter(now)) {
+            val attemptAt = clock()
+            if (claimed.relevantUntil != null && !claimed.relevantUntil.isAfter(attemptAt)) {
                 complete(claimed, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
                 return
             }
-            val nextAllowed =
-                QuietHoursCalculator.nextAllowedSendTime(now, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
-            if (nextAllowed != null) {
-                complete(claimed, now) {
-                    ClaimOutcome(DeliveryStatus.DEFERRED, null, null, nextAllowed, claimed.templateValues, claimed.relevantUntil)
-                }
-                return
-            }
-            if (retryWindowElapsed(claimed, now)) {
+            if (retryWindowElapsed(claimed, attemptAt)) {
                 complete(claimed, now) {
                     ClaimOutcome(
                         DeliveryStatus.FAILED,
@@ -373,6 +366,14 @@ class ProcessDeferredDeliveriesUseCase
                         attemptCount = claimed.attemptCount,
                         firstAttemptAt = claimed.firstAttemptAt,
                     )
+                }
+                return
+            }
+            val nextAllowed =
+                QuietHoursCalculator.nextAllowedSendTime(attemptAt, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
+            if (nextAllowed != null) {
+                complete(claimed, now) {
+                    ClaimOutcome(DeliveryStatus.DEFERRED, null, null, nextAllowed, claimed.templateValues, claimed.relevantUntil)
                 }
                 return
             }
@@ -434,7 +435,13 @@ class ProcessDeferredDeliveriesUseCase
                                     }
 
                                     result.retryable -> {
-                                        scheduledRetry(claimed, attemptAt, result.error, claimed.templateValues, claimed.relevantUntil)
+                                        scheduledRetry(
+                                            claimed,
+                                            clock(),
+                                            result.error,
+                                            claimed.templateValues,
+                                            claimed.relevantUntil,
+                                        )
                                     }
 
                                     else -> {

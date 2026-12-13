@@ -820,6 +820,69 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun overdueRetryDuringQuietHoursIsFinalAndDoesNotLookUp() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        val userId = UUID.randomUUID()
+        harness.logs.entries +=
+            deferredEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T11:01:00Z"),
+            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+        harness.cache.upsert(
+            PreferenceCacheEntry(
+                userId,
+                NotificationEventType.TEST_SCHEDULED,
+                NotificationChannel.EMAIL,
+                true,
+                1,
+                java.time.LocalTime.of(6, 0),
+                java.time.LocalTime.of(8, 0),
+                true,
+            ),
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:01:00Z"))
+
+        assertEquals(0, harness.lookup.lookups)
+        assertTrue(harness.sender.keys.isEmpty())
+        val entry = harness.logs.entries.single()
+        assertEquals(DeliveryStatus.FAILED, entry.status)
+        assertEquals("retry window elapsed", entry.errorMessage)
+        assertEquals(null, entry.nextAttemptAt)
+    }
+
+    @Test
+    fun aLaterRowDoesNotLookUpAfterItsRetryWindowCloses() {
+        val harness = harness(SendResult(true, "provider-9", null))
+        harness.logs.entries +=
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_SCHEDULED,
+                UUID.randomUUID(),
+                nextAttemptAt = Instant.parse("2026-06-02T10:59:00Z"),
+            ).copy(attemptCount = 1, firstAttemptAt = Instant.parse("2026-06-02T10:00:00Z"))
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T10:59:00Z"), clock = { Instant.parse("2026-06-02T11:01:00Z") })
+
+        assertEquals(0, harness.lookup.lookups)
+        assertTrue(harness.sender.keys.isEmpty())
+        assertEquals(
+            DeliveryStatus.FAILED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertEquals(
+            "retry window elapsed",
+            harness.logs.entries
+                .single()
+                .errorMessage,
+        )
+    }
+
+    @Test
     fun reminderThatBecomesStaleBeforeTheProviderCallIsNotSent() {
         val harness = harness(SendResult(true, "provider-9", null))
         harness.logs.entries +=
@@ -854,7 +917,16 @@ class NotificationUseCasesTest {
                 nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
             )
 
-        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"), clock = { Instant.parse("2026-06-02T11:03:00Z") })
+        harness.deferred.execute(
+            now = Instant.parse("2026-06-02T11:00:00Z"),
+            clock = {
+                if (harness.sender.keys.isEmpty()) {
+                    Instant.parse("2026-06-02T11:00:00Z")
+                } else {
+                    Instant.parse("2026-06-02T11:03:00Z")
+                }
+            },
+        )
 
         val entry = harness.logs.entries.single()
         assertEquals(DeliveryStatus.DEFERRED, entry.status)
@@ -1189,8 +1261,12 @@ class NotificationUseCasesTest {
 private class ScriptedEmailLookup : RecipientEmailLookup {
     var result: EmailLookup = EmailLookup.Found("student@example.com")
     val byUser = mutableMapOf<UUID, EmailLookup>()
+    var lookups = 0
 
-    override fun lookup(userId: UUID) = byUser[userId] ?: result
+    override fun lookup(userId: UUID): EmailLookup {
+        lookups++
+        return byUser[userId] ?: result
+    }
 }
 
 private fun templatesForRecovery(): InMemoryTemplates {
