@@ -34,6 +34,7 @@ Review the [system design](docs/system-design/driving-school-system-design.md) b
 2. Keep it simple - NEVER over-engineer, ALWAYS simplify, NO unnecessary defensive programming. No extra features - focus on simplicity.
 3. Be concise. Keep README minimal. IMPORTANT: no emojis ever
 4. When hitting issues, always identify root cause before trying a fix. Do not guess. Prove with evidence, then fix the root cause.
+5. Before every commit, run Spotless on each module you changed and do not commit until it passes. From the repo root in PowerShell: `.\gradlew.bat :<service>:spotlessCheck`. If it fails, run `.\gradlew.bat :<service>:spotlessApply`, then `spotlessCheck` again. For root Gradle scripts, run `.\gradlew.bat spotlessCheck`.
 
 
 ## Starting Point 
