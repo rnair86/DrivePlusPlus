@@ -1672,6 +1672,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
     lateinit var sentAt: Instant
     var errorMessage: String? = null
     var appointmentId: UUID? = null   // set on APPOINTMENT_REMINDER rows so a reschedule can expire deferred ones
+    var sourceOccurredAt: Instant? = null   // V12.0.0 (DPP-35); when the source event occurred
 }
 @Entity
 @Table(name = "preference_cache", schema = "notification_schema")
@@ -2166,7 +2167,15 @@ CREATE TABLE notification_log (
     sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     error_message TEXT,
     appointment_id UUID,                   -- V11.0.0 (DPP-35); set on APPOINTMENT_REMINDER rows
+    source_occurred_at TIMESTAMPTZ,        -- V12.0.0 (DPP-35); when the source event occurred
     UNIQUE (source_event_id, channel)      -- backs the idempotency check in ProcessDomainEventUseCase
+);
+
+CREATE TABLE appointment_reminder_supersessions (  -- V12.0.0 (DPP-35)
+    appointment_id UUID NOT NULL,
+    superseded_start TIMESTAMPTZ NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (appointment_id, superseded_start, occurred_at)
 );
 
 CREATE TABLE preference_cache (
