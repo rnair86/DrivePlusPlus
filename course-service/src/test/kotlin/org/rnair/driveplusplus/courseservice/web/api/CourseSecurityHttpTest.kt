@@ -569,6 +569,15 @@ class CourseSecurityHttpTest {
                 fixture.sessionId,
             ),
         )
+        assertEquals(
+            0,
+            count(
+                "SELECT COUNT(*) FROM outbox_events " +
+                    "WHERE payload->>'sessionId' = CAST(?1 AS text) " +
+                    "AND event_type IN ('class.session.rescheduled', 'class.session.cancelled')",
+                unknownSessionId,
+            ),
+        )
     }
 
     private inner class Fixture(
