@@ -103,7 +103,9 @@ class PanacheNotificationLogRepository :
                     """
                     UPDATE notification_log
                     SET status = ?2, provider_message_id = ?3, error_message = ?4,
-                        next_attempt_at = ?6, template_values = ?7, relevant_until = ?8
+                        next_attempt_at = ?6, template_values = ?7, relevant_until = ?8,
+                        attempt_count = COALESCE(?9, attempt_count),
+                        first_attempt_at = COALESCE(?10, first_attempt_at)
                     WHERE id = ?1 AND status = 'CLAIMED' AND claimed_at = ?5
                     """.trimIndent(),
                 ).setParameter(1, id)
@@ -114,6 +116,8 @@ class PanacheNotificationLogRepository :
                 .setParameter(6, outcome.nextAttemptAt)
                 .setParameter(7, NotificationLogMapper.encodeValues(outcome.templateValues))
                 .setParameter(8, outcome.relevantUntil)
+                .setParameter(9, outcome.attemptCount)
+                .setParameter(10, outcome.firstAttemptAt)
                 .executeUpdate() == 1
         if (!updated) return null
         entity.status = outcome.status
@@ -122,6 +126,8 @@ class PanacheNotificationLogRepository :
         entity.nextAttemptAt = outcome.nextAttemptAt
         entity.templateValues = NotificationLogMapper.encodeValues(outcome.templateValues)
         entity.relevantUntil = outcome.relevantUntil
+        if (outcome.attemptCount != null) entity.attemptCount = outcome.attemptCount
+        if (outcome.firstAttemptAt != null) entity.firstAttemptAt = outcome.firstAttemptAt
         return outcome
     }
 

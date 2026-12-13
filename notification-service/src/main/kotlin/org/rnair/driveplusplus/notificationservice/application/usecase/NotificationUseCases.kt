@@ -36,6 +36,11 @@ data class NotificationOutcomePayload(
     val error: String?,
 )
 
+internal fun templateUnavailable(
+    eventType: NotificationEventType,
+    channel: NotificationChannel,
+): String = "template unavailable for ${eventType.name} on ${channel.name}"
+
 internal fun isUsableEmail(email: String): Boolean {
     if (email.isEmpty() || email.any { it.isWhitespace() || it.isISOControl() }) return false
     val at = email.indexOf('@')
@@ -67,11 +72,45 @@ internal fun publishOutcome(
     )
 }
 
-class RecipientLookupUnavailable : RuntimeException()
+internal const val MAX_TEMPORARY_ATTEMPTS = 5
+internal val MAX_RETRY_ELAPSED: Duration = Duration.ofHours(1)
 
-class ProviderDeliveryUnavailable(
-    message: String? = null,
-) : RuntimeException(message)
+internal fun retryBackoff(attemptCount: Int): Duration {
+    val shift = (attemptCount - 1).coerceIn(0, 3)
+    return Duration.ofMinutes(1L shl shift)
+}
+
+internal fun scheduledRetry(
+    claimed: NotificationLogEntry,
+    now: Instant,
+    errorMessage: String?,
+    templateValues: Map<String, String>,
+    relevantUntil: Instant?,
+): ClaimOutcome {
+    val attempts = claimed.attemptCount + 1
+    val first = claimed.firstAttemptAt ?: now
+    if (attempts >= MAX_TEMPORARY_ATTEMPTS || now.isAfter(first.plus(MAX_RETRY_ELAPSED))) {
+        return ClaimOutcome(
+            status = DeliveryStatus.FAILED,
+            providerMessageId = null,
+            errorMessage = errorMessage,
+            templateValues = templateValues,
+            relevantUntil = relevantUntil,
+            attemptCount = attempts,
+            firstAttemptAt = first,
+        )
+    }
+    return ClaimOutcome(
+        status = DeliveryStatus.DEFERRED,
+        providerMessageId = null,
+        errorMessage = errorMessage,
+        nextAttemptAt = now.plus(retryBackoff(attempts)),
+        templateValues = templateValues,
+        relevantUntil = relevantUntil,
+        attemptCount = attempts,
+        firstAttemptAt = first,
+    )
+}
 
 @ApplicationScoped
 class ProcessDomainEventUseCase
@@ -114,7 +153,16 @@ class ProcessDomainEventUseCase
                     }
                     return@forEach
                 }
-                val template = templateRepository.find(eventType, channel) ?: return@forEach
+                val template = templateRepository.find(eventType, channel)
+                if (template == null) {
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    if (claimed is DeliveryClaim.Ready) {
+                        owned(claimed.entry, now) {
+                            ClaimOutcome(DeliveryStatus.FAILED, null, templateUnavailable(eventType, channel))
+                        }
+                    }
+                    return@forEach
+                }
                 val nextAllowed =
                     QuietHoursCalculator.nextAllowedSendTime(now, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
                 if (nextAllowed != null) {
@@ -134,7 +182,15 @@ class ProcessDomainEventUseCase
                     return@forEach
                 }
                 val lookedUp = recipientEmailLookup.lookup(recipient.userId)
-                if (lookedUp is EmailLookup.Unavailable) throw RecipientLookupUnavailable()
+                if (lookedUp is EmailLookup.Unavailable) {
+                    val claimed = claim(recipient, sourceEventId, eventType, channel, now)
+                    if (claimed is DeliveryClaim.Ready) {
+                        owned(claimed.entry, now) { ownedEntry ->
+                            scheduledRetry(ownedEntry, now, LOOKUP_UNAVAILABLE, templateValues, relevantUntil)
+                        }
+                    }
+                    return@forEach
+                }
                 ready += ReadyDelivery(recipient, template, lookedUp)
             }
             ready.forEach { delivery ->
@@ -157,10 +213,11 @@ class ProcessDomainEventUseCase
                                         ownedEntry.providerKey,
                                     )
                                 if (!result.success && result.retryable) {
-                                    throw ProviderDeliveryUnavailable(result.error)
+                                    scheduledRetry(ownedEntry, now, result.error, templateValues, relevantUntil)
+                                } else {
+                                    val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
+                                    ClaimOutcome(status, result.providerMessageId, result.error)
                                 }
-                                val status = if (result.success) DeliveryStatus.SENT else DeliveryStatus.FAILED
-                                ClaimOutcome(status, result.providerMessageId, result.error)
                             }
                         }
 
@@ -173,7 +230,7 @@ class ProcessDomainEventUseCase
                         }
 
                         EmailLookup.Unavailable -> {
-                            throw RecipientLookupUnavailable()
+                            scheduledRetry(ownedEntry, now, LOOKUP_UNAVAILABLE, templateValues, relevantUntil)
                         }
                     }
                 }
@@ -210,6 +267,7 @@ class ProcessDomainEventUseCase
         companion object {
             const val ADDRESS_UNAVAILABLE = "recipient address unavailable"
             const val LOOKUP_REJECTED = "recipient lookup rejected"
+            const val LOOKUP_UNAVAILABLE = "recipient lookup unavailable"
         }
 
         private fun logEntry(
@@ -302,21 +360,22 @@ class ProcessDeferredDeliveriesUseCase
             claimed: NotificationLogEntry,
             now: Instant,
         ): ClaimOutcome {
-            fun reDefer() =
-                ClaimOutcome(
-                    DeliveryStatus.DEFERRED,
-                    null,
-                    null,
-                    now.plus(RETRY_DELAY),
-                    claimed.templateValues,
-                    claimed.relevantUntil,
-                )
             val template =
                 templateRepository.find(claimed.eventType, claimed.channel)
-                    ?: return ClaimOutcome(DeliveryStatus.FAILED, null, TEMPLATE_UNAVAILABLE)
+                    ?: return ClaimOutcome(
+                        DeliveryStatus.FAILED,
+                        null,
+                        templateUnavailable(claimed.eventType, claimed.channel),
+                    )
             return when (val lookedUp = recipientEmailLookup.lookup(claimed.userId)) {
                 is EmailLookup.Unavailable -> {
-                    reDefer()
+                    scheduledRetry(
+                        claimed,
+                        now,
+                        ProcessDomainEventUseCase.LOOKUP_UNAVAILABLE,
+                        claimed.templateValues,
+                        claimed.relevantUntil,
+                    )
                 }
 
                 EmailLookup.Missing -> {
@@ -342,9 +401,17 @@ class ProcessDeferredDeliveriesUseCase
                                 claimed.providerKey,
                             )
                         when {
-                            result.success -> ClaimOutcome(DeliveryStatus.SENT, result.providerMessageId, null)
-                            result.retryable -> reDefer()
-                            else -> ClaimOutcome(DeliveryStatus.FAILED, null, result.error)
+                            result.success -> {
+                                ClaimOutcome(DeliveryStatus.SENT, result.providerMessageId, null)
+                            }
+
+                            result.retryable -> {
+                                scheduledRetry(claimed, now, result.error, claimed.templateValues, claimed.relevantUntil)
+                            }
+
+                            else -> {
+                                ClaimOutcome(DeliveryStatus.FAILED, null, result.error)
+                            }
                         }
                     }
                 }
@@ -362,8 +429,6 @@ class ProcessDeferredDeliveriesUseCase
 
         companion object {
             const val BATCH_SIZE = 50
-            const val TEMPLATE_UNAVAILABLE = "template unavailable"
-            val RETRY_DELAY: Duration = Duration.ofMinutes(1)
             val STALE_CLAIM_AGE: Duration = Duration.ofMinutes(5)
         }
     }

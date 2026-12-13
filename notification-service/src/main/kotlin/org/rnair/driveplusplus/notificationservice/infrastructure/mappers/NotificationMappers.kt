@@ -32,6 +32,7 @@ object NotificationLogMapper {
             templateValues = decodeValues(entity.templateValues),
             relevantUntil = entity.relevantUntil,
             firstAttemptAt = entity.firstAttemptAt,
+            attemptCount = entity.attemptCount,
         )
 
     fun toEntity(entry: NotificationLogEntry) =
@@ -51,6 +52,7 @@ object NotificationLogMapper {
             templateValues = encodeValues(entry.templateValues)
             relevantUntil = entry.relevantUntil
             firstAttemptAt = entry.firstAttemptAt
+            attemptCount = entry.attemptCount
         }
 }
 

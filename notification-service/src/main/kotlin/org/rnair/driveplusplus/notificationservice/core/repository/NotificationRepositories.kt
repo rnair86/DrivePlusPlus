@@ -112,6 +112,8 @@ data class ClaimOutcome(
     val nextAttemptAt: Instant? = null,
     val templateValues: Map<String, String> = emptyMap(),
     val relevantUntil: Instant? = null,
+    val attemptCount: Int? = null,
+    val firstAttemptAt: Instant? = null,
 )
 
 sealed interface DeliveryClaim {
