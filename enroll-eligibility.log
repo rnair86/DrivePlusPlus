@@ -1,0 +1,60 @@
+POST /api/v1/courses as ADMIN
+Authorization: Bearer [redacted]
+request: {"title": "DPP-31 proof", "description": "Eligibility proof course", "courseType": "THEORY", "durationHours": 8, "price": 120.0}
+status: 201
+response: {"id":"6bd25062-a651-47e1-82b2-6dfb4421b045","title":"DPP-31 proof","description":"Eligibility proof course","courseType":"THEORY","durationHours":8,"price":120.0,"active":true}
+
+POST /api/v1/batches as ADMIN
+Authorization: Bearer [redacted]
+request: {"courseId": "6bd25062-a651-47e1-82b2-6dfb4421b045", "instructorId": "898a7b0a-ee7d-44c1-a0f8-9807400809ef", "startDate": "2026-11-02", "endDate": "2026-12-11", "capacity": 5}
+status: 201
+response: {"id":"2cfd8400-e5ea-4d78-abbe-84f2d884a9f3","courseId":"6bd25062-a651-47e1-82b2-6dfb4421b045","instructorId":"898a7b0a-ee7d-44c1-a0f8-9807400809ef","startDate":"2026-11-02","endDate":"2026-12-11","capacity":5,"status":"SCHEDULED"}
+
+POST /api/v1/enrollments as STUDENT
+Authorization: Bearer [redacted]
+request: {"studentId": "a9c0db66-43b4-43df-a25e-d3299bbf3cc4", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 201
+response: {"id":"997ec5ee-d72b-44ce-b8da-513b422fc653","studentId":"a9c0db66-43b4-43df-a25e-d3299bbf3cc4","batchId":"2cfd8400-e5ea-4d78-abbe-84f2d884a9f3","enrolledAt":"2026-12-13T16:15:39.168523202Z","status":"ACTIVE"}
+
+db after success: enrollments=1
+db after success: events=1
+
+POST /api/v1/enrollments as STUDENT
+Authorization: Bearer [redacted]
+request: {"studentId": "600aac6a-e031-4934-b49c-d6ef195fb68d", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Course is inactive: 6bd25062-a651-47e1-82b2-6dfb4421b045","instance":null,"errors":[]}
+
+POST /api/v1/enrollments as ADMIN
+Authorization: Bearer [redacted]
+request: {"studentId": "c41640fd-7e52-4b37-a3ab-9dd71fd9b2ad", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Course is inactive: 6bd25062-a651-47e1-82b2-6dfb4421b045","instance":null,"errors":[]}
+
+POST /api/v1/enrollments as ADMIN
+Authorization: Bearer [redacted]
+request: {"studentId": "bbf0c749-7ad7-4cdb-becf-2e81b985357d", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Batch is not scheduled: 2cfd8400-e5ea-4d78-abbe-84f2d884a9f3 (IN_PROGRESS)","instance":null,"errors":[]}
+
+POST /api/v1/enrollments as ADMIN
+Authorization: Bearer [redacted]
+request: {"studentId": "2be8dca8-d5a1-4fb1-ad68-fb393d349549", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Batch is not scheduled: 2cfd8400-e5ea-4d78-abbe-84f2d884a9f3 (COMPLETED)","instance":null,"errors":[]}
+
+POST /api/v1/enrollments as ADMIN
+Authorization: Bearer [redacted]
+request: {"studentId": "3e36b727-afab-4f39-aa78-93cccfb0e5b2", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Batch is not scheduled: 2cfd8400-e5ea-4d78-abbe-84f2d884a9f3 (CANCELLED)","instance":null,"errors":[]}
+
+POST /api/v1/enrollments as STUDENT
+Authorization: Bearer [redacted]
+request: {"studentId": "600aac6a-e031-4934-b49c-d6ef195fb68d", "batchId": "2cfd8400-e5ea-4d78-abbe-84f2d884a9f3"}
+status: 409
+response: {"type":"about:blank","title":"Error","status":409,"detail":"Batch is not scheduled: 2cfd8400-e5ea-4d78-abbe-84f2d884a9f3 (CANCELLED)","instance":null,"errors":[]}
+
+db rejected enrollments=0
+db rejected events=0
+cleanup: removed the proof course, batch, enrollment, and its event
