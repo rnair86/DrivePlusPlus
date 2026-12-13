@@ -504,6 +504,7 @@ class CourseSecurityHttpTest {
                 "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)",
                 fixture.sessionId,
             )
+        val outboxTotalBefore = count("SELECT COUNT(*) FROM outbox_events")
 
         val mismatchedPut =
             given()
@@ -594,6 +595,7 @@ class CourseSecurityHttpTest {
                 unknownSessionId,
             ),
         )
+        assertEquals(outboxTotalBefore, count("SELECT COUNT(*) FROM outbox_events"))
     }
 
     private inner class Fixture(
