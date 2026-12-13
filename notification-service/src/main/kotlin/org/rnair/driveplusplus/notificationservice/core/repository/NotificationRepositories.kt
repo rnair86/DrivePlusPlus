@@ -79,6 +79,7 @@ interface NotificationLogRepository {
         appointmentId: UUID,
         scheduledStart: Instant,
         supersededAt: Instant,
+        supersededReminderEventId: UUID?,
     ): Int
 
     /** Remembers that [scheduledStart] for [appointmentId] stopped being current at [supersededAt]. */
@@ -86,17 +87,20 @@ interface NotificationLogRepository {
         appointmentId: UUID,
         scheduledStart: Instant,
         supersededAt: Instant,
+        supersededReminderEventId: UUID?,
     )
 
     /**
-     * Whether a reminder issued at [reminderOccurredAt] for [scheduledStart] names a start that
-     * was superseded at or after it was issued. A reminder issued after the move (the appointment
-     * later moved back to this start) is not superseded.
+     * Whether the reminder identified by [reminderEventId] (issued at [reminderOccurredAt]) names
+     * a start that has been superseded. A supersession that names the reminder event id decides
+     * by id alone, because producer clocks need not agree on the order of moves and reminders;
+     * one without an id falls back to superseding reminders issued at or before it.
      */
     fun isAppointmentReminderSuperseded(
         appointmentId: UUID,
         scheduledStart: Instant,
         reminderOccurredAt: Instant,
+        reminderEventId: UUID,
     ): Boolean
 }
 

@@ -184,6 +184,7 @@ class PanacheNotificationLogRepository :
         appointmentId: UUID,
         scheduledStart: Instant,
         supersededAt: Instant,
+        supersededReminderEventId: UUID?,
     ): Int =
         getEntityManager()
             .createNativeQuery(
@@ -191,27 +192,37 @@ class PanacheNotificationLogRepository :
                 UPDATE notification_log SET status = 'EXPIRED'
                 WHERE appointment_id = ?1 AND event_type = 'APPOINTMENT_REMINDER'
                   AND relevant_until = ?2 AND status IN ('DEFERRED', 'CLAIMED')
-                  AND (source_occurred_at IS NULL OR source_occurred_at <= ?3)
+                  AND (
+                      (CAST(?4 AS uuid) IS NOT NULL AND source_event_id = CAST(?4 AS uuid))
+                      OR (CAST(?4 AS uuid) IS NULL AND (source_occurred_at IS NULL OR source_occurred_at <= ?3))
+                  )
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
             .setParameter(3, supersededAt)
+            .setParameter(4, supersededReminderEventId)
             .executeUpdate()
 
+    // Commits on its own so a send-time recheck can see the move before the bulk expiry below
+    // waits on a row a sender is holding.
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
     override fun recordAppointmentReminderSupersession(
         appointmentId: UUID,
         scheduledStart: Instant,
         supersededAt: Instant,
+        supersededReminderEventId: UUID?,
     ) {
         getEntityManager()
             .createNativeQuery(
                 """
-                INSERT INTO appointment_reminder_supersessions (appointment_id, superseded_start, occurred_at)
-                VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING
+                INSERT INTO appointment_reminder_supersessions (
+                    appointment_id, superseded_start, occurred_at, superseded_reminder_event_id
+                ) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
             .setParameter(3, supersededAt)
+            .setParameter(4, supersededReminderEventId)
             .executeUpdate()
     }
 
@@ -219,18 +230,23 @@ class PanacheNotificationLogRepository :
         appointmentId: UUID,
         scheduledStart: Instant,
         reminderOccurredAt: Instant,
+        reminderEventId: UUID,
     ): Boolean =
         getEntityManager()
             .createNativeQuery(
                 """
                 SELECT EXISTS (
                     SELECT 1 FROM appointment_reminder_supersessions
-                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND occurred_at >= ?3
+                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND (
+                        (superseded_reminder_event_id IS NOT NULL AND superseded_reminder_event_id = ?4)
+                        OR (superseded_reminder_event_id IS NULL AND occurred_at >= ?3)
+                    )
                 )
                 """.trimIndent(),
             ).setParameter(1, appointmentId)
             .setParameter(2, scheduledStart)
             .setParameter(3, reminderOccurredAt)
+            .setParameter(4, reminderEventId)
             .singleResult as Boolean
 
     override fun history(

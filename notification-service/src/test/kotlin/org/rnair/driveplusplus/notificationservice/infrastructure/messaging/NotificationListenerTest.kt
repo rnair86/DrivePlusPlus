@@ -190,6 +190,7 @@ class NotificationListenerTest {
                 appointmentId,
                 Instant.parse("2026-11-03T14:00:00Z"),
                 Instant.parse("2026-10-22T12:00:00Z"),
+                null,
             )
         } just runs
         val payload =
@@ -208,6 +209,7 @@ class NotificationListenerTest {
                 appointmentId,
                 Instant.parse("2026-11-03T14:00:00Z"),
                 Instant.parse("2026-10-22T12:00:00Z"),
+                null,
             )
         }
     }
@@ -215,7 +217,7 @@ class NotificationListenerTest {
     @Test
     fun doesNotExpireDeferredRemindersWhenOnlyTheEndTimeChanges() {
         val process = mockk<ProcessDomainEventUseCase>()
-        every { process.expireDeferredAppointmentReminder(any(), any(), any()) } just runs
+        every { process.expireDeferredAppointmentReminder(any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
@@ -227,7 +229,7 @@ class NotificationListenerTest {
             domainEnvelope(UUID.randomUUID(), "appointment.rescheduled", payload),
         )
 
-        verify(exactly = 0) { process.expireDeferredAppointmentReminder(any(), any(), any()) }
+        verify(exactly = 0) { process.expireDeferredAppointmentReminder(any(), any(), any(), any()) }
     }
 
     private fun domainEnvelope(

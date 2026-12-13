@@ -198,7 +198,13 @@ class RescheduleAppointmentUseCase(
             EventEnvelope(
                 eventType = "appointment.rescheduled",
                 source = "appointment-service",
-                payload = mapOf("appointmentId" to id.value, "oldStart" to existing.startAt, "newStart" to newStart),
+                payload =
+                    mapOf(
+                        "appointmentId" to id.value,
+                        "oldStart" to existing.startAt,
+                        "newStart" to newStart,
+                        "supersededReminderEventId" to existing.reminderEventId,
+                    ),
             ),
         )
         return updated

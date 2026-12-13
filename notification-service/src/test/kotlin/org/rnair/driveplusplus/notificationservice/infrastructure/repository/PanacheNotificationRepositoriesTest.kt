@@ -490,7 +490,7 @@ class PanacheNotificationRepositoriesTest {
         val alreadySent = reminder(appointmentId, oldStart, DeliveryStatus.SENT)
         listOf(superseded, movedAgain, otherAppointment, alreadySent).forEach(repo::save)
 
-        val expired = repo.expireDeferredAppointmentReminders(appointmentId, oldStart, Instant.parse("2026-06-02T13:00:00Z"))
+        val expired = repo.expireDeferredAppointmentReminders(appointmentId, oldStart, Instant.parse("2026-06-02T13:00:00Z"), null)
 
         assertEquals(1, expired)
         // The expiry ran in its own transaction; drop this test's persistence context to reload.
@@ -522,15 +522,55 @@ class PanacheNotificationRepositoriesTest {
             )
         repo.save(issuedAfterTheMove)
 
-        repo.recordAppointmentReminderSupersession(appointmentId, start, movedAt)
+        repo.recordAppointmentReminderSupersession(appointmentId, start, movedAt, null)
 
-        assertEquals(false, repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T15:00:00Z")))
-        assertEquals(true, repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T12:00:00Z")))
-        assertEquals(0, repo.expireDeferredAppointmentReminders(appointmentId, start, movedAt))
+        assertEquals(
+            false,
+            repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T15:00:00Z"), UUID.randomUUID()),
+        )
+        assertEquals(
+            true,
+            repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T12:00:00Z"), UUID.randomUUID()),
+        )
+        assertEquals(0, repo.expireDeferredAppointmentReminders(appointmentId, start, movedAt, null))
         repo.getEntityManager().clear()
         val stored = repo.history(null, NotificationEventType.APPOINTMENT_REMINDER, null, null).single { it.id == issuedAfterTheMove.id }
         assertEquals(DeliveryStatus.DEFERRED, stored.status)
         assertEquals(Instant.parse("2026-06-02T15:00:00Z"), stored.sourceOccurredAt)
+    }
+
+    @Test
+    @TestTransaction
+    fun supersessionByReminderEventIdIgnoresClockOrder() {
+        val repo = PanacheNotificationLogRepository()
+        val appointmentId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        val supersededEventId = UUID.randomUUID()
+        val row =
+            entry(supersededEventId, UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+                eventType = NotificationEventType.APPOINTMENT_REMINDER,
+                status = DeliveryStatus.DEFERRED,
+                providerMessageId = null,
+                appointmentId = appointmentId,
+                relevantUntil = start,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                sourceOccurredAt = Instant.parse("2026-06-02T15:00:00Z"),
+            )
+        repo.save(row)
+        repo.recordAppointmentReminderSupersession(appointmentId, start, Instant.parse("2026-06-02T13:00:00Z"), supersededEventId)
+
+        assertEquals(
+            true,
+            repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T15:00:00Z"), supersededEventId),
+        )
+        assertEquals(
+            false,
+            repo.isAppointmentReminderSuperseded(appointmentId, start, Instant.parse("2026-06-02T10:00:00Z"), UUID.randomUUID()),
+        )
+        assertEquals(
+            1,
+            repo.expireDeferredAppointmentReminders(appointmentId, start, Instant.parse("2026-06-02T13:00:00Z"), supersededEventId),
+        )
     }
 
     private fun entry(

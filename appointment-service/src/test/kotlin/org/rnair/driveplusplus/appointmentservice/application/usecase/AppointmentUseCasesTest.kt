@@ -407,12 +407,13 @@ class AppointmentUseCasesTest {
         val newStart = Instant.parse("2026-11-03T14:00:00Z")
         val newEnd = Instant.parse("2026-11-03T15:00:00Z")
         val saved = slot<Appointment>()
+        val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
         every { repo.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id) } returns false
         every { repo.save(capture(saved)) } answers { saved.captured }
-        every { publisher.publish(any()) } just runs
+        every { publisher.publish(capture(envelope)) } just runs
 
         rescheduleUseCase(
             repo,
@@ -425,6 +426,9 @@ class AppointmentUseCasesTest {
 
         assertEquals(null, saved.captured.reminderSentAt)
         assertEquals(null, saved.captured.reminderEventId)
+        @Suppress("UNCHECKED_CAST")
+        val payload = envelope.captured.payload as Map<String, Any?>
+        assertEquals(reminderEventId, payload["supersededReminderEventId"])
     }
 
     @Test

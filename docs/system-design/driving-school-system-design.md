@@ -2171,10 +2171,11 @@ CREATE TABLE notification_log (
     UNIQUE (source_event_id, channel)      -- backs the idempotency check in ProcessDomainEventUseCase
 );
 
-CREATE TABLE appointment_reminder_supersessions (  -- V12.0.0 (DPP-35)
+CREATE TABLE appointment_reminder_supersessions (  -- V12.0.0 (DPP-35), superseded_reminder_event_id added V13.0.0
     appointment_id UUID NOT NULL,
     superseded_start TIMESTAMPTZ NOT NULL,
     occurred_at TIMESTAMPTZ NOT NULL,
+    superseded_reminder_event_id UUID,
     PRIMARY KEY (appointment_id, superseded_start, occurred_at)
 );
 

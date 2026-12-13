@@ -190,8 +190,21 @@ class DomainEventMappingTest {
             )
 
         assertEquals(
-            appointmentId to java.time.Instant.parse("2026-11-03T14:00:00Z"),
+            Triple(appointmentId, java.time.Instant.parse("2026-11-03T14:00:00Z"), null),
             DomainEventMapping.supersededAppointment(payload),
+        )
+        val supersededEventId = UUID.randomUUID()
+        assertEquals(
+            supersededEventId,
+            DomainEventMapping
+                .supersededAppointment(
+                    payload(
+                        "appointmentId" to appointmentId,
+                        "oldStart" to "2026-11-03T14:00:00Z",
+                        "newStart" to "2026-11-04T14:00:00Z",
+                        "supersededReminderEventId" to supersededEventId,
+                    ),
+                )?.third,
         )
         assertNull(DomainEventMapping.supersededAppointment(payload("appointmentId" to appointmentId)))
     }
