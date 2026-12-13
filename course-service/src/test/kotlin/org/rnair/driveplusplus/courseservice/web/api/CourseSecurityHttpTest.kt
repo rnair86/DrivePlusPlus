@@ -499,6 +499,11 @@ class CourseSecurityHttpTest {
         val admin = token(UUID.randomUUID().toString(), "ADMIN")
         val unknownSessionId = UUID.randomUUID()
         val rescheduleBody = """{"sessionDate":"2026-11-06","startTime":"13:00:00","endTime":"15:00:00"}"""
+        val outboxBefore =
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)",
+                fixture.sessionId,
+            )
 
         val mismatchedPut =
             given()
@@ -560,6 +565,17 @@ class CourseSecurityHttpTest {
 
         assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
         assertEquals("2026-11-03", storedText("SELECT session_date::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("09:00:00", storedText("SELECT start_time::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("11:00:00", storedText("SELECT end_time::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("Room 1", storedText("SELECT location FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(fixture.batchId.toString(), storedText("SELECT batch_id::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(
+            outboxBefore,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)",
+                fixture.sessionId,
+            ),
+        )
         assertEquals(
             0,
             count(
