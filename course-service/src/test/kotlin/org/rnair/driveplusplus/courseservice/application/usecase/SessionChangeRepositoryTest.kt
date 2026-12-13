@@ -82,8 +82,8 @@ class SessionChangeRepositoryTest {
         val session =
             schedule.execute(batch.id, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
         val moved =
-            reschedule.execute(session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
-        cancel.execute(session.id)
+            reschedule.execute(batch.id, session.id, LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+        cancel.execute(batch.id, session.id)
 
         val stored = sessions.listByBatch(batch.id).single()
         assertEquals(session.id, stored.id)

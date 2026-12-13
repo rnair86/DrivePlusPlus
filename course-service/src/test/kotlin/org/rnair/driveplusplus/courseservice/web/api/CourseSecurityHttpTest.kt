@@ -492,6 +492,112 @@ class CourseSecurityHttpTest {
         assertEquals("CANCELLED", storedText("SELECT status FROM class_sessions WHERE id = ?1", sessionId))
     }
 
+    @Test
+    fun sessionFromAnotherBatchReturns404AndLeavesSessionAndOutboxUnchanged() {
+        val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d184"))
+        val otherBatchId = createBatch(fixture.courseId, fixture.instructorId)
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val unknownSessionId = UUID.randomUUID()
+        val rescheduleBody = """{"sessionDate":"2026-11-06","startTime":"13:00:00","endTime":"15:00:00"}"""
+        val outboxBefore =
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)",
+                fixture.sessionId,
+            )
+        val outboxTotalBefore = count("SELECT COUNT(*) FROM outbox_events")
+
+        val mismatchedPut =
+            given()
+                .auth()
+                .oauth2(admin)
+                .contentType(ContentType.JSON)
+                .body(rescheduleBody)
+                .`when`()
+                .put("/api/v1/batches/$otherBatchId/sessions/${fixture.sessionId}")
+                .then()
+                .statusCode(404)
+                .extract()
+                .response()
+                .asString()
+        val unknownPut =
+            given()
+                .auth()
+                .oauth2(admin)
+                .contentType(ContentType.JSON)
+                .body(rescheduleBody)
+                .`when`()
+                .put("/api/v1/batches/${fixture.batchId}/sessions/$unknownSessionId")
+                .then()
+                .statusCode(404)
+                .extract()
+                .response()
+                .asString()
+        assertEquals(
+            unknownPut.replace(unknownSessionId.toString(), "<id>"),
+            mismatchedPut.replace(fixture.sessionId.toString(), "<id>"),
+        )
+
+        val mismatchedDelete =
+            given()
+                .auth()
+                .oauth2(admin)
+                .`when`()
+                .delete("/api/v1/batches/$otherBatchId/sessions/${fixture.sessionId}")
+                .then()
+                .statusCode(404)
+                .extract()
+                .response()
+                .asString()
+        val unknownDelete =
+            given()
+                .auth()
+                .oauth2(admin)
+                .`when`()
+                .delete("/api/v1/batches/${fixture.batchId}/sessions/$unknownSessionId")
+                .then()
+                .statusCode(404)
+                .extract()
+                .response()
+                .asString()
+        assertEquals(
+            unknownDelete.replace(unknownSessionId.toString(), "<id>"),
+            mismatchedDelete.replace(fixture.sessionId.toString(), "<id>"),
+        )
+
+        assertEquals("PLANNED", storedText("SELECT status FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("2026-11-03", storedText("SELECT session_date::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("09:00:00", storedText("SELECT start_time::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("11:00:00", storedText("SELECT end_time::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals("Room 1", storedText("SELECT location FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(fixture.batchId.toString(), storedText("SELECT batch_id::text FROM class_sessions WHERE id = ?1", fixture.sessionId))
+        assertEquals(
+            outboxBefore,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'sessionId' = CAST(?1 AS text)",
+                fixture.sessionId,
+            ),
+        )
+        assertEquals(
+            0,
+            count(
+                "SELECT COUNT(*) FROM outbox_events " +
+                    "WHERE payload->>'sessionId' = CAST(?1 AS text) " +
+                    "AND event_type IN ('class.session.rescheduled', 'class.session.cancelled')",
+                fixture.sessionId,
+            ),
+        )
+        assertEquals(
+            0,
+            count(
+                "SELECT COUNT(*) FROM outbox_events " +
+                    "WHERE payload->>'sessionId' = CAST(?1 AS text) " +
+                    "AND event_type IN ('class.session.rescheduled', 'class.session.cancelled')",
+                unknownSessionId,
+            ),
+        )
+        assertEquals(outboxTotalBefore, count("SELECT COUNT(*) FROM outbox_events"))
+    }
+
     private inner class Fixture(
         seed: UUID,
         val studentId: UUID = UUID.fromString("00000000-0000-0000-0000-${seed.toString().takeLast(12)}"),

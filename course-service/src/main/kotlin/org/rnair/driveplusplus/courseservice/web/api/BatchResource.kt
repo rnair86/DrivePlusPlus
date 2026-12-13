@@ -117,6 +117,7 @@ class BatchResource(
         requireAdmin()
         val session =
             rescheduleSessionUseCase.execute(
+                BatchId(id),
                 SessionId(sessionId),
                 request.sessionDate,
                 request.startTime,
@@ -134,7 +135,7 @@ class BatchResource(
         @PathParam("sessionId") sessionId: UUID,
     ): Response {
         requireAdmin()
-        cancelSessionUseCase.execute(SessionId(sessionId))
+        cancelSessionUseCase.execute(BatchId(id), SessionId(sessionId))
         return Response.noContent().build()
     }
 

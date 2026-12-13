@@ -110,7 +110,7 @@ class BatchResourceTest {
         val batchId = UUID.randomUUID()
         val sessionId = UUID.fromString("00000000-0000-0000-0000-000000007020")
         val updated = session(BatchId(batchId), SessionId(sessionId)).copy(sessionDate = LocalDate.of(2026, 11, 10))
-        every { reschedule.execute(any(), any(), any(), any()) } returns updated
+        every { reschedule.execute(any(), any(), any(), any(), any()) } returns updated
 
         val response =
             resource(reschedule = reschedule).reschedule(
@@ -121,20 +121,27 @@ class BatchResourceTest {
 
         assertEquals(LocalDate.of(2026, 11, 10), response.sessionDate)
         verify(exactly = 1) {
-            reschedule.execute(SessionId(sessionId), LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
+            reschedule.execute(
+                BatchId(batchId),
+                SessionId(sessionId),
+                LocalDate.of(2026, 11, 10),
+                LocalTime.of(13, 0),
+                LocalTime.of(15, 0),
+            )
         }
     }
 
     @Test
     fun cancelsSessionAndReturnsNoContent() {
         val cancel = mockk<CancelSessionUseCase>()
+        val batchId = UUID.randomUUID()
         val sessionId = UUID.randomUUID()
-        every { cancel.execute(SessionId(sessionId)) } just runs
+        every { cancel.execute(BatchId(batchId), SessionId(sessionId)) } just runs
 
-        val response = resource(cancel = cancel).cancel(UUID.randomUUID(), sessionId)
+        val response = resource(cancel = cancel).cancel(batchId, sessionId)
 
         assertEquals(204, response.status)
-        verify(exactly = 1) { cancel.execute(SessionId(sessionId)) }
+        verify(exactly = 1) { cancel.execute(BatchId(batchId), SessionId(sessionId)) }
     }
 
     @Test
@@ -160,8 +167,8 @@ class BatchResourceTest {
             every { create.execute(any(), any(), any(), any(), any()) } returns
                 batch(CourseId(createRequest.courseId), createRequest.instructorId)
             every { schedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId))
-            every { reschedule.execute(any(), any(), any(), any()) } returns session(BatchId(batchId), SessionId(sessionId))
-            every { cancel.execute(any()) } just runs
+            every { reschedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId), SessionId(sessionId))
+            every { cancel.execute(any(), any()) } just runs
             val api =
                 resource(create = create, schedule = schedule, reschedule = reschedule, cancel = cancel, identity = identity(roles))
 
@@ -171,8 +178,8 @@ class BatchResourceTest {
             assertThrows<ForbiddenException> { api.cancel(batchId, sessionId) }
             verify(exactly = 0) { create.execute(any(), any(), any(), any(), any()) }
             verify(exactly = 0) { schedule.execute(any(), any(), any(), any(), any()) }
-            verify(exactly = 0) { reschedule.execute(any(), any(), any(), any()) }
-            verify(exactly = 0) { cancel.execute(any()) }
+            verify(exactly = 0) { reschedule.execute(any(), any(), any(), any(), any()) }
+            verify(exactly = 0) { cancel.execute(any(), any()) }
         }
     }
 

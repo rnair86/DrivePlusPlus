@@ -94,12 +94,14 @@ class RescheduleSessionUseCase(
 ) {
     @Transactional
     fun execute(
+        batchId: BatchId,
         sessionId: SessionId,
         newDate: LocalDate,
         newStart: LocalTime,
         newEnd: LocalTime,
     ): ClassSession {
-        val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
+        val existing =
+            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
         val updated = sessionRepository.save(existing.copy(sessionDate = newDate, startTime = newStart, endTime = newEnd))
         eventPublisher.publish(
@@ -141,8 +143,12 @@ class CancelSessionUseCase(
     private val eventPublisher: DomainEventPublisher,
 ) {
     @Transactional
-    fun execute(sessionId: SessionId) {
-        val existing = sessionRepository.findBySessionId(sessionId) ?: throw SessionNotFoundException(sessionId)
+    fun execute(
+        batchId: BatchId,
+        sessionId: SessionId,
+    ) {
+        val existing =
+            sessionRepository.findByBatchIdAndSessionId(batchId, sessionId) ?: throw SessionNotFoundException(sessionId)
         val batch = batchRepository.findByBatchId(existing.batchId) ?: throw BatchNotFoundException(existing.batchId)
         sessionRepository.save(existing.copy(status = SessionStatus.CANCELLED))
         eventPublisher.publish(
