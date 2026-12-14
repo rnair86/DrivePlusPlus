@@ -179,7 +179,7 @@ class RescheduleAppointmentUseCase(
         newEnd: Instant,
     ): Appointment {
         requireValidInterval(newStart, newEnd)
-        val existing = appointmentRepository.findByAppointmentId(id) ?: throw AppointmentNotFoundException(id)
+        val existing = appointmentRepository.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
         requireInstructorAvailable(availabilityRepository, schoolTimeZone, existing.instructorId, newStart, newEnd)
         if (appointmentRepository.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id)) {
             throw SlotConflictException(existing.instructorId)
@@ -198,7 +198,13 @@ class RescheduleAppointmentUseCase(
             EventEnvelope(
                 eventType = "appointment.rescheduled",
                 source = "appointment-service",
-                payload = mapOf("appointmentId" to id.value, "oldStart" to existing.startAt, "newStart" to newStart),
+                payload =
+                    mapOf(
+                        "appointmentId" to id.value,
+                        "oldStart" to existing.startAt,
+                        "newStart" to newStart,
+                        "supersededReminderEventId" to existing.reminderEventId,
+                    ),
             ),
         )
         return updated

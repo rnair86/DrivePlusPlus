@@ -167,6 +167,79 @@ class DomainEventMappingTest {
         assertNull(DomainEventMapping.relevantUntil("test.reminder.due", payload("scheduledAt" to "not-a-time"), zone))
     }
 
+    @Test
+    fun appointmentRemindersCarryTheirAppointmentId() {
+        val appointmentId = UUID.randomUUID()
+
+        assertEquals(
+            appointmentId,
+            DomainEventMapping.appointmentId("appointment.reminder.due", payload("appointmentId" to appointmentId)),
+        )
+        assertNull(DomainEventMapping.appointmentId("appointment.created", payload("appointmentId" to appointmentId)))
+        assertNull(DomainEventMapping.appointmentId("appointment.reminder.due", payload()))
+    }
+
+    @Test
+    fun rescheduledAppointmentsNameTheSupersededStart() {
+        val appointmentId = UUID.randomUUID()
+        val payload =
+            payload(
+                "appointmentId" to appointmentId,
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-04T14:00:00Z",
+            )
+
+        assertNull(DomainEventMapping.supersededAppointment(payload))
+        val supersededEventId = UUID.randomUUID()
+        assertEquals(
+            supersededEventId,
+            DomainEventMapping
+                .supersededAppointment(
+                    payload(
+                        "appointmentId" to appointmentId,
+                        "oldStart" to "2026-11-03T14:00:00Z",
+                        "newStart" to "2026-11-04T14:00:00Z",
+                        "supersededReminderEventId" to supersededEventId,
+                    ),
+                )?.third,
+        )
+        assertNull(DomainEventMapping.supersededAppointment(payload("appointmentId" to appointmentId)))
+    }
+
+    @Test
+    fun aMoveThatSupersededNoReminderSupersedesNothing() {
+        val payload =
+            payload(
+                "appointmentId" to UUID.randomUUID(),
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-04T14:00:00Z",
+            )
+        // No supersededReminderEventId field: a legacy event, and an explicit null from the
+        // current producer both mean no reminder is identified as superseded.
+        assertNull(DomainEventMapping.supersededAppointment(payload))
+
+        val explicitNull =
+            JsonNodeFactory.instance.objectNode().apply {
+                put("appointmentId", UUID.randomUUID().toString())
+                put("oldStart", "2026-11-03T14:00:00Z")
+                put("newStart", "2026-11-04T14:00:00Z")
+                putNull("supersededReminderEventId")
+            }
+        assertNull(DomainEventMapping.supersededAppointment(explicitNull))
+    }
+
+    @Test
+    fun anEndTimeOnlyRescheduleSupersedesNothing() {
+        val payload =
+            payload(
+                "appointmentId" to UUID.randomUUID(),
+                "oldStart" to "2026-11-03T14:00:00Z",
+                "newStart" to "2026-11-03T14:00:00Z",
+            )
+
+        assertNull(DomainEventMapping.supersededAppointment(payload))
+    }
+
     private fun payload(vararg fields: Pair<String, Any>) =
         JsonNodeFactory.instance.objectNode().apply {
             fields.forEach { (name, value) -> put(name, value.toString()) }

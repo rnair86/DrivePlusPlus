@@ -69,6 +69,37 @@ interface NotificationLogRepository {
         now: Instant,
         staleBefore: Instant,
     ): NotificationLogEntry?
+
+    /**
+     * Expires pending appointment-reminder rows for [appointmentId] that were issued for
+     * [supersededReminderEventId]. Matching is by reminder event id. Returns the rows expired.
+     */
+    fun expireDeferredAppointmentReminders(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    ): Int
+
+    /** Remembers that [scheduledStart] for [appointmentId] stopped being current at [supersededAt]. */
+    fun recordAppointmentReminderSupersession(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    )
+
+    /**
+     * Whether the reminder identified by [reminderEventId] names a start that has been
+     * superseded. Matching is by reminder event id alone: producer clocks need not agree on
+     * the order of moves and reminders, so timestamps never decide this.
+     */
+    fun isAppointmentReminderSuperseded(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        reminderOccurredAt: Instant,
+        reminderEventId: UUID,
+    ): Boolean
 }
 
 interface PreferenceCacheRepository {

@@ -57,8 +57,9 @@ class PanacheNotificationLogRepository :
                     """
                     INSERT INTO notification_log (
                         id, user_id, source_event_id, event_type, channel, status,
-                        provider_message_id, sent_at, error_message, provider_key, claimed_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6)
+                        provider_message_id, sent_at, error_message, provider_key, claimed_at, appointment_id, source_occurred_at,
+                        relevant_until
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, 'CLAIMED', NULL, ?6, NULL, ?7, ?6, ?8, ?9, ?10)
                     ON CONFLICT (source_event_id, user_id, channel) DO NOTHING
                     """.trimIndent(),
                 ).setParameter(1, draft.id)
@@ -68,6 +69,9 @@ class PanacheNotificationLogRepository :
                 .setParameter(5, draft.channel.name)
                 .setParameter(6, now)
                 .setParameter(7, draft.providerKey)
+                .setParameter(8, draft.appointmentId)
+                .setParameter(9, draft.sourceOccurredAt)
+                .setParameter(10, draft.relevantUntil)
                 .executeUpdate() == 1
         if (inserted) return DeliveryClaim.Ready(draft.copy(claimedAt = now, sentAt = now))
         val existing =
@@ -176,6 +180,68 @@ class PanacheNotificationLogRepository :
         getEntityManager().refresh(entity)
         return NotificationLogMapper.toDomain(entity)
     }
+
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun expireDeferredAppointmentReminders(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    ): Int =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                UPDATE notification_log SET status = 'EXPIRED'
+                WHERE appointment_id = ?1 AND event_type = 'APPOINTMENT_REMINDER'
+                  AND relevant_until = ?2 AND status IN ('DEFERRED', 'CLAIMED')
+                  AND CAST(?3 AS uuid) IS NOT NULL AND source_event_id = CAST(?3 AS uuid)
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .setParameter(3, supersededReminderEventId)
+            .executeUpdate()
+
+    // Commits on its own so a send-time recheck can see the move before the bulk expiry below
+    // waits on a row a sender is holding.
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    override fun recordAppointmentReminderSupersession(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    ) {
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO appointment_reminder_supersessions (
+                    appointment_id, superseded_start, occurred_at, superseded_reminder_event_id
+                ) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .setParameter(3, supersededAt)
+            .setParameter(4, supersededReminderEventId)
+            .executeUpdate()
+    }
+
+    override fun isAppointmentReminderSuperseded(
+        appointmentId: UUID,
+        scheduledStart: Instant,
+        reminderOccurredAt: Instant,
+        reminderEventId: UUID,
+    ): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM appointment_reminder_supersessions
+                    WHERE appointment_id = ?1 AND superseded_start = ?2 AND superseded_reminder_event_id = ?3
+                )
+                """.trimIndent(),
+            ).setParameter(1, appointmentId)
+            .setParameter(2, scheduledStart)
+            .setParameter(3, reminderEventId)
+            .singleResult as Boolean
 
     override fun history(
         userId: UUID?,

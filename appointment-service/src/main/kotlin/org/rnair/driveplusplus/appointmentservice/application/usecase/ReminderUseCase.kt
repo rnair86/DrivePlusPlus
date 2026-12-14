@@ -37,8 +37,9 @@ class FindDueReminderAppointmentsUseCase(
                             appointment.pickupLocation,
                         ),
                 )
-            appointmentRepository.recordReminderEvent(appointment.id, envelope.eventId)
-            eventPublisher.publish(envelope)
+            if (appointmentRepository.recordReminderEvent(appointment.id, envelope.eventId, appointment.startAt)) {
+                eventPublisher.publish(envelope)
+            }
         }
     }
 }

@@ -901,8 +901,8 @@ interface AppointmentRepository {
     fun findById(id: AppointmentId): Appointment?
     fun overlapsExisting(instructorId: UUID, startAt: Instant, endAt: Instant): Boolean
     fun list(studentId: UUID?, instructorId: UUID?, from: Instant?, to: Instant?): List<Appointment>
-    fun findStartingWithinWithNoReminderSent(withinHours: Long): List<Appointment>
-    fun markReminderSent(id: AppointmentId)
+    fun claimDueReminders(withinHours: Long): List<Appointment>
+    fun recordReminderEvent(id: AppointmentId, eventId: UUID, scheduledStart: Instant): Boolean
     fun updateStatus(id: AppointmentId, status: AppointmentStatus)
 }
 ```
@@ -978,11 +978,13 @@ class FindDueReminderAppointmentsUseCase(
     private val eventPublisher: DomainEventPublisher
 ) {
     fun execute() {
-        appointmentRepository.findStartingWithinWithNoReminderSent(withinHours = 24).forEach { appointment ->
-            eventPublisher.publish(EventEnvelope(eventType = "appointment.reminder.due", source = "appointment-service",
+        appointmentRepository.claimDueReminders(withinHours = 24).forEach { appointment ->
+            val envelope = EventEnvelope(eventType = "appointment.reminder.due", source = "appointment-service",
                 payload = AppointmentReminderDuePayload(appointment.id.value, appointment.studentId, appointment.instructorId,
-                    appointment.startAt, appointment.pickupLocation)))
-            appointmentRepository.markReminderSent(appointment.id)
+                    appointment.startAt, appointment.pickupLocation))
+            if (appointmentRepository.recordReminderEvent(appointment.id, envelope.eventId, appointment.startAt)) {
+                eventPublisher.publish(envelope)
+            }
         }
     }
 }
@@ -1041,12 +1043,12 @@ class PanacheAppointmentRepository : AppointmentRepository, PanacheRepositoryBas
             instructorId, AppointmentStatus.CANCELLED, endAt, startAt) > 0
     override fun list(studentId: UUID?, instructorId: UUID?, from: Instant?, to: Instant?) =
         findAll().list().map(AppointmentMapper::toDomain) // filters composed as needed, omitted for brevity
-    override fun findStartingWithinWithNoReminderSent(withinHours: Long): List<Appointment> {
-        val cutoff = Instant.now().plus(withinHours, ChronoUnit.HOURS)
-        return find("startAt <= ?1 and reminderSentAt is null and status = ?2", cutoff, AppointmentStatus.CONFIRMED)
-            .list().map(AppointmentMapper::toDomain)
-    }
-    override fun markReminderSent(id: AppointmentId) { update("reminderSentAt = ?1 where id = ?2", Instant.now(), id.value) }
+    // One UPDATE ... FOR UPDATE SKIP LOCKED claims each upcoming CONFIRMED/RESCHEDULED start
+    // strictly inside the window and stamps reminder_sent_at in the same statement, so a
+    // concurrent or repeated job cannot claim the same schedule twice.
+    override fun claimDueReminders(withinHours: Long): List<Appointment> { /* native update returning claimed rows */ }
+    override fun recordReminderEvent(id: AppointmentId, eventId: UUID, scheduledStart: Instant): Boolean =
+        update("reminderEventId = ?1 where id = ?2 and startAt = ?3 and reminderSentAt is not null", eventId, id.value, scheduledStart) == 1
     override fun updateStatus(id: AppointmentId, status: AppointmentStatus) { update("status = ?1 where id = ?2", status, id.value) }
 }
 
@@ -1669,6 +1671,8 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
     var providerMessageId: String? = null
     lateinit var sentAt: Instant
     var errorMessage: String? = null
+    var appointmentId: UUID? = null   // set on APPOINTMENT_REMINDER rows so a reschedule can expire deferred ones
+    var sourceOccurredAt: Instant? = null   // V12.0.0 (DPP-35); when the source event occurred
 }
 @Entity
 @Table(name = "preference_cache", schema = "notification_schema")
@@ -2162,7 +2166,17 @@ CREATE TABLE notification_log (
     provider_message_id VARCHAR(100),
     sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     error_message TEXT,
+    appointment_id UUID,                   -- V11.0.0 (DPP-35); set on APPOINTMENT_REMINDER rows
+    source_occurred_at TIMESTAMPTZ,        -- V12.0.0 (DPP-35); when the source event occurred
     UNIQUE (source_event_id, channel)      -- backs the idempotency check in ProcessDomainEventUseCase
+);
+
+CREATE TABLE appointment_reminder_supersessions (  -- V12.0.0 (DPP-35); keyed by reminder event since V14.0.0
+    appointment_id UUID NOT NULL,
+    superseded_start TIMESTAMPTZ NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    superseded_reminder_event_id UUID NOT NULL,
+    PRIMARY KEY (appointment_id, superseded_start, superseded_reminder_event_id)
 );
 
 CREATE TABLE preference_cache (
