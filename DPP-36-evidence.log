@@ -1,0 +1,45 @@
+DPP-36 proof evidence (2026-12-14)
+
+RED (before fix):
+.\gradlew.bat :appointment-service:test --tests "*AppointmentUseCasesTest"
+AppointmentUseCasesTest: 29 tests, 6 failed (see DPP-36-red.log)
+
+GREEN (after fix):
+.\gradlew.bat :appointment-service:spotlessApply :appointment-service:test
+BUILD SUCCESSFUL in 1m 5s (full appointment-service suite, incl. new
+AppointmentSecurityHttpTest.completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions
+and PanacheAppointmentRepositoryTest.secondLockingLoadWaitsForFirstTransactionAndThenSeesCommittedTerminalStatus)
+
+.\gradlew.bat :appointment-service:spotlessCheck -> BUILD SUCCESSFUL
+.\gradlew.bat :appointment-service:quarkusBuild -> BUILD SUCCESSFUL
+
+LIVE CONTAINER:
+Rebuilt dpp/appointment-service image from worktree, recreated container.
+GET http://localhost:8082/q/health -> 200
+Log: "appointment-service ... started ... Listening on: http://0.0.0.0:8082"
+
+NOT RUN via curl against the local stack: creating users/appointments over HTTP
+needs an admin login. The local admin password is not present in any local file
+(bootstrap env in the user-service container is empty; earlier e2e test users'
+passwords are unknown), so authenticated curl calls return 401/400. The same
+HTTP behaviour is proven by AppointmentSecurityHttpTest, which runs a real
+Quarkus server with minted JWTs against disposable PostgreSQL/RabbitMQ:
+premature complete -> 409, unknown id (admin) -> 404, complete after end -> 204,
+cancel/reschedule/re-complete of COMPLETED -> 409 with zero outbox events.
+
+FINAL (after review fixes, HEAD 316e69b):
+.\gradlew.bat :appointment-service:cleanTest :appointment-service:test --no-build-cache
+BUILD SUCCESSFUL in 1m 8s (includes deterministic lock-ordering tests synchronized on the
+competing backend being blocked by the holder pid via pg_blocking_pids, a real-use-case
+rollback test, fixed-clock boundary tests at exactly end and end-1ns)
+Rebuilt dpp/appointment-service from final HEAD, recreated container:
+GET http://localhost:8082/q/health -> 200, container Up
+Codex final re-review: No findings. Claude final re-review: No findings.
+
+Evidence table:
+- Complete CONFIRMED/RESCHEDULED at/after end succeeds -> HTTP test 204 + unit tests -> pass
+- Complete before end rejected -> HTTP test 409 + unit PrematureCompletionException -> pass
+- Unknown appointment 404 -> HTTP test (admin) 404 + unit NotFound -> pass (non-admins keep DPP-20 403)
+- Terminal states cannot be modified -> unit + resource + HTTP tests, no events -> pass
+- Concurrent transitions evaluated against current state -> repository lock test -> pass
+- Valid reschedule/cancel still work -> existing unit/HTTP tests in full suite -> pass

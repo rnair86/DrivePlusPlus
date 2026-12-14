@@ -1,0 +1,7 @@
+Before fix: AppointmentUseCasesTest 29 tests, 6 failed
+cancelOfTerminalAppointmentIsRejectedWithoutUpdatingOrPublishing FAILED
+throwsWhenCompletingMissingAppointment FAILED
+throwsWhenCancellingMissingAppointment FAILED (mock moved to findByAppointmentIdForUpdate)
+cancelsAppointmentAndPublishesEvent FAILED (mock moved to findByAppointmentIdForUpdate)
+rescheduleOfTerminalAppointmentIsRejectedWithoutSavingOrPublishing FAILED
+completeOfTerminalAppointmentIsRejectedWithoutUpdating FAILED
