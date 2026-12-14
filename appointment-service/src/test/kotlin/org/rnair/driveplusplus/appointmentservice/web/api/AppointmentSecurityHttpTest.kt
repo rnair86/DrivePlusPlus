@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentDisposableInfrastructureResource
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -513,7 +515,14 @@ class AppointmentSecurityHttpTest {
             ensureFullDayAvailability(instructorId, it)
         }
         val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
-        val newStart = Instant.now().plusSeconds(86400)
+        val zone = ZoneId.of("America/New_York")
+        val newStart =
+            LocalDate
+                .now(zone)
+                .plusDays(2)
+                .atTime(12, 0)
+                .atZone(zone)
+                .toInstant()
         val newEnd = newStart.plusSeconds(3600)
 
         val results = Collections.synchronizedList(mutableListOf<Pair<String, Int>>())

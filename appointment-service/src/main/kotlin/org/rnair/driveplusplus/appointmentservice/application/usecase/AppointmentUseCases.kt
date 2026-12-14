@@ -35,7 +35,7 @@ internal fun requireMutable(appointment: Appointment) {
     }
 }
 
-internal val TERMINAL_STATUSES =
+private val TERMINAL_STATUSES =
     setOf(AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW)
 
 internal fun requireValidInterval(

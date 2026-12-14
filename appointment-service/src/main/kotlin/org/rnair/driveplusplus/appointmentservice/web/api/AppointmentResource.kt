@@ -167,8 +167,6 @@ class AppointmentResource(
             ?.let { runCatching { UUID.fromString(it) }.getOrNull()?.takeIf { uuid -> uuid.toString() == it } }
             ?: throw ForbiddenException()
 
-    // Early final-state check for a clear 409 before the use case runs; the use cases re-check
-    // under the row lock, which is what makes the rule race-safe.
     private fun toResponse(appointment: Appointment) =
         AppointmentResponse(
             appointment.id.value,
