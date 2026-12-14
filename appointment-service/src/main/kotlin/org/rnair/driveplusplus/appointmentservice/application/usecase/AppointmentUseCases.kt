@@ -4,9 +4,11 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InstructorUnavailableException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
@@ -14,6 +16,7 @@ import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
 import org.rnair.driveplusplus.appointmentservice.core.repository.AvailabilityRepository
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -25,6 +28,15 @@ data class AppointmentCreatedPayload(
     val instructorId: UUID,
     val startAt: Instant,
 )
+
+internal fun requireMutable(appointment: Appointment) {
+    if (appointment.status in TERMINAL_STATUSES) {
+        throw AppointmentFinalStateException(appointment.id, appointment.status)
+    }
+}
+
+private val TERMINAL_STATUSES =
+    setOf(AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW)
 
 internal fun requireValidInterval(
     startAt: Instant,
@@ -180,6 +192,7 @@ class RescheduleAppointmentUseCase(
     ): Appointment {
         requireValidInterval(newStart, newEnd)
         val existing = appointmentRepository.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
+        requireMutable(existing)
         requireInstructorAvailable(availabilityRepository, schoolTimeZone, existing.instructorId, newStart, newEnd)
         if (appointmentRepository.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id)) {
             throw SlotConflictException(existing.instructorId)
@@ -218,7 +231,8 @@ class CancelAppointmentUseCase(
 ) {
     @Transactional
     fun execute(id: AppointmentId) {
-        val existing = appointmentRepository.findByAppointmentId(id) ?: throw AppointmentNotFoundException(id)
+        val existing = appointmentRepository.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
+        requireMutable(existing)
         appointmentRepository.updateStatus(id, AppointmentStatus.CANCELLED)
         eventPublisher.publish(
             EventEnvelope(
@@ -233,9 +247,13 @@ class CancelAppointmentUseCase(
 @ApplicationScoped
 class CompleteAppointmentUseCase(
     private val repo: AppointmentRepository,
+    private val clock: Clock,
 ) {
     @Transactional
     fun execute(id: AppointmentId) {
+        val existing = repo.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
+        requireMutable(existing)
+        if (clock.instant().isBefore(existing.endAt)) throw PrematureCompletionException(id, existing.endAt)
         repo.updateStatus(id, AppointmentStatus.COMPLETED)
     }
 }

@@ -19,6 +19,7 @@ import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppoin
 import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
@@ -394,6 +395,58 @@ class AppointmentResourceTest {
             resource(get = instructorGet, complete = complete, identity = identity(setOf("INSTRUCTOR"), instructorId.toString()))
         assertThrows<AppointmentFinalStateException> { instructor.complete(id) }
         verify(exactly = 0) { complete.execute(any()) }
+    }
+
+    @Test
+    fun noShowAppointmentCannotBeMutatedAgain() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000095e4")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000095e5")
+        val id = UUID.fromString("00000000-0000-0000-0000-0000000095e6")
+        val start = Instant.parse("2026-11-03T14:00:00Z")
+        val end = Instant.parse("2026-11-03T15:00:00Z")
+        val noShow = appointment(studentId, instructorId, start, end, AppointmentId(id), AppointmentStatus.NO_SHOW)
+
+        val get = mockk<GetAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointmentUseCase>()
+        val cancel = mockk<CancelAppointmentUseCase>()
+        val complete = mockk<CompleteAppointmentUseCase>()
+        every { get.execute(AppointmentId(id)) } returns noShow
+        val student =
+            resource(
+                get = get,
+                reschedule = reschedule,
+                cancel = cancel,
+                complete = complete,
+                identity = identity(setOf("STUDENT"), studentId.toString()),
+            )
+        assertThrows<AppointmentFinalStateException> { student.reschedule(id, RescheduleAppointmentRequest(start, end)) }
+        assertThrows<AppointmentFinalStateException> { student.cancel(id) }
+
+        val instructor =
+            resource(get = get, complete = complete, identity = identity(setOf("INSTRUCTOR"), instructorId.toString()))
+        assertThrows<AppointmentFinalStateException> { instructor.complete(id) }
+
+        verify(exactly = 0) { reschedule.execute(any(), any(), any()) }
+        verify(exactly = 0) { cancel.execute(any()) }
+        verify(exactly = 0) { complete.execute(any()) }
+    }
+
+    @Test
+    fun prematureCompletionConflictPropagatesFromCompleteUseCase() {
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000095e7")
+        val id = UUID.fromString("00000000-0000-0000-0000-0000000095e8")
+        val start = Instant.now().plusSeconds(3600)
+        val end = start.plusSeconds(3600)
+        val confirmed = appointment(UUID.randomUUID(), instructorId, start, end, AppointmentId(id), AppointmentStatus.CONFIRMED)
+        val get = mockk<GetAppointmentUseCase>()
+        val complete = mockk<CompleteAppointmentUseCase>()
+        every { get.execute(AppointmentId(id)) } returns confirmed
+        every { complete.execute(AppointmentId(id)) } throws PrematureCompletionException(AppointmentId(id), end)
+
+        val instructor = resource(get = get, complete = complete, identity = identity(setOf("INSTRUCTOR"), instructorId.toString()))
+
+        assertThrows<PrematureCompletionException> { instructor.complete(id) }
+        verify(exactly = 1) { complete.execute(AppointmentId(id)) }
     }
 
     @Test

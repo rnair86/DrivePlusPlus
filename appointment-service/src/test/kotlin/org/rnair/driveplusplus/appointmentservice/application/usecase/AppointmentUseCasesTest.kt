@@ -11,9 +11,11 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InstructorUnavailableException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
@@ -22,6 +24,7 @@ import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlotId
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
 import org.rnair.driveplusplus.appointmentservice.core.repository.AvailabilityRepository
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -500,7 +503,7 @@ class AppointmentUseCasesTest {
         val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByAppointmentId(existing.id) } returns existing
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
         every { repo.updateStatus(existing.id, AppointmentStatus.CANCELLED) } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
@@ -514,11 +517,49 @@ class AppointmentUseCasesTest {
     }
 
     @Test
+    fun cancelsRescheduledAppointmentAndPublishesEvent() {
+        val existing = appointment().copy(status = AppointmentStatus.RESCHEDULED)
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+        every { repo.updateStatus(existing.id, AppointmentStatus.CANCELLED) } just runs
+        every { publisher.publish(any()) } just runs
+
+        CancelAppointmentUseCase(repo, publisher).execute(existing.id)
+
+        verify(exactly = 1) { repo.updateStatus(existing.id, AppointmentStatus.CANCELLED) }
+        verify(exactly = 1) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun reschedulesAlreadyRescheduledAppointment() {
+        val existing = appointment().copy(status = AppointmentStatus.RESCHEDULED)
+        val newStart = Instant.parse("2026-11-03T14:00:00Z")
+        val newEnd = Instant.parse("2026-11-03T15:00:00Z")
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+        every { repo.overlapsExisting(existing.instructorId, newStart, newEnd, existing.id) } returns false
+        every { repo.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        val updated =
+            rescheduleUseCase(
+                repo,
+                publisher,
+                availabilityRepo(existing.instructorId, fullDay(existing.instructorId, DayOfWeek.TUESDAY)),
+            ).execute(existing.id, newStart, newEnd)
+
+        assertEquals(AppointmentStatus.RESCHEDULED, updated.status)
+        verify(exactly = 1) { publisher.publish(any()) }
+    }
+
+    @Test
     fun throwsWhenCancellingMissingAppointment() {
         val id = AppointmentId(UUID.randomUUID())
         val repo = mockk<AppointmentRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { repo.findByAppointmentId(id) } returns null
+        every { repo.findByAppointmentIdForUpdate(id) } returns null
 
         assertThrows<AppointmentNotFoundException> { CancelAppointmentUseCase(repo, publisher).execute(id) }
         verify(exactly = 0) { repo.updateStatus(any(), any()) }
@@ -527,13 +568,120 @@ class AppointmentUseCasesTest {
 
     @Test
     fun completesAppointmentWithoutPublishing() {
+        val existing = appointment().copy(endAt = Instant.now().minusSeconds(3600))
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+        every { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) } just runs
+
+        CompleteAppointmentUseCase(repo, Clock.systemUTC()).execute(existing.id)
+
+        verify(exactly = 1) { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) }
+    }
+
+    @Test
+    fun completesRescheduledAppointmentAtOrAfterItsEnd() {
+        val existing =
+            appointment().copy(
+                status = AppointmentStatus.RESCHEDULED,
+                endAt = Instant.now().minusSeconds(1),
+            )
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+        every { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) } just runs
+
+        CompleteAppointmentUseCase(repo, Clock.systemUTC()).execute(existing.id)
+
+        verify(exactly = 1) { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) }
+    }
+
+    @Test
+    fun throwsWhenCompletingMissingAppointment() {
         val id = AppointmentId(UUID.randomUUID())
         val repo = mockk<AppointmentRepository>()
-        every { repo.updateStatus(id, AppointmentStatus.COMPLETED) } just runs
+        every { repo.findByAppointmentIdForUpdate(id) } returns null
 
-        CompleteAppointmentUseCase(repo).execute(id)
+        assertThrows<AppointmentNotFoundException> { CompleteAppointmentUseCase(repo, Clock.systemUTC()).execute(id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
+    }
 
-        verify(exactly = 1) { repo.updateStatus(id, AppointmentStatus.COMPLETED) }
+    @Test
+    fun rescheduleOfTerminalAppointmentIsRejectedWithoutSavingOrPublishing() {
+        val existing = appointment().copy(status = AppointmentStatus.CANCELLED)
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+
+        assertThrows<AppointmentFinalStateException> {
+            rescheduleUseCase(repo, publisher, mockk()).execute(
+                existing.id,
+                Instant.parse("2026-11-03T14:00:00Z"),
+                Instant.parse("2026-11-03T15:00:00Z"),
+            )
+        }
+        verify(exactly = 0) { repo.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun cancelOfTerminalAppointmentIsRejectedWithoutUpdatingOrPublishing() {
+        val existing = appointment().copy(status = AppointmentStatus.COMPLETED)
+        val repo = mockk<AppointmentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+
+        assertThrows<AppointmentFinalStateException> { CancelAppointmentUseCase(repo, publisher).execute(existing.id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun completeBeforeScheduledEndIsRejectedWithoutUpdating() {
+        val existing = appointment().copy(endAt = Instant.now().plusSeconds(60))
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+
+        assertThrows<PrematureCompletionException> { CompleteAppointmentUseCase(repo, Clock.systemUTC()).execute(existing.id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
+    }
+
+    @Test
+    fun completesExactlyAtTheScheduledEnd() {
+        val end = Instant.parse("2026-11-02T15:00:00Z")
+        val existing = appointment().copy(endAt = end)
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+        every { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) } just runs
+
+        CompleteAppointmentUseCase(repo, Clock.fixed(end, java.time.ZoneOffset.UTC)).execute(existing.id)
+
+        verify(exactly = 1) { repo.updateStatus(existing.id, AppointmentStatus.COMPLETED) }
+    }
+
+    @Test
+    fun completeOneNanosecondBeforeTheEndIsRejected() {
+        val end = Instant.parse("2026-11-02T15:00:00Z")
+        val existing = appointment().copy(endAt = end)
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+
+        assertThrows<PrematureCompletionException> {
+            CompleteAppointmentUseCase(repo, Clock.fixed(end.minusNanos(1), java.time.ZoneOffset.UTC)).execute(existing.id)
+        }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
+    }
+
+    @Test
+    fun completeOfTerminalAppointmentIsRejectedWithoutUpdating() {
+        val existing =
+            appointment().copy(
+                status = AppointmentStatus.NO_SHOW,
+                endAt = Instant.now().minusSeconds(3600),
+            )
+        val repo = mockk<AppointmentRepository>()
+        every { repo.findByAppointmentIdForUpdate(existing.id) } returns existing
+
+        assertThrows<AppointmentFinalStateException> { CompleteAppointmentUseCase(repo, Clock.systemUTC()).execute(existing.id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
     }
 
     @Test

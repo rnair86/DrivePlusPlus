@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentDisposableInfrastructureResource
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -326,6 +328,274 @@ class AppointmentSecurityHttpTest {
             .get("/api/v1/appointments")
             .then()
             .statusCode(403)
+    }
+
+    @Test
+    fun completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e184a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e184b")
+        listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY").forEach {
+            ensureFullDayAvailability(instructorId, it)
+        }
+        val start = Instant.now().plusSeconds(86400)
+        val end = start.plusSeconds(3600)
+        val appointmentId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+                            """"startAt":"$start","endAt":"$end","pickupLocation":"School gate"}""",
+                    ).`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += appointmentId
+        val instructor = token(instructorId.toString(), "INSTRUCTOR")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val student = token(studentId.toString(), "STUDENT")
+
+        // Premature completion is a conflict and leaves the appointment confirmed.
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(409)
+        assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+
+        // An unknown appointment is not found for an admin caller.
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .post("/api/v1/appointments/${UUID.randomUUID()}/complete")
+            .then()
+            .statusCode(404)
+
+        // Once the scheduled end has passed, completion succeeds.
+        QuarkusTransaction.requiringNew().run {
+            entityManager
+                .createNativeQuery(
+                    "UPDATE appointments SET start_at = now() - INTERVAL '2 hours', end_at = now() - INTERVAL '1 hour' WHERE id = ?1",
+                ).setParameter(1, appointmentId)
+                .executeUpdate()
+        }
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(204)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+
+        // A completed appointment is terminal: no cancel, reschedule or re-complete, and no events.
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .delete("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"$start","endAt":"$end"}""")
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(409)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(
+            0L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                    "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.cancelled'",
+                appointmentId,
+            ),
+        )
+        assertEquals(
+            0L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                    "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.rescheduled'",
+                appointmentId,
+            ),
+        )
+    }
+
+    @Test
+    fun concurrentCancelAndCompleteLetOnlyOneWin() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e185a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e185b")
+        val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+
+        val results = Collections.synchronizedList(mutableListOf<Pair<String, Int>>())
+        val ready = CountDownLatch(2)
+        val go = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        pool.submit {
+            ready.countDown()
+            go.await()
+            val status =
+                given()
+                    .auth()
+                    .oauth2(token(studentId.toString(), "STUDENT"))
+                    .`when`()
+                    .delete("/api/v1/appointments/$appointmentId")
+                    .then()
+                    .extract()
+                    .statusCode()
+            results += "cancel" to status
+        }
+        pool.submit {
+            ready.countDown()
+            go.await()
+            val status =
+                given()
+                    .auth()
+                    .oauth2(token(instructorId.toString(), "INSTRUCTOR"))
+                    .`when`()
+                    .post("/api/v1/appointments/$appointmentId/complete")
+                    .then()
+                    .extract()
+                    .statusCode()
+            results += "complete" to status
+        }
+        ready.await(10, TimeUnit.SECONDS)
+        go.countDown()
+        pool.shutdown()
+        assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
+
+        assertEquals(listOf(204, 409), results.map { it.second }.sorted())
+        val winner = results.single { it.second == 204 }.first
+        if (winner == "cancel") {
+            assertEquals("CANCELLED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+            assertEquals(
+                1L,
+                count(
+                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                        "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.cancelled'",
+                    appointmentId,
+                ),
+            )
+        } else {
+            assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+            assertEquals(
+                0L,
+                count(
+                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                        "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.cancelled'",
+                    appointmentId,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun concurrentRescheduleAndCompleteLetOnlyOneWin() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e186a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e186b")
+        listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY").forEach {
+            ensureFullDayAvailability(instructorId, it)
+        }
+        val appointmentId = createAppointmentAsAdmin(studentId, instructorId)
+        val zone = ZoneId.of("America/New_York")
+        val newStart =
+            LocalDate
+                .now(zone)
+                .plusDays(2)
+                .atTime(12, 0)
+                .atZone(zone)
+                .toInstant()
+        val newEnd = newStart.plusSeconds(3600)
+
+        val results = Collections.synchronizedList(mutableListOf<Pair<String, Int>>())
+        val ready = CountDownLatch(2)
+        val go = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        pool.submit {
+            ready.countDown()
+            go.await()
+            val status =
+                given()
+                    .auth()
+                    .oauth2(token(studentId.toString(), "STUDENT"))
+                    .contentType(ContentType.JSON)
+                    .body("""{"startAt":"$newStart","endAt":"$newEnd"}""")
+                    .`when`()
+                    .put("/api/v1/appointments/$appointmentId")
+                    .then()
+                    .extract()
+                    .statusCode()
+            results += "reschedule" to status
+        }
+        pool.submit {
+            ready.countDown()
+            go.await()
+            val status =
+                given()
+                    .auth()
+                    .oauth2(token(instructorId.toString(), "INSTRUCTOR"))
+                    .`when`()
+                    .post("/api/v1/appointments/$appointmentId/complete")
+                    .then()
+                    .extract()
+                    .statusCode()
+            results += "complete" to status
+        }
+        ready.await(10, TimeUnit.SECONDS)
+        go.countDown()
+        pool.shutdown()
+        assertEquals(true, pool.awaitTermination(30, TimeUnit.SECONDS))
+
+        val winners = results.filter { it.second in listOf(200, 204) }
+        assertEquals(1, winners.size, "expected exactly one winner, got $results")
+        assertEquals(409, results.single { it.second == 409 }.second)
+        if (winners.single().first == "reschedule") {
+            assertEquals("RESCHEDULED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+            assertEquals(
+                1L,
+                count(
+                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                        "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.rescheduled'",
+                    appointmentId,
+                ),
+            )
+            // The reschedule moved the end into the future, so completion is now premature.
+            given()
+                .auth()
+                .oauth2(token(instructorId.toString(), "INSTRUCTOR"))
+                .`when`()
+                .post("/api/v1/appointments/$appointmentId/complete")
+                .then()
+                .statusCode(409)
+        } else {
+            assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+            assertEquals(
+                0L,
+                count(
+                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = " +
+                        "(SELECT id::text FROM appointments WHERE id = ?1) AND event_type = 'appointment.rescheduled'",
+                    appointmentId,
+                ),
+            )
+        }
     }
 
     @Test

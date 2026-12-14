@@ -17,6 +17,11 @@ class AppointmentFinalStateException(
     status: AppointmentStatus,
 ) : ConflictException("Appointment ${id.value} is $status")
 
+class PrematureCompletionException(
+    id: AppointmentId,
+    endAt: Instant,
+) : ConflictException("Appointment ${id.value} cannot be completed before its scheduled end $endAt")
+
 class SlotConflictException(
     instructorId: UUID,
 ) : ConflictException("Instructor $instructorId already booked for that time")
