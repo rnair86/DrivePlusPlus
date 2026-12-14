@@ -661,7 +661,7 @@ class PanacheAppointmentRepositoryTest {
 
     private fun awaitAnyLockWaiter(
         repo: PanacheAppointmentRepository,
-        excludePid: Int,
+        holderPid: Int,
     ) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         while (System.nanoTime() < deadline) {
@@ -672,15 +672,16 @@ class PanacheAppointmentRepositoryTest {
                             .getEntityManager()
                             .createNativeQuery(
                                 "SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event = 'transactionid' " +
-                                    "AND backend_type = 'client backend' AND pid <> ?1",
-                            ).setParameter(1, excludePid)
+                                    "AND backend_type = 'client backend' AND pid <> ?1 " +
+                                    "AND ?1 = ANY (pg_blocking_pids(pid))",
+                            ).setParameter(1, holderPid)
                             .singleResult as Number
                     ).toLong()
                 }
             if (waiters > 0) return
             Thread.sleep(100)
         }
-        throw AssertionError("no backend was observed waiting on a transaction lock")
+        throw AssertionError("no backend was observed waiting on the holder's transaction lock")
     }
 
     private fun awaitSecondTransactionBlocked(
