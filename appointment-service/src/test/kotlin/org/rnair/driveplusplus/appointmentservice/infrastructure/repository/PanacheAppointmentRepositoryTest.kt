@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.appointmentservice.infrastructure.repository
 
-import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
-import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
@@ -11,7 +9,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
@@ -30,7 +31,10 @@ class PanacheAppointmentRepositoryTest {
     lateinit var completeAppointmentUseCase: CompleteAppointmentUseCase
 
     @Inject
-    lateinit var eventPublisher: DomainEventPublisher
+    lateinit var cancelAppointmentUseCase: CancelAppointmentUseCase
+
+    @Inject
+    lateinit var rescheduleAppointmentUseCase: RescheduleAppointmentUseCase
 
     @Test
     @TestTransaction
@@ -339,6 +343,85 @@ class PanacheAppointmentRepositoryTest {
                         .toNanos(),
                 )
             assertTrue(endDriftNanos <= 1000, "stored endAt drifted by ${endDriftNanos}ns from the rescheduled end")
+        } finally {
+            release.countDown()
+            QuarkusTransaction.requiringNew().run {
+                repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
+            }
+        }
+    }
+
+    @Test
+    fun rescheduleWaitingOnLockIsRejectedAfterCompetingCancelCommits() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val saved =
+            QuarkusTransaction
+                .requiringNew()
+                .call {
+                    repo.save(
+                        appointment(
+                            instructorId,
+                            Instant.parse("2026-11-02T14:00:00Z"),
+                            Instant.parse("2026-11-02T15:00:00Z"),
+                        ),
+                    )
+                }
+        val locked = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val reschedulerDone = CountDownLatch(1)
+        val reschedulerFailure = AtomicReference<Throwable>()
+        val holderFailure = AtomicReference<Throwable>()
+
+        val holder =
+            Thread {
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        repo.findByAppointmentIdForUpdate(saved.id)
+                        locked.countDown()
+                        release.await(15, TimeUnit.SECONDS)
+                        repo.updateStatus(saved.id, AppointmentStatus.CANCELLED)
+                    }
+                } catch (t: Throwable) {
+                    holderFailure.set(t)
+                }
+            }
+        val rescheduler =
+            Thread {
+                try {
+                    rescheduleAppointmentUseCase.execute(
+                        saved.id,
+                        Instant.parse("2026-11-03T14:00:00Z"),
+                        Instant.parse("2026-11-03T15:00:00Z"),
+                    )
+                } catch (t: Throwable) {
+                    reschedulerFailure.set(t)
+                } finally {
+                    reschedulerDone.countDown()
+                }
+            }
+
+        holder.start()
+        try {
+            assertTrue(locked.await(15, TimeUnit.SECONDS))
+            rescheduler.start()
+            // Forced ordering: the reschedule waits on the holder's row lock, so it is
+            // evaluated only after the cancel commits and must lose as a final-state conflict.
+            assertFalse(reschedulerDone.await(2, TimeUnit.SECONDS))
+            release.countDown()
+            holder.join(15_000)
+            rescheduler.join(15_000)
+
+            assertEquals(null, holderFailure.get())
+            assertTrue(
+                reschedulerFailure.get() is AppointmentFinalStateException,
+                "expected AppointmentFinalStateException but was ${reschedulerFailure.get()}",
+            )
+            val stored =
+                QuarkusTransaction
+                    .requiringNew()
+                    .call { repo.findByAppointmentId(saved.id) }
+            assertEquals(AppointmentStatus.CANCELLED, stored?.status)
             assertEquals(
                 0L,
                 QuarkusTransaction
@@ -349,7 +432,7 @@ class PanacheAppointmentRepositoryTest {
                                 .getEntityManager()
                                 .createNativeQuery(
                                     "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = ?1 " +
-                                        "AND event_type = 'appointment.cancelled'",
+                                        "AND event_type = 'appointment.rescheduled'",
                                 ).setParameter(1, saved.id.value.toString())
                                 .singleResult as Number
                         ).toLong()
@@ -382,15 +465,9 @@ class PanacheAppointmentRepositoryTest {
         try {
             assertThrows<RuntimeException> {
                 QuarkusTransaction.requiringNew().run {
-                    val locked = repo.findByAppointmentIdForUpdate(saved.id)!!
-                    repo.updateStatus(saved.id, AppointmentStatus.CANCELLED)
-                    eventPublisher.publish(
-                        EventEnvelope(
-                            eventType = "appointment.cancelled",
-                            source = "appointment-service",
-                            payload = mapOf("appointmentId" to saved.id.value, "studentId" to locked.studentId),
-                        ),
-                    )
+                    // The real cancel use case joins this outer transaction; rolling it
+                    // back must discard both its status change and its outbox event.
+                    cancelAppointmentUseCase.execute(saved.id)
                     throw RuntimeException("forced rollback")
                 }
             }
