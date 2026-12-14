@@ -329,6 +329,115 @@ class AppointmentSecurityHttpTest {
     }
 
     @Test
+    fun completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e184a")
+        val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e184b")
+        listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY").forEach {
+            ensureFullDayAvailability(instructorId, it)
+        }
+        val start = Instant.now().plusSeconds(86400)
+        val end = start.plusSeconds(3600)
+        val appointmentId =
+            UUID.fromString(
+                given()
+                    .auth()
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+                    .contentType(ContentType.JSON)
+                    .body(
+                        """{"studentId":"$studentId","instructorId":"$instructorId",""" +
+                            """"startAt":"$start","endAt":"$end","pickupLocation":"School gate"}""",
+                    ).`when`()
+                    .post("/api/v1/appointments")
+                    .then()
+                    .statusCode(201)
+                    .extract()
+                    .path<String>("id"),
+            )
+        appointmentIds += appointmentId
+        val instructor = token(instructorId.toString(), "INSTRUCTOR")
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val student = token(studentId.toString(), "STUDENT")
+
+        // Premature completion is a conflict and leaves the appointment confirmed.
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(409)
+        assertEquals("CONFIRMED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+
+        // An unknown appointment is not found for an admin caller.
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .post("/api/v1/appointments/${UUID.randomUUID()}/complete")
+            .then()
+            .statusCode(404)
+
+        // Once the scheduled end has passed, completion succeeds.
+        QuarkusTransaction.requiringNew().run {
+            entityManager
+                .createNativeQuery(
+                    "UPDATE appointments SET start_at = now() - INTERVAL '2 hours', end_at = now() - INTERVAL '1 hour' WHERE id = ?1",
+                ).setParameter(1, appointmentId)
+                .executeUpdate()
+        }
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(204)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+
+        // A completed appointment is terminal: no cancel, reschedule or re-complete, and no events.
+        given()
+            .auth()
+            .oauth2(student)
+            .`when`()
+            .delete("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(student)
+            .contentType(ContentType.JSON)
+            .body("""{"startAt":"$start","endAt":"$end"}""")
+            .`when`()
+            .put("/api/v1/appointments/$appointmentId")
+            .then()
+            .statusCode(409)
+        given()
+            .auth()
+            .oauth2(instructor)
+            .`when`()
+            .post("/api/v1/appointments/$appointmentId/complete")
+            .then()
+            .statusCode(409)
+        assertEquals("COMPLETED", storedText("SELECT status FROM appointments WHERE id = ?1", appointmentId))
+        assertEquals(
+            0L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = (SELECT id::text FROM appointments WHERE id = ?1) " +
+                    "AND event_type = 'appointment.cancelled'",
+                appointmentId,
+            ),
+        )
+        assertEquals(
+            0L,
+            count(
+                "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = (SELECT id::text FROM appointments WHERE id = ?1) " +
+                    "AND event_type = 'appointment.rescheduled'",
+                appointmentId,
+            ),
+        )
+    }
+
+    @Test
     fun authorizedCallersCanBookViewCompleteAndDefineAvailability() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-0000000e184a")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000e184b")

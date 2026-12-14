@@ -167,6 +167,84 @@ class PanacheAppointmentRepositoryTest {
     }
 
     @Test
+    fun secondLockingLoadWaitsForFirstTransactionAndThenSeesCommittedTerminalStatus() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val saved =
+            QuarkusTransaction
+                .requiringNew()
+                .call {
+                    repo.save(
+                        appointment(
+                            instructorId,
+                            Instant.parse("2026-11-02T14:00:00Z"),
+                            Instant.parse("2026-11-02T15:00:00Z"),
+                        ),
+                    )
+                }
+
+        val firstLocked = CountDownLatch(1)
+        val releaseFirst = CountDownLatch(1)
+        val secondAttempting = CountDownLatch(1)
+        val secondPid = AtomicReference<Int>()
+        val secondStatus = AtomicReference<AppointmentStatus>()
+        val firstFailure = AtomicReference<Throwable>()
+        val secondFailure = AtomicReference<Throwable>()
+
+        val first =
+            Thread {
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        repo.findByAppointmentIdForUpdate(saved.id)
+                        firstLocked.countDown()
+                        releaseFirst.await(15, TimeUnit.SECONDS)
+                        repo.updateStatus(saved.id, AppointmentStatus.CANCELLED)
+                    }
+                } catch (t: Throwable) {
+                    firstFailure.set(t)
+                }
+            }
+        val second =
+            Thread {
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        @Suppress("UNCHECKED_CAST")
+                        secondPid.set(
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery("SELECT pg_backend_pid()")
+                                .singleResult as Int,
+                        )
+                        secondAttempting.countDown()
+                        secondStatus.set(repo.findByAppointmentIdForUpdate(saved.id)?.status)
+                    }
+                } catch (t: Throwable) {
+                    secondFailure.set(t)
+                }
+            }
+
+        first.start()
+        try {
+            assertTrue(firstLocked.await(15, TimeUnit.SECONDS))
+            second.start()
+            assertTrue(secondAttempting.await(15, TimeUnit.SECONDS))
+            awaitSecondTransactionBlocked(repo, secondPid.get())
+            releaseFirst.countDown()
+            first.join(15_000)
+            second.join(15_000)
+
+            assertEquals(null, firstFailure.get())
+            assertEquals(null, secondFailure.get())
+            assertEquals(AppointmentStatus.CANCELLED, secondStatus.get())
+        } finally {
+            releaseFirst.countDown()
+            QuarkusTransaction.requiringNew().run {
+                repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
+            }
+        }
+    }
+
+    @Test
     @TestTransaction
     fun listsAppointmentsByStudentInstructorAndStartWindow() {
         val repo = PanacheAppointmentRepository()
