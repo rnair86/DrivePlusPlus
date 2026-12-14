@@ -45,4 +45,5 @@ The claim and the outbox eligibility check (DPP-22) already make the producer ra
 - [x] Update system-design doc appointment reminder snippets
 - [x] Prove-it-works evidence table from acceptance criteria
 - [x] Codex review, Claude review; address valid findings; re-review
-- [x] Open PR against main
+- [x] Claude re-review 3 cleanups: event-id comment, claim-metadata test returns EXPIRED
+- [ ] Open PR against main

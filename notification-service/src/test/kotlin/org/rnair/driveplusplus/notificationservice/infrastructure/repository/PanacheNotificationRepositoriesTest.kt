@@ -626,9 +626,9 @@ class PanacheNotificationRepositoriesTest {
                 assertEquals(start, owned.relevantUntil)
                 assertEquals(appointmentId, owned.appointmentId)
                 assertEquals(Instant.parse("2026-06-02T10:00:00Z"), owned.sourceOccurredAt)
-                ClaimOutcome(DeliveryStatus.DEFERRED, null, null, Instant.parse("2026-06-02T12:00:00Z"))
+                ClaimOutcome(DeliveryStatus.EXPIRED, null, null, null)
             }
-        assertEquals(DeliveryStatus.DEFERRED, outcome?.status)
+        assertEquals(DeliveryStatus.EXPIRED, outcome?.status)
     }
 
     private fun entry(

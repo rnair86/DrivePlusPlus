@@ -71,9 +71,8 @@ interface NotificationLogRepository {
     ): NotificationLogEntry?
 
     /**
-     * Expires pending appointment-reminder rows that name [scheduledStart] for [appointmentId]
-     * and were issued at or before [supersededAt]: the appointment moved away from that start,
-     * so those reminders are obsolete. Returns the rows expired.
+     * Expires pending appointment-reminder rows for [appointmentId] that were issued for
+     * [supersededReminderEventId]. Matching is by reminder event id. Returns the rows expired.
      */
     fun expireDeferredAppointmentReminders(
         appointmentId: UUID,
