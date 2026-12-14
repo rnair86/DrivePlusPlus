@@ -19,11 +19,10 @@ import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAp
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppointmentsUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
+import org.rnair.driveplusplus.appointmentservice.application.usecase.requireMutable
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
-import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
 import org.rnair.driveplusplus.appointmentservice.web.dtos.AppointmentResponse
 import org.rnair.driveplusplus.appointmentservice.web.dtos.BookAppointmentRequest
 import org.rnair.driveplusplus.appointmentservice.web.dtos.RescheduleAppointmentRequest
@@ -168,18 +167,8 @@ class AppointmentResource(
             ?.let { runCatching { UUID.fromString(it) }.getOrNull()?.takeIf { uuid -> uuid.toString() == it } }
             ?: throw ForbiddenException()
 
-    // Final-state appointments cannot be rescheduled, cancelled, or completed again. Full transition
-    // rules belong to DPP-36; this guard stops the student-reachable reversals DPP-20 would otherwise open.
-    private fun requireMutable(appointment: Appointment) {
-        if (appointment.status in FINAL_STATUSES) {
-            throw AppointmentFinalStateException(appointment.id, appointment.status)
-        }
-    }
-
-    private companion object {
-        val FINAL_STATUSES = setOf(AppointmentStatus.COMPLETED, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW)
-    }
-
+    // Early final-state check for a clear 409 before the use case runs; the use cases re-check
+    // under the row lock, which is what makes the rule race-safe.
     private fun toResponse(appointment: Appointment) =
         AppointmentResponse(
             appointment.id.value,

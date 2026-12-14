@@ -16,6 +16,7 @@ import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentStatus
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
 import org.rnair.driveplusplus.appointmentservice.core.repository.AvailabilityRepository
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -34,7 +35,7 @@ internal fun requireMutable(appointment: Appointment) {
     }
 }
 
-private val TERMINAL_STATUSES =
+internal val TERMINAL_STATUSES =
     setOf(AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW)
 
 internal fun requireValidInterval(
@@ -246,12 +247,13 @@ class CancelAppointmentUseCase(
 @ApplicationScoped
 class CompleteAppointmentUseCase(
     private val repo: AppointmentRepository,
+    private val clock: Clock,
 ) {
     @Transactional
     fun execute(id: AppointmentId) {
         val existing = repo.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
         requireMutable(existing)
-        if (Instant.now().isBefore(existing.endAt)) throw PrematureCompletionException(id, existing.endAt)
+        if (clock.instant().isBefore(existing.endAt)) throw PrematureCompletionException(id, existing.endAt)
         repo.updateStatus(id, AppointmentStatus.COMPLETED)
     }
 }
