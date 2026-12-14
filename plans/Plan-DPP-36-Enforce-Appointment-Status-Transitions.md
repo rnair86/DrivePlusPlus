@@ -28,5 +28,5 @@
 - [x] Add HTTP test for premature/unknown/terminal completion (`AppointmentSecurityHttpTest`)
 - [x] Run `:appointment-service:test`, spotless check and `quarkusBuild`
 - [x] Prove it works against the local containers and collect evidence (`proof/DPP-36-evidence.log`; authenticated curl blocked by unknown local passwords, same HTTP behaviour proven by the security HTTP test)
-- [ ] Code reviews by Codex and Claude; fix valid findings and re-review
-- [ ] Push and open PR against `main`
+- [x] Code reviews by Codex and Claude; fix valid findings and re-review (both final re-reviews: "No findings"; Codex's 404-for-non-admins finding rejected because it conflicts with the DPP-20 anti-enumeration contract, recorded in the PR)
+- [x] Push and open PR against `main`
