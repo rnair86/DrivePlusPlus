@@ -310,10 +310,22 @@ class PanacheAppointmentRepositoryTest {
                     holderFailure.set(t)
                 }
             }
+        val completerPid = AtomicReference<Int>()
         val completer =
             Thread {
                 try {
-                    completeAppointmentUseCase.execute(saved.id)
+                    // The use case joins this transaction, so completerPid is the exact
+                    // backend that will block on the holder's row lock.
+                    QuarkusTransaction.requiringNew().run {
+                        @Suppress("UNCHECKED_CAST")
+                        completerPid.set(
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery("SELECT pg_backend_pid()")
+                                .singleResult as Int,
+                        )
+                        completeAppointmentUseCase.execute(saved.id)
+                    }
                 } catch (t: Throwable) {
                     completerFailure.set(t)
                 } finally {
@@ -325,10 +337,10 @@ class PanacheAppointmentRepositoryTest {
         try {
             assertTrue(locked.await(15, TimeUnit.SECONDS))
             completer.start()
-            // Force the ordering on evidence, not timing: wait until some other backend
-            // is blocked on a transaction lock, then release the holder. Completion is
-            // evaluated only after the reschedule commits, against the new future end.
-            awaitAnyLockWaiter(repo, holderPid.get())
+            // Force the ordering on evidence, not timing: wait until the completer's own
+            // backend is blocked by the holder, then release it. Completion is evaluated
+            // only after the reschedule commits, against the new future end.
+            awaitLockWaiter(repo, completerPid, holderPid.get())
             assertFalse(completerDone.await(1, TimeUnit.SECONDS))
             release.countDown()
             holder.join(15_000)
@@ -403,14 +415,26 @@ class PanacheAppointmentRepositoryTest {
                     holderFailure.set(t)
                 }
             }
+        val reschedulerPid = AtomicReference<Int>()
         val rescheduler =
             Thread {
                 try {
-                    rescheduleAppointmentUseCase.execute(
-                        saved.id,
-                        Instant.parse("2026-11-03T14:00:00Z"),
-                        Instant.parse("2026-11-03T15:00:00Z"),
-                    )
+                    // The use case joins this transaction, so reschedulerPid is the exact
+                    // backend that will block on the holder's row lock.
+                    QuarkusTransaction.requiringNew().run {
+                        @Suppress("UNCHECKED_CAST")
+                        reschedulerPid.set(
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery("SELECT pg_backend_pid()")
+                                .singleResult as Int,
+                        )
+                        rescheduleAppointmentUseCase.execute(
+                            saved.id,
+                            Instant.parse("2026-11-03T14:00:00Z"),
+                            Instant.parse("2026-11-03T15:00:00Z"),
+                        )
+                    }
                 } catch (t: Throwable) {
                     reschedulerFailure.set(t)
                 } finally {
@@ -422,9 +446,9 @@ class PanacheAppointmentRepositoryTest {
         try {
             assertTrue(locked.await(15, TimeUnit.SECONDS))
             rescheduler.start()
-            // Forced ordering on lock evidence: the reschedule is blocked on the holder's
-            // row lock, so it is evaluated only after the cancel commits and must lose.
-            awaitAnyLockWaiter(repo, holderPid.get())
+            // Forced ordering on lock evidence: the rescheduler's own backend is blocked
+            // by the holder, so it is evaluated only after the cancel commits and must lose.
+            awaitLockWaiter(repo, reschedulerPid, holderPid.get())
             assertFalse(reschedulerDone.await(1, TimeUnit.SECONDS))
             release.countDown()
             holder.join(15_000)
@@ -659,29 +683,33 @@ class PanacheAppointmentRepositoryTest {
         assertEquals(AppointmentStatus.RESCHEDULED, updated.status)
     }
 
-    private fun awaitAnyLockWaiter(
+    private fun awaitLockWaiter(
         repo: PanacheAppointmentRepository,
+        waiterPid: AtomicReference<Int>,
         holderPid: Int,
     ) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
         while (System.nanoTime() < deadline) {
-            val waiters =
-                QuarkusTransaction.requiringNew().call {
-                    (
-                        repo
-                            .getEntityManager()
-                            .createNativeQuery(
-                                "SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event = 'transactionid' " +
-                                    "AND backend_type = 'client backend' AND pid <> ?1 " +
-                                    "AND ?1 = ANY (pg_blocking_pids(pid))",
-                            ).setParameter(1, holderPid)
-                            .singleResult as Number
-                    ).toLong()
-                }
-            if (waiters > 0) return
+            val waiter = waiterPid.get()
+            if (waiter != null) {
+                val blocked =
+                    QuarkusTransaction.requiringNew().call {
+                        (
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery(
+                                    "SELECT COUNT(*) FROM pg_stat_activity WHERE pid = ?1 " +
+                                        "AND wait_event = 'transactionid' AND ?2 = ANY (pg_blocking_pids(pid))",
+                                ).setParameter(1, waiter)
+                                .setParameter(2, holderPid)
+                                .singleResult as Number
+                        ).toLong()
+                    }
+                if (blocked > 0) return
+            }
             Thread.sleep(100)
         }
-        throw AssertionError("no backend was observed waiting on the holder's transaction lock")
+        throw AssertionError("competing backend was never observed blocked by the holder")
     }
 
     private fun awaitSecondTransactionBlocked(
