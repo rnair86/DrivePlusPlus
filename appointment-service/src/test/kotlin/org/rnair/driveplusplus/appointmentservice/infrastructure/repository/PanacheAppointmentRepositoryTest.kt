@@ -1,14 +1,19 @@
 package org.rnair.driveplusplus.appointmentservice.infrastructure.repository
 
+import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
+import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.SlotConflictException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
@@ -21,6 +26,12 @@ import java.util.concurrent.atomic.AtomicReference
 
 @QuarkusTest
 class PanacheAppointmentRepositoryTest {
+    @Inject
+    lateinit var completeAppointmentUseCase: CompleteAppointmentUseCase
+
+    @Inject
+    lateinit var eventPublisher: DomainEventPublisher
+
     @Test
     @TestTransaction
     fun overlapIgnoresCancelledRowsAndTheExcludedAppointment() {
@@ -238,6 +249,174 @@ class PanacheAppointmentRepositoryTest {
             assertEquals(AppointmentStatus.CANCELLED, secondStatus.get())
         } finally {
             releaseFirst.countDown()
+            QuarkusTransaction.requiringNew().run {
+                repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
+            }
+        }
+    }
+
+    @Test
+    fun completeWaitsForCompetingRescheduleAndThenRejectsPrematureCompletion() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val saved =
+            QuarkusTransaction
+                .requiringNew()
+                .call {
+                    repo.save(
+                        appointment(
+                            instructorId,
+                            Instant.parse("2026-11-02T14:00:00Z"),
+                            Instant.parse("2026-11-02T15:00:00Z"),
+                        ),
+                    )
+                }
+        val futureStart = Instant.now().plusSeconds(86400)
+        val futureEnd = futureStart.plusSeconds(3600)
+        val locked = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val completerDone = CountDownLatch(1)
+        val completerFailure = AtomicReference<Throwable>()
+        val holderFailure = AtomicReference<Throwable>()
+
+        val holder =
+            Thread {
+                try {
+                    QuarkusTransaction.requiringNew().run {
+                        repo.findByAppointmentIdForUpdate(saved.id)
+                        locked.countDown()
+                        release.await(15, TimeUnit.SECONDS)
+                        repo.save(
+                            saved.copy(
+                                startAt = futureStart,
+                                endAt = futureEnd,
+                                status = AppointmentStatus.RESCHEDULED,
+                            ),
+                        )
+                    }
+                } catch (t: Throwable) {
+                    holderFailure.set(t)
+                }
+            }
+        val completer =
+            Thread {
+                try {
+                    completeAppointmentUseCase.execute(saved.id)
+                } catch (t: Throwable) {
+                    completerFailure.set(t)
+                } finally {
+                    completerDone.countDown()
+                }
+            }
+
+        holder.start()
+        try {
+            assertTrue(locked.await(15, TimeUnit.SECONDS))
+            completer.start()
+            // The completer cannot finish while the holder owns the row lock, so this
+            // ordering is forced, not hoped for: completion is evaluated only after the
+            // reschedule commits, against the rescheduled (future) end.
+            assertFalse(completerDone.await(2, TimeUnit.SECONDS))
+            release.countDown()
+            holder.join(15_000)
+            completer.join(15_000)
+
+            assertEquals(null, holderFailure.get())
+            assertTrue(
+                completerFailure.get() is PrematureCompletionException,
+                "expected PrematureCompletionException but was ${completerFailure.get()}",
+            )
+            val stored =
+                QuarkusTransaction
+                    .requiringNew()
+                    .call { repo.findByAppointmentId(saved.id) }
+            assertEquals(AppointmentStatus.RESCHEDULED, stored?.status)
+            // PostgreSQL rounds timestamptz to microseconds, so allow one microsecond of rounding.
+            val endDriftNanos =
+                kotlin.math.abs(
+                    java.time.Duration
+                        .between(futureEnd, stored?.endAt)
+                        .toNanos(),
+                )
+            assertTrue(endDriftNanos <= 1000, "stored endAt drifted by ${endDriftNanos}ns from the rescheduled end")
+            assertEquals(
+                0L,
+                QuarkusTransaction
+                    .requiringNew()
+                    .call {
+                        (
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery(
+                                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = ?1 " +
+                                        "AND event_type = 'appointment.cancelled'",
+                                ).setParameter(1, saved.id.value.toString())
+                                .singleResult as Number
+                        ).toLong()
+                    },
+            )
+        } finally {
+            release.countDown()
+            QuarkusTransaction.requiringNew().run {
+                repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
+            }
+        }
+    }
+
+    @Test
+    fun rolledBackCancelLeavesStatusAndOutboxUnchanged() {
+        val repo = PanacheAppointmentRepository()
+        val instructorId = UUID.randomUUID()
+        val saved =
+            QuarkusTransaction
+                .requiringNew()
+                .call {
+                    repo.save(
+                        appointment(
+                            instructorId,
+                            Instant.parse("2026-11-02T14:00:00Z"),
+                            Instant.parse("2026-11-02T15:00:00Z"),
+                        ),
+                    )
+                }
+        try {
+            assertThrows<RuntimeException> {
+                QuarkusTransaction.requiringNew().run {
+                    val locked = repo.findByAppointmentIdForUpdate(saved.id)!!
+                    repo.updateStatus(saved.id, AppointmentStatus.CANCELLED)
+                    eventPublisher.publish(
+                        EventEnvelope(
+                            eventType = "appointment.cancelled",
+                            source = "appointment-service",
+                            payload = mapOf("appointmentId" to saved.id.value, "studentId" to locked.studentId),
+                        ),
+                    )
+                    throw RuntimeException("forced rollback")
+                }
+            }
+
+            val stored =
+                QuarkusTransaction
+                    .requiringNew()
+                    .call { repo.findByAppointmentId(saved.id) }
+            assertEquals(AppointmentStatus.CONFIRMED, stored?.status)
+            assertEquals(
+                0L,
+                QuarkusTransaction
+                    .requiringNew()
+                    .call {
+                        (
+                            repo
+                                .getEntityManager()
+                                .createNativeQuery(
+                                    "SELECT COUNT(*) FROM outbox_events WHERE payload->>'appointmentId' = ?1 " +
+                                        "AND event_type = 'appointment.cancelled'",
+                                ).setParameter(1, saved.id.value.toString())
+                                .singleResult as Number
+                        ).toLong()
+                    },
+            )
+        } finally {
             QuarkusTransaction.requiringNew().run {
                 repo.list(null, instructorId, null, null).forEach { repo.findById(it.id.value)?.let(repo::delete) }
             }
