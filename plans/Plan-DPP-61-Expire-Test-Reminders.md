@@ -50,4 +50,4 @@ Implementation steps inside each slice:
 - [x] Prove-it-works evidence table from acceptance criteria (170 notification + 53 test-service tests, 0 failures; V15 verified in flyway_schema_history; container recreated and started clean)
 - [x] Claude reviews round 1 (SP/CR/SE/ST, High): SP1 + CR1 fixed; ST1-ST4, SE1-SE2 rejected with rationale for the PR (mirror of DPP-35, inherited seams)
 - [x] Claude review; address valid findings; re-review until Approve (round 1 High SP/CR/SE/ST: SP1+CR1 fixed, ST/SE optionals rejected as deliberate DPP-35 mirror; round 2 re-review Approve with SP2/ST6/ST7 nits fixed; round 3 final re-review: all axes no findings)
-- [ ] Push branch and open PR against `main`
+- [x] Push branch and open PR against `main` (#54)
