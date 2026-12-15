@@ -45,8 +45,9 @@ Implementation steps inside each slice:
 - [x] Slice B: V15 migration + `test_id` storage on log rows and claim insert
 - [x] Slice C: mapping + listener + use-case supersession handling (RED then GREEN)
 - [x] Slice D: repository supersession queries (RED then GREEN)
-- [ ] Run `:test-service:test` and `:notification-service:test`; spotless; rebuild notification-service image/container
+- [x] Run `:test-service:test` and `:notification-service:test`; spotless; rebuild notification-service image/container
 - [x] Update system-design doc and notification-service PLAN.md snippets
-- [x] Prove-it-works evidence table from acceptance criteria (170 notification + 53 test-service tests, 0 failures; V15 verified in flyway_schema_history; container recreated and started clean)\n- [x] Claude reviews round 1 (SP/CR/SE/ST, High): SP1 + CR1 fixed; ST1-ST4, SE1-SE2 rejected with rationale for the PR (mirror of DPP-35, inherited seams)
+- [x] Prove-it-works evidence table from acceptance criteria (170 notification + 53 test-service tests, 0 failures; V15 verified in flyway_schema_history; container recreated and started clean)
+- [x] Claude reviews round 1 (SP/CR/SE/ST, High): SP1 + CR1 fixed; ST1-ST4, SE1-SE2 rejected with rationale for the PR (mirror of DPP-35, inherited seams)
 - [ ] Claude review; address valid findings; re-review until Approve
 - [ ] Push branch and open PR against `main`

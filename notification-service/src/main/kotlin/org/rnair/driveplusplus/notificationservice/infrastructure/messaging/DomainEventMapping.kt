@@ -148,7 +148,6 @@ object DomainEventMapping {
     fun supersededTest(payload: JsonNode): Triple<UUID, Instant, UUID>? {
         val testId = uuid(payload, "testId") ?: return null
         val oldTime = instant(payload, "oldTime") ?: return null
-        instant(payload, "newTime") ?: return null
         val supersededReminderEventId = uuid(payload, "supersededReminderEventId") ?: return null
         return Triple(testId, oldTime, supersededReminderEventId)
     }
