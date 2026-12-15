@@ -1,0 +1,26 @@
+﻿DPP-61 GREEN evidence (final verification)
+Generated: 2026-12-15T20:41:53Z UTC
+Revision: bd3e07b24e94fef73e490b4cc839273d5f8444aa (PR #54 head at publication; code identical to the reviewed 94b74b4, only plan docs changed afterwards)
+Environment: local Windows, shared local PostgreSQL/RabbitMQ via docker compose (dpp_postgres, dpp_rabbitmq, dpp_local_services-notification-service-1)
+Execution: .\gradlew.bat :test-service:test :notification-service:test :test-service:spotlessCheck :notification-service:spotlessCheck
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+BUILD SUCCESSFUL in 1m 18s
+Test counts from build/test-results XML: notification-service 170 tests, test-service 53 tests, 0 failures, 0 errors.
+
+== Live container health ==
+GET http://localhost:8086/q/health -> 200, overall UP; test-events channel [OK] in liveness and readiness; database connections UP.
+
+== Flyway (shared local PostgreSQL, notification database) ==
+version | description | success
+14.0.0 | Key supersessions by reminder event | t
+15.0.0 | Add test reminder supersessions | t
+
+== Reviews ==
+Claude High review rounds (SP/CR/SE/ST): round 1 findings SP1+CR1 fixed, ST1-ST4/SE1-SE2 rejected as deliberate DPP-35 mirror (see PR #54 Review Notes); round 2 Approve with SP2/ST6/ST7 nits fixed; round 3 all four axes no findings. Correctness mutations killed in rounds 1 and 2.
+
+== Verdict ==
+Verified: every acceptance criterion in the PR evidence table passed with test or live evidence; 0 failed, 0 not run.

@@ -1,0 +1,51 @@
+﻿DPP-61 RED evidence (TDD, regenerated for publication)
+Generated: 2026-12-15T20:41:53Z UTC
+Method: in a proof worktree at PR head bd3e07b, the implementation files of each slice were reverted to that slice's base (origin/main f5fabb3, or c4e3eaf for the SP1 review fix) with tests unchanged, the slice test was run, and the failure was captured. Files were restored after each run; the proof worktree was clean afterwards. Exit code 1 in every run.
+
+== Slice A producer (base origin/main TestUseCases.kt) ==
+Command: .\gradlew.bat :test-service:test --tests "*TestUseCasesTest.reschedulingToANewStart*" --tests "*TestUseCasesTest.reschedulingToTheSameStartKeeps*"
+TestUseCasesTest > reschedulingToANewStartMakesTheNewStartEligibleForAReminder() FAILED
+org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:119
+2 tests completed, 1 failed
+> Task :test-service:test FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':test-service:test'.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+BUILD FAILED in 25s
+
+== Mapping slice (base origin/main DomainEventMapping.kt) ==
+Command: .\gradlew.bat :notification-service:test --tests "*DomainEventMappingTest.rescheduledTests*"
+> Task :notification-service:compileKotlin FAILED
+nair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventListener.kt:64:32 Unresolved reference
+us/notificationservice/infrastructure/messaging/DomainEventListener.kt:82:41 Unresolved reference 'testId'.
+FAILURE: Build failed with an exception.
+Execution failed for task ':notification-service:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> Compilation error. See log for more details
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+BUILD FAILED in 4s
+
+== Use-case slice (base origin/main notification main sources) ==
+Command: .\gradlew.bat :notification-service:test --tests "*NotificationUseCasesTest.deferredTestReminder*"
+> Task :notification-service:compileTestKotlin FAILED
+nair/driveplusplus/notificationservice/application/usecase/NotificationUseCasesTest.kt:1204:23 No parameter with name
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1207:23 No parameter with name 'testId' found.
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1210:25 Unresolved reference
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1227:25 Unresolved reference
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1240:13 No parameter with name 'testId' found.
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1256:18 Unresolved reference 'testId'.
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1281:17 No parameter with name 'testId' found.
+us/notificationservice/application/usecase/NotificationUseCasesTest.kt:1981:25 Unresolved reference 'testId'.
+us/notificationservice/infrastructure/messaging/DomainEventMappingTest.kt:254:39 Unresolved reference 'supersededTest'.
+
+== SP1 review fix (base c4e3eaf producer + mapping) ==
+Command: .\gradlew.bat :test-service:test --tests "*TestUseCasesTest.reschedulingToTheSameStartKeeps*" :notification-service:test --tests "*DomainEventMappingTest.reschedulingATestToTheSameTime*"
+TestUseCasesTest > reschedulingToTheSameStartKeepsTheQueuedReminder() FAILED
+org.opentest4j.AssertionFailedError at TestUseCasesTest.kt:138
+1 test completed, 1 failed
+> Task :test-service:test FAILED
+DomainEventMappingTest > reschedulingATestToTheSameTimeStillSupersedesTheClearedReminder() FAILED
+org.opentest4j.AssertionFailedError at DomainEventMappingTest.kt:306
+1 test completed, 1 failed
+> Task :notification-service:test FAILED
+FAILURE: Build completed with 2 failures.
+1: Task failed with an exception.
