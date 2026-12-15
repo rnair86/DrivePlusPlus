@@ -41,12 +41,12 @@ Implementation steps inside each slice:
 **Execution Checklist:**
 
 - [x] Fetch ticket DPP-61, move to In Progress, create worktree from `origin/main`, confirm seams above
-- [ ] Slice A: producer publishes `supersededReminderEventId` (RED then GREEN)
-- [ ] Slice B: V15 migration + `test_id` storage on log rows and claim insert
-- [ ] Slice C: mapping + listener + use-case supersession handling (RED then GREEN)
-- [ ] Slice D: repository supersession queries (RED then GREEN)
+- [x] Slice A: producer publishes `supersededReminderEventId` (RED then GREEN)
+- [x] Slice B: V15 migration + `test_id` storage on log rows and claim insert
+- [x] Slice C: mapping + listener + use-case supersession handling (RED then GREEN)
+- [x] Slice D: repository supersession queries (RED then GREEN)
 - [ ] Run `:test-service:test` and `:notification-service:test`; spotless; rebuild notification-service image/container
-- [ ] Update system-design doc and notification-service PLAN.md snippets
+- [x] Update system-design doc and notification-service PLAN.md snippets
 - [ ] Prove-it-works evidence table from acceptance criteria
 - [ ] Claude review; address valid findings; re-review until Approve
 - [ ] Push branch and open PR against `main`

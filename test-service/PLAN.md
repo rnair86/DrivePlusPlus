@@ -45,7 +45,7 @@ Package `core.models`, `core.repository`, `core.exceptions`. No framework import
 `@ApplicationScoped` on every use case. `@Transactional` on every mutating `execute`.
 
 - [x] `ScheduleTestUseCase`. Saves status `SCHEDULED` and publishes `test.scheduled` with `TestScheduledPayload` (`testId`, `studentId`, `testType` name, `scheduledAt`).
-- [x] `RescheduleTestUseCase`. Rejects `COMPLETED`, saves the new time with status `RESCHEDULED`, publishes `test.rescheduled` (`testId`, `oldTime`, `newTime`).
+- [x] `RescheduleTestUseCase`. Rejects `COMPLETED`, saves the new time with status `RESCHEDULED`, publishes `test.rescheduled` (`testId`, `oldTime`, `newTime`, `supersededReminderEventId`).
 - [x] `CancelTestUseCase`. Rejects `COMPLETED` and `CANCELLED`, sets `CANCELLED`, publishes `test.cancelled` (`testId`, `studentId`).
 - [x] `RecordTestResultUseCase`. Rejects `COMPLETED` and `CANCELLED`, records the result, publishes `test.result.published` (`testId`, `studentId`, `result` name).
 - [x] `ListTestsForStudentUseCase`.
