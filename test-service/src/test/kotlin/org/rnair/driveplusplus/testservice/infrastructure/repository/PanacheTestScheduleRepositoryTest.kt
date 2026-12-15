@@ -75,11 +75,16 @@ class PanacheTestScheduleRepositoryTest {
         val storedStart = repo.findByTestScheduleId(reminded.id)!!.scheduledAt
 
         assertFalse(repo.recordReminderEvent(reminded.id, staleEventId, storedStart.plusSeconds(3600)))
-        assertEquals(null, repo.findByTestScheduleId(reminded.id)?.reminderEventId)
+        assertNull(repo.findByTestScheduleId(reminded.id)?.reminderEventId)
 
         val currentEventId = UUID.randomUUID()
         assertTrue(repo.recordReminderEvent(reminded.id, currentEventId, storedStart))
         assertEquals(currentEventId, repo.findByTestScheduleId(reminded.id)?.reminderEventId)
+
+        val unclaimed = repo.save(schedule(Instant.now().plusSeconds(3600)))
+        val unclaimedStart = repo.findByTestScheduleId(unclaimed.id)!!.scheduledAt
+        assertFalse(repo.recordReminderEvent(unclaimed.id, UUID.randomUUID(), unclaimedStart))
+        assertNull(repo.findByTestScheduleId(unclaimed.id)?.reminderEventId)
     }
 
     @Test

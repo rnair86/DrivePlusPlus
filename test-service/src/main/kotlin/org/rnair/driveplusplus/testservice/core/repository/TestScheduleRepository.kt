@@ -20,7 +20,11 @@ interface TestScheduleRepository {
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinHours: Long): List<TestSchedule>
 
-    /** Points the test at the reminder event for the schedule this transaction claimed. */
+    /**
+     * Points the test at the reminder event this transaction is about to store, but only
+     * while [scheduledStart] is still the current start and the reminder was claimed for it.
+     * Returns false when the schedule has moved on, so a stale job publishes nothing.
+     */
     fun recordReminderEvent(
         id: TestScheduleId,
         eventId: UUID,
