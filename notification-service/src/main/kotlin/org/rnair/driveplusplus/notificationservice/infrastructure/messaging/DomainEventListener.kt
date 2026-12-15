@@ -60,6 +60,17 @@ class DomainEventListener(
             }
             return
         }
+        if (envelope.eventType == "test.rescheduled") {
+            DomainEventMapping.supersededTest(envelope.payload)?.let { (testId, oldTime, supersededReminderEventId) ->
+                processDomainEventUseCase.expireDeferredTestReminder(
+                    testId,
+                    oldTime,
+                    envelope.occurredAt,
+                    supersededReminderEventId,
+                )
+            }
+            return
+        }
         val mapped = DomainEventMapping.map(envelope.eventType, envelope.payload) ?: return
         processDomainEventUseCase.execute(
             envelope.eventId,
@@ -68,7 +79,8 @@ class DomainEventListener(
             DomainEventMapping.templateValues(envelope.eventType, envelope.payload),
             DomainEventMapping.relevantUntil(envelope.eventType, envelope.payload, schoolZone),
             DomainEventMapping.appointmentId(envelope.eventType, envelope.payload),
-            envelope.occurredAt,
+            testId = DomainEventMapping.testId(envelope.eventType, envelope.payload),
+            sourceOccurredAt = envelope.occurredAt,
         )
     }
 }

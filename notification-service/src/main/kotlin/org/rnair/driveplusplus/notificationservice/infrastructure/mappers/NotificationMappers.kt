@@ -36,6 +36,7 @@ object NotificationLogMapper {
             retryBudgetStartedAt = entity.retryBudgetStartedAt,
             appointmentId = entity.appointmentId,
             sourceOccurredAt = entity.sourceOccurredAt,
+            testId = entity.testId,
         )
 
     fun toEntity(entry: NotificationLogEntry) =
@@ -59,6 +60,7 @@ object NotificationLogMapper {
             retryBudgetStartedAt = entry.retryBudgetStartedAt
             appointmentId = entry.appointmentId
             sourceOccurredAt = entry.sourceOccurredAt
+            testId = entry.testId
         }
 }
 

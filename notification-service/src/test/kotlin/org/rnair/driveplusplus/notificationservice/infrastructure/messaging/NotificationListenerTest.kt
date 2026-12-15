@@ -23,7 +23,7 @@ class NotificationListenerTest {
         val process = mockk<ProcessDomainEventUseCase>()
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d101")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d102")
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
@@ -40,6 +40,7 @@ class NotificationListenerTest {
                 emptyMap(),
                 null,
                 null,
+                null,
                 Instant.parse("2026-10-22T12:00:00Z"),
                 any(),
             )
@@ -49,13 +50,13 @@ class NotificationListenerTest {
     @Test
     fun ignoresAnUnmappedDomainEvent() {
         val process = mockk<ProcessDomainEventUseCase>()
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
 
         DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
             domainEnvelope(UUID.randomUUID(), "class.session.scheduled", JsonNodeFactory.instance.objectNode()),
         )
 
-        verify(exactly = 0) { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -64,7 +65,7 @@ class NotificationListenerTest {
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d111")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d112")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d113")
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance.objectNode().apply {
                 putArray("recipientIds").add(studentId.toString()).add(instructorId.toString()).add(studentId.toString())
@@ -93,6 +94,7 @@ class NotificationListenerTest {
                 ),
                 Instant.parse("2026-11-10T18:00:00Z"),
                 null,
+                null,
                 Instant.parse("2026-10-22T12:00:00Z"),
                 any(),
             )
@@ -103,7 +105,7 @@ class NotificationListenerTest {
     fun dispatchReturnsWhenTheUseCaseFinishesAScheduledRetry() {
         val process = mockk<ProcessDomainEventUseCase>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d121")
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
@@ -119,7 +121,7 @@ class NotificationListenerTest {
     fun dispatchPropagatesACrashSoTheBrokerCanRedeliver() {
         val process = mockk<ProcessDomainEventUseCase>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d131")
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } throws
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } throws
             IllegalStateException("crash after acceptance")
         val payload =
             JsonNodeFactory.instance
@@ -156,7 +158,7 @@ class NotificationListenerTest {
         val appointmentId = UUID.randomUUID()
         val studentId = UUID.randomUUID()
         val instructorId = UUID.randomUUID()
-        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
                 .objectNode()
@@ -175,6 +177,7 @@ class NotificationListenerTest {
                 emptyMap(),
                 Instant.parse("2026-11-03T14:00:00Z"),
                 appointmentId,
+                null,
                 Instant.parse("2026-10-22T12:00:00Z"),
                 any(),
             )
@@ -232,6 +235,90 @@ class NotificationListenerTest {
         )
 
         verify(exactly = 0) { process.expireDeferredAppointmentReminder(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun forwardsTheTestIdOfAReminder() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        val eventId = UUID.randomUUID()
+        val testId = UUID.randomUUID()
+        val studentId = UUID.randomUUID()
+        every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
+        val payload =
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("testId", testId.toString())
+                .put("studentId", studentId.toString())
+                .put("scheduledAt", "2026-11-03T14:00:00Z")
+
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(domainEnvelope(eventId, "test.reminder.due", payload))
+
+        verify(exactly = 1) {
+            process.execute(
+                eventId,
+                NotificationEventType.TEST_REMINDER,
+                listOf(Recipient(studentId, "")),
+                emptyMap(),
+                Instant.parse("2026-11-03T14:00:00Z"),
+                null,
+                testId,
+                Instant.parse("2026-10-22T12:00:00Z"),
+                any(),
+            )
+        }
+    }
+
+    @Test
+    fun expiresDeferredRemindersWhenATestIsRescheduled() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        val testId = UUID.randomUUID()
+        val supersededReminderEventId = UUID.randomUUID()
+        every {
+            process.expireDeferredTestReminder(
+                testId,
+                Instant.parse("2026-11-03T14:00:00Z"),
+                Instant.parse("2026-10-22T12:00:00Z"),
+                supersededReminderEventId,
+            )
+        } just runs
+        val payload =
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("testId", testId.toString())
+                .put("oldTime", "2026-11-03T14:00:00Z")
+                .put("newTime", "2026-11-04T14:00:00Z")
+                .put("supersededReminderEventId", supersededReminderEventId.toString())
+
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
+            domainEnvelope(UUID.randomUUID(), "test.rescheduled", payload),
+        )
+
+        verify(exactly = 1) {
+            process.expireDeferredTestReminder(
+                testId,
+                Instant.parse("2026-11-03T14:00:00Z"),
+                Instant.parse("2026-10-22T12:00:00Z"),
+                supersededReminderEventId,
+            )
+        }
+    }
+
+    @Test
+    fun doesNotExpireDeferredTestRemindersForALegacyReschedule() {
+        val process = mockk<ProcessDomainEventUseCase>()
+        every { process.expireDeferredTestReminder(any(), any(), any(), any()) } just runs
+        val payload =
+            JsonNodeFactory.instance
+                .objectNode()
+                .put("testId", UUID.randomUUID().toString())
+                .put("oldTime", "2026-11-03T14:00:00Z")
+                .put("newTime", "2026-11-04T14:00:00Z")
+
+        DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
+            domainEnvelope(UUID.randomUUID(), "test.rescheduled", payload),
+        )
+
+        verify(exactly = 0) { process.expireDeferredTestReminder(any(), any(), any(), any()) }
     }
 
     private fun domainEnvelope(

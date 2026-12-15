@@ -1195,6 +1195,113 @@ class NotificationUseCasesTest {
     }
 
     @Test
+    fun deferredTestReminderExpiresWhenTheTestMoves() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val testId = UUID.randomUUID()
+        val oldStart = Instant.parse("2026-06-02T14:00:00Z")
+        val superseded =
+            deferredEntry(UUID.randomUUID(), NotificationEventType.TEST_REMINDER, UUID.randomUUID(), oldStart)
+                .copy(testId = testId, relevantUntil = oldStart)
+        val otherTest =
+            deferredEntry(UUID.randomUUID(), NotificationEventType.TEST_REMINDER, UUID.randomUUID(), oldStart)
+                .copy(testId = UUID.randomUUID(), relevantUntil = oldStart)
+        harness.logs.entries += listOf(superseded, otherTest)
+
+        harness.process.expireDeferredTestReminder(
+            testId,
+            oldStart,
+            Instant.parse("2026-06-02T13:00:00Z"),
+            superseded.sourceEventId,
+        )
+
+        val byId = harness.logs.entries.associateBy { it.id }
+        assertEquals(DeliveryStatus.EXPIRED, byId[superseded.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[otherTest.id]?.status)
+    }
+
+    @Test
+    fun testReminderProcessedAfterItsTestMovedExpiresWithoutSending() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        val testId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        harness.process.expireDeferredTestReminder(
+            testId,
+            start,
+            Instant.parse("2026-06-02T12:00:00Z"),
+            harness.sourceEventId,
+        )
+        val recipient = Recipient(UUID.randomUUID(), "student@example.com")
+
+        harness.process.execute(
+            harness.sourceEventId,
+            NotificationEventType.TEST_REMINDER,
+            listOf(recipient),
+            relevantUntil = start,
+            testId = testId,
+            sourceOccurredAt = Instant.parse("2026-06-02T11:00:00Z"),
+            now = Instant.parse("2026-06-02T12:30:00Z"),
+        )
+
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+        assertEquals(
+            testId,
+            harness.logs.entries
+                .single()
+                .testId,
+        )
+    }
+
+    @Test
+    fun deferredReminderForAMovedTestExpiresInsteadOfSending() {
+        val harness = harness(SendResult(true, "provider-1", null))
+        harness.templates.save(
+            NotificationTemplate(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_REMINDER,
+                NotificationChannel.EMAIL,
+                "Test",
+                "Hi {{recipient}}",
+            ),
+        )
+        val testId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        val deferred =
+            deferredEntry(
+                UUID.randomUUID(),
+                NotificationEventType.TEST_REMINDER,
+                UUID.randomUUID(),
+                Instant.parse("2026-06-02T11:00:00Z"),
+            ).copy(
+                testId = testId,
+                relevantUntil = start,
+                sourceOccurredAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
+        harness.logs.entries += deferred
+        harness.logs.recordTestReminderSupersession(
+            testId,
+            start,
+            Instant.parse("2026-06-02T11:30:00Z"),
+            deferred.sourceEventId,
+        )
+
+        harness.deferred.execute(now = Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(
+            DeliveryStatus.EXPIRED,
+            harness.logs.entries
+                .single()
+                .status,
+        )
+        assertTrue(harness.sender.channels.isEmpty())
+    }
+
+    @Test
     fun deferredReminderIssuedAfterTheAppointmentMovedBackStillSends() {
         val harness = harness(SendResult(true, "provider-1", null))
         harness.templates.save(
@@ -1843,6 +1950,66 @@ private class InMemoryNotificationLog : NotificationLogRepository {
         synchronized(supersessions) {
             supersessions.any { supersession ->
                 supersession.appointmentId == appointmentId &&
+                    supersession.scheduledStart == scheduledStart &&
+                    supersession.reminderEventId != null &&
+                    supersession.reminderEventId == reminderEventId
+            }
+        }
+
+    val testSupersessions = mutableListOf<TestSupersession>()
+
+    data class TestSupersession(
+        val testId: UUID,
+        val scheduledStart: Instant,
+        val supersededAt: Instant,
+        val reminderEventId: UUID?,
+    )
+
+    override fun expireDeferredTestReminders(
+        testId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    ): Int =
+        synchronized(entries) {
+            var expired = 0
+            for (index in entries.indices) {
+                val row = entries[index]
+                val identified = supersededReminderEventId != null && row.sourceEventId == supersededReminderEventId
+                if (
+                    row.eventType == NotificationEventType.TEST_REMINDER &&
+                    row.testId == testId &&
+                    row.relevantUntil == scheduledStart &&
+                    identified &&
+                    (row.status == DeliveryStatus.DEFERRED || row.status == DeliveryStatus.CLAIMED)
+                ) {
+                    entries[index] = row.copy(status = DeliveryStatus.EXPIRED)
+                    expired++
+                }
+            }
+            expired
+        }
+
+    override fun recordTestReminderSupersession(
+        testId: UUID,
+        scheduledStart: Instant,
+        supersededAt: Instant,
+        supersededReminderEventId: UUID?,
+    ) {
+        synchronized(testSupersessions) {
+            testSupersessions += TestSupersession(testId, scheduledStart, supersededAt, supersededReminderEventId)
+        }
+    }
+
+    override fun isTestReminderSuperseded(
+        testId: UUID,
+        scheduledStart: Instant,
+        reminderOccurredAt: Instant,
+        reminderEventId: UUID,
+    ): Boolean =
+        synchronized(testSupersessions) {
+            testSupersessions.any { supersession ->
+                supersession.testId == testId &&
                     supersession.scheduledStart == scheduledStart &&
                     supersession.reminderEventId != null &&
                     supersession.reminderEventId == reminderEventId
