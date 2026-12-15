@@ -1854,7 +1854,7 @@ Unchanged — Kong or Traefik, edge-only, path-routes to each service, no busine
 | `appointment.cancelled` | appointment-service | `Map` (appointmentId, studentId) |
 | `appointment.reminder.due` | appointment-service | `AppointmentReminderDuePayload` |
 | `test.scheduled` | test-service | `TestScheduledPayload` |
-| `test.rescheduled` | test-service | `Map` (testId, oldTime, newTime) |
+| `test.rescheduled` | test-service | `Map` (testId, oldTime, newTime, supersededReminderEventId) |
 | `test.cancelled` | test-service | `Map` (testId, studentId) |
 | `test.reminder.due` | test-service | `TestReminderDuePayload` |
 | `test.result.published` | test-service | `Map` (testId, studentId, result) |

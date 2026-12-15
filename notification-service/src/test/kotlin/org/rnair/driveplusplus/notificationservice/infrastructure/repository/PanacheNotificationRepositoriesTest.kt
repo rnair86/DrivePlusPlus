@@ -631,6 +631,139 @@ class PanacheNotificationRepositoriesTest {
         assertEquals(DeliveryStatus.EXPIRED, outcome?.status)
     }
 
+    @Test
+    @TestTransaction
+    fun expiringDeferredTestRemindersOnlyTouchesTheSupersededSchedule() {
+        val repo = PanacheNotificationLogRepository()
+        val testId = UUID.randomUUID()
+        val oldStart = Instant.parse("2026-06-02T14:00:00Z")
+
+        fun reminder(
+            subject: UUID,
+            relevantUntil: Instant,
+            status: DeliveryStatus = DeliveryStatus.DEFERRED,
+            sourceEventId: UUID = UUID.randomUUID(),
+        ) = entry(sourceEventId, UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+            eventType = NotificationEventType.TEST_REMINDER,
+            channel = NotificationChannel.EMAIL,
+            status = status,
+            providerMessageId = null,
+            testId = subject,
+            relevantUntil = relevantUntil,
+            nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+        )
+        val superseded = reminder(testId, oldStart)
+        val claimed = reminder(testId, oldStart, DeliveryStatus.CLAIMED, superseded.sourceEventId)
+        val movedAgain = reminder(testId, oldStart.plusSeconds(3600))
+        val otherTest = reminder(UUID.randomUUID(), oldStart)
+        val alreadySent = reminder(testId, oldStart, DeliveryStatus.SENT)
+        listOf(superseded, claimed, movedAgain, otherTest, alreadySent).forEach(repo::save)
+
+        val expired =
+            repo.expireDeferredTestReminders(
+                testId,
+                oldStart,
+                Instant.parse("2026-06-02T13:00:00Z"),
+                superseded.sourceEventId,
+            )
+
+        assertEquals(2, expired)
+        // The expiry ran in its own transaction; drop this test's persistence context to reload.
+        repo.getEntityManager().clear()
+        val byId = repo.history(null, NotificationEventType.TEST_REMINDER, null, null).associateBy { it.id }
+        assertEquals(DeliveryStatus.EXPIRED, byId[superseded.id]?.status)
+        assertEquals(DeliveryStatus.EXPIRED, byId[claimed.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[movedAgain.id]?.status)
+        assertEquals(DeliveryStatus.DEFERRED, byId[otherTest.id]?.status)
+        assertEquals(DeliveryStatus.SENT, byId[alreadySent.id]?.status)
+        assertEquals(testId, byId[movedAgain.id]?.testId)
+    }
+
+    @Test
+    @TestTransaction
+    fun testSupersessionByReminderEventIdIgnoresClockOrder() {
+        val repo = PanacheNotificationLogRepository()
+        val testId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        val supersededEventId = UUID.randomUUID()
+        val row =
+            entry(supersededEventId, UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+                eventType = NotificationEventType.TEST_REMINDER,
+                status = DeliveryStatus.DEFERRED,
+                providerMessageId = null,
+                testId = testId,
+                relevantUntil = start,
+                nextAttemptAt = Instant.parse("2026-06-02T11:00:00Z"),
+                sourceOccurredAt = Instant.parse("2026-06-02T15:00:00Z"),
+            )
+        repo.save(row)
+        repo.recordTestReminderSupersession(testId, start, Instant.parse("2026-06-02T13:00:00Z"), supersededEventId)
+
+        assertEquals(
+            true,
+            repo.isTestReminderSuperseded(testId, start, Instant.parse("2026-06-02T15:00:00Z"), supersededEventId),
+        )
+        assertEquals(
+            false,
+            repo.isTestReminderSuperseded(testId, start, Instant.parse("2026-06-02T10:00:00Z"), UUID.randomUUID()),
+        )
+        assertEquals(
+            1,
+            repo.expireDeferredTestReminders(testId, start, Instant.parse("2026-06-02T13:00:00Z"), supersededEventId),
+        )
+        assertEquals(
+            0,
+            repo.expireDeferredTestReminders(testId, start, Instant.parse("2026-06-02T13:00:00Z"), null),
+        )
+    }
+
+    @Test
+    @TestTransaction
+    fun twoTestSupersessionsAtTheSameTimestampForDifferentRemindersBothRecord() {
+        val repo = PanacheNotificationLogRepository()
+        val testId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        val at = Instant.parse("2026-06-02T13:00:00Z")
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+
+        repo.recordTestReminderSupersession(testId, start, at, first)
+        repo.recordTestReminderSupersession(testId, start, at, second)
+
+        assertEquals(true, repo.isTestReminderSuperseded(testId, start, at, first))
+        assertEquals(true, repo.isTestReminderSuperseded(testId, start, at, second))
+    }
+
+    @Test
+    @TestTransaction
+    fun beginClaimPersistsTheTestReminderMetadataTheSendTimeRecheckReads() {
+        val repo = PanacheNotificationLogRepository()
+        val testId = UUID.randomUUID()
+        val start = Instant.parse("2026-06-02T14:00:00Z")
+        val draft =
+            entry(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-06-02T03:00:00Z")).copy(
+                eventType = NotificationEventType.TEST_REMINDER,
+                status = DeliveryStatus.CLAIMED,
+                providerMessageId = null,
+                testId = testId,
+                relevantUntil = start,
+                sourceOccurredAt = Instant.parse("2026-06-02T10:00:00Z"),
+            )
+
+        val claim = repo.beginClaim(draft, Instant.parse("2026-06-02T11:00:00Z"))
+
+        assertEquals(DeliveryStatus.CLAIMED, (claim as DeliveryClaim.Ready).entry.status)
+        repo.getEntityManager().clear()
+        val outcome =
+            repo.withOwnedClaim(draft.id, Instant.parse("2026-06-02T11:00:00Z"), java.time.Duration.ofHours(24)) { owned ->
+                assertEquals(start, owned.relevantUntil)
+                assertEquals(testId, owned.testId)
+                assertEquals(Instant.parse("2026-06-02T10:00:00Z"), owned.sourceOccurredAt)
+                ClaimOutcome(DeliveryStatus.EXPIRED, null, null, null)
+            }
+        assertEquals(DeliveryStatus.EXPIRED, outcome?.status)
+    }
+
     private fun entry(
         sourceEventId: UUID,
         userId: UUID,

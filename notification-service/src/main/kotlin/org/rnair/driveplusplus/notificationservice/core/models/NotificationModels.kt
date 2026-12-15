@@ -33,6 +33,7 @@ data class NotificationLogEntry(
     val retryBudgetStartedAt: Instant? = null,
     val appointmentId: UUID? = null,
     val sourceOccurredAt: Instant? = null,
+    val testId: UUID? = null,
 )
 
 data class PreferenceCacheEntry(

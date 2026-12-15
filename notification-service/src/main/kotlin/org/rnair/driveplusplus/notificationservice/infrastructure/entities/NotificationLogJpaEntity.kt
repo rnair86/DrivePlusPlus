@@ -69,4 +69,7 @@ class NotificationLogJpaEntity : BaseJpaEntity() {
 
     @Column(name = "source_occurred_at")
     var sourceOccurredAt: Instant? = null
+
+    @Column(name = "test_id")
+    var testId: UUID? = null
 }

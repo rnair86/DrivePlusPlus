@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import java.time.Instant
 import java.util.UUID
 
 class DomainEventMappingTest {
@@ -238,6 +239,84 @@ class DomainEventMappingTest {
             )
 
         assertNull(DomainEventMapping.supersededAppointment(payload))
+    }
+
+    @Test
+    fun rescheduledTestsNameTheSupersededStart() {
+        val testId = UUID.randomUUID()
+        val payload =
+            payload(
+                "testId" to testId,
+                "oldTime" to "2026-11-03T14:00:00Z",
+                "newTime" to "2026-11-04T14:00:00Z",
+            )
+
+        assertNull(DomainEventMapping.supersededTest(payload))
+        val supersededEventId = UUID.randomUUID()
+        assertEquals(
+            Triple(testId, Instant.parse("2026-11-03T14:00:00Z"), supersededEventId),
+            DomainEventMapping.supersededTest(
+                payload(
+                    "testId" to testId,
+                    "oldTime" to "2026-11-03T14:00:00Z",
+                    "newTime" to "2026-11-04T14:00:00Z",
+                    "supersededReminderEventId" to supersededEventId,
+                ),
+            ),
+        )
+        assertNull(DomainEventMapping.supersededTest(payload("testId" to testId)))
+    }
+
+    @Test
+    fun aTestMoveThatSupersededNoReminderSupersedesNothing() {
+        val payload =
+            payload(
+                "testId" to UUID.randomUUID(),
+                "oldTime" to "2026-11-03T14:00:00Z",
+                "newTime" to "2026-11-04T14:00:00Z",
+            )
+        // No supersededReminderEventId field: a legacy event, and an explicit null from the
+        // current producer both mean no reminder is identified as superseded.
+        assertNull(DomainEventMapping.supersededTest(payload))
+
+        val explicitNull =
+            JsonNodeFactory.instance.objectNode().apply {
+                put("testId", UUID.randomUUID().toString())
+                put("oldTime", "2026-11-03T14:00:00Z")
+                put("newTime", "2026-11-04T14:00:00Z")
+                putNull("supersededReminderEventId")
+            }
+        assertNull(DomainEventMapping.supersededTest(explicitNull))
+    }
+
+    @Test
+    fun reschedulingATestToTheSameTimeStillSupersedesTheClearedReminder() {
+        // The producer publishes the id only when it cleared the reminder (a moved start, or a
+        // cancelled test reopened at the same start), so its presence alone supersedes.
+        val testId = UUID.randomUUID()
+        val supersededEventId = UUID.randomUUID()
+        val payload =
+            payload(
+                "testId" to testId,
+                "oldTime" to "2026-11-03T14:00:00Z",
+                "newTime" to "2026-11-03T14:00:00Z",
+                "supersededReminderEventId" to supersededEventId,
+            )
+
+        assertEquals(
+            Triple(testId, Instant.parse("2026-11-03T14:00:00Z"), supersededEventId),
+            DomainEventMapping.supersededTest(payload),
+        )
+    }
+
+    @Test
+    fun testRemindersNameTheirTest() {
+        val testId = UUID.randomUUID()
+        val payload = payload("testId" to testId, "scheduledAt" to "2026-11-03T14:00:00Z")
+
+        assertEquals(testId, DomainEventMapping.testId("test.reminder.due", payload))
+        assertNull(DomainEventMapping.testId("test.scheduled", payload))
+        assertNull(DomainEventMapping.testId("appointment.reminder.due", payload))
     }
 
     private fun payload(vararg fields: Pair<String, Any>) =

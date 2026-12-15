@@ -84,10 +84,24 @@ internal fun supersededReminder(
     return repository.isAppointmentReminderSuperseded(appointmentId, scheduledStart, reminderOccurredAt, reminderEventId)
 }
 
+/** Whether the identified test reminder names a start that has since been superseded. */
+internal fun supersededTestReminder(
+    repository: NotificationLogRepository,
+    testId: UUID?,
+    scheduledStart: Instant?,
+    reminderOccurredAt: Instant?,
+    reminderEventId: UUID,
+): Boolean {
+    if (testId == null || scheduledStart == null || reminderOccurredAt == null) return false
+    return repository.isTestReminderSuperseded(testId, scheduledStart, reminderOccurredAt, reminderEventId)
+}
+
 internal fun supersededReminder(
     repository: NotificationLogRepository,
     entry: NotificationLogEntry,
-): Boolean = supersededReminder(repository, entry.appointmentId, entry.relevantUntil, entry.sourceOccurredAt, entry.sourceEventId)
+): Boolean =
+    supersededReminder(repository, entry.appointmentId, entry.relevantUntil, entry.sourceOccurredAt, entry.sourceEventId) ||
+        supersededTestReminder(repository, entry.testId, entry.relevantUntil, entry.sourceOccurredAt, entry.sourceEventId)
 
 internal const val MAX_TEMPORARY_ATTEMPTS = 5
 internal val MAX_RETRY_ELAPSED: Duration = Duration.ofHours(1)
@@ -166,6 +180,7 @@ class ProcessDomainEventUseCase
             templateValues: Map<String, String> = emptyMap(),
             relevantUntil: Instant? = null,
             appointmentId: UUID? = null,
+            testId: UUID? = null,
             sourceOccurredAt: Instant? = null,
             now: Instant = Instant.now(),
         ) {
@@ -174,14 +189,16 @@ class ProcessDomainEventUseCase
             recipients.forEach { recipient ->
                 val cached = preferenceCacheRepository.find(recipient.userId, eventType, channel)
                 if (cached != null && !cached.enabled) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.SUPPRESSED_BY_PREFERENCE, null, null) }
                     }
                     return@forEach
                 }
                 if (relevantUntil != null && !relevantUntil.isAfter(now)) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
                     }
@@ -191,7 +208,19 @@ class ProcessDomainEventUseCase
                     appointmentId != null && relevantUntil != null && sourceOccurredAt != null &&
                     notificationLogRepository.isAppointmentReminderSuperseded(appointmentId, relevantUntil, sourceOccurredAt, sourceEventId)
                 ) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
+                    if (claimed is DeliveryClaim.Ready) {
+                        owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
+                    }
+                    return@forEach
+                }
+                if (
+                    testId != null && relevantUntil != null && sourceOccurredAt != null &&
+                    notificationLogRepository.isTestReminderSuperseded(testId, relevantUntil, sourceOccurredAt, sourceEventId)
+                ) {
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ClaimOutcome(DeliveryStatus.EXPIRED, null, null) }
                     }
@@ -199,7 +228,8 @@ class ProcessDomainEventUseCase
                 }
                 val template = templateRepository.find(eventType, channel)
                 if (template == null) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) {
                             ClaimOutcome(DeliveryStatus.FAILED, null, templateUnavailable(eventType, channel))
@@ -210,7 +240,8 @@ class ProcessDomainEventUseCase
                 val nextAllowed =
                     QuietHoursCalculator.nextAllowedSendTime(now, schoolZone, cached?.quietHoursStart, cached?.quietHoursEnd)
                 if (nextAllowed != null) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) {
                             ClaimOutcome(
@@ -228,7 +259,8 @@ class ProcessDomainEventUseCase
                 }
                 val lookedUp = recipientEmailLookup.lookup(recipient.userId)
                 if (lookedUp is EmailLookup.Unavailable) {
-                    val claimed = claim(recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    val claimed =
+                        claim(recipient, sourceEventId, eventType, channel, appointmentId, testId, sourceOccurredAt, relevantUntil, now)
                     if (claimed is DeliveryClaim.Ready) {
                         owned(claimed.entry, now) { ownedEntry ->
                             scheduledRetry(ownedEntry, now, LOOKUP_UNAVAILABLE, templateValues, relevantUntil)
@@ -240,7 +272,17 @@ class ProcessDomainEventUseCase
             }
             ready.forEach { delivery ->
                 val claim =
-                    claim(delivery.recipient, sourceEventId, eventType, channel, appointmentId, sourceOccurredAt, relevantUntil, now)
+                    claim(
+                        delivery.recipient,
+                        sourceEventId,
+                        eventType,
+                        channel,
+                        appointmentId,
+                        testId,
+                        sourceOccurredAt,
+                        relevantUntil,
+                        now,
+                    )
                 if (claim !is DeliveryClaim.Ready) return@forEach
                 owned(claim.entry, now) { ownedEntry ->
                     // The move may have landed after the checks above; recheck under the claim,
@@ -249,6 +291,13 @@ class ProcessDomainEventUseCase
                         supersededReminder(
                             notificationLogRepository,
                             appointmentId,
+                            relevantUntil,
+                            sourceOccurredAt,
+                            sourceEventId,
+                        ) ||
+                        supersededTestReminder(
+                            notificationLogRepository,
+                            testId,
                             relevantUntil,
                             sourceOccurredAt,
                             sourceEventId,
@@ -323,6 +372,32 @@ class ProcessDomainEventUseCase
             )
         }
 
+        /**
+         * The test moved away from [scheduledStart] at [supersededAt]: remember the move so
+         * reminders processed or deferred after this are caught too, and expire pending rows now.
+         */
+        @Transactional
+        fun expireDeferredTestReminder(
+            testId: UUID,
+            scheduledStart: Instant,
+            supersededAt: Instant,
+            supersededReminderEventId: UUID?,
+        ) {
+            if (supersededReminderEventId == null) return
+            notificationLogRepository.recordTestReminderSupersession(
+                testId,
+                scheduledStart,
+                supersededAt,
+                supersededReminderEventId,
+            )
+            notificationLogRepository.expireDeferredTestReminders(
+                testId,
+                scheduledStart,
+                supersededAt,
+                supersededReminderEventId,
+            )
+        }
+
         private fun owned(
             claimed: NotificationLogEntry,
             now: Instant,
@@ -338,6 +413,7 @@ class ProcessDomainEventUseCase
             eventType: NotificationEventType,
             channel: NotificationChannel,
             appointmentId: UUID?,
+            testId: UUID?,
             sourceOccurredAt: Instant?,
             relevantUntil: Instant?,
             now: Instant,
@@ -356,6 +432,7 @@ class ProcessDomainEventUseCase
                     appointmentId,
                     sourceOccurredAt,
                     relevantUntil,
+                    testId,
                 ),
                 now,
             )
@@ -385,6 +462,7 @@ class ProcessDomainEventUseCase
             appointmentId: UUID? = null,
             sourceOccurredAt: Instant? = null,
             relevantUntil: Instant? = null,
+            testId: UUID? = null,
         ) = NotificationLogEntry(
             id = UUID.randomUUID(),
             userId = recipient.userId,
@@ -400,6 +478,7 @@ class ProcessDomainEventUseCase
             appointmentId = appointmentId,
             sourceOccurredAt = sourceOccurredAt,
             relevantUntil = relevantUntil,
+            testId = testId,
         )
     }
 

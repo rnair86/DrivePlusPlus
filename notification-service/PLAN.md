@@ -25,7 +25,7 @@ Most domain events carry a user id and no email. Only `user.student.registered` 
 - Idempotency is `(sourceEventId, userId, channel)`. The design's unique key is `(sourceEventId, channel)`, which would drop the instructor after the student on `appointment.created` and `appointment.reminder.due`. A redelivery of the same user and channel writes nothing and publishes nothing.
 - A disabled preference writes `SUPPRESSED_BY_PREFERENCE` and publishes nothing. A missing template writes nothing and publishes nothing, so a later template still allows a redelivery to send. A successful send writes `SENT` and publishes `notification.sent`. A failed send writes `FAILED` and publishes `notification.failed`.
 - `isEnabled` is true when the cache has no row, as designed.
-- Events with no `NotificationEventType`, and events with no user id, are ignored. That covers `user.status.changed`, `class.batch.created`, `class.session.scheduled`, `class.session.rescheduled`, `class.session.cancelled`, `course.enrollment.created`, `course.enrollment.withdrawn`, `test.rescheduled`, `test.cancelled`, and `payment.invoice.created`. `appointment.rescheduled` sends nothing but expires deferred appointment reminders for the superseded start.
+- Events with no `NotificationEventType`, and events with no user id, are ignored. That covers `user.status.changed`, `class.batch.created`, `class.session.scheduled`, `class.session.rescheduled`, `class.session.cancelled`, `course.enrollment.created`, `course.enrollment.withdrawn`, `test.cancelled`, and `payment.invoice.created`. `appointment.rescheduled` and `test.rescheduled` send nothing but expire deferred reminders for the superseded start.
 - Mapped events:
 
   | Routing key | Notification type | Recipients |
