@@ -37,5 +37,5 @@ The atomic claim (`FOR UPDATE SKIP LOCKED`, `reminder_sent_at` set in the claim 
 - [x] Slice B: use-case publishes nothing when the schedule binding fails (RED then GREEN)
 - [x] Conditional `recordReminderEvent` + publish-only-on-success implementation
 - [x] Run `:test-service:test` and spotless; collect prove-it-works evidence (53 tests, 0 failures; spotlessCheck passes)
-- [ ] Codex + Claude reviews; address valid findings; re-review until Approve
-- [ ] Push branch and open PR against `main`
+- [x] Codex + Claude reviews; address valid findings; re-review until Approve (Claude SP/CS/ST Approve; Codex CLI blocked by CreateProcess access-denied in this environment, CS axis ran via Claude CLI)
+- [x] Push branch and open PR against `main`
