@@ -33,7 +33,7 @@ class ReminderUseCaseTest {
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.claimDueReminders(24) } returns listOf(test)
-        every { repo.recordReminderEvent(test.id, any()) } just runs
+        every { repo.recordReminderEvent(test.id, any(), test.scheduledAt) } returns true
         every { publisher.publish(capture(envelope)) } just runs
 
         FindDueReminderTestsUseCase(repo, publisher).execute()
@@ -45,6 +45,28 @@ class ReminderUseCaseTest {
         assertEquals("MOCK_PRACTICAL", payload.testType)
         assertEquals(test.scheduledAt, payload.scheduledAt)
         verify(exactly = 1) { repo.claimDueReminders(24) }
-        verify(exactly = 1) { repo.recordReminderEvent(test.id, envelope.captured.eventId) }
+        verify(exactly = 1) { repo.recordReminderEvent(test.id, envelope.captured.eventId, test.scheduledAt) }
+    }
+
+    @Test
+    fun doesNotPublishWhenTheClaimedScheduleIsNoLongerCurrent() {
+        val test =
+            TestSchedule(
+                id = TestScheduleId(UUID.fromString("00000000-0000-0000-0000-00000000a111")),
+                studentId = UUID.fromString("00000000-0000-0000-0000-00000000a112"),
+                testType = TestType.MOCK_PRACTICAL,
+                scheduledAt = Instant.parse("2026-11-20T15:00:00Z"),
+                location = "Yard",
+                examinerOrInstructorId = null,
+            )
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.claimDueReminders(24) } returns listOf(test)
+        every { repo.recordReminderEvent(test.id, any(), test.scheduledAt) } returns false
+        every { publisher.publish(any()) } just runs
+
+        FindDueReminderTestsUseCase(repo, publisher).execute()
+
+        verify(exactly = 0) { publisher.publish(any()) }
     }
 }

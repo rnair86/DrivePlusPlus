@@ -29,8 +29,9 @@ class FindDueReminderTestsUseCase(
                     source = "test-service",
                     payload = TestReminderDuePayload(test.id.value, test.studentId, test.testType.name, test.scheduledAt),
                 )
-            testScheduleRepository.recordReminderEvent(test.id, envelope.eventId)
-            eventPublisher.publish(envelope)
+            if (testScheduleRepository.recordReminderEvent(test.id, envelope.eventId, test.scheduledAt)) {
+                eventPublisher.publish(envelope)
+            }
         }
     }
 }

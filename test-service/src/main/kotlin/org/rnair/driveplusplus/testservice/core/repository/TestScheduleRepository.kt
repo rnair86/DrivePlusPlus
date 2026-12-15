@@ -4,6 +4,7 @@ import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
+import java.time.Instant
 import java.util.UUID
 
 interface TestScheduleRepository {
@@ -19,11 +20,12 @@ interface TestScheduleRepository {
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinHours: Long): List<TestSchedule>
 
-    /** Points the test at the reminder event this transaction is about to store. */
+    /** Points the test at the reminder event for the schedule this transaction claimed. */
     fun recordReminderEvent(
         id: TestScheduleId,
         eventId: UUID,
-    )
+        scheduledStart: Instant,
+    ): Boolean
 
     fun updateStatus(
         id: TestScheduleId,
