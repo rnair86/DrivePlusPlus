@@ -88,7 +88,13 @@ class RescheduleTestUseCase(
             EventEnvelope(
                 eventType = "test.rescheduled",
                 source = "test-service",
-                payload = mapOf("testId" to id.value, "oldTime" to existing.scheduledAt, "newTime" to start),
+                payload =
+                    mapOf(
+                        "testId" to id.value,
+                        "oldTime" to existing.scheduledAt,
+                        "newTime" to start,
+                        "supersededReminderEventId" to existing.reminderEventId,
+                    ),
             ),
         )
         return updated

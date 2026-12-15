@@ -99,17 +99,22 @@ class TestUseCasesTest {
 
     @Test
     fun reschedulingToANewStartMakesTheNewStartEligibleForAReminder() {
-        val existing = schedule().copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = UUID.randomUUID())
+        val reminderEventId = UUID.randomUUID()
+        val existing = schedule().copy(reminderSentAt = Instant.parse("2026-11-19T16:00:00Z"), reminderEventId = reminderEventId)
+        val envelope = slot<EventEnvelope<*>>()
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
         every { repo.save(any()) } answers { firstArg() }
-        every { publisher.publish(any()) } just runs
+        every { publisher.publish(capture(envelope)) } just runs
 
         val updated = RescheduleTestUseCase(repo, publisher).execute(existing.id, Instant.parse("2026-11-21T15:00:00Z"))
 
         assertEquals(null, updated.reminderSentAt)
         assertEquals(null, updated.reminderEventId)
+        @Suppress("UNCHECKED_CAST")
+        val payload = envelope.captured.payload as Map<String, Any?>
+        assertEquals(reminderEventId, payload["supersededReminderEventId"])
     }
 
     @Test
