@@ -140,15 +140,15 @@ object DomainEventMapping {
 
     /**
      * The test, superseded start, and superseded reminder event from a `test.rescheduled`
-     * payload. A reschedule to the same start keeps the queued reminder valid, and a payload
-     * that names no superseded reminder event (none was issued, or a legacy event from before
-     * the producer published one) supersedes nothing identifiable, so all return null.
+     * payload. The producer publishes the id only when it cleared the queued reminder (the
+     * start moved, or a cancelled test was reopened), so its presence alone supersedes; a
+     * payload that names none (the reminder is still valid, none was issued, or a legacy event
+     * from before the producer published one) supersedes nothing identifiable.
      */
     fun supersededTest(payload: JsonNode): Triple<UUID, Instant, UUID>? {
         val testId = uuid(payload, "testId") ?: return null
         val oldTime = instant(payload, "oldTime") ?: return null
-        val newTime = instant(payload, "newTime") ?: return null
-        if (newTime == oldTime) return null
+        instant(payload, "newTime") ?: return null
         val supersededReminderEventId = uuid(payload, "supersededReminderEventId") ?: return null
         return Triple(testId, oldTime, supersededReminderEventId)
     }

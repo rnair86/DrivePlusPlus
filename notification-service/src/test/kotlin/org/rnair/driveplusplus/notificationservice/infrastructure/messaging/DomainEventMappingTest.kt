@@ -290,16 +290,23 @@ class DomainEventMappingTest {
     }
 
     @Test
-    fun reschedulingATestToTheSameTimeSupersedesNothing() {
+    fun reschedulingATestToTheSameTimeStillSupersedesTheClearedReminder() {
+        // The producer publishes the id only when it cleared the reminder (a moved start, or a
+        // cancelled test reopened at the same start), so its presence alone supersedes.
+        val testId = UUID.randomUUID()
+        val supersededEventId = UUID.randomUUID()
         val payload =
             payload(
-                "testId" to UUID.randomUUID(),
+                "testId" to testId,
                 "oldTime" to "2026-11-03T14:00:00Z",
                 "newTime" to "2026-11-03T14:00:00Z",
-                "supersededReminderEventId" to UUID.randomUUID(),
+                "supersededReminderEventId" to supersededEventId,
             )
 
-        assertNull(DomainEventMapping.supersededTest(payload))
+        assertEquals(
+            Triple(testId, Instant.parse("2026-11-03T14:00:00Z"), supersededEventId),
+            DomainEventMapping.supersededTest(payload),
+        )
     }
 
     @Test

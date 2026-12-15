@@ -5,7 +5,7 @@
 **Implementation Strategy:** TDD, one vertical slice at a time (test RED, minimal code GREEN), mirroring DPP-35 exactly. Seams (public interfaces only, no internals):
 
 1. `TestUseCasesTest` (test-service use-case seam): `RescheduleTestUseCase` publishes `test.rescheduled` with `supersededReminderEventId` read from the locked test row. Catches: producer field present with the old reminder id, explicit null when no reminder was issued.
-2. `DomainEventMappingTest` (mapping seam): `supersededTest` parses `testId`/`oldTime`/`newTime`/`supersededReminderEventId`; returns null for same-time reschedule, missing field (legacy), and explicit null. Catches: legacy/end-only events expire nothing. Also `testId(...)` extracts the test id from `test.reminder.due` only.
+2. `DomainEventMappingTest` (mapping seam): `supersededTest` parses `testId`/`oldTime`/`newTime`/`supersededReminderEventId`; returns null for missing field (legacy) and explicit null; the producer publishes the id only when it cleared the reminder, so its presence supersedes even at the same start (a cancelled test reopened at the same start, review finding SP1). Catches: legacy/end-only events expire nothing. Also `testId(...)` extracts the test id from `test.reminder.due` only.
 3. `NotificationUseCasesTest` (use-case seam with fake repository): `expireDeferredTestReminder` records the supersession and expires matching rows; `execute` expires a superseded test reminder instead of sending or deferring it; the deferred worker expires a superseded claimed row instead of sending. Catches: ordering races on both send paths.
 4. `PanacheNotificationRepositoriesTest` (repository seam, real database): expire matches DEFERRED/CLAIMED `TEST_REMINDER` rows for the test id, superseded start, and superseded reminder event id only; a null superseded event id expires nothing; two supersessions at the same timestamp for different reminders both record and match. Catches: SQL matching and the V15 schema.
 5. `NotificationListenerTest` (listener seam): `test.rescheduled` dispatch calls `expireDeferredTestReminder`; a legacy payload without the field calls nothing. Catches: wiring.
@@ -47,6 +47,6 @@ Implementation steps inside each slice:
 - [x] Slice D: repository supersession queries (RED then GREEN)
 - [ ] Run `:test-service:test` and `:notification-service:test`; spotless; rebuild notification-service image/container
 - [x] Update system-design doc and notification-service PLAN.md snippets
-- [ ] Prove-it-works evidence table from acceptance criteria
+- [x] Prove-it-works evidence table from acceptance criteria (170 notification + 53 test-service tests, 0 failures; V15 verified in flyway_schema_history; container recreated and started clean)\n- [x] Claude reviews round 1 (SP/CR/SE/ST, High): SP1 + CR1 fixed; ST1-ST4, SE1-SE2 rejected with rationale for the PR (mirror of DPP-35, inherited seams)
 - [ ] Claude review; address valid findings; re-review until Approve
 - [ ] Push branch and open PR against `main`

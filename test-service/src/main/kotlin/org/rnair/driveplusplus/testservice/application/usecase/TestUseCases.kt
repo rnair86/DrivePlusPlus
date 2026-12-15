@@ -93,7 +93,7 @@ class RescheduleTestUseCase(
                         "testId" to id.value,
                         "oldTime" to existing.scheduledAt,
                         "newTime" to start,
-                        "supersededReminderEventId" to existing.reminderEventId,
+                        "supersededReminderEventId" to if (keepReminder) null else existing.reminderEventId,
                     ),
             ),
         )
