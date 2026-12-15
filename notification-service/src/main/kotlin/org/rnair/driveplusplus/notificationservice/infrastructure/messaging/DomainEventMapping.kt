@@ -132,6 +132,27 @@ object DomainEventMapping {
         return Triple(appointmentId, oldStart, supersededReminderEventId)
     }
 
+    /** The test a reminder names, so its log rows can be expired if the test moves. */
+    fun testId(
+        eventType: String,
+        payload: JsonNode,
+    ): UUID? = if (eventType == "test.reminder.due") uuid(payload, "testId") else null
+
+    /**
+     * The test, superseded start, and superseded reminder event from a `test.rescheduled`
+     * payload. A reschedule to the same start keeps the queued reminder valid, and a payload
+     * that names no superseded reminder event (none was issued, or a legacy event from before
+     * the producer published one) supersedes nothing identifiable, so all return null.
+     */
+    fun supersededTest(payload: JsonNode): Triple<UUID, Instant, UUID>? {
+        val testId = uuid(payload, "testId") ?: return null
+        val oldTime = instant(payload, "oldTime") ?: return null
+        val newTime = instant(payload, "newTime") ?: return null
+        if (newTime == oldTime) return null
+        val supersededReminderEventId = uuid(payload, "supersededReminderEventId") ?: return null
+        return Triple(testId, oldTime, supersededReminderEventId)
+    }
+
     private fun instant(
         payload: JsonNode,
         field: String,
