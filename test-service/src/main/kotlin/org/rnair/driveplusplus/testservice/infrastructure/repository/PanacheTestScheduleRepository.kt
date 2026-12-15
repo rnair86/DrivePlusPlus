@@ -74,8 +74,19 @@ class PanacheTestScheduleRepository :
     override fun recordReminderEvent(
         id: TestScheduleId,
         eventId: UUID,
-    ) {
-        findById(id.value)!!.reminderEventId = eventId
+        scheduledStart: Instant,
+    ): Boolean {
+        val updated =
+            getEntityManager()
+                .createNativeQuery(
+                    "UPDATE test_schedules SET reminder_event_id = ?1 WHERE id = ?2 AND scheduled_at = ?3 AND reminder_sent_at IS NOT NULL",
+                ).setParameter(1, eventId)
+                .setParameter(2, id.value)
+                .setParameter(3, scheduledStart)
+                .executeUpdate() == 1
+        // The native update bypassed the persistence context; drop it so later reads reload the row.
+        getEntityManager().clear()
+        return updated
     }
 
     override fun updateStatus(

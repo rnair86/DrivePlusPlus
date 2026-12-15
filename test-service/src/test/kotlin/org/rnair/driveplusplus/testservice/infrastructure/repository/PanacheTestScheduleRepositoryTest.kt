@@ -3,8 +3,10 @@ package org.rnair.driveplusplus.testservice.infrastructure.repository
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -52,9 +54,37 @@ class PanacheTestScheduleRepositoryTest {
         assertEquals(setOf(scheduled.id, rescheduled.id), claimed.map { it.id }.toSet())
         claimed.forEach { assertNotNull(repo.findByTestScheduleId(it.id)?.reminderSentAt) }
         val eventId = UUID.randomUUID()
-        repo.recordReminderEvent(scheduled.id, eventId)
+        val storedStart = repo.findByTestScheduleId(scheduled.id)!!.scheduledAt
+        assertTrue(repo.recordReminderEvent(scheduled.id, eventId, storedStart))
         assertEquals(eventId, repo.findByTestScheduleId(scheduled.id)?.reminderEventId)
         assertEquals(emptyList<TestSchedule>(), repo.claimDueReminders(24).filter { it.id in ours })
+    }
+
+    @Test
+    @TestTransaction
+    fun recordingAReminderEventForAStaleScheduleLeavesTheTestUntouched() {
+        val repo = PanacheTestScheduleRepository()
+        val reminded =
+            repo.save(
+                schedule(Instant.now().plusSeconds(3600))
+                    .copy(reminderSentAt = Instant.parse("2026-10-01T00:00:00Z")),
+            )
+        val staleEventId = UUID.randomUUID()
+        // The claimed schedule comes back from the database, whose timestamps carry
+        // microsecond precision; compare against the stored start, not the in-memory one.
+        val storedStart = repo.findByTestScheduleId(reminded.id)!!.scheduledAt
+
+        assertFalse(repo.recordReminderEvent(reminded.id, staleEventId, storedStart.plusSeconds(3600)))
+        assertNull(repo.findByTestScheduleId(reminded.id)?.reminderEventId)
+
+        val currentEventId = UUID.randomUUID()
+        assertTrue(repo.recordReminderEvent(reminded.id, currentEventId, storedStart))
+        assertEquals(currentEventId, repo.findByTestScheduleId(reminded.id)?.reminderEventId)
+
+        val unclaimed = repo.save(schedule(Instant.now().plusSeconds(3600)))
+        val unclaimedStart = repo.findByTestScheduleId(unclaimed.id)!!.scheduledAt
+        assertFalse(repo.recordReminderEvent(unclaimed.id, UUID.randomUUID(), unclaimedStart))
+        assertNull(repo.findByTestScheduleId(unclaimed.id)?.reminderEventId)
     }
 
     @Test
