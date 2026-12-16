@@ -11,7 +11,7 @@ import io.vertx.core.json.JsonObject
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCache
 import java.time.LocalTime
 import java.util.UUID
 
@@ -22,7 +22,7 @@ class PreferenceUpdatedEnvelopeJsonTest {
 
     @Test
     fun aLegacyPayloadWithoutARevisionIsForwardedAsRevisionZero() {
-        val update = mockk<UpdatePreferenceCacheUseCase>()
+        val update = mockk<UpdatePreferenceCache>()
         val userId = UUID.randomUUID()
         every { update.execute(any(), any(), any(), any(), any(), any(), any(), any()) } returns true
 
@@ -35,7 +35,7 @@ class PreferenceUpdatedEnvelopeJsonTest {
 
     @Test
     fun aLegacyJsonPayloadWithoutQuietHoursDoesNotSpecifyThem() {
-        val update = mockk<UpdatePreferenceCacheUseCase>()
+        val update = mockk<UpdatePreferenceCache>()
         val userId = UUID.randomUUID()
         every { update.execute(any(), any(), any(), any(), any(), any(), any(), any()) } returns true
 
@@ -48,7 +48,7 @@ class PreferenceUpdatedEnvelopeJsonTest {
 
     @Test
     fun explicitNullQuietHoursAreForwardedAsSpecified() {
-        val update = mockk<UpdatePreferenceCacheUseCase>()
+        val update = mockk<UpdatePreferenceCache>()
         val userId = UUID.randomUUID()
         every { update.execute(any(), any(), any(), any(), any(), any(), any(), any()) } returns true
 
@@ -63,7 +63,7 @@ class PreferenceUpdatedEnvelopeJsonTest {
 
     @Test
     fun presentQuietHoursAreForwardedWithBothEndpoints() {
-        val update = mockk<UpdatePreferenceCacheUseCase>()
+        val update = mockk<UpdatePreferenceCache>()
         val userId = UUID.randomUUID()
         every { update.execute(any(), any(), any(), any(), any(), any(), any(), any()) } returns true
 
