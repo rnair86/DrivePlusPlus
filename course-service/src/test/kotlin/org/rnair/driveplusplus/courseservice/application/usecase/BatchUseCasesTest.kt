@@ -27,6 +27,14 @@ import java.util.UUID
 
 class BatchUseCasesTest {
     @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            CreateClassBatchUseCase::class.java,
+            ListBatchesUseCase::class.java,
+        )
+    }
+
+    @Test
     fun createsBatchAndPublishesCreatedEvent() {
         val courseId = CourseId(UUID.fromString("00000000-0000-0000-0000-000000003001"))
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000003002")

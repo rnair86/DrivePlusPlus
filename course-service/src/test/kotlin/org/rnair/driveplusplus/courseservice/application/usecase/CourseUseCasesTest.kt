@@ -106,41 +106,12 @@ class CourseUseCasesTest {
 
     @Test
     fun useCasesCarryNoFrameworkAnnotations() {
-        val useCases =
-            listOf(
-                CreateCourseUseCase::class.java,
-                GetCourseUseCase::class.java,
-                ListCoursesUseCase::class.java,
-                UpdateCourseUseCase::class.java,
-                CreateClassBatchUseCase::class.java,
-                ListBatchesUseCase::class.java,
-                EnrollStudentUseCase::class.java,
-                WithdrawEnrollmentUseCase::class.java,
-                GetEnrollmentUseCase::class.java,
-                ListEnrollmentsForStudentUseCase::class.java,
-                ScheduleSessionUseCase::class.java,
-                RescheduleSessionUseCase::class.java,
-                CancelSessionUseCase::class.java,
-                ListSessionsForBatchUseCase::class.java,
-            )
-        val annotations =
-            useCases.flatMap { useCase ->
-                val constructors =
-                    useCase.declaredConstructors.flatMap {
-                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
-                    }
-                val methods =
-                    useCase.declaredMethods.flatMap {
-                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
-                    }
-                (useCase.declaredAnnotations.toList() + constructors + methods)
-                    .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
-            }
-        val frameworkAnnotations =
-            annotations.filter {
-                listOf(" @jakarta.", " @io.quarkus.", " @org.eclipse.microprofile.").any(it::contains)
-            }
-        assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
+        assertNoFrameworkAnnotations(
+            CreateCourseUseCase::class.java,
+            GetCourseUseCase::class.java,
+            ListCoursesUseCase::class.java,
+            UpdateCourseUseCase::class.java,
+        )
     }
 
     @Test

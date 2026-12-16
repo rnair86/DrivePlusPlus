@@ -20,7 +20,7 @@
 * **Architecture Justification:** Same pattern as the four merged adapter tickets. Ports make callers go through the CDI proxy that applies the transaction. Rejected: transactions in REST resources (scatters boundaries), one large adapter (couples unrelated operations).
 
 * **Risk Assessment:**
-  * A missing `@Transactional` on an adapter would split the business write from the outbox write, or release `FOR UPDATE` locks early. The existing outbox rollback, enrollment capacity race and session lock tests cover this and must run against the adapters.
+  * A missing `@Transactional` on an adapter would split the business write from the outbox write, or release `FOR UPDATE` locks early. The HTTP security tests, the enrollment versus course deactivation race, the cancel versus reschedule race and the sequential capacity unit test must run against the adapters. No test races two enrollments for the last seat.
   * A concrete use case left in a test `@Inject` field would fail CDI resolution.
   * Plain classes must carry no scope or `@Inject` annotation, or beans become ambiguous.
   * The running course-service container keeps the old image until rebuilt; there is no migration, so Flyway is unaffected.

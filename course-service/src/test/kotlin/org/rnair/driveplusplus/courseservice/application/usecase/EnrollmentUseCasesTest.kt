@@ -37,6 +37,16 @@ import java.util.UUID
 
 class EnrollmentUseCasesTest {
     @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            EnrollStudentUseCase::class.java,
+            WithdrawEnrollmentUseCase::class.java,
+            GetEnrollmentUseCase::class.java,
+            ListEnrollmentsForStudentUseCase::class.java,
+        )
+    }
+
+    @Test
     fun enrollsStudentAndPublishesCreatedEvent() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000005001")
         val batch = batch(capacity = 2)

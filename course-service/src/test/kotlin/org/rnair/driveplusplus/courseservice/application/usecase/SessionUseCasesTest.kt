@@ -31,6 +31,16 @@ import java.util.UUID
 
 class SessionUseCasesTest {
     @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            ScheduleSessionUseCase::class.java,
+            RescheduleSessionUseCase::class.java,
+            CancelSessionUseCase::class.java,
+            ListSessionsForBatchUseCase::class.java,
+        )
+    }
+
+    @Test
     fun schedulesSessionAndPublishesScheduledEvent() {
         val batchId = BatchId(UUID.fromString("00000000-0000-0000-0000-000000004001"))
         val date = LocalDate.of(2026, 11, 3)
