@@ -19,6 +19,7 @@ import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUse
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -179,6 +180,35 @@ class TestResourceTest {
 
         assertEquals(204, response.status)
         verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", null) }
+    }
+
+    @Test
+    fun aPendingResultIsRejectedBeforeRecording() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.randomUUID()
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+
+        assertThrows<TestPendingResultException> {
+            resource(record = record, get = get).recordResult(id, RecordTestResultRequest(TestResult.PENDING, null))
+        }
+        verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun recordsAFailingResultAndReturnsNoContent() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.randomUUID()
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+        every { record.execute(TestScheduleId(id), TestResult.FAIL, null, null) } just runs
+
+        val response = resource(record = record, get = get).recordResult(id, RecordTestResultRequest(TestResult.FAIL, null))
+
+        assertEquals(204, response.status)
+        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.FAIL, null, null) }
     }
 
     @Test

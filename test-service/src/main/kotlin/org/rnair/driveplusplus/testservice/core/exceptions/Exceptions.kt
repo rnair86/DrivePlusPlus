@@ -21,3 +21,7 @@ class TestAlreadyCancelledException(
 class TestInstructorNotAssignedException(
     id: TestScheduleId,
 ) : ValidationException("Caller is not the assigned examiner for test: ${id.value}")
+
+class TestPendingResultException(
+    id: TestScheduleId,
+) : ValidationException("Result must be PASS or FAIL for test: ${id.value}")

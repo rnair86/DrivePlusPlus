@@ -144,6 +144,31 @@ class PanacheTestScheduleRepositoryTest {
 
     @Test
     @TestTransaction
+    fun completedTestsWithPendingResultsAreReportedWithoutModification() {
+        val repo = PanacheTestScheduleRepository()
+        val pendingCompleted =
+            repo.save(schedule(Instant.parse("2026-11-20T15:00:00Z"), TestScheduleStatus.COMPLETED).copy(result = TestResult.PENDING))
+        val others =
+            listOf(
+                repo.save(schedule(Instant.parse("2026-11-21T15:00:00Z"), TestScheduleStatus.COMPLETED).copy(result = TestResult.PASS)),
+                repo.save(schedule(Instant.parse("2026-11-22T15:00:00Z")).copy(result = TestResult.PENDING)),
+                repo.save(schedule(Instant.parse("2026-11-23T15:00:00Z"), TestScheduleStatus.CANCELLED).copy(result = TestResult.PENDING)),
+                repo.save(schedule(Instant.parse("2026-11-24T15:00:00Z"), TestScheduleStatus.COMPLETED)),
+            )
+        val ours = (listOf(pendingCompleted) + others).map { it.id }.toSet()
+
+        val reported = repo.findCompletedWithPendingResults().filter { it.id in ours }
+
+        assertEquals(listOf(pendingCompleted.id), reported.map { it.id })
+        assertEquals(TestResult.PENDING, reported.single().result)
+        // Read compatibility: the stored row still reads back untouched after the report.
+        val stored = repo.findByTestScheduleId(pendingCompleted.id)
+        assertEquals(TestScheduleStatus.COMPLETED, stored?.status)
+        assertEquals(TestResult.PENDING, stored?.result)
+    }
+
+    @Test
+    @TestTransaction
     fun saveUpdatesAnExistingTest() {
         val repo = PanacheTestScheduleRepository()
         val saved = repo.save(schedule(Instant.parse("2026-11-20T15:00:00Z")))

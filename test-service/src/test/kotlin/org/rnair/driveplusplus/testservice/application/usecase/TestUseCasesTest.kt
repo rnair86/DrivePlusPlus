@@ -14,6 +14,7 @@ import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -274,6 +275,38 @@ class TestUseCasesTest {
         assertEquals(existing.id.value, payload["testId"])
         assertEquals(existing.studentId, payload["studentId"])
         assertEquals("PASS", payload["result"])
+    }
+
+    @Test
+    fun throwsWhenRecordingAPendingResultWithoutLockingOrPublishing() {
+        val existing = schedule()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+
+        assertThrows<TestPendingResultException> {
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PENDING, null, null)
+        }
+        verify(exactly = 0) { repo.lockByTestScheduleId(any()) }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun recordsAFailingResultAndPublishesEvent() {
+        val existing = schedule()
+        val envelope = slot<EventEnvelope<*>>()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.recordResult(existing.id, TestResult.FAIL, null) } just runs
+        every { publisher.publish(capture(envelope)) } just runs
+
+        RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null, null)
+
+        assertEquals("test.result.published", envelope.captured.eventType)
+        @Suppress("UNCHECKED_CAST")
+        val payload = envelope.captured.payload as Map<String, Any>
+        assertEquals("FAIL", payload["result"])
     }
 
     @Test

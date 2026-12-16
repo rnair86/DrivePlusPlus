@@ -29,6 +29,7 @@ import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCa
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestType
@@ -246,6 +247,31 @@ class TestOutboxIntegrationTest {
         }
         assertEquals("COMPLETED", statusOf(testId))
         assertEquals(listOf("test.scheduled", "test.result.published"), types(testId))
+    }
+
+    @Test
+    fun aPendingResultLeavesTheTestOpenForItsReminderAndAFinalResult() {
+        val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d311"), upcomingStart())
+        reminders.execute()
+        val reminderSentAt = reminderAt(testId)
+
+        val denied =
+            runCatching {
+                QuarkusTransaction.requiringNew().run {
+                    recordResult.execute(TestScheduleId(testId), TestResult.PENDING, null, null)
+                }
+            }.exceptionOrNull()
+        assertInstanceOf(TestPendingResultException::class.java, rootCause(denied!!))
+        assertEquals("SCHEDULED", statusOf(testId))
+        assertEquals("", resultOf(testId))
+        assertEquals(reminderSentAt, reminderAt(testId))
+        assertEquals(listOf("test.scheduled", "test.reminder.due"), types(testId))
+
+        committed { recordResult.execute(TestScheduleId(testId), TestResult.PASS, null, null) }
+
+        assertEquals("COMPLETED", statusOf(testId))
+        assertEquals("PASS", resultOf(testId))
+        assertEquals(listOf("test.scheduled", "test.reminder.due", "test.result.published"), types(testId))
     }
 
     @Test
