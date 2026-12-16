@@ -14,14 +14,14 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.GetInstructorAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.ListInstructorsAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterInstructorAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateInstructorProfileAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.InstructorResponse
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterInstructorRequest
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateInstructorProfileRequest
@@ -29,10 +29,10 @@ import java.util.UUID
 
 @Path("/api/v1/instructors")
 class InstructorResource(
-    private val registerInstructorUseCase: RegisterInstructorUseCase,
-    private val getInstructorUseCase: GetInstructorUseCase,
-    private val listInstructorsUseCase: ListInstructorsUseCase,
-    private val updateInstructorProfileUseCase: UpdateInstructorProfileUseCase,
+    private val registerInstructorUseCase: RegisterInstructorAdapter,
+    private val getInstructorUseCase: GetInstructorAdapter,
+    private val listInstructorsUseCase: ListInstructorsAdapter,
+    private val updateInstructorProfileUseCase: UpdateInstructorProfileAdapter,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

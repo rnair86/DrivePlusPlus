@@ -22,15 +22,15 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.GetInstructorAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.ListInstructorsAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterInstructorAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateInstructorProfileAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterInstructorRequest
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateInstructorProfileRequest
 import java.security.Principal
@@ -54,8 +54,8 @@ class InstructorResourceTest {
 
     @Test
     fun registersInstructorAndReturnsCreatedStatusWithResponse() {
-        val registerUseCase = mockk<RegisterInstructorUseCase>()
-        val getUseCase = mockk<GetInstructorUseCase>()
+        val registerUseCase = mockk<RegisterInstructorAdapter>()
+        val getUseCase = mockk<GetInstructorAdapter>()
         val profile =
             InstructorProfile(
                 userId = UserId(UUID.fromString("00000000-0000-0000-0000-000000005001")),
@@ -89,7 +89,7 @@ class InstructorResourceTest {
     @Test
     fun returnsInstructorProfileWhenGettingById() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000005002")
-        val getUseCase = mockk<GetInstructorUseCase>()
+        val getUseCase = mockk<GetInstructorAdapter>()
         val profile =
             InstructorProfile(
                 userId = UserId(userId),
@@ -111,7 +111,7 @@ class InstructorResourceTest {
     @Test
     fun throwsWhenGettingNonExistentInstructor() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000005003")
-        val getUseCase = mockk<GetInstructorUseCase>()
+        val getUseCase = mockk<GetInstructorAdapter>()
         every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
         val resource = InstructorResource(mockk(), getUseCase, mockk(), mockk(), identityMock(setOf("ADMIN")))
         assertThrows<UserNotFoundException> {
@@ -121,7 +121,7 @@ class InstructorResourceTest {
 
     @Test
     fun listsInstructorsWithPaginationParameters() {
-        val listUseCase = mockk<ListInstructorsUseCase>()
+        val listUseCase = mockk<ListInstructorsAdapter>()
         val result = PageResult<InstructorProfile>(items = emptyList(), page = 2, size = 15, totalElements = 0)
         every { listUseCase.execute(PageRequest(2, 15)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
@@ -132,7 +132,7 @@ class InstructorResourceTest {
 
     @Test
     fun listsInstructorsWithDefaultPageAndSizeWhenNotProvided() {
-        val listUseCase = mockk<ListInstructorsUseCase>()
+        val listUseCase = mockk<ListInstructorsAdapter>()
         val result = PageResult<InstructorProfile>(items = emptyList(), page = 0, size = 20, totalElements = 0)
         every { listUseCase.execute(PageRequest(0, 20)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
@@ -144,8 +144,8 @@ class InstructorResourceTest {
     @Test
     fun updatesInstructorAndReturnsUpdatedResponse() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000005004")
-        val getUseCase = mockk<GetInstructorUseCase>()
-        val updateUseCase = mockk<UpdateInstructorProfileUseCase>()
+        val getUseCase = mockk<GetInstructorAdapter>()
+        val updateUseCase = mockk<UpdateInstructorProfileAdapter>()
         val current = InstructorProfile(UserId(userId), "Jordan", "Bennett", "555-5003", "CERT-5003", 5, listOf("basic"), "CAR-202")
         val updated = InstructorProfile(UserId(userId), "Jordan", "Brooks", "555-5004", "CERT-5003", 5, listOf("advanced"), "CAR-203")
         val request = UpdateInstructorProfileRequest("Jordan", "Brooks", "555-5004", listOf("advanced"), "CAR-203")
@@ -163,8 +163,8 @@ class InstructorResourceTest {
     @Test
     fun throwsWhenUpdatingNonExistentInstructor() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000005005")
-        val getUseCase = mockk<GetInstructorUseCase>()
-        val updateUseCase = mockk<UpdateInstructorProfileUseCase>()
+        val getUseCase = mockk<GetInstructorAdapter>()
+        val updateUseCase = mockk<UpdateInstructorProfileAdapter>()
         val request = UpdateInstructorProfileRequest("First", "Last", null, emptyList(), null)
         every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
         val resource = InstructorResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("ADMIN")))
@@ -176,8 +176,8 @@ class InstructorResourceTest {
 
     @Test
     fun unitOwnershipChecksRejectNonOwnerAndWrongRoleBeforeUseCaseLookup() {
-        val getUseCase = mockk<GetInstructorUseCase>()
-        val updateUseCase = mockk<UpdateInstructorProfileUseCase>()
+        val getUseCase = mockk<GetInstructorAdapter>()
+        val updateUseCase = mockk<UpdateInstructorProfileAdapter>()
         val targetId = UUID.fromString("00000000-0000-0000-0000-000000005006")
         val otherId = UUID.fromString("00000000-0000-0000-0000-000000005007")
         val request = UpdateInstructorProfileRequest("First", "Last", null, emptyList(), null)

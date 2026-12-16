@@ -20,13 +20,13 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.userservice.application.usecase.InstructorRegisteredPayload
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.StudentRegisteredPayload
 import org.rnair.driveplusplus.userservice.application.usecase.UserStatusChangedPayload
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterInstructorAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterStudentAdapter
 import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.Duration
@@ -47,9 +47,9 @@ class OutboxRelayBrokerTest {
 
     @Inject lateinit var mapper: ObjectMapper
 
-    @Inject lateinit var registerStudent: RegisterStudentUseCase
+    @Inject lateinit var registerStudent: RegisterStudentAdapter
 
-    @Inject lateinit var registerInstructor: RegisterInstructorUseCase
+    @Inject lateinit var registerInstructor: RegisterInstructorAdapter
 
     @Inject lateinit var updateStatus: UpdateAccountStatusAdapter
 

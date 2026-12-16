@@ -13,14 +13,14 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.userservice.application.usecase.GetStudentUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfileUseCase
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.GetStudentAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterStudentAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.SearchStudentsAdapter
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateStudentProfileAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterStudentRequest
 import org.rnair.driveplusplus.userservice.web.dtos.StudentResponse
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateStudentProfileRequest
@@ -28,10 +28,10 @@ import java.util.UUID
 
 @Path("/api/v1/students")
 class StudentResource(
-    private val registerStudentUseCase: RegisterStudentUseCase,
-    private val getStudentUseCase: GetStudentUseCase,
-    private val searchStudentsUseCase: SearchStudentsUseCase,
-    private val updateStudentProfileUseCase: UpdateStudentProfileUseCase,
+    private val registerStudentUseCase: RegisterStudentAdapter,
+    private val getStudentUseCase: GetStudentAdapter,
+    private val searchStudentsUseCase: SearchStudentsAdapter,
+    private val updateStudentProfileUseCase: UpdateStudentProfileAdapter,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

@@ -4,8 +4,6 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -38,14 +36,12 @@ data class InstructorRegisteredPayload(
     val lastName: String,
 )
 
-@ApplicationScoped
 class RegisterInstructorUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val instructorProfileRepository: InstructorProfileRepository,
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    @Transactional
     fun execute(command: RegisterInstructorCommand): InstructorProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account =
@@ -83,21 +79,18 @@ class RegisterInstructorUseCase(
     }
 }
 
-@ApplicationScoped
 class GetInstructorUseCase(
     private val repo: InstructorProfileRepository,
 ) {
     fun execute(id: UserId): InstructorProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
 }
 
-@ApplicationScoped
 class ListInstructorsUseCase(
     private val repo: InstructorProfileRepository,
 ) {
     fun execute(page: PageRequest): PageResult<InstructorProfile> = repo.findAll(page)
 }
 
-@ApplicationScoped
 class UpdateInstructorProfileUseCase(
     private val repo: InstructorProfileRepository,
 ) {

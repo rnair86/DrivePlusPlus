@@ -1,11 +1,9 @@
 package org.rnair.driveplusplus.userservice.application.usecase
 
-import jakarta.enterprise.context.ApplicationScoped
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
 
-@ApplicationScoped
 class GetRecipientEmailUseCase(
     private val userAccountRepository: UserAccountRepository,
 ) {
