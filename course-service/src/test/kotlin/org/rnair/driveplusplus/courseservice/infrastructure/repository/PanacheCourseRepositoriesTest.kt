@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
@@ -44,7 +44,7 @@ class PanacheCourseRepositoriesTest {
     lateinit var updateCourse: UpdateCourse
 
     @Inject
-    lateinit var enroll: EnrollStudentUseCase
+    lateinit var enroll: EnrollStudent
 
     @Inject
     lateinit var scheduleSession: ScheduleSessionUseCase

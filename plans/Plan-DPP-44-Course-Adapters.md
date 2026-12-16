@@ -32,7 +32,7 @@
   - [x] Write this plan
   - [x] Slice 1: course use cases
   - [x] Slice 2: batch use cases
-  - [ ] Slice 3: enrollment use cases
+  - [x] Slice 3: enrollment use cases
   - [ ] Slice 4: session use cases
   - [ ] Guard tests and system design note
   - [ ] Full `:course-service:test` and `spotlessCheck`

@@ -11,10 +11,10 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
 import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchAtCapacityException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotScheduledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
@@ -33,7 +33,7 @@ import java.util.UUID
 class EnrollmentResourceTest {
     @Test
     fun enrollsStudentAndReturnsCreatedStatus() {
-        val enroll = mockk<EnrollStudentUseCase>()
+        val enroll = mockk<EnrollStudent>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000008001")
         val batchId = UUID.fromString("00000000-0000-0000-0000-000000008002")
         every { enroll.execute(any(), any()) } returns enrollment(studentId, BatchId(batchId))
@@ -46,7 +46,7 @@ class EnrollmentResourceTest {
 
     @Test
     fun propagatesCapacityConflict() {
-        val enroll = mockk<EnrollStudentUseCase>()
+        val enroll = mockk<EnrollStudent>()
         val batchId = UUID.randomUUID()
         every { enroll.execute(any(), any()) } throws BatchAtCapacityException(BatchId(batchId))
 
@@ -67,7 +67,7 @@ class EnrollmentResourceTest {
             )
 
         callers.forEach { who ->
-            val enroll = mockk<EnrollStudentUseCase>()
+            val enroll = mockk<EnrollStudent>()
             every { enroll.execute(any(), any()) } throws InactiveCourseException(courseId)
             val failure =
                 assertThrows<InactiveCourseException> {
@@ -88,7 +88,7 @@ class EnrollmentResourceTest {
             )
 
         callers.forEach { who ->
-            val enroll = mockk<EnrollStudentUseCase>()
+            val enroll = mockk<EnrollStudent>()
             every { enroll.execute(any(), any()) } throws BatchNotScheduledException(BatchId(batchId), BatchStatus.CANCELLED)
             val failure =
                 assertThrows<BatchNotScheduledException> {
@@ -112,7 +112,7 @@ class EnrollmentResourceTest {
 
     @Test
     fun withdrawsEnrollmentAndReturnsNoContent() {
-        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollment>()
         val get = mockk<GetEnrollmentUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(EnrollmentId(id)) } returns enrollment(UUID.randomUUID(), BatchId(UUID.randomUUID()))
@@ -128,7 +128,7 @@ class EnrollmentResourceTest {
     fun studentEnrollsAndListsOnlyTheirOwnEnrollments() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000008020")
         val batchId = UUID.fromString("00000000-0000-0000-0000-000000008021")
-        val enroll = mockk<EnrollStudentUseCase>()
+        val enroll = mockk<EnrollStudent>()
         val list = mockk<ListEnrollmentsForStudentUseCase>()
         every { enroll.execute(any(), any()) } returns enrollment(studentId, BatchId(batchId))
         every { list.execute(any()) } returns listOf(enrollment(studentId, BatchId(batchId)))
@@ -144,7 +144,7 @@ class EnrollmentResourceTest {
     fun administratorEnrollsAndListsForAnyStudent() {
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000008022")
         val batchId = UUID.fromString("00000000-0000-0000-0000-000000008023")
-        val enroll = mockk<EnrollStudentUseCase>()
+        val enroll = mockk<EnrollStudent>()
         val list = mockk<ListEnrollmentsForStudentUseCase>()
         every { enroll.execute(any(), any()) } returns enrollment(studentId, BatchId(batchId))
         every { list.execute(any()) } returns emptyList()
@@ -180,7 +180,7 @@ class EnrollmentResourceTest {
             )
 
         callers.forEach { who ->
-            val enroll = mockk<EnrollStudentUseCase>()
+            val enroll = mockk<EnrollStudent>()
             val list = mockk<ListEnrollmentsForStudentUseCase>()
             every { enroll.execute(any(), any()) } returns enrollment(studentId, BatchId(batchId))
             every { list.execute(any()) } returns emptyList()
@@ -199,7 +199,7 @@ class EnrollmentResourceTest {
         val enrollmentId = UUID.fromString("00000000-0000-0000-0000-000000008031")
         val stored = enrollment(studentId, BatchId(UUID.randomUUID())).copy(id = EnrollmentId(enrollmentId))
         val get = mockk<GetEnrollmentUseCase>()
-        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollment>()
         every { get.execute(EnrollmentId(enrollmentId)) } returns stored
         every { withdraw.execute(EnrollmentId(enrollmentId)) } just runs
         val api =
@@ -215,7 +215,7 @@ class EnrollmentResourceTest {
         val enrollmentId = UUID.fromString("00000000-0000-0000-0000-000000008033")
         val stored = enrollment(studentId, BatchId(UUID.randomUUID())).copy(id = EnrollmentId(enrollmentId))
         val get = mockk<GetEnrollmentUseCase>()
-        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollment>()
         every { get.execute(EnrollmentId(enrollmentId)) } returns stored
         every { withdraw.execute(EnrollmentId(enrollmentId)) } just runs
 
@@ -240,7 +240,7 @@ class EnrollmentResourceTest {
 
         callers.forEach { who ->
             val get = mockk<GetEnrollmentUseCase>()
-            val withdraw = mockk<WithdrawEnrollmentUseCase>()
+            val withdraw = mockk<WithdrawEnrollment>()
             every { get.execute(EnrollmentId(enrollmentId)) } returns stored
             every { withdraw.execute(EnrollmentId(enrollmentId)) } just runs
             val api = resource(get = get, withdraw = withdraw, identity = who)
@@ -254,7 +254,7 @@ class EnrollmentResourceTest {
     fun withdrawingAMissingEnrollmentReturnsNotFound() {
         val enrollmentId = UUID.randomUUID()
         val get = mockk<GetEnrollmentUseCase>()
-        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollment>()
         every { get.execute(EnrollmentId(enrollmentId)) } throws EnrollmentNotFoundException(EnrollmentId(enrollmentId))
         val api = resource(get = get, withdraw = withdraw)
 
@@ -266,7 +266,7 @@ class EnrollmentResourceTest {
     fun studentWithdrawingAMissingEnrollmentGetsForbidden() {
         val enrollmentId = UUID.randomUUID()
         val get = mockk<GetEnrollmentUseCase>()
-        val withdraw = mockk<WithdrawEnrollmentUseCase>()
+        val withdraw = mockk<WithdrawEnrollment>()
         every { get.execute(EnrollmentId(enrollmentId)) } throws EnrollmentNotFoundException(EnrollmentId(enrollmentId))
         val studentId = UUID.randomUUID()
         val api = resource(get = get, withdraw = withdraw, identity = identity(setOf("STUDENT"), studentId.toString()))
@@ -276,10 +276,10 @@ class EnrollmentResourceTest {
     }
 
     private fun resource(
-        enroll: EnrollStudentUseCase = mockk(),
+        enroll: EnrollStudent = mockk(),
         list: ListEnrollmentsForStudentUseCase = mockk(),
         get: GetEnrollmentUseCase = mockk(),
-        withdraw: WithdrawEnrollmentUseCase = mockk(),
+        withdraw: WithdrawEnrollment = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = EnrollmentResource(enroll, list, get, withdraw, identity)
 

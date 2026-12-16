@@ -12,10 +12,10 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
 import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
 import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
@@ -26,10 +26,10 @@ import java.util.UUID
 
 @Path("/api/v1/enrollments")
 class EnrollmentResource(
-    private val enrollStudentUseCase: EnrollStudentUseCase,
+    private val enrollStudentUseCase: EnrollStudent,
     private val listEnrollmentsForStudentUseCase: ListEnrollmentsForStudentUseCase,
     private val getEnrollmentUseCase: GetEnrollmentUseCase,
-    private val withdrawEnrollmentUseCase: WithdrawEnrollmentUseCase,
+    private val withdrawEnrollmentUseCase: WithdrawEnrollment,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

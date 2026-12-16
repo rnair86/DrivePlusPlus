@@ -23,10 +23,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
-import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.Course
@@ -55,9 +55,9 @@ class CourseOutboxIntegrationTest {
 
     @Inject lateinit var createBatch: CreateClassBatch
 
-    @Inject lateinit var enroll: EnrollStudentUseCase
+    @Inject lateinit var enroll: EnrollStudent
 
-    @Inject lateinit var withdraw: WithdrawEnrollmentUseCase
+    @Inject lateinit var withdraw: WithdrawEnrollment
 
     @Inject lateinit var schedule: ScheduleSessionUseCase
 

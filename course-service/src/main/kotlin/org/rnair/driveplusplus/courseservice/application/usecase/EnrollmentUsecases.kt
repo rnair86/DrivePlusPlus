@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.courseservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.AlreadyEnrolledException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchAtCapacityException
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
@@ -30,14 +28,19 @@ data class EnrollmentCreatedPayload(
     val coursePrice: BigDecimal,
 )
 
-@ApplicationScoped
+interface EnrollStudent {
+    fun execute(
+        studentId: UUID,
+        batchId: BatchId,
+    ): Enrollment
+}
+
 class EnrollStudentUseCase(
     private val courseRepository: CourseRepository,
     private val batchRepository: ClassBatchRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    @Transactional
     fun execute(
         studentId: UUID,
         batchId: BatchId,
@@ -69,12 +72,14 @@ class EnrollStudentUseCase(
     }
 }
 
-@ApplicationScoped
+interface WithdrawEnrollment {
+    fun execute(enrollmentId: EnrollmentId)
+}
+
 class WithdrawEnrollmentUseCase(
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    @Transactional
     fun execute(enrollmentId: EnrollmentId) {
         val enrollment = enrollmentRepository.findByEnrollmentId(enrollmentId) ?: throw EnrollmentNotFoundException(enrollmentId)
         enrollmentRepository.updateStatus(enrollmentId, EnrollmentStatus.WITHDRAWN)
@@ -93,7 +98,6 @@ class WithdrawEnrollmentUseCase(
     }
 }
 
-@ApplicationScoped
 class GetEnrollmentUseCase(
     private val enrollmentRepository: EnrollmentRepository,
 ) {
@@ -101,7 +105,6 @@ class GetEnrollmentUseCase(
         enrollmentRepository.findByEnrollmentId(enrollmentId) ?: throw EnrollmentNotFoundException(enrollmentId)
 }
 
-@ApplicationScoped
 class ListEnrollmentsForStudentUseCase(
     private val repo: EnrollmentRepository,
 ) {
