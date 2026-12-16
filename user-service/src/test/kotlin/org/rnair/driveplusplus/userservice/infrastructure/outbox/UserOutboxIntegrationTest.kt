@@ -36,7 +36,7 @@ private class UnserializablePayload {
 }
 
 @QuarkusTest
-class OutboxAtomicityTest {
+class UserOutboxIntegrationTest {
     @Inject lateinit var registerStudent: RegisterStudentAdapter
 
     @Inject lateinit var registerInstructor: RegisterInstructorAdapter
