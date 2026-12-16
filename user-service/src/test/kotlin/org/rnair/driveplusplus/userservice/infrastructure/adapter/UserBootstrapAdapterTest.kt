@@ -21,11 +21,11 @@ import java.util.logging.Logger
 class UserBootstrapAdapterTest {
     private val repository = mockk<UserAccountRepository>()
     private val hasher = mockk<PasswordHasher>()
-    private val logged = mutableListOf<String>()
+    private val logged = mutableListOf<Pair<java.util.logging.Level, String>>()
     private val logHandler =
         object : Handler() {
             override fun publish(record: LogRecord) {
-                logged += record.message.orEmpty()
+                logged += record.level to record.message.orEmpty()
             }
 
             override fun flush() = Unit
@@ -57,8 +57,8 @@ class UserBootstrapAdapterTest {
 
         adapter("first@example.com", "s3cret").onStart(StartupEvent())
 
-        assertEquals(listOf("Bootstrap admin created"), logged)
-        assertFalse(logged.any { "s3cret" in it || "first@example.com" in it })
+        assertEquals(listOf(java.util.logging.Level.INFO to "Bootstrap admin created"), logged)
+        assertFalse(logged.any { (_, message) -> "s3cret" in message || "first@example.com" in message })
     }
 
     @Test
@@ -67,9 +67,15 @@ class UserBootstrapAdapterTest {
 
         adapter("first@example.com", null).onStart(StartupEvent())
 
-        assertEquals(1, logged.size)
-        assertTrue(logged.single().startsWith("No admin created: set dpp.bootstrap.admin.email"))
-        assertFalse(logged.any { "first@example.com" in it })
+        assertEquals(
+            listOf(
+                java.util.logging.Level.WARNING to
+                    "No admin created: set dpp.bootstrap.admin.email and dpp.bootstrap.admin.password " +
+                    "(DPP_BOOTSTRAP_ADMIN_EMAIL, DPP_BOOTSTRAP_ADMIN_PASSWORD) to provision the first admin",
+            ),
+            logged,
+        )
+        assertFalse(logged.any { (_, message) -> "first@example.com" in message })
     }
 
     @Test
