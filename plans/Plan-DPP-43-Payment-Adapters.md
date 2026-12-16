@@ -44,5 +44,5 @@
   - [x] Commit (`7fbb0d2`, `33a27e3`, `f7f9286`)
   - [x] review-diff Stage 1 self-review at High (SP, CR, SE, ST subagents) on `7fbb0d2`: no Critical or Required after rejecting SE3 with evidence (see PR Review Notes)
   - [x] review-diff Stage 2 cross-family review (Codex, gpt-6.2-astra, high, instructed to follow review-diff): round 1 `7fbb0d2` Approve (CR1, ST1 fixed); round 2 `33a27e3` Request changes (CR2 Required, CR3 Nit fixed); round 3 `f7f9286` Approve
-  - [ ] Open PR against `origin/main`
+  - [x] Open PR against `origin/main`: https://github.com/rnair86/DrivePlusPlus/pull/60
   - [ ] Merge (user), then post-merge closeout: Jira Done, retrospective comment, remove worktree only with approval
