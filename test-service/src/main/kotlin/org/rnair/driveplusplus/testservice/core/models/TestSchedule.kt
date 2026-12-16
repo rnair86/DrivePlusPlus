@@ -15,4 +15,7 @@ data class TestSchedule(
     val resultNotes: String? = null,
     val reminderSentAt: Instant? = null,
     val reminderEventId: UUID? = null,
-)
+) {
+    /** Raw subject text must be the canonical form of the assigned examiner id. */
+    fun isAssignedTo(subject: String?): Boolean = examinerOrInstructorId != null && subject == examinerOrInstructorId.toString()
+}

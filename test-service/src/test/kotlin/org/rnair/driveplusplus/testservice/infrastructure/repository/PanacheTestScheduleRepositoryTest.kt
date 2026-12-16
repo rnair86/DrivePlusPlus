@@ -14,7 +14,7 @@ import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
 import org.rnair.driveplusplus.testservice.core.models.TestType
-import java.time.Duration
+import org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -144,21 +144,16 @@ class PanacheTestScheduleRepositoryTest {
 
     /** Must run inside its own transaction, so it names the connection blocked on the holder. */
     private fun awaitBlockedBy(holderPid: Int) {
-        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-        while (System.nanoTime() < deadline) {
-            val waiting =
-                QuarkusTransaction.requiringNew().call {
-                    val query =
-                        PanacheTestScheduleRepository()
-                            .getEntityManager()
-                            .createNativeQuery("SELECT count(*) FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))")
-                            .setParameter(1, holderPid)
-                    (query.singleResult as Number).toInt()
-                }
-            if (waiting > 0) return
-            Thread.sleep(50)
+        awaitBlockedBy(holderPid) {
+            QuarkusTransaction.requiringNew().call {
+                val query =
+                    PanacheTestScheduleRepository()
+                        .getEntityManager()
+                        .createNativeQuery("SELECT count(*) FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))")
+                        .setParameter(1, holderPid)
+                (query.singleResult as Number).toInt()
+            }
         }
-        error("nothing ever waited on the holder's lock")
     }
 
     @Test

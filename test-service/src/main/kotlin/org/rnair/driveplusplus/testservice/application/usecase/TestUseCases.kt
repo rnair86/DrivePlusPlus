@@ -4,9 +4,9 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
-import jakarta.ws.rs.ForbiddenException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -127,19 +127,19 @@ class RecordTestResultUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
+    // callerSubject/isAdmin are derived by the REST adapter from the verified JWT (admin = ADMIN role present);
+    // a non-admin caller must be the locked row's assigned examiner.
     @Transactional
     fun execute(
         id: TestScheduleId,
         result: TestResult,
         notes: String?,
-        instructorSubject: String?,
-        admin: Boolean,
+        callerSubject: String?,
+        isAdmin: Boolean,
     ) {
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         // Re-verify against the locked row: the adapter's read is unlocked and may be stale.
-        if (!admin && (existing.examinerOrInstructorId == null || instructorSubject != existing.examinerOrInstructorId.toString())) {
-            throw ForbiddenException()
-        }
+        if (!isAdmin && !existing.isAssignedTo(callerSubject)) throw TestInstructorNotAssignedException(id)
         rejectClosed(existing)
         testScheduleRepository.recordResult(id, result, notes)
         eventPublisher.publish(

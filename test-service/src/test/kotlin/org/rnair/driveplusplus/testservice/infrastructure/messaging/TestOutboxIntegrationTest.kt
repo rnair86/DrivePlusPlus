@@ -28,9 +28,11 @@ import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUse
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestType
+import org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
 import org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob
 import java.time.Duration
 import java.time.Instant
@@ -103,44 +105,14 @@ class TestOutboxIntegrationTest {
     @Test
     fun aResultRacingACancellationIsRejectedAndOnlyTheCancellationIsQueued() {
         val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d121"), upcomingStart())
-        val cancelled = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val executor = Executors.newFixedThreadPool(2)
-        var holderPid = 0
-        try {
-            val holder =
-                executor.submit {
-                    QuarkusTransaction.requiringNew().run {
-                        cancel.execute(TestScheduleId(testId))
-                        holderPid = backendPid()
-                        cancelled.countDown()
-                        check(release.await(20, TimeUnit.SECONDS)) { "holder was never released" }
-                    }
-                }
-            assertTrue(cancelled.await(20, TimeUnit.SECONDS))
-            val competitor =
-                executor.submit {
-                    QuarkusTransaction.requiringNew().run {
-                        recordResult.execute(
-                            TestScheduleId(testId),
-                            TestResult.PASS,
-                            null,
-                            null,
-                            true,
-                        )
-                    }
-                }
-            awaitBlockedBy(holderPid)
-            release.countDown()
-            holder.get(20, TimeUnit.SECONDS)
-            val failure = runCatching { competitor.get(20, TimeUnit.SECONDS) }.exceptionOrNull()
-            assertInstanceOf(ExecutionException::class.java, failure)
-            assertInstanceOf(TestAlreadyCancelledException::class.java, rootCause(failure!!))
-        } finally {
-            release.countDown()
-            executor.shutdownNow()
-        }
 
+        val failure =
+            raceFirstCommitWins(
+                first = { cancel.execute(TestScheduleId(testId)) },
+                second = { recordResult.execute(TestScheduleId(testId), TestResult.PASS, null, null, true) },
+            )
+
+        assertInstanceOf(TestAlreadyCancelledException::class.java, failure)
         assertEquals("CANCELLED", statusOf(testId))
         assertEquals(listOf("test.scheduled", "test.cancelled"), types(testId))
     }
@@ -219,6 +191,50 @@ class TestOutboxIntegrationTest {
         assertEquals(moved, scheduledAt(testId))
         assertEquals("", reminderAt(testId))
         assertEquals(listOf("test.scheduled", "test.reminder.due", "test.rescheduled", "test.result.published"), types(testId))
+    }
+
+    @Test
+    fun competingReschedulesLeaveTheSecondAcceptedStartWithNoReminderBookkeeping() {
+        val start = upcomingStart()
+        val firstMove = start.plus(Duration.ofHours(2))
+        val secondMove = start.plus(Duration.ofHours(5))
+        val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d215"), start)
+        reminders.execute()
+
+        val failure =
+            raceFirstCommitWins(
+                first = { reschedule.execute(TestScheduleId(testId), firstMove) },
+                second = { reschedule.execute(TestScheduleId(testId), secondMove) },
+            )
+
+        assertNull(failure)
+        assertEquals("RESCHEDULED", statusOf(testId))
+        assertEquals(secondMove, scheduledAt(testId))
+        assertEquals("", reminderAt(testId))
+        assertEquals(listOf("test.scheduled", "test.reminder.due", "test.rescheduled", "test.rescheduled"), types(testId))
+    }
+
+    @Test
+    fun onlyTheAssignedInstructorRecordsAResultAgainstTheStoredRow() {
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000d216")
+        val testId =
+            scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d217"), upcomingStart(), examinerId)
+
+        val denied =
+            runCatching {
+                QuarkusTransaction.requiringNew().run {
+                    recordResult.execute(TestScheduleId(testId), TestResult.PASS, null, UUID.randomUUID().toString(), false)
+                }
+            }.exceptionOrNull()
+        assertInstanceOf(TestInstructorNotAssignedException::class.java, rootCause(denied!!))
+        assertEquals("SCHEDULED", statusOf(testId))
+        assertEquals(listOf("test.scheduled"), types(testId))
+
+        committed {
+            recordResult.execute(TestScheduleId(testId), TestResult.PASS, null, examinerId.toString(), false)
+        }
+        assertEquals("COMPLETED", statusOf(testId))
+        assertEquals(listOf("test.scheduled", "test.result.published"), types(testId))
     }
 
     @Test
@@ -431,9 +447,10 @@ class TestOutboxIntegrationTest {
     private fun scheduled(
         studentId: UUID,
         start: Instant,
+        examinerId: UUID? = null,
     ): UUID =
         QuarkusTransaction.requiringNew().call {
-            schedule.execute(studentId, TestType.OFFICIAL_ROAD, start, "Test centre", null).id.value
+            schedule.execute(studentId, TestType.OFFICIAL_ROAD, start, "Test centre", examinerId).id.value
         }
 
     private fun committed(work: () -> Any) {
@@ -586,14 +603,9 @@ class TestOutboxIntegrationTest {
     }
 
     private fun awaitBlockedBy(holderPid: Int) {
-        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-        while (System.nanoTime() < deadline) {
-            val waiting =
-                query("SELECT count(*)::text FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))", holderPid).single()!!.toInt()
-            if (waiting > 0) return
-            Thread.sleep(50)
+        awaitBlockedBy(holderPid) {
+            query("SELECT count(*)::text FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))", holderPid).single()!!.toInt()
         }
-        error("nothing ever waited on the holder's lock")
     }
 
     private fun payloadOf(eventId: UUID) =

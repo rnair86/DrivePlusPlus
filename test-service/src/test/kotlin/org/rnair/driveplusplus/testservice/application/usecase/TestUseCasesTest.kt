@@ -8,12 +8,12 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
-import jakarta.ws.rs.ForbiddenException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -329,7 +329,7 @@ class TestUseCasesTest {
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
-        assertThrows<ForbiddenException> {
+        assertThrows<TestInstructorNotAssignedException> {
             RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
@@ -343,7 +343,7 @@ class TestUseCasesTest {
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
-        assertThrows<ForbiddenException> {
+        assertThrows<TestInstructorNotAssignedException> {
             RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null, false)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
@@ -357,7 +357,7 @@ class TestUseCasesTest {
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
-        assertThrows<ForbiddenException> {
+        assertThrows<TestInstructorNotAssignedException> {
             RecordTestResultUseCase(repo, publisher).execute(
                 existing.id,
                 TestResult.PASS,
@@ -377,10 +377,36 @@ class TestUseCasesTest {
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
-        assertThrows<ForbiddenException> {
+        assertThrows<TestInstructorNotAssignedException> {
             RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenRecordingAResultForAMissingTest() {
+        val id = TestScheduleId(UUID.randomUUID())
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(id) } returns null
+
+        assertThrows<TestScheduleNotFoundException> {
+            RecordTestResultUseCase(repo, publisher).execute(id, TestResult.PASS, null, null, true)
+        }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenCancellingAMissingTest() {
+        val id = TestScheduleId(UUID.randomUUID())
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(id) } returns null
+
+        assertThrows<TestScheduleNotFoundException> { CancelTestUseCase(repo, publisher).execute(id) }
+        verify(exactly = 0) { repo.updateStatus(any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
     }
 

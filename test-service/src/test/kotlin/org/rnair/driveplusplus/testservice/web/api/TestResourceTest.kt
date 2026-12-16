@@ -18,6 +18,7 @@ import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultU
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -268,6 +269,33 @@ class TestResourceTest {
         }
 
         verify(exactly = 0) { record.execute(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun aLockedRowRejectionIsForbiddenAndAMissingLockedRowStaysHiddenFromInstructors() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a291")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a292")
+        val request = RecordTestResultRequest(TestResult.PASS, null)
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+        every { record.execute(any(), any(), any(), any(), any()) } throws TestInstructorNotAssignedException(TestScheduleId(id))
+
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
+                .recordResult(id, request)
+        }
+
+        every { record.execute(any(), any(), any(), any(), any()) } throws TestScheduleNotFoundException(TestScheduleId(id))
+        assertThrows<TestScheduleNotFoundException> {
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), examinerId.toString()))
+                .recordResult(id, request)
+        }
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
+                .recordResult(id, request)
+        }
     }
 
     private fun resource(
