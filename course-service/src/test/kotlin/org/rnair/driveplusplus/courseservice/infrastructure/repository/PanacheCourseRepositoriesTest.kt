@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
-import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
@@ -47,13 +47,13 @@ class PanacheCourseRepositoriesTest {
     lateinit var enroll: EnrollStudent
 
     @Inject
-    lateinit var scheduleSession: ScheduleSessionUseCase
+    lateinit var scheduleSession: ScheduleSession
 
     @Inject
-    lateinit var rescheduleSession: RescheduleSessionUseCase
+    lateinit var rescheduleSession: RescheduleSession
 
     @Inject
-    lateinit var cancelSession: CancelSessionUseCase
+    lateinit var cancelSession: CancelSession
 
     @Test
     @TestTransaction

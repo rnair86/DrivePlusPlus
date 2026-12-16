@@ -14,12 +14,12 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
-import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -38,9 +38,9 @@ class BatchResource(
     private val createClassBatchUseCase: CreateClassBatch,
     private val listBatchesUseCase: ListBatchesUseCase,
     private val listSessionsForBatchUseCase: ListSessionsForBatchUseCase,
-    private val scheduleSessionUseCase: ScheduleSessionUseCase,
-    private val rescheduleSessionUseCase: RescheduleSessionUseCase,
-    private val cancelSessionUseCase: CancelSessionUseCase,
+    private val scheduleSessionUseCase: ScheduleSession,
+    private val rescheduleSessionUseCase: RescheduleSession,
+    private val cancelSessionUseCase: CancelSession,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

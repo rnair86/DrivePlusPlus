@@ -13,12 +13,12 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -79,7 +79,7 @@ class BatchResourceTest {
 
     @Test
     fun schedulesSessionAndReturnsCreatedStatus() {
-        val schedule = mockk<ScheduleSessionUseCase>()
+        val schedule = mockk<ScheduleSession>()
         val batchId = UUID.fromString("00000000-0000-0000-0000-000000007010")
         val request = ScheduleSessionRequest(LocalDate.of(2026, 11, 3), LocalTime.of(9, 0), LocalTime.of(11, 0), "Room 1")
         every { schedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId))
@@ -106,7 +106,7 @@ class BatchResourceTest {
 
     @Test
     fun reschedulesSession() {
-        val reschedule = mockk<RescheduleSessionUseCase>()
+        val reschedule = mockk<RescheduleSession>()
         val batchId = UUID.randomUUID()
         val sessionId = UUID.fromString("00000000-0000-0000-0000-000000007020")
         val updated = session(BatchId(batchId), SessionId(sessionId)).copy(sessionDate = LocalDate.of(2026, 11, 10))
@@ -133,7 +133,7 @@ class BatchResourceTest {
 
     @Test
     fun cancelsSessionAndReturnsNoContent() {
-        val cancel = mockk<CancelSessionUseCase>()
+        val cancel = mockk<CancelSession>()
         val batchId = UUID.randomUUID()
         val sessionId = UUID.randomUUID()
         every { cancel.execute(BatchId(batchId), SessionId(sessionId)) } just runs
@@ -161,9 +161,9 @@ class BatchResourceTest {
             RescheduleSessionRequest(LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
             val create = mockk<CreateClassBatch>()
-            val schedule = mockk<ScheduleSessionUseCase>()
-            val reschedule = mockk<RescheduleSessionUseCase>()
-            val cancel = mockk<CancelSessionUseCase>()
+            val schedule = mockk<ScheduleSession>()
+            val reschedule = mockk<RescheduleSession>()
+            val cancel = mockk<CancelSession>()
             every { create.execute(any(), any(), any(), any(), any()) } returns
                 batch(CourseId(createRequest.courseId), createRequest.instructorId)
             every { schedule.execute(any(), any(), any(), any(), any()) } returns session(BatchId(batchId))
@@ -187,9 +187,9 @@ class BatchResourceTest {
         create: CreateClassBatch = mockk(),
         list: ListBatchesUseCase = mockk(),
         listSessions: ListSessionsForBatchUseCase = mockk(),
-        schedule: ScheduleSessionUseCase = mockk(),
-        reschedule: RescheduleSessionUseCase = mockk(),
-        cancel: CancelSessionUseCase = mockk(),
+        schedule: ScheduleSession = mockk(),
+        reschedule: RescheduleSession = mockk(),
+        cancel: CancelSession = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN")),
     ) = BatchResource(create, list, listSessions, schedule, reschedule, cancel, identity)
 

@@ -21,11 +21,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
-import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -59,11 +59,11 @@ class CourseOutboxIntegrationTest {
 
     @Inject lateinit var withdraw: WithdrawEnrollment
 
-    @Inject lateinit var schedule: ScheduleSessionUseCase
+    @Inject lateinit var schedule: ScheduleSession
 
-    @Inject lateinit var reschedule: RescheduleSessionUseCase
+    @Inject lateinit var reschedule: RescheduleSession
 
-    @Inject lateinit var cancel: CancelSessionUseCase
+    @Inject lateinit var cancel: CancelSession
 
     @Inject lateinit var repository: OutboxRepository
 

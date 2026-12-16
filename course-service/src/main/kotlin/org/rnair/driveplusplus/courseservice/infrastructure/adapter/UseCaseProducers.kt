@@ -7,7 +7,9 @@ import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUs
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
+import org.rnair.driveplusplus.courseservice.core.repository.ClassSessionRepository
 import org.rnair.driveplusplus.courseservice.core.repository.CourseRepository
 import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
 
@@ -28,4 +30,7 @@ class UseCaseProducers {
 
     @Produces
     fun listEnrollmentsForStudentUseCase(repo: EnrollmentRepository) = ListEnrollmentsForStudentUseCase(repo)
+
+    @Produces
+    fun listSessionsForBatchUseCase(repo: ClassSessionRepository) = ListSessionsForBatchUseCase(repo)
 }
