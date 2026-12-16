@@ -32,4 +32,4 @@
   - [x] Full `:user-service:test` (167 tests, 0 failures), spotless, framework-import grep over core/application (zero hits)
   - [x] Collect prove-it-works evidence for every acceptance criterion
   - [x] Self-review, then external Codex review until clean
-  - [ ] Push, open PR against `main`, link DPP-40
+  - [x] Push, open PR against `main`, link DPP-40 (PR #57)
