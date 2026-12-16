@@ -44,8 +44,8 @@ class RegisterStudentUseCase(
     private val studentProfileRepository: StudentProfileRepository,
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
-) : RegisterStudent {
-    override fun execute(command: RegisterStudentCommand): StudentProfile {
+) {
+    fun execute(command: RegisterStudentCommand): StudentProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
         val account =
@@ -103,8 +103,8 @@ interface UpdateStudentProfile {
 
 class UpdateStudentProfileUseCase(
     private val repo: StudentProfileRepository,
-) : UpdateStudentProfile {
-    override fun execute(profile: StudentProfile): StudentProfile {
+) {
+    fun execute(profile: StudentProfile): StudentProfile {
         profile.requireGuardianContactWhenMinor()
         return repo.save(profile)
     }

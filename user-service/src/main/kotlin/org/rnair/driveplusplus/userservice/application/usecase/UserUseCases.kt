@@ -27,8 +27,8 @@ interface UpdateAccountStatus {
 class UpdateAccountStatusUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val eventPublisher: DomainEventPublisher,
-) : UpdateAccountStatus {
-    override fun execute(
+) {
+    fun execute(
         id: UserId,
         newStatus: AccountStatus,
     ) {

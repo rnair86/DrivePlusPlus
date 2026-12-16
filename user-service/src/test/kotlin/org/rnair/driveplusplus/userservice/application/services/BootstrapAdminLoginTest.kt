@@ -17,7 +17,6 @@ import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
 import org.rnair.driveplusplus.userservice.core.repository.TokenIssuer
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
 import org.rnair.driveplusplus.userservice.infrastructure.adapter.UserBootstrapAdapter
-import java.util.Optional
 
 /** Runs the real bootstrap, repository and password hasher against PostgreSQL. Every test rolls back. */
 @QuarkusTest
@@ -46,8 +45,6 @@ class BootstrapAdminLoginTest {
         )
     }
 
-    private fun bootstrap() = UserBootstrapService(repository, hasher, Optional.of(email), Optional.of(password))
-
     private fun emptyAccountTables() {
         listOf("instructor_specialties", "instructor_profiles", "student_profiles", "user_accounts")
             .forEach { entityManager.createNativeQuery("delete from $it").executeUpdate() }
@@ -72,7 +69,7 @@ class BootstrapAdminLoginTest {
     fun restartingLeavesTheSingleBootstrapAccount() {
         emptyAccountTables()
 
-        bootstrap().execute()
+        bootstrapAdapter.onStart(StartupEvent())
         bootstrapAdapter.onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
