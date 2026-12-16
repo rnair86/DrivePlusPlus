@@ -3,8 +3,6 @@ package org.rnair.driveplusplus.courseservice.application.usecase
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
@@ -23,14 +21,22 @@ data class BatchCreatedPayload(
     val endDate: LocalDate,
 )
 
-@ApplicationScoped
+interface CreateClassBatch {
+    fun execute(
+        courseId: CourseId,
+        instructorId: UUID,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        capacity: Int,
+    ): ClassBatch
+}
+
 class CreateClassBatchUseCase(
     private val courseRepository: CourseRepository,
     private val batchRepository: ClassBatchRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : CreateClassBatch {
+    override fun execute(
         courseId: CourseId,
         instructorId: UUID,
         startDate: LocalDate,
@@ -60,7 +66,6 @@ class CreateClassBatchUseCase(
     }
 }
 
-@ApplicationScoped
 class ListBatchesUseCase(
     private val repo: ClassBatchRepository,
 ) {

@@ -13,11 +13,11 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourse
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourseCommand
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourseUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourseUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
@@ -27,10 +27,10 @@ import java.util.UUID
 
 @Path("/api/v1/courses")
 class CourseResource(
-    private val createCourseUseCase: CreateCourseUseCase,
+    private val createCourseUseCase: CreateCourse,
     private val getCourseUseCase: GetCourseUseCase,
     private val listCoursesUseCase: ListCoursesUseCase,
-    private val updateCourseUseCase: UpdateCourseUseCase,
+    private val updateCourseUseCase: UpdateCourse,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

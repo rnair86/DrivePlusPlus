@@ -7,6 +7,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
@@ -15,6 +16,8 @@ import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.repository.CourseRepository
 import java.math.BigDecimal
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.UUID
 
 class CourseUseCasesTest {
@@ -99,6 +102,33 @@ class CourseUseCasesTest {
             repo.findByCourseIdForUpdate(id)
             repo.save(deactivated)
         }
+    }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            CreateCourseUseCase::class.java,
+            GetCourseUseCase::class.java,
+            ListCoursesUseCase::class.java,
+            UpdateCourseUseCase::class.java,
+        )
+    }
+
+    @Test
+    fun coreAndApplicationSourcesReferenceNoFrameworkPackages() {
+        val forbidden = Regex("""\b(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
+        val offending =
+            listOf("core", "application").flatMap { layer ->
+                val files =
+                    Files.walk(Path.of("src/main/kotlin/org/rnair/driveplusplus/courseservice", layer)).use { paths ->
+                        paths.filter { it.toString().endsWith(".kt") }.toList()
+                    }
+                assertTrue(files.isNotEmpty(), "no Kotlin sources found in $layer")
+                files.flatMap { file ->
+                    Files.readAllLines(file).filter(forbidden::containsMatchIn).map { "$file: $it" }
+                }
+            }
+        assertTrue(offending.isEmpty(), "framework references found: $offending")
     }
 
     private fun course(id: CourseId) =

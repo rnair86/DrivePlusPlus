@@ -11,10 +11,10 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourseUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourse
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourseUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
@@ -26,7 +26,7 @@ import java.util.UUID
 class CourseResourceTest {
     @Test
     fun createsCourseAndReturnsCreatedStatus() {
-        val create = mockk<CreateCourseUseCase>()
+        val create = mockk<CreateCourse>()
         val request = request()
         every { create.execute(any()) } returns course()
 
@@ -96,7 +96,7 @@ class CourseResourceTest {
     @Test
     fun updatesCourseFromRequest() {
         val get = mockk<GetCourseUseCase>()
-        val update = mockk<UpdateCourseUseCase>()
+        val update = mockk<UpdateCourse>()
         val id = UUID.fromString("00000000-0000-0000-0000-000000006002")
         val current = course(CourseId(id))
         val updated = current.copy(title = "Practical", courseType = CourseType.PRACTICAL, price = BigDecimal("200.00"))
@@ -128,9 +128,9 @@ class CourseResourceTest {
     fun onlyAnAdministratorCanCreateOrUpdateACourse() {
         val id = UUID.fromString("00000000-0000-0000-0000-000000006003")
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
-            val create = mockk<CreateCourseUseCase>()
+            val create = mockk<CreateCourse>()
             val get = mockk<GetCourseUseCase>()
-            val update = mockk<UpdateCourseUseCase>()
+            val update = mockk<UpdateCourse>()
             every { create.execute(any()) } returns course()
             every { get.execute(any()) } returns course(CourseId(id))
             every { update.execute(any()) } returns course(CourseId(id))
@@ -145,10 +145,10 @@ class CourseResourceTest {
     }
 
     private fun resource(
-        create: CreateCourseUseCase = mockk(),
+        create: CreateCourse = mockk(),
         get: GetCourseUseCase = mockk(),
         list: ListCoursesUseCase = mockk(),
-        update: UpdateCourseUseCase = mockk(),
+        update: UpdateCourse = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN")),
     ) = CourseResource(create, get, list, update, identity)
 

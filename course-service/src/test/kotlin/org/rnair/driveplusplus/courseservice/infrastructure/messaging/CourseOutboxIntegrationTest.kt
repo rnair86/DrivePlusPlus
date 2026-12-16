@@ -21,12 +21,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatchUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollmentUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
+import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
+import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.Course
@@ -53,17 +53,17 @@ class CourseOutboxIntegrationTest {
 
     @Inject lateinit var batches: ClassBatchRepository
 
-    @Inject lateinit var createBatch: CreateClassBatchUseCase
+    @Inject lateinit var createBatch: CreateClassBatch
 
-    @Inject lateinit var enroll: EnrollStudentUseCase
+    @Inject lateinit var enroll: EnrollStudent
 
-    @Inject lateinit var withdraw: WithdrawEnrollmentUseCase
+    @Inject lateinit var withdraw: WithdrawEnrollment
 
-    @Inject lateinit var schedule: ScheduleSessionUseCase
+    @Inject lateinit var schedule: ScheduleSession
 
-    @Inject lateinit var reschedule: RescheduleSessionUseCase
+    @Inject lateinit var reschedule: RescheduleSession
 
-    @Inject lateinit var cancel: CancelSessionUseCase
+    @Inject lateinit var cancel: CancelSession
 
     @Inject lateinit var repository: OutboxRepository
 
@@ -280,7 +280,7 @@ class CourseOutboxIntegrationTest {
             CONTRACT_BATCH
         }
         committed { enroll.execute(CONTRACT_STUDENT, BatchId(CONTRACT_BATCH)).id.value }
-        // CreateClassBatchUseCase assigns a random id. The fixture batch id is fixed, so the row is saved directly.
+        // CreateClassBatch assigns a random id. The fixture batch id is fixed, so the row is saved directly.
         purgeCourseQueue()
         val sessionId =
             committed {

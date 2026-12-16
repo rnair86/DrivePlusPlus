@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.courseservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidSessionIntervalException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotFoundException
@@ -30,15 +28,23 @@ data class SessionScheduledPayload(
     val recipientIds: List<UUID>,
 )
 
-@ApplicationScoped
+interface ScheduleSession {
+    fun execute(
+        batchId: BatchId,
+        date: LocalDate,
+        start: LocalTime,
+        end: LocalTime,
+        location: String?,
+    ): ClassSession
+}
+
 class ScheduleSessionUseCase(
     private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : ScheduleSession {
+    override fun execute(
         batchId: BatchId,
         date: LocalDate,
         start: LocalTime,
@@ -90,15 +96,23 @@ data class SessionRescheduledPayload(
     val recipientIds: List<UUID>,
 )
 
-@ApplicationScoped
+interface RescheduleSession {
+    fun execute(
+        batchId: BatchId,
+        sessionId: SessionId,
+        newDate: LocalDate,
+        newStart: LocalTime,
+        newEnd: LocalTime,
+    ): ClassSession
+}
+
 class RescheduleSessionUseCase(
     private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : RescheduleSession {
+    override fun execute(
         batchId: BatchId,
         sessionId: SessionId,
         newDate: LocalDate,
@@ -143,15 +157,20 @@ data class SessionCancelledPayload(
     val recipientIds: List<UUID>,
 )
 
-@ApplicationScoped
+interface CancelSession {
+    fun execute(
+        batchId: BatchId,
+        sessionId: SessionId,
+    )
+}
+
 class CancelSessionUseCase(
     private val batchRepository: ClassBatchRepository,
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : CancelSession {
+    override fun execute(
         batchId: BatchId,
         sessionId: SessionId,
     ) {
@@ -203,7 +222,6 @@ private fun sessionAudience(
     enrollmentRepository: EnrollmentRepository,
 ): List<UUID> = (enrollmentRepository.listActiveStudentIds(batch.id) + batch.instructorId).distinct()
 
-@ApplicationScoped
 class ListSessionsForBatchUseCase(
     private val repo: ClassSessionRepository,
 ) {
