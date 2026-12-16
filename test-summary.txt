@@ -1,0 +1,12 @@
+name="org.rnair.driveplusplus.courseservice.application.usecase.BatchUseCasesTest" tests="4" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.application.usecase.CourseUseCasesTest" tests="8" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.application.usecase.EnrollmentUseCasesTest" tests="14" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.application.usecase.SessionChangeRepositoryTest" tests="2" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.application.usecase.SessionUseCasesTest" tests="19" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.infrastructure.messaging.CourseOutboxIntegrationTest" tests="4" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheCourseRepositoriesTest" tests="7" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.web.api.BatchResourceTest" tests="8" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.web.api.CourseResourceTest" tests="7" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.web.api.CourseSecurityHttpTest" tests="8" skipped="0" failures="0" errors="0"
+name="org.rnair.driveplusplus.courseservice.web.api.EnrollmentResourceTest" tests="14" skipped="0" failures="0" errors="0"
+tests 95 skipped 0 failures 0 errors 0

@@ -1,0 +1,62 @@
+Calculating task graph as configuration cache cannot be reused because an input to unknown location has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders
+> Task :build-logic:extractPrecompiledScriptPluginPlugins
+> Task :build-logic:generateScriptPluginAdapters
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compilePluginsBlocks
+> Task :build-logic:generatePrecompiledScriptPluginAccessors
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-outbox:processResources
+> Task :dpp-commons:processResources
+> Task :course-service:processTestResources
+> Task :course-service:processResources
+> Task :course-service:spotlessKotlinGradle
+> Task :course-service:spotlessKotlinGradleCheck
+> Task :dpp-commons:compileKotlin
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes
+> Task :dpp-commons:jar
+> Task :course-service:spotlessKotlin
+> Task :course-service:spotlessKotlinCheck
+> Task :course-service:spotlessCheck
+> Task :dpp-outbox:compileKotlin
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes
+> Task :dpp-outbox:jar
+> Task :course-service:quarkusGenerateAppModel
+> Task :course-service:quarkusGenerateTestAppModel
+> Task :course-service:quarkusGenerateCode
+> Task :course-service:quarkusGenerateCodeTests
+> Task :course-service:compileKotlin
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes
+> Task :course-service:jar
+> Task :course-service:quarkusBuildAppModel
+> Task :course-service:quarkusDependenciesBuild
+> Task :course-service:compileTestKotlin
+> Task :course-service:compileTestJava NO-SOURCE
+> Task :course-service:testClasses
+> Task :course-service:quarkusAppPartsBuild
+> Task :course-service:quarkusBuild
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :course-service:test
+
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Outbox event 0703ff53-11c0-436c-9711-1dd048f13693 (class.batch.created) not confirmed: ConnectException
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+BUILD SUCCESSFUL in 1m 56s
+33 actionable tasks: 33 executed
+Configuration cache entry stored.

@@ -1,0 +1,96 @@
+auth: anonymous create course
+  POST /courses {"title": "Proof", "description": "Proof course", "courseType": "THEORY", "durationHours": 12, "price": 100.0}
+  -> 401 
+auth: student create course
+  POST /courses {"title": "Proof", "description": "Proof course", "courseType": "THEORY", "durationHours": 12, "price": 100.0}
+  -> 403 
+course: create
+  POST /courses {"title": "Proof", "description": "Proof course", "courseType": "THEORY", "durationHours": 12, "price": 100.0}
+  -> 201 {"id":"07bc5943-6382-41ff-a852-667bd2c49575","title":"Proof","description":"Proof course","courseType":"THEORY","durationHours":12,"price":100.0,"active":true}
+course: get
+  GET /courses/07bc5943-6382-41ff-a852-667bd2c49575 
+  -> 200 {"id":"07bc5943-6382-41ff-a852-667bd2c49575","title":"Proof","description":"Proof course","courseType":"THEORY","durationHours":12,"price":100.00,"active":true}
+course: list
+  GET /courses 
+  -> 200 {"items":[{"id":"07bc5943-6382-41ff-a852-667bd2c49575","title":"Proof","description":"Proof course","courseType":"THEORY","durationHours":12,"price":100.00,"active":true}],"page":0,"size":20,"totalElements":1}
+course: update
+  PUT /courses/07bc5943-6382-41ff-a852-667bd2c49575 {"title": "Proof 2", "description": "Proof course", "courseType": "THEORY", "durationHours": 12, "price": 100.0}
+  -> 200 {"id":"07bc5943-6382-41ff-a852-667bd2c49575","title":"Proof 2","description":"Proof course","courseType":"THEORY","durationHours":12,"price":100.0,"active":true}
+course: get missing
+  GET /courses/eeea1842-7522-4d1f-8207-48b1c9c3e385 
+  -> 404 {"type":"about:blank","title":"Error","status":404,"detail":"Course not found: eeea1842-7522-4d1f-8207-48b1c9c3e385","instance":null,"errors":[]}
+batch: create for missing course
+  POST /batches {"courseId": "b647ccde-4b34-4051-ba44-ab6b1a43d581", "instructorId": "5b0290f9-adf1-4e0a-bf20-09a02d481862", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 1}
+  -> 404 {"type":"about:blank","title":"Error","status":404,"detail":"Course not found: b647ccde-4b34-4051-ba44-ab6b1a43d581","instance":null,"errors":[]}
+batch: create
+  POST /batches {"courseId": "07bc5943-6382-41ff-a852-667bd2c49575", "instructorId": "5b0290f9-adf1-4e0a-bf20-09a02d481862", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 1}
+  -> 201 {"id":"ad993362-b412-4435-bc28-9b64ac75fe67","courseId":"07bc5943-6382-41ff-a852-667bd2c49575","instructorId":"5b0290f9-adf1-4e0a-bf20-09a02d481862","startDate":"2027-03-01","endDate":"2027-04-01","capacity":1,"status":"SCHEDULED"}
+batch: create second
+  POST /batches {"courseId": "07bc5943-6382-41ff-a852-667bd2c49575", "instructorId": "5b0290f9-adf1-4e0a-bf20-09a02d481862", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 1}
+  -> 201 {"id":"f7f5c0b2-400e-4348-a27b-77773200f6ad","courseId":"07bc5943-6382-41ff-a852-667bd2c49575","instructorId":"5b0290f9-adf1-4e0a-bf20-09a02d481862","startDate":"2027-03-01","endDate":"2027-04-01","capacity":1,"status":"SCHEDULED"}
+batch: list
+  GET /batches?courseId=07bc5943-6382-41ff-a852-667bd2c49575 
+  -> 200 {"items":[{"id":"ad993362-b412-4435-bc28-9b64ac75fe67","courseId":"07bc5943-6382-41ff-a852-667bd2c49575","instructorId":"5b0290f9-adf1-4e0a-bf20-09a02d481862","startDate":"2027-03-01","endDate":"2027-04-01","capacity":1,"status":"SCHEDULED"},{"id":"f7f5c0b2-400e-4348-a27b-77773200f6ad","courseId":"07bc5943-6382-41ff-a852-667bd2c49575","instructorId":"5b0290f9-adf1-4e0a-bf20-09a02d481862","startDat
+enrollment: other student enrolls someone else
+  POST /enrollments {"studentId": "1124f63b-f9f8-4ec8-aa59-54a81c15eb84", "batchId": "ad993362-b412-4435-bc28-9b64ac75fe67"}
+  -> 403 
+enrollment: self enroll
+  POST /enrollments {"studentId": "1124f63b-f9f8-4ec8-aa59-54a81c15eb84", "batchId": "ad993362-b412-4435-bc28-9b64ac75fe67"}
+  -> 201 {"id":"ef79c441-aad9-42d4-bf36-67fa93b31dc2","studentId":"1124f63b-f9f8-4ec8-aa59-54a81c15eb84","batchId":"ad993362-b412-4435-bc28-9b64ac75fe67","enrolledAt":"2026-12-16T22:08:38.662317600Z","status":"ACTIVE"}
+enrollment: full batch
+  POST /enrollments {"studentId": "9d756042-0050-475e-aae3-56b74814c236", "batchId": "ad993362-b412-4435-bc28-9b64ac75fe67"}
+  -> 409 {"type":"about:blank","title":"Error","status":409,"detail":"Batch at capacity: ad993362-b412-4435-bc28-9b64ac75fe67","instance":null,"errors":[]}
+enrollment: list own
+  GET /enrollments?studentId=1124f63b-f9f8-4ec8-aa59-54a81c15eb84 
+  -> 200 [{"id":"ef79c441-aad9-42d4-bf36-67fa93b31dc2","studentId":"1124f63b-f9f8-4ec8-aa59-54a81c15eb84","batchId":"ad993362-b412-4435-bc28-9b64ac75fe67","enrolledAt":"2026-12-16T22:08:38.662318Z","status":"ACTIVE"}]
+enrollment: other student lists
+  GET /enrollments?studentId=1124f63b-f9f8-4ec8-aa59-54a81c15eb84 
+  -> 403 
+session: schedule outside batch range
+  POST /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions {"sessionDate": "2027-05-01", "startTime": "09:00:00", "endTime": "11:00:00", "location": "Room 1"}
+  -> 422 {"type":"about:blank","title":"Error","status":422,"detail":"Session date 2027-05-01 is outside batch range 2027-03-01 to 2027-04-01","instance":null,"errors":[]}
+session: schedule
+  POST /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions {"sessionDate": "2027-03-10", "startTime": "09:00:00", "endTime": "11:00:00", "location": "Room 1"}
+  -> 201 {"id":"27cb7866-f788-4781-99e6-66ce461c5edc","batchId":"ad993362-b412-4435-bc28-9b64ac75fe67","sessionDate":"2027-03-10","startTime":"09:00:00","endTime":"11:00:00","location":"Room 1","status":"PLANNED"}
+session: list
+  GET /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions 
+  -> 200 [{"id":"27cb7866-f788-4781-99e6-66ce461c5edc","batchId":"ad993362-b412-4435-bc28-9b64ac75fe67","sessionDate":"2027-03-10","startTime":"09:00:00","endTime":"11:00:00","location":"Room 1","status":"PLANNED"}]
+session: reschedule via other batch
+  PUT /batches/f7f5c0b2-400e-4348-a27b-77773200f6ad/sessions/27cb7866-f788-4781-99e6-66ce461c5edc {"sessionDate": "2027-03-11", "startTime": "10:00:00", "endTime": "12:00:00"}
+  -> 404 {"type":"about:blank","title":"Error","status":404,"detail":"Session not found: 27cb7866-f788-4781-99e6-66ce461c5edc","instance":null,"errors":[]}
+session: cancel via other batch
+  DELETE /batches/f7f5c0b2-400e-4348-a27b-77773200f6ad/sessions/27cb7866-f788-4781-99e6-66ce461c5edc 
+  -> 404 {"type":"about:blank","title":"Error","status":404,"detail":"Session not found: 27cb7866-f788-4781-99e6-66ce461c5edc","instance":null,"errors":[]}
+session: reschedule
+  PUT /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions/27cb7866-f788-4781-99e6-66ce461c5edc {"sessionDate": "2027-03-11", "startTime": "10:00:00", "endTime": "12:00:00"}
+  -> 200 {"id":"27cb7866-f788-4781-99e6-66ce461c5edc","batchId":"ad993362-b412-4435-bc28-9b64ac75fe67","sessionDate":"2027-03-11","startTime":"10:00:00","endTime":"12:00:00","location":"Room 1","status":"PLANNED"}
+enrollment: other student withdraws
+  DELETE /enrollments/ef79c441-aad9-42d4-bf36-67fa93b31dc2 
+  -> 403 
+rollback: batch create
+  POST /batches {"courseId": "07bc5943-6382-41ff-a852-667bd2c49575", "instructorId": "5b0290f9-adf1-4e0a-bf20-09a02d481862", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 1}
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+rollback: enroll
+  POST /enrollments {"studentId": "9d756042-0050-475e-aae3-56b74814c236", "batchId": "f7f5c0b2-400e-4348-a27b-77773200f6ad"}
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+rollback: withdraw
+  DELETE /enrollments/ef79c441-aad9-42d4-bf36-67fa93b31dc2 
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+rollback: schedule
+  POST /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions {"sessionDate": "2027-03-10", "startTime": "09:00:00", "endTime": "11:00:00", "location": "Room 1"}
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+rollback: reschedule
+  PUT /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions/27cb7866-f788-4781-99e6-66ce461c5edc {"sessionDate": "2027-03-10", "startTime": "09:00:00", "endTime": "11:00:00", "location": "Room 1"}
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+rollback: cancel
+  DELETE /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions/27cb7866-f788-4781-99e6-66ce461c5edc 
+  -> 500 {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]}
+session: cancel
+  DELETE /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions/27cb7866-f788-4781-99e6-66ce461c5edc 
+  -> 204 
+session: cancel again
+  DELETE /batches/ad993362-b412-4435-bc28-9b64ac75fe67/sessions/27cb7866-f788-4781-99e6-66ce461c5edc 
+  -> 409 {"type":"about:blank","title":"Error","status":409,"detail":"Session 27cb7866-f788-4781-99e6-66ce461c5edc is CANCELLED","instance":null,"errors":[]}
+enrollment: withdraw
+  DELETE /enrollments/ef79c441-aad9-42d4-bf36-67fa93b31dc2 
+  -> 204 
