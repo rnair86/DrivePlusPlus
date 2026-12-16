@@ -34,8 +34,8 @@
   - [x] Slice 2: batch use cases
   - [x] Slice 3: enrollment use cases
   - [x] Slice 4: session use cases
-  - [ ] Guard tests and system design note
-  - [ ] Full `:course-service:test` and `spotlessCheck`
+  - [x] Guard tests and system design note
+  - [x] Full `:course-service:test` and `spotlessCheck`
   - [ ] Prove it works (live run against the rebuilt container)
   - [ ] Self-review (review-diff)
   - [ ] External review (Codex)
