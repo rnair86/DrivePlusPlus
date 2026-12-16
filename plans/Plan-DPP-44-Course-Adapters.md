@@ -39,4 +39,5 @@
   - [x] Prove it works (live run of the built service in a throwaway schema)
   - [x] Self-review (review-diff, High): Approve at 7ce3a9a
   - [x] External review (Codex, gpt-6.2-sol medium): Request changes at d511d51, fixed, Approve at b860386
-  - [ ] Publish evidence and open PR
+  - [x] Publish evidence and open PR: https://github.com/rnair86/DrivePlusPlus/pull/61
+  - [ ] Merge (user), then Jira Done, retrospective comment, remove worktree only with approval
