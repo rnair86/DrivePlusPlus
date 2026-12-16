@@ -17,12 +17,6 @@ interface TestScheduleRepository {
 
     fun listByStudent(studentId: UUID): List<TestSchedule>
 
-    /**
-     * Read-only preflight: completed tests still carrying a pending result from before final-only
-     * validation, reported in schedule order for explicit review. Never modifies a row.
-     */
-    fun findCompletedWithPendingResults(): List<TestSchedule>
-
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinHours: Long): List<TestSchedule>
 

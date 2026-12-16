@@ -197,6 +197,33 @@ class TestResourceTest {
     }
 
     @Test
+    fun anInstructorPendingResultIsDeniedBeforeValidation() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a311")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a312")
+        val otherId = UUID.fromString("00000000-0000-0000-0000-00000000a313")
+        val request = RecordTestResultRequest(TestResult.PENDING, null)
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+
+        // Wrong assignee: hiding/assignment (403) wins over pending validation (422).
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), otherId.toString()))
+                .recordResult(id, request)
+        }
+
+        // Missing test: hidden (403) for a non-admin instructor, never 422.
+        every { get.execute(TestScheduleId(id)) } throws TestScheduleNotFoundException(TestScheduleId(id))
+        assertThrows<ForbiddenException> {
+            resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
+                .recordResult(id, request)
+        }
+
+        verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun recordsAFailingResultAndReturnsNoContent() {
         val record = mockk<RecordTestResultUseCase>()
         val get = mockk<GetTestScheduleUseCase>()

@@ -157,10 +157,21 @@ class PanacheTestScheduleRepositoryTest {
             )
         val ours = (listOf(pendingCompleted) + others).map { it.id }.toSet()
 
-        val reported = repo.findCompletedWithPendingResults().filter { it.id in ours }
+        val sql =
+            checkNotNull(javaClass.classLoader.getResource("db/preflight/completed-pending-results.sql"))
+                .readText()
+                .lines()
+                .filter { !it.trim().startsWith("--") }
+                .joinToString("\n")
+                .trim()
+                .removeSuffix(";")
 
-        assertEquals(listOf(pendingCompleted.id), reported.map { it.id })
-        assertEquals(TestResult.PENDING, reported.single().result)
+        @Suppress("UNCHECKED_CAST")
+        val rows = repo.getEntityManager().createNativeQuery(sql).resultList as List<Array<*>>
+        val reported = rows.map { TestScheduleId(UUID.fromString(it[0].toString())) }.filter { it in ours }
+
+        assertEquals(listOf(pendingCompleted.id), reported)
+        assertEquals("PENDING", rows.single<Array<*>> { UUID.fromString(it[0].toString()) == pendingCompleted.id.value }[4].toString())
         // Read compatibility: the stored row still reads back untouched after the report.
         val stored = repo.findByTestScheduleId(pendingCompleted.id)
         assertEquals(TestScheduleStatus.COMPLETED, stored?.status)

@@ -42,11 +42,6 @@ class PanacheTestScheduleRepository :
 
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(TestScheduleMapper::toDomain)
 
-    override fun findCompletedWithPendingResults() =
-        find("status = ?1 and result = ?2 order by scheduledAt", TestScheduleStatus.COMPLETED, TestResult.PENDING)
-            .list()
-            .map(TestScheduleMapper::toDomain)
-
     override fun claimDueReminders(withinHours: Long): List<TestSchedule> {
         val entityManager = getEntityManager()
         entityManager.flush()

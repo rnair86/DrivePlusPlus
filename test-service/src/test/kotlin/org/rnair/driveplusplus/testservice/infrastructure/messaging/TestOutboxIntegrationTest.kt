@@ -254,6 +254,8 @@ class TestOutboxIntegrationTest {
         val testId = scheduled(UUID.fromString("00000000-0000-0000-0000-00000000d311"), upcomingStart())
         reminders.execute()
         val reminderSentAt = reminderAt(testId)
+        val reminderEventId =
+            query("SELECT COALESCE(reminder_event_id::text, '') FROM test_schedules WHERE id = ?1", testId).single()
 
         val denied =
             runCatching {
@@ -265,6 +267,10 @@ class TestOutboxIntegrationTest {
         assertEquals("SCHEDULED", statusOf(testId))
         assertEquals("", resultOf(testId))
         assertEquals(reminderSentAt, reminderAt(testId))
+        assertEquals(
+            reminderEventId,
+            query("SELECT COALESCE(reminder_event_id::text, '') FROM test_schedules WHERE id = ?1", testId).single(),
+        )
         assertEquals(listOf("test.scheduled", "test.reminder.due"), types(testId))
 
         committed { recordResult.execute(TestScheduleId(testId), TestResult.PASS, null, null) }
