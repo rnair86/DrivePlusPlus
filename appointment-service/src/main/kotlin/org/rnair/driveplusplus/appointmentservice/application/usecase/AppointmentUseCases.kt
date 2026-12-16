@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.appointmentservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InstructorUnavailableException
@@ -136,15 +134,23 @@ private fun segmentCovered(
 // ordinary 23:59:59 end stays 23:59:59 and does not extend to midnight.
 private fun slotEndNanos(endTime: LocalTime): Long = if (endTime == LocalTime.MIDNIGHT) NANOS_PER_DAY else endTime.toNanoOfDay()
 
-@ApplicationScoped
+interface BookAppointment {
+    fun execute(
+        studentId: UUID,
+        instructorId: UUID,
+        startAt: Instant,
+        endAt: Instant,
+        pickupLocation: String?,
+    ): Appointment
+}
+
 class BookAppointmentUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
     private val availabilityRepository: AvailabilityRepository,
     private val schoolTimeZone: ZoneId,
-) {
-    @Transactional
-    fun execute(
+) : BookAppointment {
+    override fun execute(
         studentId: UUID,
         instructorId: UUID,
         startAt: Instant,
@@ -177,15 +183,21 @@ class BookAppointmentUseCase(
     }
 }
 
-@ApplicationScoped
+interface RescheduleAppointment {
+    fun execute(
+        id: AppointmentId,
+        newStart: Instant,
+        newEnd: Instant,
+    ): Appointment
+}
+
 class RescheduleAppointmentUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
     private val availabilityRepository: AvailabilityRepository,
     private val schoolTimeZone: ZoneId,
-) {
-    @Transactional
-    fun execute(
+) : RescheduleAppointment {
+    override fun execute(
         id: AppointmentId,
         newStart: Instant,
         newEnd: Instant,
@@ -224,13 +236,15 @@ class RescheduleAppointmentUseCase(
     }
 }
 
-@ApplicationScoped
+interface CancelAppointment {
+    fun execute(id: AppointmentId)
+}
+
 class CancelAppointmentUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(id: AppointmentId) {
+) : CancelAppointment {
+    override fun execute(id: AppointmentId) {
         val existing = appointmentRepository.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
         requireMutable(existing)
         appointmentRepository.updateStatus(id, AppointmentStatus.CANCELLED)
@@ -244,13 +258,15 @@ class CancelAppointmentUseCase(
     }
 }
 
-@ApplicationScoped
+interface CompleteAppointment {
+    fun execute(id: AppointmentId)
+}
+
 class CompleteAppointmentUseCase(
     private val repo: AppointmentRepository,
     private val clock: Clock,
-) {
-    @Transactional
-    fun execute(id: AppointmentId) {
+) : CompleteAppointment {
+    override fun execute(id: AppointmentId) {
         val existing = repo.findByAppointmentIdForUpdate(id) ?: throw AppointmentNotFoundException(id)
         requireMutable(existing)
         if (clock.instant().isBefore(existing.endAt)) throw PrematureCompletionException(id, existing.endAt)
@@ -258,14 +274,12 @@ class CompleteAppointmentUseCase(
     }
 }
 
-@ApplicationScoped
 class GetAppointmentUseCase(
     private val repo: AppointmentRepository,
 ) {
     fun execute(id: AppointmentId): Appointment = repo.findByAppointmentId(id) ?: throw AppointmentNotFoundException(id)
 }
 
-@ApplicationScoped
 class ListAppointmentsUseCase(
     private val repo: AppointmentRepository,
 ) {

@@ -9,7 +9,7 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailabilityUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailability
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAvailableSlotsUseCase
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlotId
@@ -21,7 +21,7 @@ import java.util.UUID
 class AvailabilityResourceTest {
     @Test
     fun definesSlotAndReturnsCreatedStatus() {
-        val define = mockk<DefineAvailabilityUseCase>()
+        val define = mockk<DefineAvailability>()
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000009401")
         val request = DefineAvailabilityRequest(instructorId, DayOfWeek.WEDNESDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))
         every { define.execute(any(), any(), any(), any()) } returns
@@ -64,7 +64,7 @@ class AvailabilityResourceTest {
     fun instructorDefinesOnlyOwnAvailability() {
         val instructorId = UUID.fromString("00000000-0000-0000-0000-0000000094a1")
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000094a2")
-        val define = mockk<DefineAvailabilityUseCase>()
+        val define = mockk<DefineAvailability>()
         every { define.execute(any(), any(), any(), any()) } returns
             AvailabilitySlot(
                 AvailabilitySlotId(UUID.randomUUID()),
@@ -87,7 +87,7 @@ class AvailabilityResourceTest {
             identity(setOf("STUDENT"), instructorId.toString()),
             identity(emptySet(), instructorId.toString()),
         ).forEach { who ->
-            val rejectedDefine = mockk<DefineAvailabilityUseCase>()
+            val rejectedDefine = mockk<DefineAvailability>()
             every { rejectedDefine.execute(any(), any(), any(), any()) } returns
                 AvailabilitySlot(
                     AvailabilitySlotId(UUID.randomUUID()),
@@ -105,7 +105,7 @@ class AvailabilityResourceTest {
     }
 
     private fun resource(
-        define: DefineAvailabilityUseCase = mockk(),
+        define: DefineAvailability = mockk(),
         list: GetAvailableSlotsUseCase = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = AvailabilityResource(define, list, identity)

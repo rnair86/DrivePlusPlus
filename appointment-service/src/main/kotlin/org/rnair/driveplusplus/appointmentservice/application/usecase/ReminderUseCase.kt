@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.appointmentservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.appointmentservice.core.repository.AppointmentRepository
 import java.time.Instant
 import java.util.UUID
@@ -16,13 +14,15 @@ data class AppointmentReminderDuePayload(
     val pickupLocation: String?,
 )
 
-@ApplicationScoped
+interface FindDueReminderAppointments {
+    fun execute()
+}
+
 class FindDueReminderAppointmentsUseCase(
     private val appointmentRepository: AppointmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute() {
+) : FindDueReminderAppointments {
+    override fun execute() {
         appointmentRepository.claimDueReminders(withinHours = 24).forEach { appointment ->
             val envelope =
                 EventEnvelope(

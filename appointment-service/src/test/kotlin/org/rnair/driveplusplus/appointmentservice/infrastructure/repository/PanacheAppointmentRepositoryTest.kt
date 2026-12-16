@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAppointmentIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
@@ -28,13 +28,13 @@ import java.util.concurrent.atomic.AtomicReference
 @QuarkusTest
 class PanacheAppointmentRepositoryTest {
     @Inject
-    lateinit var completeAppointmentUseCase: CompleteAppointmentUseCase
+    lateinit var completeAppointmentUseCase: CompleteAppointment
 
     @Inject
-    lateinit var cancelAppointmentUseCase: CancelAppointmentUseCase
+    lateinit var cancelAppointmentUseCase: CancelAppointment
 
     @Inject
-    lateinit var rescheduleAppointmentUseCase: RescheduleAppointmentUseCase
+    lateinit var rescheduleAppointmentUseCase: RescheduleAppointment
 
     @Test
     @TestTransaction
