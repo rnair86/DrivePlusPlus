@@ -36,7 +36,7 @@
   - [x] Slice 4: session use cases
   - [x] Guard tests and system design note
   - [x] Full `:course-service:test` and `spotlessCheck`
-  - [ ] Prove it works (live run against the rebuilt container)
+  - [x] Prove it works (live run of the built service in a throwaway schema)
   - [ ] Self-review (review-diff)
   - [ ] External review (Codex)
   - [ ] Publish evidence and open PR
