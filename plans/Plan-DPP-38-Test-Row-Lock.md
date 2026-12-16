@@ -4,9 +4,9 @@
 
 * **Implementation Strategy:**
 
-  1. Extend `TestUseCasesTest` first (RED): `RecordTestResultUseCase` rejects a non-admin caller whose raw subject is not the locked row's `examinerOrInstructorId` (including a null examiner and a non-canonical uppercase subject) with `ForbiddenException`, and records/publishes nothing; the assigned instructor and an admin pass.
-  2. Change `RecordTestResultUseCase.execute` to take the caller's raw subject (`String?`) and admin flag (`Boolean`) from the REST adapter. Inside the existing transaction it locks the row first, then checks the assignment against the locked row, then applies the existing closed-state rules, then records the result and publishes the event. The resource keeps its existing pre-checks (role gate, missing-test hiding for non-admins, early instructor deny on the unlocked read) so DPP-23 responses are unchanged; the locked-row check is the authoritative re-verification the ticket asks for.
-  3. Update `TestResource` to pass subject and admin flag, and update every caller and mock (`TestResourceTest`, `TestOutboxIntegrationTest`, `TestUseCasesTest`) to the new signature.
+  1. Extend `TestUseCasesTest` first (RED): `RecordTestResultUseCase` rejects a caller whose required examiner id is not the locked row's `examinerOrInstructorId` (including a test with no assigned examiner) with the framework-free `TestInstructorNotAssignedException`, and records/publishes nothing; the assigned instructor and an unconstrained (admin-derived) caller pass. Non-canonical subjects (uppercase, missing) are rejected in the REST adapter, which derives the required examiner id.
+  2. Change `RecordTestResultUseCase.execute` to take a role-free `requiredExaminerId: UUID?` from the REST adapter (null = no assignment constraint, otherwise the caller's canonical subject id). Inside the existing transaction it locks the row first, then checks the locked row's examiner against that constraint, then applies the existing closed-state rules, then records the result and publishes the event. The resource keeps its existing pre-checks (role gate, missing-test hiding for non-admins, early instructor deny on the unlocked read) so DPP-23 responses are unchanged; the locked-row check is the authoritative re-verification the ticket asks for, and the adapter converts `TestInstructorNotAssignedException` to a 403.
+  3. Update `TestResource` to derive and pass the required examiner id, and update every caller and mock (`TestResourceTest`, `TestOutboxIntegrationTest`, `TestUseCasesTest`) to the new signature.
   4. Add separate-transaction PostgreSQL races in `TestOutboxIntegrationTest`, reusing its holder/competitor latch pattern (`QuarkusTransaction.requiringNew`, `awaitBlockedBy` on `pg_blocking_pids`): (a) two competing results — the waiter is rejected with `TestAlreadyCompletedException`, the first result stays stored, exactly one `test.result.published` event exists; (b) result commits first — competing cancellation is rejected, status stays `COMPLETED`, no `test.cancelled` event; (c) result versus reschedule — competing reschedule is rejected, `scheduled_at` and reminder fields are unchanged, no `test.rescheduled` event; (d) reschedule commits first — the competing result then succeeds against the `RESCHEDULED` row at the new start with reminder fields cleared. Run these before the signature change (except the instructor unit tests, which need it to compile) to confirm whether current locking already serializes them.
   5. Keep `PanacheTestScheduleRepository` and its interface unchanged unless step 4 exposes a stale-read bug; if it does, fix the lock read and add a repository-level separate-transaction test in `PanacheTestScheduleRepositoryTest`.
 
@@ -27,9 +27,9 @@
   - [x] Fetch DPP-38, move it to In Progress, create worktree `fix/DPP-38-test-row-lock` from `origin/main`
   - [x] Start local PostgreSQL/RabbitMQ and run the baseline `test-service` tests for the touched classes
   - [x] RED: add locked-row instructor unit tests and the four separate-transaction race tests; record failures
-  - [x] GREEN: verify instructor assignment against the locked row in `RecordTestResultUseCase`; pass subject/admin from `TestResource`
+  - [x] GREEN: verify instructor assignment against the locked row in `RecordTestResultUseCase`; pass the role-free required examiner id from `TestResource`
   - [x] Update all callers/mocks to the new signature; fix any stale-read bug the race tests expose
   - [x] Run `:test-service:test` (68 tests, 0 failures after self-review fixes) and `:test-service:spotlessCheck`; no migration added, so no local image rebuild is required by the Flyway rule
   - [x] Collect prove-it-works evidence for every acceptance criterion
-  - [ ] Self-review, then external Codex review until clean
+  - [x] Self-review, then external Codex review until clean
   - [ ] Commit, push, open PR against `main`, link DPP-38
