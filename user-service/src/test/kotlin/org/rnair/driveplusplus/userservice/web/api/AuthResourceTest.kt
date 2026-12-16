@@ -15,11 +15,11 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.userservice.application.usecase.AuthenticateUserUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.AuthenticateUserAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.LoginRequest
 import java.util.Base64
 import java.util.UUID
@@ -121,7 +121,7 @@ class AuthResourceTest {
 
     @Test
     fun returnsTokenWrappedInLoginResponseWhenCredentialsAreValid() {
-        val useCase = mockk<AuthenticateUserUseCase>()
+        val useCase = mockk<AuthenticateUserAdapter>()
 
         every { useCase.execute("user@example.com", "correct-password") } returns "jwt-token"
 
@@ -135,7 +135,7 @@ class AuthResourceTest {
 
     @Test
     fun forwardsEmailAndPasswordFromRequestToUseCase() {
-        val useCase = mockk<AuthenticateUserUseCase>()
+        val useCase = mockk<AuthenticateUserAdapter>()
 
         every { useCase.execute("admin@example.com", "secret") } returns "admin-jwt"
 
@@ -149,7 +149,7 @@ class AuthResourceTest {
 
     @Test
     fun propagatesInvalidCredentialsExceptionWhenUseCaseThrows() {
-        val useCase = mockk<AuthenticateUserUseCase>()
+        val useCase = mockk<AuthenticateUserAdapter>()
 
         every { useCase.execute("user@example.com", "wrong-password") } throws InvalidCredentialsException()
 

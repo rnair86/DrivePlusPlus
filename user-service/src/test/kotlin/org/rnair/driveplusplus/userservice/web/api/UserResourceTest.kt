@@ -15,11 +15,11 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateStatusRequest
 import java.util.UUID
 
@@ -40,7 +40,7 @@ class UserResourceTest {
     @Test
     fun returnsNoContentWhenStatusIsUpdatedSuccessfully() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000003001")
-        val useCase = mockk<UpdateAccountStatusUseCase>()
+        val useCase = mockk<UpdateAccountStatusAdapter>()
 
         every { useCase.execute(UserId(userId), AccountStatus.SUSPENDED) } just runs
 
@@ -55,7 +55,7 @@ class UserResourceTest {
     @Test
     fun forwardsUserIdAndStatusFromRequestToUseCase() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000003002")
-        val useCase = mockk<UpdateAccountStatusUseCase>()
+        val useCase = mockk<UpdateAccountStatusAdapter>()
 
         every { useCase.execute(UserId(userId), AccountStatus.ARCHIVED) } just runs
 
@@ -69,7 +69,7 @@ class UserResourceTest {
     @Test
     fun updatesToActiveStatus() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000003003")
-        val useCase = mockk<UpdateAccountStatusUseCase>()
+        val useCase = mockk<UpdateAccountStatusAdapter>()
 
         every { useCase.execute(UserId(userId), AccountStatus.ACTIVE) } just runs
 
@@ -84,7 +84,7 @@ class UserResourceTest {
     @Test
     fun propagatesUserNotFoundExceptionWhenUseCaseThrows() {
         val userId = UUID.fromString("00000000-0000-0000-0000-000000003004")
-        val useCase = mockk<UpdateAccountStatusUseCase>()
+        val useCase = mockk<UpdateAccountStatusAdapter>()
 
         every { useCase.execute(UserId(userId), AccountStatus.SUSPENDED) } throws UserNotFoundException(UserId(userId))
 

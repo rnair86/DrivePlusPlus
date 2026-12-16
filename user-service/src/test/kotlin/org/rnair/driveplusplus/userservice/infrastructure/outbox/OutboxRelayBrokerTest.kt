@@ -24,10 +24,10 @@ import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructo
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.StudentRegisteredPayload
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.UserStatusChangedPayload
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.Duration
 import java.time.Instant
@@ -51,7 +51,7 @@ class OutboxRelayBrokerTest {
 
     @Inject lateinit var registerInstructor: RegisterInstructorUseCase
 
-    @Inject lateinit var updateStatus: UpdateAccountStatusUseCase
+    @Inject lateinit var updateStatus: UpdateAccountStatusAdapter
 
     @Inject lateinit var fixtures: UserServiceTestFixtures
 

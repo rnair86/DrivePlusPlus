@@ -7,14 +7,14 @@ import jakarta.ws.rs.PATCH
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.core.Response
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
 import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateStatusRequest
 import java.util.UUID
 
 @Path("/api/v1/users")
 class UserResource(
-    private val updateAccountStatusUseCase: UpdateAccountStatusUseCase,
+    private val updateAccountStatusUseCase: UpdateAccountStatusAdapter,
 ) {
     @PATCH
     @Path("/{id}/status")

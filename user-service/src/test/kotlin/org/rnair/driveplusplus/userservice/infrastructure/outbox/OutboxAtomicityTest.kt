@@ -20,11 +20,11 @@ import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructo
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.LocalDate
 import java.util.UUID
@@ -41,7 +41,7 @@ class OutboxAtomicityTest {
 
     @Inject lateinit var registerInstructor: RegisterInstructorUseCase
 
-    @Inject lateinit var updateStatus: UpdateAccountStatusUseCase
+    @Inject lateinit var updateStatus: UpdateAccountStatusAdapter
 
     @Inject lateinit var accounts: UserAccountRepository
 
