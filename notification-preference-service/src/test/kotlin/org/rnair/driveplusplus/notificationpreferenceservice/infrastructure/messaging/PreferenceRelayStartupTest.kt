@@ -8,7 +8,7 @@ import io.quarkus.test.junit.TestProfile
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreference
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.DisposableExchangeResource
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.PreferenceEventProbe
 import java.util.UUID
@@ -23,7 +23,7 @@ class RelayEnabledProfile : QuarkusTestProfile {
 @TestProfile(RelayEnabledProfile::class)
 class PreferenceRelayStartupTest {
     @Inject
-    lateinit var toggle: TogglePreferenceUseCase
+    lateinit var toggle: TogglePreference
 
     @Test
     fun anEnabledRelayDeliversACommittedChangeWithoutAnyOtherCall() {

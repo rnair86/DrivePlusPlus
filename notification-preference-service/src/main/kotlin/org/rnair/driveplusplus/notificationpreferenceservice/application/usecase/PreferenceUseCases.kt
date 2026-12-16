@@ -4,8 +4,6 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import java.time.LocalTime
@@ -21,13 +19,18 @@ data class PreferenceUpdatedPayload(
     val quietHoursEnd: LocalTime? = null,
 )
 
-@ApplicationScoped
+interface UpsertPreferences {
+    fun execute(
+        userId: UUID,
+        preferences: List<NotificationPreference>,
+    ): List<NotificationPreference>
+}
+
 class UpsertPreferencesUseCase(
     private val repository: NotificationPreferenceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : UpsertPreferences {
+    override fun execute(
         userId: UUID,
         preferences: List<NotificationPreference>,
     ): List<NotificationPreference> {
@@ -65,17 +68,19 @@ internal fun <T> byPreferenceLock(
 internal fun NotificationPreference.toPayload() =
     PreferenceUpdatedPayload(userId, eventType.name, channel.name, enabled, revision, quietHoursStart, quietHoursEnd)
 
-@ApplicationScoped
+interface PublishPreferenceSnapshot {
+    fun execute(): Int
+}
+
 class PublishPreferenceSnapshotUseCase(
     private val repository: NotificationPreferenceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
+) : PublishPreferenceSnapshot {
     /**
      * Republishes every stored preference with its current revision so consumers can rebuild their cache
      * from the authoritative records. Consumers ignore revisions they already hold, so repeating it is safe.
      */
-    @Transactional
-    fun execute(): Int {
+    override fun execute(): Int {
         val all = repository.findAllPreferences()
         all.forEach {
             eventPublisher.publish(
@@ -86,20 +91,26 @@ class PublishPreferenceSnapshotUseCase(
     }
 }
 
-@ApplicationScoped
 class GetPreferenceMatrixUseCase(
     private val repository: NotificationPreferenceRepository,
 ) {
     fun execute(userId: UUID): List<NotificationPreference> = repository.findAllForUser(userId)
 }
 
-@ApplicationScoped
+interface TogglePreference {
+    fun execute(
+        userId: UUID,
+        eventType: NotificationEventType,
+        channel: NotificationChannel,
+        enabled: Boolean,
+    ): NotificationPreference
+}
+
 class TogglePreferenceUseCase(
     private val repository: NotificationPreferenceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : TogglePreference {
+    override fun execute(
         userId: UUID,
         eventType: NotificationEventType,
         channel: NotificationChannel,
@@ -117,12 +128,17 @@ class TogglePreferenceUseCase(
     }
 }
 
-@ApplicationScoped
+interface SeedDefaultPreferences {
+    fun execute(
+        userId: UUID,
+        role: String,
+    )
+}
+
 class SeedDefaultPreferencesUseCase(
     private val repository: NotificationPreferenceRepository,
-) {
-    @Transactional
-    fun execute(
+) : SeedDefaultPreferences {
+    override fun execute(
         userId: UUID,
         role: String,
     ) {

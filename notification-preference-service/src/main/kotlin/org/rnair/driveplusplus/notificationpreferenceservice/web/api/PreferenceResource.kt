@@ -13,8 +13,8 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.GetPreferenceMatrixUseCase
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreference
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferences
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.PreferenceResponse
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.TogglePreferenceRequest
@@ -25,9 +25,9 @@ import java.util.UUID
 @Path("/api/v1/users/{userId}/preferences")
 @Authenticated
 class PreferenceResource(
-    private val upsertPreferencesUseCase: UpsertPreferencesUseCase,
+    private val upsertPreferencesUseCase: UpsertPreferences,
     private val getPreferenceMatrixUseCase: GetPreferenceMatrixUseCase,
-    private val togglePreferenceUseCase: TogglePreferenceUseCase,
+    private val togglePreferenceUseCase: TogglePreference,
     private val securityIdentity: SecurityIdentity,
 ) {
     @GET

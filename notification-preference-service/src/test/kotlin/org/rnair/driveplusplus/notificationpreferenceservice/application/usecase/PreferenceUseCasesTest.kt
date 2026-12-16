@@ -396,6 +396,26 @@ class PreferenceUseCasesTest {
         assertTrue(filled.all { it.channel == NotificationChannel.EMAIL && it.enabled && it.quietHoursStart == null })
     }
 
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        val useCases =
+            listOf(
+                UpsertPreferencesUseCase::class.java,
+                TogglePreferenceUseCase::class.java,
+                PublishPreferenceSnapshotUseCase::class.java,
+                SeedDefaultPreferencesUseCase::class.java,
+                GetPreferenceMatrixUseCase::class.java,
+            )
+        val annotations =
+            useCases.flatMap { useCase ->
+                (useCase.declaredAnnotations.toList() + useCase.declaredMethods.flatMap { it.declaredAnnotations.toList() })
+                    .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
+            }
+        val frameworkAnnotations = annotations.filter { it.contains(" @jakarta.") || it.contains(" @io.quarkus.") }
+
+        assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
+    }
+
     private fun preference(
         userId: UUID,
         eventType: NotificationEventType,

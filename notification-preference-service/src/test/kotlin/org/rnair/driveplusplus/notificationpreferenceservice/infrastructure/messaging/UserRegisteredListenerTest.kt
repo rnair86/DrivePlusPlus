@@ -13,7 +13,7 @@ import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferences
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.repository.PanacheNotificationPreferenceRepository
 import java.time.Instant
@@ -23,7 +23,7 @@ import java.util.UUID
 class UserRegisteredListenerTest {
     @Test
     fun forwardsStudentAndInstructorRegistrations() {
-        val seed = mockk<SeedDefaultPreferencesUseCase>()
+        val seed = mockk<SeedDefaultPreferences>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c101")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000c102")
         every { seed.execute(any(), any()) } just runs
@@ -38,7 +38,7 @@ class UserRegisteredListenerTest {
 
     @Test
     fun replayedRegistrationForwardsSeedAgain() {
-        val seed = mockk<SeedDefaultPreferencesUseCase>()
+        val seed = mockk<SeedDefaultPreferences>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c103")
         every { seed.execute(any(), any()) } just runs
         val listener = UserRegisteredListener(seed)
