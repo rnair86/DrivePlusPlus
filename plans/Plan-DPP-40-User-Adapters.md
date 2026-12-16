@@ -31,5 +31,5 @@
   - [x] Slice 4: rename OutboxAtomicityTest to UserOutboxAtomicityTest on ports; run it; commit
   - [x] Full `:user-service:test` (167 tests, 0 failures), spotless, framework-import grep over core/application (zero hits)
   - [x] Collect prove-it-works evidence for every acceptance criterion
-  - [ ] Self-review, then external Codex review until clean
+  - [x] Self-review, then external Codex review until clean
   - [ ] Push, open PR against `main`, link DPP-40
