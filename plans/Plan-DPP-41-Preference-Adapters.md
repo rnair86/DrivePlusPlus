@@ -34,5 +34,6 @@
   - [x] Update `docs/system-design/driving-school-system-design.md` adapter-layout note to include notification-preference-service
   - [x] Collect evidence for each acceptance criterion (`prove-it-works` table, kept outside the repo)
   - [x] Self-review (single pass, Medium level): no Critical or Required findings
-  - [ ] External review with Codex (`gpt-6.3-astra`, high effort), fix findings, re-review until clean
-  - [ ] Push, open PR against `main`, link DPP-41
+  - [x] External review with Codex (`gpt-6.3-astra`, high effort) on `4aacdb7`: Approve, one Optional finding (CX1: package-wide import scan). Not fixed; recorded in PR Review Notes as a follow-up
+  - [x] Re-run full `:notification-preference-service:test` on final code: 52 tests, 0 failures
+  - [ ] Publish sanitized evidence to `proof/DPP-41`, push branch, open PR against `main`, link DPP-41
