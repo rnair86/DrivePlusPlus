@@ -16,8 +16,8 @@ import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
@@ -29,7 +29,7 @@ import java.util.UUID
 
 @Path("/api/v1/instructors")
 class InstructorResource(
-    private val registerInstructorUseCase: RegisterInstructorUseCase,
+    private val registerInstructor: RegisterInstructor,
     private val getInstructorUseCase: GetInstructorUseCase,
     private val listInstructorsUseCase: ListInstructorsUseCase,
     private val updateInstructorProfileUseCase: UpdateInstructorProfileUseCase,
@@ -41,7 +41,7 @@ class InstructorResource(
     @RunOnVirtualThread
     fun register(request: RegisterInstructorRequest): Response {
         val p =
-            registerInstructorUseCase.execute(
+            registerInstructor.execute(
                 RegisterInstructorCommand(
                     request.email,
                     request.password,

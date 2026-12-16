@@ -4,8 +4,6 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -37,14 +35,16 @@ data class StudentRegisteredPayload(
     val lastName: String,
 )
 
-@ApplicationScoped
+interface RegisterStudent {
+    fun execute(command: RegisterStudentCommand): StudentProfile
+}
+
 class RegisterStudentUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val studentProfileRepository: StudentProfileRepository,
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    @Transactional
     fun execute(command: RegisterStudentCommand): StudentProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
@@ -82,14 +82,12 @@ class RegisterStudentUseCase(
     }
 }
 
-@ApplicationScoped
 class GetStudentUseCase(
     private val repo: StudentProfileRepository,
 ) {
     fun execute(id: UserId): StudentProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
 }
 
-@ApplicationScoped
 class SearchStudentsUseCase(
     private val repo: StudentProfileRepository,
 ) {
@@ -99,11 +97,13 @@ class SearchStudentsUseCase(
     ): PageResult<StudentProfile> = repo.search(query, page)
 }
 
-@ApplicationScoped
+interface UpdateStudentProfile {
+    fun execute(profile: StudentProfile): StudentProfile
+}
+
 class UpdateStudentProfileUseCase(
     private val repo: StudentProfileRepository,
 ) {
-    @Transactional
     fun execute(profile: StudentProfile): StudentProfile {
         profile.requireGuardianContactWhenMinor()
         return repo.save(profile)

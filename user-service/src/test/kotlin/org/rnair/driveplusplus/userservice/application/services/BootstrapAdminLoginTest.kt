@@ -16,7 +16,7 @@ import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
 import org.rnair.driveplusplus.userservice.core.repository.TokenIssuer
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
-import java.util.Optional
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UserBootstrapAdapter
 
 /** Runs the real bootstrap, repository and password hasher against PostgreSQL. Every test rolls back. */
 @QuarkusTest
@@ -30,6 +30,9 @@ class BootstrapAdminLoginTest {
     @Inject
     lateinit var entityManager: EntityManager
 
+    @Inject
+    lateinit var bootstrapAdapter: UserBootstrapAdapter
+
     private val email = "bootstrap-admin@example.com"
     private val password = "bootstrap-password"
 
@@ -42,8 +45,6 @@ class BootstrapAdminLoginTest {
         )
     }
 
-    private fun bootstrap() = UserBootstrapService(repository, hasher, Optional.of(email), Optional.of(password))
-
     private fun emptyAccountTables() {
         listOf("instructor_specialties", "instructor_profiles", "student_profiles", "user_accounts")
             .forEach { entityManager.createNativeQuery("delete from $it").executeUpdate() }
@@ -54,7 +55,8 @@ class BootstrapAdminLoginTest {
     fun emptyDatabaseGetsOneActiveAdminThatCanSignInWithTheSuppliedCredentials() {
         emptyAccountTables()
 
-        bootstrap().onStart(StartupEvent())
+        // Through the CDI observer adapter (its @Transactional joins the test transaction).
+        bootstrapAdapter.onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
         assertEquals(UserRole.ADMIN, repository.findByEmail(email)?.role)
@@ -67,8 +69,8 @@ class BootstrapAdminLoginTest {
     fun restartingLeavesTheSingleBootstrapAccount() {
         emptyAccountTables()
 
-        bootstrap().onStart(StartupEvent())
-        bootstrap().onStart(StartupEvent())
+        bootstrapAdapter.onStart(StartupEvent())
+        bootstrapAdapter.onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
     }

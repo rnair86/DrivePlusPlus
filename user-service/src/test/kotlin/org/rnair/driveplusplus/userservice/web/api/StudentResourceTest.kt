@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.application.usecase.GetStudentUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfileUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -58,10 +58,10 @@ class StudentResourceTest {
 
     @Test
     fun registersStudentAndReturnsCreatedStatusWithResponse() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val request =
             RegisterStudentRequest(
                 email = "student@example.com",
@@ -95,10 +95,10 @@ class StudentResourceTest {
 
     @Test
     fun forwardsRegisterRequestFieldsToUseCase() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val request =
             RegisterStudentRequest(
                 email = "student@example.com",
@@ -142,10 +142,10 @@ class StudentResourceTest {
 
     @Test
     fun propagatesDuplicateEmailExceptionWhenRegistering() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val request =
             RegisterStudentRequest(
                 email = "duplicate@example.com",
@@ -170,10 +170,10 @@ class StudentResourceTest {
 
     @Test
     fun returnsStudentProfileWhenGettingById() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val userId = UUID.fromString("00000000-0000-0000-0000-000000004002")
         val profile =
             StudentProfile(
@@ -202,10 +202,10 @@ class StudentResourceTest {
 
     @Test
     fun throwsWhenGettingNonExistentStudent() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val userId = UUID.fromString("00000000-0000-0000-0000-000000004003")
 
         every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
@@ -221,10 +221,10 @@ class StudentResourceTest {
 
     @Test
     fun searchesStudentsWithQueryAndPaginationParameters() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val expectedResult =
             PageResult<StudentProfile>(
                 items = emptyList(),
@@ -245,10 +245,10 @@ class StudentResourceTest {
 
     @Test
     fun searchesStudentsWithDefaultPageAndSizeWhenNotProvided() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val expectedResult =
             PageResult<StudentProfile>(
                 items = emptyList(),
@@ -269,10 +269,10 @@ class StudentResourceTest {
 
     @Test
     fun updatesStudentAndReturnsUpdatedResponse() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val userId = UUID.fromString("00000000-0000-0000-0000-000000004004")
         val currentProfile =
             StudentProfile(
@@ -318,10 +318,10 @@ class StudentResourceTest {
 
     @Test
     fun throwsWhenUpdatingNonExistentStudent() {
-        val registerUseCase = mockk<RegisterStudentUseCase>()
+        val registerUseCase = mockk<RegisterStudent>()
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val userId = UUID.fromString("00000000-0000-0000-0000-000000004005")
         val updateRequest =
             UpdateStudentProfileRequest(
@@ -346,7 +346,7 @@ class StudentResourceTest {
     @Test
     fun unitOwnershipChecksRejectNonOwnerAndWrongRoleBeforeUseCaseLookup() {
         val getUseCase = mockk<GetStudentUseCase>()
-        val updateUseCase = mockk<UpdateStudentProfileUseCase>()
+        val updateUseCase = mockk<UpdateStudentProfile>()
         val targetId = UUID.fromString("00000000-0000-0000-0000-000000004006")
         val otherId = UUID.fromString("00000000-0000-0000-0000-000000004007")
         val request = UpdateStudentProfileRequest("First", "Last", null, null)

@@ -14,10 +14,10 @@ import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.rnair.driveplusplus.userservice.application.usecase.GetStudentUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfileUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -28,10 +28,10 @@ import java.util.UUID
 
 @Path("/api/v1/students")
 class StudentResource(
-    private val registerStudentUseCase: RegisterStudentUseCase,
+    private val registerStudent: RegisterStudent,
     private val getStudentUseCase: GetStudentUseCase,
     private val searchStudentsUseCase: SearchStudentsUseCase,
-    private val updateStudentProfileUseCase: UpdateStudentProfileUseCase,
+    private val updateStudentProfile: UpdateStudentProfile,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST
@@ -39,7 +39,7 @@ class StudentResource(
     @RunOnVirtualThread
     fun register(request: RegisterStudentRequest): Response {
         val p =
-            registerStudentUseCase.execute(
+            registerStudent.execute(
                 RegisterStudentCommand(
                     request.email,
                     request.password,
@@ -84,7 +84,7 @@ class StudentResource(
         requireAdminOrOwner(id)
         val current = getStudentUseCase.execute(UserId(id))
         return toResponse(
-            updateStudentProfileUseCase.execute(
+            updateStudentProfile.execute(
                 current.copy(
                     firstName = request.firstName,
                     lastName = request.lastName,

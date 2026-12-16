@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -54,7 +54,7 @@ class InstructorResourceTest {
 
     @Test
     fun registersInstructorAndReturnsCreatedStatusWithResponse() {
-        val registerUseCase = mockk<RegisterInstructorUseCase>()
+        val registerUseCase = mockk<RegisterInstructor>()
         val getUseCase = mockk<GetInstructorUseCase>()
         val profile =
             InstructorProfile(

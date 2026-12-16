@@ -16,11 +16,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
-import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUseCase
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
+import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatus
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -36,12 +36,12 @@ private class UnserializablePayload {
 }
 
 @QuarkusTest
-class OutboxAtomicityTest {
-    @Inject lateinit var registerStudent: RegisterStudentUseCase
+class UserOutboxAtomicityTest {
+    @Inject lateinit var registerStudent: RegisterStudent
 
-    @Inject lateinit var registerInstructor: RegisterInstructorUseCase
+    @Inject lateinit var registerInstructor: RegisterInstructor
 
-    @Inject lateinit var updateStatus: UpdateAccountStatusUseCase
+    @Inject lateinit var updateStatus: UpdateAccountStatus
 
     @Inject lateinit var accounts: UserAccountRepository
 
