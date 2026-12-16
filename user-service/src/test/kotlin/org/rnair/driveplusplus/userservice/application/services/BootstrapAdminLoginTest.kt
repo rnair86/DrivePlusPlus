@@ -2,7 +2,6 @@ package org.rnair.driveplusplus.userservice.application.services
 
 import io.mockk.every
 import io.mockk.mockk
-import io.quarkus.runtime.StartupEvent
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
@@ -54,7 +53,7 @@ class BootstrapAdminLoginTest {
     fun emptyDatabaseGetsOneActiveAdminThatCanSignInWithTheSuppliedCredentials() {
         emptyAccountTables()
 
-        bootstrap().onStart(StartupEvent())
+        bootstrap().execute()
 
         assertEquals(1L, repository.getCount())
         assertEquals(UserRole.ADMIN, repository.findByEmail(email)?.role)
@@ -67,8 +66,8 @@ class BootstrapAdminLoginTest {
     fun restartingLeavesTheSingleBootstrapAccount() {
         emptyAccountTables()
 
-        bootstrap().onStart(StartupEvent())
-        bootstrap().onStart(StartupEvent())
+        bootstrap().execute()
+        bootstrap().execute()
 
         assertEquals(1L, repository.getCount())
     }
