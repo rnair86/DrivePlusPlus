@@ -10,6 +10,7 @@ import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTimeout
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
@@ -477,6 +478,38 @@ class InvoiceUseCasesTest {
         assertEquals(existing.id.value, payload["invoiceId"])
         assertEquals(existing.studentId, payload["studentId"])
         assertEquals(existing.dueDate, payload["dueDate"])
+    }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        val useCases =
+            listOf(
+                CreateInvoiceUseCase::class.java,
+                GenerateInvoiceOnEnrollmentUseCase::class.java,
+                RecordPaymentUseCase::class.java,
+                CancelInvoiceUseCase::class.java,
+                ListInvoicesForStudentUseCase::class.java,
+                FindDueReminderInvoicesUseCase::class.java,
+                MarkOverdueInvoicesUseCase::class.java,
+            )
+        val annotations =
+            useCases.flatMap { useCase ->
+                val constructors =
+                    useCase.declaredConstructors.flatMap {
+                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
+                    }
+                val methods =
+                    useCase.declaredMethods.flatMap {
+                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
+                    }
+                (useCase.declaredAnnotations.toList() + constructors + methods)
+                    .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
+            }
+        val frameworkAnnotations =
+            annotations.filter {
+                listOf(" @jakarta.", " @io.quarkus.", " @org.eclipse.microprofile.").any(it::contains)
+            }
+        assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
     }
 
     private fun invoice(

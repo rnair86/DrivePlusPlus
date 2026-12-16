@@ -143,7 +143,7 @@ com.drivingschool.<service>
 └── presentation/rest/{resource,dto}/
 ```
 
-Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, and notification-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
+Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, and payment-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
 
 ### 4.1 identity-service
 

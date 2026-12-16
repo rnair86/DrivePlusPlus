@@ -7,7 +7,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
-import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -24,7 +24,7 @@ data class EnrollmentCreatedEnvelope(
 
 @ApplicationScoped
 class EnrollmentCreatedListener(
-    private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollmentUseCase,
+    private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollment,
 ) {
     private val reader = ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
 

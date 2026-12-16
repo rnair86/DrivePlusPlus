@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoice
+import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
@@ -40,10 +40,10 @@ class PanachePaymentRepositoriesTest {
     lateinit var entityManager: EntityManager
 
     @Inject
-    lateinit var cancel: CancelInvoiceUseCase
+    lateinit var cancel: CancelInvoice
 
     @Inject
-    lateinit var record: RecordPaymentUseCase
+    lateinit var record: RecordPayment
 
     @Test
     @TestTransaction

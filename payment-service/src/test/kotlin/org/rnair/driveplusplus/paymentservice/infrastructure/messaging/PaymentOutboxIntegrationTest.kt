@@ -19,12 +19,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoiceUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
-import org.rnair.driveplusplus.paymentservice.application.usecase.FindDueReminderInvoicesUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoicesUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.FindDueReminderInvoices
+import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
+import org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoices
+import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
 import org.rnair.driveplusplus.paymentservice.infrastructure.repository.PanacheInvoiceRepository
 import java.math.BigDecimal
 import java.time.Duration
@@ -41,15 +41,15 @@ class PaymentOutboxIntegrationTest {
 
     @Inject lateinit var invoices: PanacheInvoiceRepository
 
-    @Inject lateinit var create: CreateInvoiceUseCase
+    @Inject lateinit var create: CreateInvoice
 
-    @Inject lateinit var payments: RecordPaymentUseCase
+    @Inject lateinit var payments: RecordPayment
 
-    @Inject lateinit var reminders: FindDueReminderInvoicesUseCase
+    @Inject lateinit var reminders: FindDueReminderInvoices
 
-    @Inject lateinit var overdue: MarkOverdueInvoicesUseCase
+    @Inject lateinit var overdue: MarkOverdueInvoices
 
-    @Inject lateinit var enrollment: GenerateInvoiceOnEnrollmentUseCase
+    @Inject lateinit var enrollment: GenerateInvoiceOnEnrollment
 
     @Inject lateinit var repository: OutboxRepository
 

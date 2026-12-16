@@ -20,10 +20,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoiceUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoice
+import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.ListInvoicesForStudentUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
@@ -43,7 +43,7 @@ import java.util.UUID
 class InvoiceResourceTest {
     @Test
     fun createsInvoiceAndReturnsCreatedStatus() {
-        val create = mockk<CreateInvoiceUseCase>()
+        val create = mockk<CreateInvoice>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000b201")
         val enrollmentId = UUID.fromString("00000000-0000-0000-0000-00000000b202")
         val dueDate = LocalDate.of(2026, 11, 5)
@@ -70,7 +70,7 @@ class InvoiceResourceTest {
 
     @Test
     fun cancelsInvoiceAndReturnsNoContent() {
-        val cancel = mockk<CancelInvoiceUseCase>()
+        val cancel = mockk<CancelInvoice>()
         val id = UUID.randomUUID()
         every { cancel.execute(InvoiceId(id)) } just runs
 
@@ -81,7 +81,7 @@ class InvoiceResourceTest {
 
     @Test
     fun recordsPaymentAndReturnsCreatedStatus() {
-        val record = mockk<RecordPaymentUseCase>()
+        val record = mockk<RecordPayment>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000b210")
         every { record.execute(any(), any(), any()) } returns
             Payment(PaymentId(UUID.randomUUID()), InvoiceId(id), BigDecimal("25.00"), Instant.parse("2026-10-22T12:00:00Z"), "CARD")
@@ -157,9 +157,9 @@ class InvoiceResourceTest {
         val createRequest = CreateInvoiceRequest(studentId, null, BigDecimal("150.00"), dueDate)
         val paymentRequest = RecordPaymentRequest(BigDecimal("25.00"), "CARD")
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
-            val create = mockk<CreateInvoiceUseCase>()
-            val cancel = mockk<CancelInvoiceUseCase>()
-            val record = mockk<RecordPaymentUseCase>()
+            val create = mockk<CreateInvoice>()
+            val cancel = mockk<CancelInvoice>()
+            val record = mockk<RecordPayment>()
             every { create.execute(any(), any(), any(), any()) } returns invoice(studentId, null, dueDate)
             every { cancel.execute(any()) } just runs
             every { record.execute(any(), any(), any()) } returns
@@ -183,8 +183,8 @@ class InvoiceResourceTest {
 
     @Test
     fun propagatesPaidAndOverpaymentConflicts() {
-        val record = mockk<RecordPaymentUseCase>()
-        val cancel = mockk<CancelInvoiceUseCase>()
+        val record = mockk<RecordPayment>()
+        val cancel = mockk<CancelInvoice>()
         val id = UUID.randomUUID()
         every { record.execute(any(), any(), any()) } throws OverpaymentException(InvoiceId(id))
         every { cancel.execute(any()) } throws InvoiceAlreadyPaidException(InvoiceId(id))
@@ -199,8 +199,8 @@ class InvoiceResourceTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000b230")
         val dueDate = LocalDate.of(2026, 12, 20)
         listOf("0.00", "-1.00", "10.001", "100000000.00").forEach { raw ->
-            val create = mockk<CreateInvoiceUseCase>()
-            val record = mockk<RecordPaymentUseCase>()
+            val create = mockk<CreateInvoice>()
+            val record = mockk<RecordPayment>()
             val api = resource(create = create, record = record)
             assertThrows<InvalidMonetaryAmountException> {
                 api.create(CreateInvoiceRequest(studentId, null, BigDecimal(raw), dueDate))
@@ -214,10 +214,10 @@ class InvoiceResourceTest {
     }
 
     private fun resource(
-        create: CreateInvoiceUseCase = mockk(),
+        create: CreateInvoice = mockk(),
         list: ListInvoicesForStudentUseCase = mockk(),
-        cancel: CancelInvoiceUseCase = mockk(),
-        record: RecordPaymentUseCase = mockk(),
+        cancel: CancelInvoice = mockk(),
+        record: RecordPayment = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = InvoiceResource(create, list, cancel, record, identity)
 

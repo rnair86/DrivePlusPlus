@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
+import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
 import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
@@ -21,7 +22,7 @@ import java.util.UUID
 class EnrollmentCreatedListenerTest {
     @Test
     fun forwardsEnrollmentPayloadToInvoiceGeneration() {
-        val generate = mockk<GenerateInvoiceOnEnrollmentUseCase>()
+        val generate = mockk<GenerateInvoiceOnEnrollment>()
         val payload =
             EnrollmentCreatedPayload(
                 enrollmentId = UUID.randomUUID(),
@@ -48,7 +49,7 @@ class EnrollmentCreatedListenerTest {
 
     @Test
     fun forwardsAReplayedEnrollmentInsteadOfDroppingIt() {
-        val generate = mockk<GenerateInvoiceOnEnrollmentUseCase>()
+        val generate = mockk<GenerateInvoiceOnEnrollment>()
         val payload =
             EnrollmentCreatedPayload(
                 enrollmentId = UUID.randomUUID(),
@@ -77,7 +78,7 @@ class EnrollmentCreatedListenerTest {
 
     @Test
     fun readsTheCoursePriceFromTheMessageBytes() {
-        val generate = mockk<GenerateInvoiceOnEnrollmentUseCase>()
+        val generate = mockk<GenerateInvoiceOnEnrollment>()
         val captured = slot<EnrollmentCreatedPayload>()
         every { generate.execute(capture(captured)) } just runs
         EnrollmentCreatedListener(generate).onMessage(enrollmentBody("10.10").toByteArray())
