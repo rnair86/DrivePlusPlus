@@ -32,4 +32,4 @@
   - [x] Run `:test-service:test` (68 tests, 0 failures after self-review fixes) and `:test-service:spotlessCheck`; no migration added, so no local image rebuild is required by the Flyway rule
   - [x] Collect prove-it-works evidence for every acceptance criterion
   - [x] Self-review, then external Codex review until clean
-  - [ ] Commit, push, open PR against `main`, link DPP-38
+  - [x] Commit, push, open PR against `main`, link DPP-38 (PR #55; ticket moves to Done after merge)
