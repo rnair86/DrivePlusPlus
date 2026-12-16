@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatchUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
@@ -36,7 +36,7 @@ import java.util.UUID
 class BatchResourceTest {
     @Test
     fun createsBatchAndReturnsCreatedStatus() {
-        val create = mockk<CreateClassBatchUseCase>()
+        val create = mockk<CreateClassBatch>()
         val courseId = UUID.fromString("00000000-0000-0000-0000-000000007001")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000007002")
         val request =
@@ -160,7 +160,7 @@ class BatchResourceTest {
         val rescheduleRequest =
             RescheduleSessionRequest(LocalDate.of(2026, 11, 10), LocalTime.of(13, 0), LocalTime.of(15, 0))
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
-            val create = mockk<CreateClassBatchUseCase>()
+            val create = mockk<CreateClassBatch>()
             val schedule = mockk<ScheduleSessionUseCase>()
             val reschedule = mockk<RescheduleSessionUseCase>()
             val cancel = mockk<CancelSessionUseCase>()
@@ -184,7 +184,7 @@ class BatchResourceTest {
     }
 
     private fun resource(
-        create: CreateClassBatchUseCase = mockk(),
+        create: CreateClassBatch = mockk(),
         list: ListBatchesUseCase = mockk(),
         listSessions: ListSessionsForBatchUseCase = mockk(),
         schedule: ScheduleSessionUseCase = mockk(),

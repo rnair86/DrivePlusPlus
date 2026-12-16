@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatchUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
@@ -53,7 +53,7 @@ class CourseOutboxIntegrationTest {
 
     @Inject lateinit var batches: ClassBatchRepository
 
-    @Inject lateinit var createBatch: CreateClassBatchUseCase
+    @Inject lateinit var createBatch: CreateClassBatch
 
     @Inject lateinit var enroll: EnrollStudentUseCase
 
@@ -280,7 +280,7 @@ class CourseOutboxIntegrationTest {
             CONTRACT_BATCH
         }
         committed { enroll.execute(CONTRACT_STUDENT, BatchId(CONTRACT_BATCH)).id.value }
-        // CreateClassBatchUseCase assigns a random id. The fixture batch id is fixed, so the row is saved directly.
+        // CreateClassBatch assigns a random id. The fixture batch id is fixed, so the row is saved directly.
         purgeCourseQueue()
         val sessionId =
             committed {

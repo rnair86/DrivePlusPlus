@@ -15,7 +15,7 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatchUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
@@ -35,7 +35,7 @@ import java.util.UUID
 
 @Path("/api/v1/batches")
 class BatchResource(
-    private val createClassBatchUseCase: CreateClassBatchUseCase,
+    private val createClassBatchUseCase: CreateClassBatch,
     private val listBatchesUseCase: ListBatchesUseCase,
     private val listSessionsForBatchUseCase: ListSessionsForBatchUseCase,
     private val scheduleSessionUseCase: ScheduleSessionUseCase,
