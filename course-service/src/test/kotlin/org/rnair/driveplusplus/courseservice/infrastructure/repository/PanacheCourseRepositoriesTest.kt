@@ -14,7 +14,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.CancelSessionUs
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSessionUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSessionUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourseUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
@@ -41,7 +41,7 @@ import java.util.concurrent.TimeUnit
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class PanacheCourseRepositoriesTest {
     @Inject
-    lateinit var updateCourse: UpdateCourseUseCase
+    lateinit var updateCourse: UpdateCourse
 
     @Inject
     lateinit var enroll: EnrollStudentUseCase
