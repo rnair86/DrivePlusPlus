@@ -516,16 +516,16 @@ class InvoiceUseCasesTest {
 
     @Test
     fun coreAndApplicationSourcesImportNoFrameworkPackages() {
-        val forbidden = Regex("""^import (jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
+        val forbidden = Regex("""^\s*import\s+(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
         val offending =
             listOf("core", "application").flatMap { layer ->
-                Files.walk(Path.of("src/main/kotlin/org/rnair/driveplusplus/paymentservice", layer)).use { paths ->
-                    paths
-                        .filter { it.toString().endsWith(".kt") }
-                        .toList()
-                        .flatMap { file ->
-                            Files.readAllLines(file).filter(forbidden::containsMatchIn).map { "$file: $it" }
-                        }
+                val files =
+                    Files.walk(Path.of("src/main/kotlin/org/rnair/driveplusplus/paymentservice", layer)).use { paths ->
+                        paths.filter { it.toString().endsWith(".kt") }.toList()
+                    }
+                assertTrue(files.isNotEmpty(), "no Kotlin sources found in $layer")
+                files.flatMap { file ->
+                    Files.readAllLines(file).filter(forbidden::containsMatchIn).map { "$file: $it" }
                 }
             }
         assertTrue(offending.isEmpty(), "framework imports found: $offending")
