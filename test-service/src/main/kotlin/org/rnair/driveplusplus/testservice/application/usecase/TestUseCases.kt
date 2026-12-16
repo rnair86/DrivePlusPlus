@@ -127,19 +127,20 @@ class RecordTestResultUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    // callerSubject/isAdmin are derived by the REST adapter from the verified JWT (admin = ADMIN role present);
-    // a non-admin caller must be the locked row's assigned examiner.
+    // requiredExaminerId is derived by the REST adapter from the verified JWT: null imposes no assignment
+    // constraint (admin), otherwise it is the caller's canonical subject id and must equal the locked row's examiner.
     @Transactional
     fun execute(
         id: TestScheduleId,
         result: TestResult,
         notes: String?,
-        callerSubject: String?,
-        isAdmin: Boolean,
+        requiredExaminerId: UUID?,
     ) {
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         // Re-verify against the locked row: the adapter's read is unlocked and may be stale.
-        if (!isAdmin && !existing.isAssignedTo(callerSubject)) throw TestInstructorNotAssignedException(id)
+        if (requiredExaminerId != null && existing.examinerOrInstructorId != requiredExaminerId) {
+            throw TestInstructorNotAssignedException(id)
+        }
         rejectClosed(existing)
         testScheduleRepository.recordResult(id, result, notes)
         eventPublisher.publish(

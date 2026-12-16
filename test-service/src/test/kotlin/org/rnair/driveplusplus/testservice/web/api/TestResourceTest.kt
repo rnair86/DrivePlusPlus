@@ -171,14 +171,14 @@ class TestResourceTest {
         val adminSubject = UUID.randomUUID().toString()
         every { get.execute(TestScheduleId(id)) } returns
             test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
-        every { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) } just runs
+        every { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", null) } just runs
 
         val response =
             resource(record = record, get = get, identity = identity(setOf("ADMIN"), adminSubject))
                 .recordResult(id, RecordTestResultRequest(TestResult.PASS, "Clean run"))
 
         assertEquals(204, response.status)
-        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) }
+        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", null) }
     }
 
     @Test
@@ -192,7 +192,7 @@ class TestResourceTest {
         val stored = test(studentId, examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
         val request = RecordTestResultRequest(TestResult.PASS, "Clean run")
         every { get.execute(TestScheduleId(id)) } returns stored
-        every { record.execute(any(), any(), any(), any(), any()) } just runs
+        every { record.execute(any(), any(), any(), any()) } just runs
         val adminSubject = UUID.randomUUID().toString()
 
         assertEquals(
@@ -226,8 +226,8 @@ class TestResourceTest {
                 .status,
         )
 
-        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", examinerId.toString(), false) }
-        verify(exactly = 2) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) }
+        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", examinerId) }
+        verify(exactly = 2) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", null) }
     }
 
     @Test
@@ -248,7 +248,7 @@ class TestResourceTest {
         }
 
         verify(exactly = 0) { get.execute(any()) }
-        verify(exactly = 0) { record.execute(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
     }
 
     @Test
@@ -268,7 +268,7 @@ class TestResourceTest {
                 .recordResult(id, request)
         }
 
-        verify(exactly = 0) { record.execute(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
     }
 
     @Test
@@ -280,14 +280,14 @@ class TestResourceTest {
         val request = RecordTestResultRequest(TestResult.PASS, null)
         every { get.execute(TestScheduleId(id)) } returns
             test(UUID.randomUUID(), examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
-        every { record.execute(any(), any(), any(), any(), any()) } throws TestInstructorNotAssignedException(TestScheduleId(id))
+        every { record.execute(any(), any(), any(), any()) } throws TestInstructorNotAssignedException(TestScheduleId(id))
 
         assertThrows<ForbiddenException> {
             resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
                 .recordResult(id, request)
         }
 
-        every { record.execute(any(), any(), any(), any(), any()) } throws TestScheduleNotFoundException(TestScheduleId(id))
+        every { record.execute(any(), any(), any(), any()) } throws TestScheduleNotFoundException(TestScheduleId(id))
         assertThrows<TestScheduleNotFoundException> {
             resource(record = record, get = get, identity = identity(setOf("ADMIN"), examinerId.toString()))
                 .recordResult(id, request)
@@ -296,6 +296,26 @@ class TestResourceTest {
             resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), examinerId.toString()))
                 .recordResult(id, request)
         }
+    }
+
+    @Test
+    fun anInstructorWithoutACanonicalSubjectIsDeniedBeforeRecording() {
+        val record = mockk<RecordTestResultUseCase>()
+        val get = mockk<GetTestScheduleUseCase>()
+        val id = UUID.fromString("00000000-0000-0000-0000-00000000a301")
+        val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a302")
+        val request = RecordTestResultRequest(TestResult.PASS, null)
+        every { get.execute(TestScheduleId(id)) } returns
+            test(UUID.randomUUID(), examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
+
+        listOf(null, examinerId.toString().uppercase()).forEach { subject ->
+            assertThrows<ForbiddenException> {
+                resource(record = record, get = get, identity = identity(setOf("INSTRUCTOR"), subject))
+                    .recordResult(id, request)
+            }
+        }
+
+        verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
     }
 
     private fun resource(

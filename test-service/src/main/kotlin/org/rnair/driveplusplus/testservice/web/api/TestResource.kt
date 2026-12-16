@@ -106,8 +106,7 @@ class TestResource(
                 testId,
                 request.result,
                 request.notes,
-                subject(),
-                "ADMIN" in securityIdentity.roles,
+                requiredExaminerId(),
             )
         } catch (denied: TestInstructorNotAssignedException) {
             throw ForbiddenException()
@@ -149,4 +148,13 @@ class TestResource(
     }
 
     private fun subject(): String? = (securityIdentity.principal as? JsonWebToken)?.subject
+
+    /** Admins impose no assignment constraint; anyone else must present the canonical subject id text. */
+    private fun requiredExaminerId(): UUID? {
+        if ("ADMIN" in securityIdentity.roles) return null
+        val subject = subject() ?: throw ForbiddenException()
+        val parsed = runCatching { UUID.fromString(subject) }.getOrNull()
+        if (parsed == null || parsed.toString() != subject) throw ForbiddenException()
+        return parsed
+    }
 }

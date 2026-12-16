@@ -15,11 +15,9 @@ import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
 import org.rnair.driveplusplus.testservice.core.models.TestType
 import org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
+import org.rnair.driveplusplus.testservice.infrastructure.raceFirstCommitWins
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 class PanacheTestScheduleRepositoryTest {
@@ -110,41 +108,29 @@ class PanacheTestScheduleRepositoryTest {
             QuarkusTransaction
                 .requiringNew()
                 .call { PanacheTestScheduleRepository().save(schedule(Instant.now().plusSeconds(3600))) }
-        val locked = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val executor = Executors.newFixedThreadPool(2)
-        var holderPid = 0
-        try {
-            val holder =
-                executor.submit {
-                    QuarkusTransaction.requiringNew().run {
-                        val repo = PanacheTestScheduleRepository()
-                        repo.lockByTestScheduleId(saved.id)
-                        repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
-                        holderPid =
-                            (repo.getEntityManager().createNativeQuery("SELECT pg_backend_pid()").singleResult as Number).toInt()
-                        locked.countDown()
-                        check(release.await(20, TimeUnit.SECONDS)) { "holder was never released" }
-                    }
-                }
-            assertTrue(locked.await(20, TimeUnit.SECONDS))
-            val competitor =
-                executor.submit<TestSchedule?> {
-                    QuarkusTransaction.requiringNew().call { PanacheTestScheduleRepository().lockByTestScheduleId(saved.id) }
-                }
-            awaitBlockedBy(holderPid)
-            release.countDown()
-            holder.get(20, TimeUnit.SECONDS)
-            assertEquals(TestScheduleStatus.CANCELLED, competitor.get(20, TimeUnit.SECONDS)?.status)
-        } finally {
-            release.countDown()
-            executor.shutdownNow()
-        }
+
+        val seen =
+            raceFirstCommitWins(
+                first = {
+                    val repo = PanacheTestScheduleRepository()
+                    repo.lockByTestScheduleId(saved.id)
+                    repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
+                },
+                second = { PanacheTestScheduleRepository().lockByTestScheduleId(saved.id) },
+                backendPid = {
+                    val query =
+                        PanacheTestScheduleRepository().getEntityManager().createNativeQuery("SELECT pg_backend_pid()")
+                    (query.singleResult as Number).toInt()
+                },
+                awaitBlocked = { awaitBlockedBy(it) },
+            )
+
+        assertEquals(TestScheduleStatus.CANCELLED, seen.getOrThrow()?.status)
     }
 
     /** Must run inside its own transaction, so it names the connection blocked on the holder. */
     private fun awaitBlockedBy(holderPid: Int) {
-        awaitBlockedBy(holderPid) {
+        awaitBlockedBy {
             QuarkusTransaction.requiringNew().call {
                 val query =
                     PanacheTestScheduleRepository()

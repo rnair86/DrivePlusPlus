@@ -266,7 +266,7 @@ class TestUseCasesTest {
         every { repo.recordResult(existing.id, TestResult.PASS, "Clean run") } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
-        RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, "Clean run", null, true)
+        RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, "Clean run", null)
 
         assertEquals("test.result.published", envelope.captured.eventType)
         @Suppress("UNCHECKED_CAST")
@@ -284,7 +284,7 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCompletedException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null, null, true)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null, null)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -298,7 +298,7 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCancelledException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null, true)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -316,7 +316,7 @@ class TestUseCasesTest {
         RecordTestResultUseCase(
             repo,
             publisher,
-        ).execute(existing.id, TestResult.PASS, null, existing.examinerOrInstructorId.toString(), false)
+        ).execute(existing.id, TestResult.PASS, null, existing.examinerOrInstructorId)
 
         verify(exactly = 1) { repo.recordResult(existing.id, TestResult.PASS, null) }
         verify(exactly = 1) { publisher.publish(any()) }
@@ -330,7 +330,7 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestInstructorNotAssignedException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID())
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -338,47 +338,28 @@ class TestUseCasesTest {
 
     @Test
     fun throwsWhenRecordingAResultAsAnInstructorForATestWithNoAssignedExaminer() {
+        val assigned = schedule().examinerOrInstructorId
         val existing = schedule().copy(examinerOrInstructorId = null)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestInstructorNotAssignedException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null, false)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, assigned)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
     }
 
     @Test
-    fun throwsWhenTheInstructorSubjectIsNotTheCanonicalExaminerId() {
-        val existing = schedule()
-        val repo = mockk<TestScheduleRepository>()
-        val publisher = mockk<DomainEventPublisher>()
-        every { repo.lockByTestScheduleId(existing.id) } returns existing
-
-        assertThrows<TestInstructorNotAssignedException> {
-            RecordTestResultUseCase(repo, publisher).execute(
-                existing.id,
-                TestResult.PASS,
-                null,
-                existing.examinerOrInstructorId.toString().uppercase(),
-                false,
-            )
-        }
-        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
-        verify(exactly = 0) { publisher.publish(any()) }
-    }
-
-    @Test
-    fun throwsForbiddenBeforeTheClosedStateCheckForAWrongInstructor() {
+    fun throwsNotAssignedBeforeTheClosedStateCheckForAWrongInstructor() {
         val existing = schedule(status = TestScheduleStatus.COMPLETED)
         val repo = mockk<TestScheduleRepository>()
         val publisher = mockk<DomainEventPublisher>()
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestInstructorNotAssignedException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID())
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -392,7 +373,7 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(id) } returns null
 
         assertThrows<TestScheduleNotFoundException> {
-            RecordTestResultUseCase(repo, publisher).execute(id, TestResult.PASS, null, null, true)
+            RecordTestResultUseCase(repo, publisher).execute(id, TestResult.PASS, null, null)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
