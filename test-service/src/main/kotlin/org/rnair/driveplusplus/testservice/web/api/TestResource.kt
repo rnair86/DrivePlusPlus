@@ -19,6 +19,7 @@ import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStude
 import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
+import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
@@ -98,15 +99,21 @@ class TestResource(
     ): Response {
         if ("ADMIN" !in securityIdentity.roles && "INSTRUCTOR" !in securityIdentity.roles) throw ForbiddenException()
         val testId = TestScheduleId(id)
-        val existing =
-            try {
-                getTestScheduleUseCase.execute(testId)
-            } catch (missing: TestScheduleNotFoundException) {
-                if ("ADMIN" in securityIdentity.roles) throw missing
-                throw ForbiddenException()
-            }
-        requireCanRecord(existing)
-        recordTestResultUseCase.execute(testId, request.result, request.notes)
+        try {
+            val existing = getTestScheduleUseCase.execute(testId)
+            requireCanRecord(existing)
+            recordTestResultUseCase.execute(
+                testId,
+                request.result,
+                request.notes,
+                requiredExaminerId(),
+            )
+        } catch (denied: TestInstructorNotAssignedException) {
+            throw ForbiddenException()
+        } catch (missing: TestScheduleNotFoundException) {
+            if ("ADMIN" in securityIdentity.roles) throw missing
+            throw ForbiddenException()
+        }
         return Response.noContent().build()
     }
 
@@ -130,16 +137,24 @@ class TestResource(
 
     private fun requireOwnStudentOrAdmin(studentId: UUID) {
         if ("ADMIN" in securityIdentity.roles) return
-        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
-        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || subject != studentId.toString()) {
+        if ("STUDENT" !in securityIdentity.roles || "INSTRUCTOR" in securityIdentity.roles || subject() != studentId.toString()) {
             throw ForbiddenException()
         }
     }
 
     private fun requireCanRecord(test: TestSchedule) {
         if ("ADMIN" in securityIdentity.roles) return
-        val subject = (securityIdentity.principal as? JsonWebToken)?.subject
-        val examiner = test.examinerOrInstructorId?.toString()
-        if ("INSTRUCTOR" !in securityIdentity.roles || examiner == null || subject != examiner) throw ForbiddenException()
+        if ("INSTRUCTOR" !in securityIdentity.roles || !test.isAssignedTo(subject())) throw ForbiddenException()
+    }
+
+    private fun subject(): String? = (securityIdentity.principal as? JsonWebToken)?.subject
+
+    /** Admins impose no assignment constraint; anyone else must present the canonical subject id text. */
+    private fun requiredExaminerId(): UUID? {
+        if ("ADMIN" in securityIdentity.roles) return null
+        val subject = subject() ?: throw ForbiddenException()
+        val parsed = runCatching { UUID.fromString(subject) }.getOrNull()
+        if (parsed == null || parsed.toString() != subject) throw ForbiddenException()
+        return parsed
     }
 }

@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.testservice.infrastructure.repository
 
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,6 +14,8 @@ import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleStatus
 import org.rnair.driveplusplus.testservice.core.models.TestType
+import org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
+import org.rnair.driveplusplus.testservice.infrastructure.raceFirstCommitWins
 import java.time.Instant
 import java.util.UUID
 
@@ -97,6 +100,46 @@ class PanacheTestScheduleRepositoryTest {
         repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
 
         assertEquals(TestScheduleStatus.CANCELLED, repo.lockByTestScheduleId(saved.id)?.status)
+    }
+
+    @Test
+    fun theLockedReadInAnotherTransactionWaitsAndThenSeesTheCommittedStatus() {
+        val saved =
+            QuarkusTransaction
+                .requiringNew()
+                .call { PanacheTestScheduleRepository().save(schedule(Instant.now().plusSeconds(3600))) }
+
+        val seen =
+            raceFirstCommitWins(
+                first = {
+                    val repo = PanacheTestScheduleRepository()
+                    repo.lockByTestScheduleId(saved.id)
+                    repo.updateStatus(saved.id, TestScheduleStatus.CANCELLED)
+                },
+                second = { PanacheTestScheduleRepository().lockByTestScheduleId(saved.id) },
+                backendPid = {
+                    val query =
+                        PanacheTestScheduleRepository().getEntityManager().createNativeQuery("SELECT pg_backend_pid()")
+                    (query.singleResult as Number).toInt()
+                },
+                awaitBlocked = { awaitBlockedBy(it) },
+            )
+
+        assertEquals(TestScheduleStatus.CANCELLED, seen.getOrThrow()?.status)
+    }
+
+    /** Must run inside its own transaction, so it names the connection blocked on the holder. */
+    private fun awaitBlockedBy(holderPid: Int) {
+        awaitBlockedBy {
+            QuarkusTransaction.requiringNew().call {
+                val query =
+                    PanacheTestScheduleRepository()
+                        .getEntityManager()
+                        .createNativeQuery("SELECT count(*) FROM pg_stat_activity WHERE ?1 = ANY(pg_blocking_pids(pid))")
+                        .setParameter(1, holderPid)
+                (query.singleResult as Number).toInt()
+            }
+        }
     }
 
     @Test
