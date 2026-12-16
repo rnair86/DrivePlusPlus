@@ -37,6 +37,7 @@
   - [x] Run `docker compose -f local/docker-compose.infrastructure.yml up -d` and `.\gradlew.bat :notification-service:test` (171 tests, 0 failures, 0 errors, 0 skipped)
   - [x] Run `.\gradlew.bat :notification-service:spotlessCheck` (passes)
   - [x] Update `docs/system-design/driving-school-system-design.md` adapter-layout note to include notification-service
-  - [ ] Collect evidence for each acceptance criterion
-  - [ ] Self-review, then Codex external review until clean
+  - [x] Collect evidence for each acceptance criterion (`prove-it-works` table, kept outside the repo)
+  - [x] Self-review (single pass, Medium level): no Critical or Required findings
+  - [x] Codex external review (`gpt-6.3-astra`, high effort) on `5755d70`: Approve. CX1 (Nit, regression): the guard missed constructor and parameter annotations and the MicroProfile namespace. Fixed and proven by a negative check (`@Inject` on a constructor fails the guard). CX2 (FYI, pre-existing): provider send runs inside the owned-claim `REQUIRES_NEW` lock, kept as-is; recorded in PR Review Notes as a follow-up
   - [ ] Push, open PR against `main`, link DPP-42

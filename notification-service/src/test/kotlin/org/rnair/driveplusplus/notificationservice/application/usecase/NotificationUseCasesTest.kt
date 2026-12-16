@@ -1812,10 +1812,19 @@ class NotificationUseCasesTest {
             )
         val annotations =
             useCases.flatMap { useCase ->
-                (useCase.declaredAnnotations.toList() + useCase.declaredMethods.flatMap { it.declaredAnnotations.toList() })
+                val constructors =
+                    useCase.declaredConstructors.flatMap {
+                        it.declaredAnnotations.toList() +
+                            it.parameterAnnotations.flatten()
+                    }
+                val methods = useCase.declaredMethods.flatMap { it.declaredAnnotations.toList() + it.parameterAnnotations.flatten() }
+                (useCase.declaredAnnotations.toList() + constructors + methods)
                     .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
             }
-        val frameworkAnnotations = annotations.filter { it.contains(" @jakarta.") || it.contains(" @io.quarkus.") }
+        val frameworkAnnotations =
+            annotations.filter {
+                listOf(" @jakarta.", " @io.quarkus.", " @org.eclipse.microprofile.").any(it::contains)
+            }
 
         assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
     }
