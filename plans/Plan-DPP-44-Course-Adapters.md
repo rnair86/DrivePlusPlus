@@ -37,6 +37,6 @@
   - [x] Guard tests and system design note
   - [x] Full `:course-service:test` and `spotlessCheck`
   - [x] Prove it works (live run of the built service in a throwaway schema)
-  - [ ] Self-review (review-diff)
+  - [x] Self-review (review-diff, High): Approve at 7ce3a9a
   - [ ] External review (Codex)
   - [ ] Publish evidence and open PR
