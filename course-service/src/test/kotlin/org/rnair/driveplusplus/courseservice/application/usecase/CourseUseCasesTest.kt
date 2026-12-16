@@ -144,8 +144,8 @@ class CourseUseCasesTest {
     }
 
     @Test
-    fun coreAndApplicationSourcesImportNoFrameworkPackages() {
-        val forbidden = Regex("""^\s*import\s+(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
+    fun coreAndApplicationSourcesReferenceNoFrameworkPackages() {
+        val forbidden = Regex("""\b(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
         val offending =
             listOf("core", "application").flatMap { layer ->
                 val files =
@@ -157,7 +157,7 @@ class CourseUseCasesTest {
                     Files.readAllLines(file).filter(forbidden::containsMatchIn).map { "$file: $it" }
                 }
             }
-        assertTrue(offending.isEmpty(), "framework imports found: $offending")
+        assertTrue(offending.isEmpty(), "framework references found: $offending")
     }
 
     private fun course(id: CourseId) =

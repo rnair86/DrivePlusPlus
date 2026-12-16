@@ -40,8 +40,8 @@ class EnrollStudentUseCase(
     private val batchRepository: ClassBatchRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : EnrollStudent {
+    override fun execute(
         studentId: UUID,
         batchId: BatchId,
     ): Enrollment {
@@ -79,8 +79,8 @@ interface WithdrawEnrollment {
 class WithdrawEnrollmentUseCase(
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(enrollmentId: EnrollmentId) {
+) : WithdrawEnrollment {
+    override fun execute(enrollmentId: EnrollmentId) {
         val enrollment = enrollmentRepository.findByEnrollmentId(enrollmentId) ?: throw EnrollmentNotFoundException(enrollmentId)
         enrollmentRepository.updateStatus(enrollmentId, EnrollmentStatus.WITHDRAWN)
         eventPublisher.publish(

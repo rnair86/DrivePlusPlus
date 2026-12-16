@@ -35,8 +35,8 @@ class CreateClassBatchUseCase(
     private val courseRepository: CourseRepository,
     private val batchRepository: ClassBatchRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : CreateClassBatch {
+    override fun execute(
         courseId: CourseId,
         instructorId: UUID,
         startDate: LocalDate,

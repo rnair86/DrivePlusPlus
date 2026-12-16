@@ -43,8 +43,8 @@ class ScheduleSessionUseCase(
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : ScheduleSession {
+    override fun execute(
         batchId: BatchId,
         date: LocalDate,
         start: LocalTime,
@@ -111,8 +111,8 @@ class RescheduleSessionUseCase(
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : RescheduleSession {
+    override fun execute(
         batchId: BatchId,
         sessionId: SessionId,
         newDate: LocalDate,
@@ -169,8 +169,8 @@ class CancelSessionUseCase(
     private val sessionRepository: ClassSessionRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : CancelSession {
+    override fun execute(
         batchId: BatchId,
         sessionId: SessionId,
     ) {

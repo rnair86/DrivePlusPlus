@@ -23,8 +23,8 @@ interface CreateCourse {
 
 class CreateCourseUseCase(
     private val repo: CourseRepository,
-) {
-    fun execute(cmd: CreateCourseCommand): Course =
+) : CreateCourse {
+    override fun execute(cmd: CreateCourseCommand): Course =
         repo.save(Course(CourseId(UUID.randomUUID()), cmd.title, cmd.description, cmd.courseType, cmd.durationHours, cmd.price))
 }
 
@@ -50,8 +50,8 @@ interface UpdateCourse {
 
 class UpdateCourseUseCase(
     private val repo: CourseRepository,
-) {
-    fun execute(course: Course): Course {
+) : UpdateCourse {
+    override fun execute(course: Course): Course {
         repo.findByCourseIdForUpdate(course.id)
         return repo.save(course)
     }
