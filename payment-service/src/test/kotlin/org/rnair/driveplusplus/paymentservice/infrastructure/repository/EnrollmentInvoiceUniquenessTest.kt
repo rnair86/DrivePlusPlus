@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
-import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
@@ -27,7 +27,7 @@ class EnrollmentInvoiceUniquenessTest {
     lateinit var dataSource: AgroalDataSource
 
     @Inject
-    lateinit var generate: GenerateInvoiceOnEnrollmentUseCase
+    lateinit var generate: GenerateInvoiceOnEnrollment
 
     @Inject
     lateinit var entityManager: EntityManager

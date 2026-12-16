@@ -10,6 +10,7 @@ import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTimeout
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
@@ -26,6 +27,8 @@ import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
 import org.rnair.driveplusplus.paymentservice.core.repository.InvoiceRepository
 import org.rnair.driveplusplus.paymentservice.core.repository.PaymentRepository
 import java.math.BigDecimal
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Duration
 import java.time.LocalDate
 import java.util.UUID
@@ -477,6 +480,55 @@ class InvoiceUseCasesTest {
         assertEquals(existing.id.value, payload["invoiceId"])
         assertEquals(existing.studentId, payload["studentId"])
         assertEquals(existing.dueDate, payload["dueDate"])
+    }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        val useCases =
+            listOf(
+                CreateInvoiceUseCase::class.java,
+                GenerateInvoiceOnEnrollmentUseCase::class.java,
+                RecordPaymentUseCase::class.java,
+                CancelInvoiceUseCase::class.java,
+                ListInvoicesForStudentUseCase::class.java,
+                FindDueReminderInvoicesUseCase::class.java,
+                MarkOverdueInvoicesUseCase::class.java,
+            )
+        val annotations =
+            useCases.flatMap { useCase ->
+                val constructors =
+                    useCase.declaredConstructors.flatMap {
+                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
+                    }
+                val methods =
+                    useCase.declaredMethods.flatMap {
+                        it.declaredAnnotations.toList() + it.parameterAnnotations.flatten()
+                    }
+                (useCase.declaredAnnotations.toList() + constructors + methods)
+                    .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
+            }
+        val frameworkAnnotations =
+            annotations.filter {
+                listOf(" @jakarta.", " @io.quarkus.", " @org.eclipse.microprofile.").any(it::contains)
+            }
+        assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
+    }
+
+    @Test
+    fun coreAndApplicationSourcesImportNoFrameworkPackages() {
+        val forbidden = Regex("""^\s*import\s+(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye)\.""")
+        val offending =
+            listOf("core", "application").flatMap { layer ->
+                val files =
+                    Files.walk(Path.of("src/main/kotlin/org/rnair/driveplusplus/paymentservice", layer)).use { paths ->
+                        paths.filter { it.toString().endsWith(".kt") }.toList()
+                    }
+                assertTrue(files.isNotEmpty(), "no Kotlin sources found in $layer")
+                files.flatMap { file ->
+                    Files.readAllLines(file).filter(forbidden::containsMatchIn).map { "$file: $it" }
+                }
+            }
+        assertTrue(offending.isEmpty(), "framework imports found: $offending")
     }
 
     private fun invoice(

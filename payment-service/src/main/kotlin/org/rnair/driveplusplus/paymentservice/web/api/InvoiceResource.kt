@@ -12,10 +12,10 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoiceUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoiceUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoice
+import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.ListInvoicesForStudentUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPaymentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.Payment
@@ -27,10 +27,10 @@ import java.util.UUID
 
 @Path("/api/v1/invoices")
 class InvoiceResource(
-    private val createInvoiceUseCase: CreateInvoiceUseCase,
+    private val createInvoiceUseCase: CreateInvoice,
     private val listInvoicesForStudentUseCase: ListInvoicesForStudentUseCase,
-    private val cancelInvoiceUseCase: CancelInvoiceUseCase,
-    private val recordPaymentUseCase: RecordPaymentUseCase,
+    private val cancelInvoiceUseCase: CancelInvoice,
+    private val recordPaymentUseCase: RecordPayment,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST

@@ -3,13 +3,13 @@ package org.rnair.driveplusplus.paymentservice.infrastructure.scheduling
 import io.quarkus.scheduler.Scheduled
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.enterprise.context.ApplicationScoped
-import org.rnair.driveplusplus.paymentservice.application.usecase.FindDueReminderInvoicesUseCase
-import org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoicesUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.FindDueReminderInvoices
+import org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoices
 
 @ApplicationScoped
 class PaymentReminderJob(
-    private val findDueReminderInvoicesUseCase: FindDueReminderInvoicesUseCase,
-    private val markOverdueInvoicesUseCase: MarkOverdueInvoicesUseCase,
+    private val findDueReminderInvoicesUseCase: FindDueReminderInvoices,
+    private val markOverdueInvoicesUseCase: MarkOverdueInvoices,
 ) {
     @Scheduled(every = "1h")
     @RunOnVirtualThread

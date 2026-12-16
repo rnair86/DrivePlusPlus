@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.paymentservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
@@ -52,13 +50,44 @@ data class PaymentReminderDuePayload(
     val dueDate: LocalDate,
 )
 
-@ApplicationScoped
+interface CreateInvoice {
+    fun execute(
+        studentId: UUID,
+        enrollmentId: UUID?,
+        amount: BigDecimal,
+        dueDate: LocalDate,
+    ): Invoice
+}
+
+interface GenerateInvoiceOnEnrollment {
+    fun execute(payload: EnrollmentCreatedPayload)
+}
+
+interface RecordPayment {
+    fun execute(
+        invoiceId: InvoiceId,
+        amount: BigDecimal,
+        method: String,
+    ): Payment
+}
+
+interface CancelInvoice {
+    fun execute(id: InvoiceId)
+}
+
+interface FindDueReminderInvoices {
+    fun execute()
+}
+
+interface MarkOverdueInvoices {
+    fun execute()
+}
+
 class CreateInvoiceUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : CreateInvoice {
+    override fun execute(
         studentId: UUID,
         enrollmentId: UUID?,
         amount: BigDecimal,
@@ -82,13 +111,11 @@ class CreateInvoiceUseCase(
     }
 }
 
-@ApplicationScoped
 class GenerateInvoiceOnEnrollmentUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(payload: EnrollmentCreatedPayload) {
+) : GenerateInvoiceOnEnrollment {
+    override fun execute(payload: EnrollmentCreatedPayload) {
         val cents = MonetaryAmount.enrollmentPrice(payload.coursePrice) ?: return
         val dueDate = LocalDate.now().plusDays(14)
         val invoice =
@@ -110,14 +137,12 @@ class GenerateInvoiceOnEnrollmentUseCase(
     }
 }
 
-@ApplicationScoped
 class RecordPaymentUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val paymentRepository: PaymentRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : RecordPayment {
+    override fun execute(
         invoiceId: InvoiceId,
         amount: BigDecimal,
         method: String,
@@ -145,13 +170,11 @@ class RecordPaymentUseCase(
     }
 }
 
-@ApplicationScoped
 class CancelInvoiceUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val paymentRepository: PaymentRepository,
-) {
-    @Transactional
-    fun execute(id: InvoiceId) {
+) : CancelInvoice {
+    override fun execute(id: InvoiceId) {
         val invoice = invoiceRepository.findByIdForUpdate(id) ?: throw InvoiceNotFoundException(id)
         if (invoice.status == InvoiceStatus.PAID) throw InvoiceAlreadyPaidException(id)
         if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(id)
@@ -160,20 +183,17 @@ class CancelInvoiceUseCase(
     }
 }
 
-@ApplicationScoped
 class ListInvoicesForStudentUseCase(
     private val repo: InvoiceRepository,
 ) {
     fun execute(studentId: UUID): List<Invoice> = repo.listByStudent(studentId)
 }
 
-@ApplicationScoped
 class FindDueReminderInvoicesUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute() {
+) : FindDueReminderInvoices {
+    override fun execute() {
         invoiceRepository.claimDueReminders(withinDays = 3).forEach { invoice ->
             eventPublisher.publish(
                 EventEnvelope(
@@ -186,13 +206,11 @@ class FindDueReminderInvoicesUseCase(
     }
 }
 
-@ApplicationScoped
 class MarkOverdueInvoicesUseCase(
     private val invoiceRepository: InvoiceRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute() {
+) : MarkOverdueInvoices {
+    override fun execute() {
         invoiceRepository.claimOverdue(LocalDate.now()).forEach { invoice ->
             eventPublisher.publish(
                 EventEnvelope(

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
-import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase
+import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
 import java.math.BigDecimal
 import java.sql.DriverManager
 import java.util.UUID
@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @TestProfile(EnrollmentInvoiceBrokerProfile::class)
 class EnrollmentInvoiceBrokerTest {
     @Inject
-    lateinit var generate: GenerateInvoiceOnEnrollmentUseCase
+    lateinit var generate: GenerateInvoiceOnEnrollment
 
     @Inject
     lateinit var entityManager: EntityManager
