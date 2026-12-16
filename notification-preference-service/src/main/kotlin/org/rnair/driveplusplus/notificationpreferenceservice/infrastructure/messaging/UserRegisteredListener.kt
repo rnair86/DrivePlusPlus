@@ -4,7 +4,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread
 import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.SeedDefaultPreferences
 import java.time.Instant
 import java.util.UUID
 
@@ -28,7 +28,7 @@ data class UserRegisteredEnvelope(
 
 @ApplicationScoped
 class UserRegisteredListener(
-    private val seedDefaultPreferencesUseCase: SeedDefaultPreferencesUseCase,
+    private val seedDefaultPreferencesUseCase: SeedDefaultPreferences,
 ) {
     @Incoming("user-events")
     @RunOnVirtualThread

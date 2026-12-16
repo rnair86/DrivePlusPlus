@@ -25,8 +25,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.PreferenceUpdatedPayload
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreference
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferences
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.DisposableExchangeResource
@@ -41,10 +41,10 @@ import java.util.UUID
 @QuarkusTestResource(value = DisposableExchangeResource::class, restrictToAnnotatedClass = true)
 class PreferenceOutboxIntegrationTest {
     @Inject
-    lateinit var upsert: UpsertPreferencesUseCase
+    lateinit var upsert: UpsertPreferences
 
     @Inject
-    lateinit var toggle: TogglePreferenceUseCase
+    lateinit var toggle: TogglePreference
 
     @Inject
     lateinit var repository: NotificationPreferenceRepository

@@ -30,8 +30,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.GetPreferenceMatrixUseCase
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreferenceUseCase
-import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferencesUseCase
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.TogglePreference
+import org.rnair.driveplusplus.notificationpreferenceservice.application.usecase.UpsertPreferences
 import org.rnair.driveplusplus.notificationpreferenceservice.core.models.NotificationPreference
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.TogglePreferenceRequest
@@ -67,7 +67,7 @@ class PreferenceResourceTest {
 
     @Test
     fun upsertUsesThePathUserIdAndReturnsOk() {
-        val upsert = mockk<UpsertPreferencesUseCase>()
+        val upsert = mockk<UpsertPreferences>()
         val pathUserId = UUID.fromString("00000000-0000-0000-0000-00000000c202")
         val start = LocalTime.of(21, 30)
         val end = LocalTime.of(6, 15)
@@ -107,7 +107,7 @@ class PreferenceResourceTest {
 
     @Test
     fun togglesEnabledAndReturnsOk() {
-        val toggle = mockk<TogglePreferenceUseCase>()
+        val toggle = mockk<TogglePreference>()
         val userId = UUID.fromString("00000000-0000-0000-0000-00000000c203")
         every { toggle.execute(any(), any(), any(), any()) } returns
             NotificationPreference(userId, NotificationEventType.TEST_REMINDER, NotificationChannel.EMAIL, enabled = false)
@@ -128,9 +128,9 @@ class PreferenceResourceTest {
 
     @Test
     fun rejectsEveryNonOwnerBeforeAnyUseCaseRuns() {
-        val upsert = mockk<UpsertPreferencesUseCase>()
+        val upsert = mockk<UpsertPreferences>()
         val get = mockk<GetPreferenceMatrixUseCase>()
-        val toggle = mockk<TogglePreferenceUseCase>()
+        val toggle = mockk<TogglePreference>()
         val targetId = UUID.fromString("00000000-0000-0000-0000-00000000c204")
         val otherId = UUID.fromString("00000000-0000-0000-0000-00000000c205")
         val upsertRequest =
@@ -167,9 +167,9 @@ class PreferenceResourceTest {
 
     private fun resource(
         callerId: UUID,
-        upsert: UpsertPreferencesUseCase = mockk(),
+        upsert: UpsertPreferences = mockk(),
         get: GetPreferenceMatrixUseCase = mockk(),
-        toggle: TogglePreferenceUseCase = mockk(),
+        toggle: TogglePreference = mockk(),
     ) = PreferenceResource(upsert, get, toggle, identityMock(callerId.toString()))
 
     private fun identityMock(subject: String?): SecurityIdentity {
