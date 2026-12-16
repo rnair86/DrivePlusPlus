@@ -35,13 +35,17 @@ data class StudentRegisteredPayload(
     val lastName: String,
 )
 
+interface RegisterStudent {
+    fun execute(command: RegisterStudentCommand): StudentProfile
+}
+
 class RegisterStudentUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val studentProfileRepository: StudentProfileRepository,
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(command: RegisterStudentCommand): StudentProfile {
+) : RegisterStudent {
+    override fun execute(command: RegisterStudentCommand): StudentProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
         val account =
@@ -93,10 +97,14 @@ class SearchStudentsUseCase(
     ): PageResult<StudentProfile> = repo.search(query, page)
 }
 
+interface UpdateStudentProfile {
+    fun execute(profile: StudentProfile): StudentProfile
+}
+
 class UpdateStudentProfileUseCase(
     private val repo: StudentProfileRepository,
-) {
-    fun execute(profile: StudentProfile): StudentProfile {
+) : UpdateStudentProfile {
+    override fun execute(profile: StudentProfile): StudentProfile {
         profile.requireGuardianContactWhenMinor()
         return repo.save(profile)
     }

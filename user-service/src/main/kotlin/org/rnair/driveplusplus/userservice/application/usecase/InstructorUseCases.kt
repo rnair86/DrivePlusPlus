@@ -36,13 +36,17 @@ data class InstructorRegisteredPayload(
     val lastName: String,
 )
 
+interface RegisterInstructor {
+    fun execute(command: RegisterInstructorCommand): InstructorProfile
+}
+
 class RegisterInstructorUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val instructorProfileRepository: InstructorProfileRepository,
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(command: RegisterInstructorCommand): InstructorProfile {
+) : RegisterInstructor {
+    override fun execute(command: RegisterInstructorCommand): InstructorProfile {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account =
             userAccountRepository.save(

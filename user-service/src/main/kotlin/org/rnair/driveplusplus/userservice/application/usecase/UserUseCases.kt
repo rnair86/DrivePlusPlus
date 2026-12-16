@@ -17,11 +17,18 @@ data class UserStatusChangedPayload(
     val newStatus: String,
 )
 
+interface UpdateAccountStatus {
+    fun execute(
+        id: UserId,
+        newStatus: AccountStatus,
+    )
+}
+
 class UpdateAccountStatusUseCase(
     private val userAccountRepository: UserAccountRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    fun execute(
+) : UpdateAccountStatus {
+    override fun execute(
         id: UserId,
         newStatus: AccountStatus,
     ) {

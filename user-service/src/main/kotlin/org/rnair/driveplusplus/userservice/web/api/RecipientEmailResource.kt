@@ -12,8 +12,8 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.core.HttpHeaders
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.rnair.driveplusplus.userservice.application.usecase.GetRecipientEmailUseCase
 import org.rnair.driveplusplus.userservice.core.model.UserId
-import org.rnair.driveplusplus.userservice.infrastructure.adapter.GetRecipientEmailAdapter
 import org.rnair.driveplusplus.userservice.web.dtos.RecipientEmailResponse
 import java.security.MessageDigest
 import java.util.Base64
@@ -22,7 +22,7 @@ import java.util.UUID
 // Outside /api, so the public Traefik route for /api/v1/users does not publish this read.
 @Path("/internal/recipients")
 class RecipientEmailResource(
-    private val getRecipientEmailUseCase: GetRecipientEmailAdapter,
+    private val getRecipientEmailUseCase: GetRecipientEmailUseCase,
     private val securityIdentity: SecurityIdentity,
     @param:ConfigProperty(name = "dpp.notification-client.username") private val username: String,
     @param:ConfigProperty(name = "dpp.notification-client.password") private val password: String,

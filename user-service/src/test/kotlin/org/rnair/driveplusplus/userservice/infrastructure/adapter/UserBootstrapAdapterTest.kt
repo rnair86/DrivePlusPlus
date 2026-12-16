@@ -6,6 +6,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.quarkus.runtime.StartupEvent
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -49,16 +50,26 @@ class UserBootstrapAdapterTest {
     ) = UserBootstrapAdapter(repository, hasher, Optional.ofNullable(email), Optional.ofNullable(password))
 
     @Test
-    fun createdAndMissingCredentialOutcomesLogWithoutSecrets() {
+    fun createdOutcomeLogsCreationWithoutSecrets() {
         every { repository.getCount() } returns 0L
         every { hasher.hash(any()) } returns "hash"
         every { repository.save(any()) } answers { firstArg() }
 
         adapter("first@example.com", "s3cret").onStart(StartupEvent())
+
+        assertEquals(listOf("Bootstrap admin created"), logged)
+        assertFalse(logged.any { "s3cret" in it || "first@example.com" in it })
+    }
+
+    @Test
+    fun missingCredentialsOutcomeLogsWarningWithoutSecrets() {
+        every { repository.getCount() } returns 0L
+
         adapter("first@example.com", null).onStart(StartupEvent())
 
-        assertTrue(logged.isNotEmpty(), "expected the bootstrap adapter to log something")
-        assertFalse(logged.any { "s3cret" in it || "first@example.com" in it })
+        assertEquals(1, logged.size)
+        assertTrue(logged.single().startsWith("No admin created: set dpp.bootstrap.admin.email"))
+        assertFalse(logged.any { "first@example.com" in it })
     }
 
     @Test

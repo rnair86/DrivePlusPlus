@@ -139,9 +139,11 @@ Package skeleton, identical in every service:
 com.drivingschool.<service>
 ├── domain/{model,repository,exception}/
 ├── application/usecase/
-├── infrastructure/{persistence/{entity,mapper,repository}, messaging/{publisher,consumer}, scheduling}/
+├── infrastructure/{persistence/{entity,mapper,repository}, messaging/{publisher,consumer}, scheduling, adapter}/
 └── presentation/rest/{resource,dto}/
 ```
+
+Actual services use `core/` for domain and `web/api` for presentation. `infrastructure/adapter` holds CDI wiring beans: `@Produces` methods for plain non-transactional use cases, and transactional port adapters implementing `application` ports where a transaction boundary is required.
 
 ### 4.1 identity-service
 

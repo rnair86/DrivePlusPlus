@@ -16,15 +16,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
+import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
+import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatus
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
-import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterInstructorAdapter
-import org.rnair.driveplusplus.userservice.infrastructure.adapter.RegisterStudentAdapter
-import org.rnair.driveplusplus.userservice.infrastructure.adapter.UpdateAccountStatusAdapter
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
 import java.time.LocalDate
 import java.util.UUID
@@ -36,12 +36,12 @@ private class UnserializablePayload {
 }
 
 @QuarkusTest
-class UserOutboxIntegrationTest {
-    @Inject lateinit var registerStudent: RegisterStudentAdapter
+class UserOutboxAtomicityTest {
+    @Inject lateinit var registerStudent: RegisterStudent
 
-    @Inject lateinit var registerInstructor: RegisterInstructorAdapter
+    @Inject lateinit var registerInstructor: RegisterInstructor
 
-    @Inject lateinit var updateStatus: UpdateAccountStatusAdapter
+    @Inject lateinit var updateStatus: UpdateAccountStatus
 
     @Inject lateinit var accounts: UserAccountRepository
 

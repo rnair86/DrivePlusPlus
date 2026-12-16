@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.userservice.application.services
 
 import io.mockk.every
 import io.mockk.mockk
+import io.quarkus.runtime.StartupEvent
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
@@ -15,6 +16,7 @@ import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
 import org.rnair.driveplusplus.userservice.core.repository.TokenIssuer
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
+import org.rnair.driveplusplus.userservice.infrastructure.adapter.UserBootstrapAdapter
 import java.util.Optional
 
 /** Runs the real bootstrap, repository and password hasher against PostgreSQL. Every test rolls back. */
@@ -28,6 +30,9 @@ class BootstrapAdminLoginTest {
 
     @Inject
     lateinit var entityManager: EntityManager
+
+    @Inject
+    lateinit var bootstrapAdapter: UserBootstrapAdapter
 
     private val email = "bootstrap-admin@example.com"
     private val password = "bootstrap-password"
@@ -53,7 +58,8 @@ class BootstrapAdminLoginTest {
     fun emptyDatabaseGetsOneActiveAdminThatCanSignInWithTheSuppliedCredentials() {
         emptyAccountTables()
 
-        bootstrap().execute()
+        // Through the CDI observer adapter (its @Transactional joins the test transaction).
+        bootstrapAdapter.onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
         assertEquals(UserRole.ADMIN, repository.findByEmail(email)?.role)
@@ -67,7 +73,7 @@ class BootstrapAdminLoginTest {
         emptyAccountTables()
 
         bootstrap().execute()
-        bootstrap().execute()
+        bootstrapAdapter.onStart(StartupEvent())
 
         assertEquals(1L, repository.getCount())
     }
