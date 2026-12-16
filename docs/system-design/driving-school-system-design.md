@@ -1421,7 +1421,7 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
 // Consumers take a Vert.x JsonObject and map it to their envelope. The RabbitMQ connector converts an
 // application/json message only for String, JsonObject or JsonArray parameters; a typed parameter receives a Buffer.
 @ApplicationScoped
-class EnrollmentCreatedListener(private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollmentUseCase) {
+class EnrollmentCreatedListener(private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollment) {
     @Incoming("course-enrollment-events") @RunOnVirtualThread
     fun onMessage(message: JsonObject) = onMessage(message.mapTo(EnrollmentCreatedEnvelope::class.java))
 
@@ -1430,8 +1430,8 @@ class EnrollmentCreatedListener(private val generateInvoiceOnEnrollmentUseCase: 
 
 @ApplicationScoped
 class PaymentReminderJob(
-    private val findDueReminderInvoicesUseCase: FindDueReminderInvoicesUseCase,
-    private val markOverdueInvoicesUseCase: MarkOverdueInvoicesUseCase
+    private val findDueReminderInvoicesUseCase: FindDueReminderInvoices,
+    private val markOverdueInvoicesUseCase: MarkOverdueInvoices
 ) {
     @Scheduled(every = "1h") @RunOnVirtualThread
     fun run() { findDueReminderInvoicesUseCase.execute(); markOverdueInvoicesUseCase.execute() }
