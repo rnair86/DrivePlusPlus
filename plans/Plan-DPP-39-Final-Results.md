@@ -30,4 +30,4 @@
   - [x] Run `:test-service:test` (74 tests, 0 failures) and `:test-service:spotlessCheck`
   - [x] Collect prove-it-works evidence for every acceptance criterion
   - [x] Self-review (Low: Stage 1 only)
-  - [ ] Commit, push, open PR against `main`, link DPP-39
+  - [x] Commit, push, open PR against `main`, link DPP-39 (PR #56; ticket moves to Done after merge)
