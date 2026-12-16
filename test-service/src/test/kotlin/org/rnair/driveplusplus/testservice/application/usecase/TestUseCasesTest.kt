@@ -8,6 +8,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import jakarta.ws.rs.ForbiddenException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -265,7 +266,7 @@ class TestUseCasesTest {
         every { repo.recordResult(existing.id, TestResult.PASS, "Clean run") } just runs
         every { publisher.publish(capture(envelope)) } just runs
 
-        RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, "Clean run")
+        RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, "Clean run", null, true)
 
         assertEquals("test.result.published", envelope.captured.eventType)
         @Suppress("UNCHECKED_CAST")
@@ -283,7 +284,7 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCompletedException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.FAIL, null, null, true)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }
@@ -297,7 +298,87 @@ class TestUseCasesTest {
         every { repo.lockByTestScheduleId(existing.id) } returns existing
 
         assertThrows<TestAlreadyCancelledException> {
-            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null)
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null, true)
+        }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun recordsAResultForTheAssignedInstructor() {
+        val existing = schedule()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+        every { repo.recordResult(existing.id, TestResult.PASS, null) } just runs
+        every { publisher.publish(any()) } just runs
+
+        RecordTestResultUseCase(
+            repo,
+            publisher,
+        ).execute(existing.id, TestResult.PASS, null, existing.examinerOrInstructorId.toString(), false)
+
+        verify(exactly = 1) { repo.recordResult(existing.id, TestResult.PASS, null) }
+        verify(exactly = 1) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenRecordingAResultAsAnInstructorWhoIsNotTheAssignedExaminer() {
+        val existing = schedule()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+
+        assertThrows<ForbiddenException> {
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
+        }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenRecordingAResultAsAnInstructorForATestWithNoAssignedExaminer() {
+        val existing = schedule().copy(examinerOrInstructorId = null)
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+
+        assertThrows<ForbiddenException> {
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, null, false)
+        }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenTheInstructorSubjectIsNotTheCanonicalExaminerId() {
+        val existing = schedule()
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+
+        assertThrows<ForbiddenException> {
+            RecordTestResultUseCase(repo, publisher).execute(
+                existing.id,
+                TestResult.PASS,
+                null,
+                existing.examinerOrInstructorId.toString().uppercase(),
+                false,
+            )
+        }
+        verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsForbiddenBeforeTheClosedStateCheckForAWrongInstructor() {
+        val existing = schedule(status = TestScheduleStatus.COMPLETED)
+        val repo = mockk<TestScheduleRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { repo.lockByTestScheduleId(existing.id) } returns existing
+
+        assertThrows<ForbiddenException> {
+            RecordTestResultUseCase(repo, publisher).execute(existing.id, TestResult.PASS, null, UUID.randomUUID().toString(), false)
         }
         verify(exactly = 0) { repo.recordResult(any(), any(), any()) }
         verify(exactly = 0) { publisher.publish(any()) }

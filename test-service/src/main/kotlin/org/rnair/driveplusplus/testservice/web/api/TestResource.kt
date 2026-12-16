@@ -106,7 +106,13 @@ class TestResource(
                 throw ForbiddenException()
             }
         requireCanRecord(existing)
-        recordTestResultUseCase.execute(testId, request.result, request.notes)
+        recordTestResultUseCase.execute(
+            testId,
+            request.result,
+            request.notes,
+            (securityIdentity.principal as? JsonWebToken)?.subject,
+            "ADMIN" in securityIdentity.roles,
+        )
         return Response.noContent().build()
     }
 

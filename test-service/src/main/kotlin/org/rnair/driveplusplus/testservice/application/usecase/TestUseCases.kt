@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import jakarta.ws.rs.ForbiddenException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
@@ -131,8 +132,14 @@ class RecordTestResultUseCase(
         id: TestScheduleId,
         result: TestResult,
         notes: String?,
+        instructorSubject: String?,
+        admin: Boolean,
     ) {
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
+        // Re-verify against the locked row: the adapter's read is unlocked and may be stale.
+        if (!admin && (existing.examinerOrInstructorId == null || instructorSubject != existing.examinerOrInstructorId.toString())) {
+            throw ForbiddenException()
+        }
         rejectClosed(existing)
         testScheduleRepository.recordResult(id, result, notes)
         eventPublisher.publish(

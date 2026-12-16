@@ -167,14 +167,17 @@ class TestResourceTest {
         val record = mockk<RecordTestResultUseCase>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
+        val adminSubject = UUID.randomUUID().toString()
         every { get.execute(TestScheduleId(id)) } returns
             test(UUID.randomUUID(), UUID.randomUUID(), Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
-        every { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") } just runs
+        every { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) } just runs
 
-        val response = resource(record = record, get = get).recordResult(id, RecordTestResultRequest(TestResult.PASS, "Clean run"))
+        val response =
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), adminSubject))
+                .recordResult(id, RecordTestResultRequest(TestResult.PASS, "Clean run"))
 
         assertEquals(204, response.status)
-        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) }
     }
 
     @Test
@@ -188,7 +191,8 @@ class TestResourceTest {
         val stored = test(studentId, examinerId, Instant.parse("2026-11-20T15:00:00Z"), TestScheduleId(id))
         val request = RecordTestResultRequest(TestResult.PASS, "Clean run")
         every { get.execute(TestScheduleId(id)) } returns stored
-        every { record.execute(any(), any(), any()) } just runs
+        every { record.execute(any(), any(), any(), any(), any()) } just runs
+        val adminSubject = UUID.randomUUID().toString()
 
         assertEquals(
             204,
@@ -198,7 +202,7 @@ class TestResourceTest {
         )
         assertEquals(
             204,
-            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), adminSubject))
                 .recordResult(id, request)
                 .status,
         )
@@ -216,12 +220,13 @@ class TestResourceTest {
         }
         assertEquals(
             204,
-            resource(record = record, get = get, identity = identity(setOf("ADMIN"), UUID.randomUUID().toString()))
+            resource(record = record, get = get, identity = identity(setOf("ADMIN"), adminSubject))
                 .recordResult(id, request)
                 .status,
         )
 
-        verify(exactly = 3) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run") }
+        verify(exactly = 1) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", examinerId.toString(), false) }
+        verify(exactly = 2) { record.execute(TestScheduleId(id), TestResult.PASS, "Clean run", adminSubject, true) }
     }
 
     @Test
@@ -242,7 +247,7 @@ class TestResourceTest {
         }
 
         verify(exactly = 0) { get.execute(any()) }
-        verify(exactly = 0) { record.execute(any(), any(), any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -262,7 +267,7 @@ class TestResourceTest {
                 .recordResult(id, request)
         }
 
-        verify(exactly = 0) { record.execute(any(), any(), any()) }
+        verify(exactly = 0) { record.execute(any(), any(), any(), any(), any()) }
     }
 
     private fun resource(
