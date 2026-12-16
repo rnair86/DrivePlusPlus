@@ -17,6 +17,7 @@ class TestAlreadyCancelledException(
     id: TestScheduleId,
 ) : ConflictException("Test already cancelled: ${id.value}")
 
+// The REST adapter must convert this to a 403; uncaught it maps to 422 via ValidationException.
 class TestInstructorNotAssignedException(
     id: TestScheduleId,
 ) : ValidationException("Caller is not the assigned examiner for test: ${id.value}")

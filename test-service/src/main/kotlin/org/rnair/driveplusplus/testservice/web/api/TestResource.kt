@@ -99,15 +99,9 @@ class TestResource(
     ): Response {
         if ("ADMIN" !in securityIdentity.roles && "INSTRUCTOR" !in securityIdentity.roles) throw ForbiddenException()
         val testId = TestScheduleId(id)
-        val existing =
-            try {
-                getTestScheduleUseCase.execute(testId)
-            } catch (missing: TestScheduleNotFoundException) {
-                if ("ADMIN" in securityIdentity.roles) throw missing
-                throw ForbiddenException()
-            }
-        requireCanRecord(existing)
         try {
+            val existing = getTestScheduleUseCase.execute(testId)
+            requireCanRecord(existing)
             recordTestResultUseCase.execute(
                 testId,
                 request.result,
