@@ -25,11 +25,11 @@
 * **Execution Checklist:**
 
   - [x] Fetch DPP-40, move it to In Progress, create worktree `refactor/DPP-40-user-adapters` from `origin/main`
-  - [ ] Slice 1: plain UserUseCases + adapters; run user/auth/status tests; commit
-  - [ ] Slice 2: plain bootstrap + observer adapter; update bootstrap tests; run them; commit
-  - [ ] Slice 3: plain Student/Instructor/Recipient use cases + adapters; update resources/tests; run them; commit
-  - [ ] Slice 4: rename OutboxAtomicityTest to UserOutboxIntegrationTest on adapters; run it; commit
-  - [ ] Full `:user-service:test`, spotless, framework-import grep over core/application
-  - [ ] Collect prove-it-works evidence for every acceptance criterion
+  - [x] Slice 1: plain UserUseCases + adapters; run user/auth/status tests; commit
+  - [x] Slice 2: plain bootstrap + observer adapter; update bootstrap tests; run them; commit
+  - [x] Slice 3: plain Student/Instructor/Recipient use cases + adapters; update resources/tests; run them; commit
+  - [x] Slice 4: rename OutboxAtomicityTest to UserOutboxIntegrationTest on adapters; run it; commit
+  - [x] Full `:user-service:test` (167 tests, 0 failures), spotless, framework-import grep over core/application (zero hits)
+  - [x] Collect prove-it-works evidence for every acceptance criterion
   - [ ] Self-review, then external Codex review until clean
   - [ ] Push, open PR against `main`, link DPP-40
