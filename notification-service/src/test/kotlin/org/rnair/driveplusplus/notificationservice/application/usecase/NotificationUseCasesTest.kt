@@ -1799,6 +1799,27 @@ class NotificationUseCasesTest {
         )
     }
 
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        val useCases =
+            listOf(
+                ProcessDomainEventUseCase::class.java,
+                ProcessDeferredDeliveriesUseCase::class.java,
+                UpdatePreferenceCacheUseCase::class.java,
+                GetNotificationHistoryUseCase::class.java,
+                UpdateTemplateUseCase::class.java,
+                ListTemplatesUseCase::class.java,
+            )
+        val annotations =
+            useCases.flatMap { useCase ->
+                (useCase.declaredAnnotations.toList() + useCase.declaredMethods.flatMap { it.declaredAnnotations.toList() })
+                    .map { "${useCase.simpleName} @${it.annotationClass.java.name}" }
+            }
+        val frameworkAnnotations = annotations.filter { it.contains(" @jakarta.") || it.contains(" @io.quarkus.") }
+
+        assertTrue(frameworkAnnotations.isEmpty(), "framework annotations found: $frameworkAnnotations")
+    }
+
     private data class Harness(
         val process: ProcessDomainEventUseCase,
         val deferred: ProcessDeferredDeliveriesUseCase,

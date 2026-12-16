@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationservice.application.usecase.GetNotificationHistoryUseCase
 import org.rnair.driveplusplus.notificationservice.application.usecase.ListTemplatesUseCase
-import org.rnair.driveplusplus.notificationservice.application.usecase.UpdateTemplateUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.UpdateTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.DeliveryStatus
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
@@ -183,7 +183,7 @@ class NotificationResourceTest {
 
     @Test
     fun savesTemplateFieldsAndReturnsOk() {
-        val update = mockk<UpdateTemplateUseCase>()
+        val update = mockk<UpdateTemplate>()
         every { update.execute(any(), any(), any(), any()) } returns
             NotificationTemplate(
                 UUID.randomUUID(),
@@ -220,7 +220,7 @@ class NotificationResourceTest {
             )
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
             val list = mockk<ListTemplatesUseCase>()
-            val update = mockk<UpdateTemplateUseCase>()
+            val update = mockk<UpdateTemplate>()
             every { list.execute() } returns emptyList()
             every { update.execute(any(), any(), any(), any()) } returns
                 NotificationTemplate(

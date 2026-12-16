@@ -6,7 +6,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread
 import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
-import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCache
 import java.time.Instant
 import java.time.LocalTime
 import java.util.UUID
@@ -37,7 +37,7 @@ data class PreferenceUpdatedEnvelope(
 
 @ApplicationScoped
 class PreferenceUpdatedListener(
-    private val updatePreferenceCacheUseCase: UpdatePreferenceCacheUseCase,
+    private val updatePreferenceCacheUseCase: UpdatePreferenceCache,
 ) {
     @Incoming("preference-updates")
     @RunOnVirtualThread

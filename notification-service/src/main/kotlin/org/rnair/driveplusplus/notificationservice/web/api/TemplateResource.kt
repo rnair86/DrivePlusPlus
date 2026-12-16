@@ -9,7 +9,7 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.core.Response
 import org.rnair.driveplusplus.notificationservice.application.usecase.ListTemplatesUseCase
-import org.rnair.driveplusplus.notificationservice.application.usecase.UpdateTemplateUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.UpdateTemplate
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.web.dtos.TemplateRequest
 import org.rnair.driveplusplus.notificationservice.web.dtos.TemplateResponse
@@ -18,7 +18,7 @@ import org.rnair.driveplusplus.notificationservice.web.dtos.TemplateResponse
 @RolesAllowed("ADMIN")
 class TemplateResource(
     private val listTemplatesUseCase: ListTemplatesUseCase,
-    private val updateTemplateUseCase: UpdateTemplateUseCase,
+    private val updateTemplateUseCase: UpdateTemplate,
     private val securityIdentity: SecurityIdentity,
 ) {
     @GET

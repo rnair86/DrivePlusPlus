@@ -10,8 +10,8 @@ import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase
-import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCacheUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEvent
+import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCache
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import java.time.Instant
 import java.time.ZoneId
@@ -20,7 +20,7 @@ import java.util.UUID
 class NotificationListenerTest {
     @Test
     fun forwardsAMappedDomainEvent() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d101")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d102")
         every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
@@ -49,7 +49,7 @@ class NotificationListenerTest {
 
     @Test
     fun ignoresAnUnmappedDomainEvent() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
 
         DomainEventListener(process, ZoneId.of("America/New_York")).dispatch(
@@ -61,7 +61,7 @@ class NotificationListenerTest {
 
     @Test
     fun forwardsAClassSessionToEachRecordedRecipientOnce() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val eventId = UUID.fromString("00000000-0000-0000-0000-00000000d111")
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d112")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-00000000d113")
@@ -103,7 +103,7 @@ class NotificationListenerTest {
 
     @Test
     fun dispatchReturnsWhenTheUseCaseFinishesAScheduledRetry() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d121")
         every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } just runs
         val payload =
@@ -119,7 +119,7 @@ class NotificationListenerTest {
 
     @Test
     fun dispatchPropagatesACrashSoTheBrokerCanRedeliver() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000d131")
         every { process.execute(any(), any(), any(), any(), any(), any(), any(), any(), any()) } throws
             IllegalStateException("crash after acceptance")
@@ -138,7 +138,7 @@ class NotificationListenerTest {
 
     @Test
     fun forwardsPreferenceUpdatesAndIgnoresUnknownNames() {
-        val update = mockk<UpdatePreferenceCacheUseCase>()
+        val update = mockk<UpdatePreferenceCache>()
         val userId = UUID.fromString("00000000-0000-0000-0000-00000000d103")
         every { update.execute(any(), any(), any(), any(), any(), any(), any(), any()) } returns true
         val listener = PreferenceUpdatedListener(update)
@@ -153,7 +153,7 @@ class NotificationListenerTest {
 
     @Test
     fun forwardsTheAppointmentIdOfAReminder() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val eventId = UUID.randomUUID()
         val appointmentId = UUID.randomUUID()
         val studentId = UUID.randomUUID()
@@ -186,7 +186,7 @@ class NotificationListenerTest {
 
     @Test
     fun expiresDeferredRemindersWhenAnAppointmentIsRescheduled() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val appointmentId = UUID.randomUUID()
         val supersededReminderEventId = UUID.randomUUID()
         every {
@@ -221,7 +221,7 @@ class NotificationListenerTest {
 
     @Test
     fun doesNotExpireDeferredRemindersWhenOnlyTheEndTimeChanges() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         every { process.expireDeferredAppointmentReminder(any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance
@@ -239,7 +239,7 @@ class NotificationListenerTest {
 
     @Test
     fun forwardsTheTestIdOfAReminder() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val eventId = UUID.randomUUID()
         val testId = UUID.randomUUID()
         val studentId = UUID.randomUUID()
@@ -270,7 +270,7 @@ class NotificationListenerTest {
 
     @Test
     fun expiresDeferredRemindersWhenATestIsRescheduled() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         val testId = UUID.randomUUID()
         val supersededReminderEventId = UUID.randomUUID()
         every {
@@ -305,7 +305,7 @@ class NotificationListenerTest {
 
     @Test
     fun doesNotExpireDeferredTestRemindersForALegacyReschedule() {
-        val process = mockk<ProcessDomainEventUseCase>()
+        val process = mockk<ProcessDomainEvent>()
         every { process.expireDeferredTestReminder(any(), any(), any(), any()) } just runs
         val payload =
             JsonNodeFactory.instance

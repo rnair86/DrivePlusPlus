@@ -6,7 +6,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread
 import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
-import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEventUseCase
+import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEvent
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
@@ -23,7 +23,7 @@ data class DomainEventEnvelope(
 
 @ApplicationScoped
 class DomainEventListener(
-    private val processDomainEventUseCase: ProcessDomainEventUseCase,
+    private val processDomainEventUseCase: ProcessDomainEvent,
     private val schoolZone: ZoneId,
 ) {
     @Incoming("user-events")
