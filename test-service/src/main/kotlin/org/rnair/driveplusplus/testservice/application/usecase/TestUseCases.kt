@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
 import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
@@ -136,6 +137,8 @@ class RecordTestResultUseCase(
         notes: String?,
         requiredExaminerId: UUID?,
     ) {
+        // Only final results complete a test; reject before locking so a pending submission changes nothing.
+        if (result == TestResult.PENDING) throw TestPendingResultException(id)
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         // Re-verify against the locked row: the adapter's read is unlocked and may be stale.
         if (requiredExaminerId != null && existing.examinerOrInstructorId != requiredExaminerId) {

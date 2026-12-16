@@ -20,7 +20,9 @@ import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultU
 import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
+import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
+import org.rnair.driveplusplus.testservice.core.models.TestResult
 import org.rnair.driveplusplus.testservice.core.models.TestSchedule
 import org.rnair.driveplusplus.testservice.core.models.TestScheduleId
 import org.rnair.driveplusplus.testservice.web.dtos.RecordTestResultRequest
@@ -102,6 +104,7 @@ class TestResource(
         try {
             val existing = getTestScheduleUseCase.execute(testId)
             requireCanRecord(existing)
+            if (request.result == TestResult.PENDING) throw TestPendingResultException(testId)
             recordTestResultUseCase.execute(
                 testId,
                 request.result,
