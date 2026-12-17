@@ -541,6 +541,13 @@ class TestUseCasesTest {
         assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(blockComment))
     }
 
+    @Test
+    fun aQuoteInsideABacktickNameDoesNotHideTheNextReference() {
+        val source = "val `inch \" mark` = 0\nval entity: jakarta.persistence.Entity? = null"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(source))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

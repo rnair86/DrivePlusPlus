@@ -171,6 +171,17 @@ private fun scan(
             continue
         }
         when {
+            source[i] == '`' -> {
+                val end = source.indexOf('`', i + 1)
+                val interior = if (end > i) source.substring(i + 1, end) else ""
+                if (end > i && !interior.contains('\n') && !interior.contains('\r')) {
+                    out.append(source, i, end + 1)
+                    i = end + 1
+                } else {
+                    out.append(source[i++])
+                }
+            }
+
             source[i] == '\'' -> {
                 i = consumeChar(source, i, out)
             }
