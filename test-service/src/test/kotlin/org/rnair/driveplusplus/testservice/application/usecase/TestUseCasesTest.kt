@@ -504,6 +504,16 @@ class TestUseCasesTest {
         assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(closingQuotes))
     }
 
+    @Test
+    fun rejectsAFrameworkImportWithSpaceOrACommentBeforeTheDot() {
+        val spaced = "import jakarta . persistence.Entity"
+        val commented = "import jakarta /* note */ . persistence.Entity"
+
+        assertEquals(listOf(spaced), frameworkReferenceLines(spaced))
+        assertTrue(frameworkReferenceLines(commented).single().contains("jakarta"))
+        assertTrue(frameworkReferenceLines(commented).single().contains("persistence.Entity"))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

@@ -6,7 +6,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 private val forbiddenFramework =
-    Regex("""\b(jakarta|io\.quarkus|org\.eclipse\.microprofile|io\.smallrye|org\.hibernate)\.""")
+    Regex(
+        """\b(jakarta|io\s*\.\s*quarkus|org\s*\.\s*eclipse\s*\.\s*microprofile|io\s*\.\s*smallrye|org\s*\.\s*hibernate)\s*\.""",
+    )
 
 fun assertNoFrameworkAnnotations(vararg useCases: Class<*>) {
     val annotations =
