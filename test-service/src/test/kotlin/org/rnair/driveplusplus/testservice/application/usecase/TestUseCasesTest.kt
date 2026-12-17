@@ -514,6 +514,13 @@ class TestUseCasesTest {
         assertTrue(frameworkReferenceLines(commented).single().contains("persistence.Entity"))
     }
 
+    @Test
+    fun rejectsAFrameworkImportSplitByAMultilineComment() {
+        val source = "import jakarta /* note\ncontinued */ . persistence.Entity"
+
+        assertEquals(listOf("import jakarta /* note"), frameworkReferenceLines(source))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

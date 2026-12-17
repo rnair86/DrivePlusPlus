@@ -25,12 +25,16 @@ fun assertNoFrameworkAnnotations(vararg useCases: Class<*>) {
     assertEquals(emptyList<String>(), framework)
 }
 
-fun frameworkReferenceLines(source: String): List<String> =
-    stripCommentsAndLiterals(source)
-        .lineSequence()
-        .map { it.trim() }
-        .filter(forbiddenFramework::containsMatchIn)
+fun frameworkReferenceLines(source: String): List<String> {
+    val stripped = stripCommentsAndLiterals(source)
+    return forbiddenFramework
+        .findAll(stripped)
+        .map { match ->
+            val lineNumber = stripped.substring(0, match.range.first).count { it == '\n' }
+            source.lineSequence().elementAt(lineNumber).trim()
+        }.distinct()
         .toList()
+}
 
 fun assertCoreAndApplicationSourcesHaveNoFrameworkImports() {
     val offending =
