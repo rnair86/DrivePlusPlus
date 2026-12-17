@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-16T23:38:55.365Z" hostname="local" time="11.113">
+  <properties/>
+  <testcase name="aLessonMovedBackToItsOriginalStartPublishesOnlyTheLatestReminder()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="1.583"/>
+  <testcase name="aReminderQueuedForAMovedLessonIsSuppressed()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.189"/>
+  <testcase name="theOutboxPublisherIsTheOnlyAppointmentPublisher()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.002"/>
+  <testcase name="aRescheduledLessonQueuesAReminderForTheNewStart()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.164"/>
+  <testcase name="aBrokerOutageKeepsEveryEventAndANewRelayPublishesTheSameIds()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.544"/>
+  <testcase name="rescheduleCancelAndReminderRollBackWithTheirEvents()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.193"/>
+  <testcase name="overlappingReminderRunsQueueOneEvent()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.082"/>
+  <testcase name="aFailedReminderIsSuppressedWhenTheLessonMovesBeforeRecovery()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.492"/>
+  <testcase name="aCommittedBookingStoresTheEventAndARolledBackBookingStoresNone()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.065"/>
+  <testcase name="anAlreadyStartedLessonIsNotQueued()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.046"/>
+  <testcase name="aReminderQueuedForACancelledLessonIsSuppressed()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.143"/>
+  <testcase name="aLessonEndingAtLocalMidnightCanBeBooked()" classname="org.rnair.driveplusplus.appointmentservice.infrastructure.messaging.AppointmentOutboxIntegrationTest" time="0.038"/>
+  <system-out><![CDATA[2026-12-16 18:38:56,501 INFO  [org.hibernate.orm.jpa] (Test worker) HHH008540: Processing PersistenceUnitInfo [name: <default>]
+2026-12-16 18:38:56,696 INFO  [org.hibernate.orm.core] (Test worker) HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-12-16 18:38:57,048 INFO  [org.hibernate.orm.connections.pooling] (Test worker) HHH10001005: Database info:
+	Database JDBC URL [undefined/unknown]
+	Database driver: undefined/unknown
+	Database dialect: PostgreSQLDialect
+	Database version: 14.0
+	Default catalog/schema: unknown/unknown
+	Autocommit mode: undefined/unknown
+	Isolation level: <unknown>
+	JDBC fetch size: undefined/unknown
+	Pool: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-16 18:38:59,038 INFO  [org.flywaydb.core.FlywayExecutor] (Test worker) Database: jdbc:postgresql://localhost:5432/appointment?currentSchema=dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42 (PostgreSQL 18.7)
+2026-12-16 18:38:59,119 INFO  [org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory] (Test worker) Schema history table "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42"."flyway_schema_history" does not exist yet
+2026-12-16 18:38:59,124 INFO  [org.flywaydb.core.internal.command.DbValidate] (Test worker) Successfully validated 4 migrations (execution time 00:00.026s)
+2026-12-16 18:38:59,165 INFO  [org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory] (Test worker) Creating Schema History table "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42"."flyway_schema_history" ...
+2026-12-16 18:38:59,270 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Current version of schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42": << Empty Schema >>
+2026-12-16 18:38:59,284 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Migrating schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42" to version "1.0.0 - Create tables"
+2026-12-16 18:38:59,367 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Migrating schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42" to version "1.0.1 - Prevent instructor double booking"
+2026-12-16 18:38:59,380 WARN  [org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor] (Test worker) DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+2026-12-16 18:38:59,458 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Migrating schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42" to version "1.0.2 - Create outbox events"
+2026-12-16 18:38:59,531 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Migrating schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42" to version "1.0.3 - Remember the current reminder"
+2026-12-16 18:38:59,571 INFO  [org.flywaydb.core.internal.command.DbMigrate] (Test worker) Successfully applied 4 migrations to schema "dpp_test_0fe1eb51af754a7ca2b5cedf7d253c42", now at version v1.0.3 (execution time 00:00.138s)
+2026-12-16 18:39:00,961 WARNING [io.opentelemetry.usage] (Test worker) OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+2026-12-16 18:39:01,224 INFO  [io.quarkus] (Test worker) appointment-service unspecified on JVM (powered by Quarkus 3.38.0) started in 16.587s. Listening on: http://localhost:59834
+2026-12-16 18:39:01,224 INFO  [io.quarkus] (Test worker) Profile test activated. 
+2026-12-16 18:39:01,226 INFO  [io.quarkus] (Test worker) Installed features: [agroal, cdi, compose, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, scheduler, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]
+2026-12-16 18:39:04,374 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 3523054a-6ab3-45b5-9531-55d11c6377b6 (appointment.created) confirmed by broker
+2026-12-16 18:39:04,396 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 0e3d5f7e-9ee0-4304-a781-6effa356e5bd (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:04,411 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event c3bc9fdb-9d3d-49c6-9e73-a2cd783ba0a3 (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:04,425 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 044fd069-8a70-48c4-ba1a-46b12ede2265 (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:04,439 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 6a5442af-f13e-4f83-be64-76cf84e32e3d (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:04,460 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event e5770eca-8d0c-483c-941d-8ff725c020bd (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:04,642 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 1e8c73c7-7164-40d4-b946-6f0bdf02b4f1 (appointment.created) confirmed by broker
+2026-12-16 18:39:04,656 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event a5eaa2d1-6572-4b77-b358-2aa23eee99f8 (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:04,671 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 0f944df4-336e-419b-aac9-222269887e59 (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:04,878 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 3bc35021-8069-4c26-b69f-c434fbca8067 (appointment.created) confirmed by broker
+2026-12-16 18:39:04,897 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 3f0ac6ff-ba48-4f8d-9d9e-01062c8f9205 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:04,908 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event e60ffead-9580-4040-bcdd-9df880d319fd (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:04,921 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 5f30dabe-3b14-4dca-b444-c8c6f0bf5748 (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:04,940 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 7784828a-8c92-4634-b119-f80f8d114351 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:05,212 WARN  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event fcb782c4-bb84-40f3-8405-d286e5bb39d3 (appointment.created) not confirmed: ConnectException
+2026-12-16 18:39:05,291 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event fcb782c4-bb84-40f3-8405-d286e5bb39d3 (appointment.created) confirmed by broker
+2026-12-16 18:39:05,304 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event d2034636-6e4c-4f16-8ae0-eb8499b2e081 (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:05,316 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event ffac652b-ab74-4cf7-aeaf-def111c5f0ab (appointment.cancelled) confirmed by broker
+2026-12-16 18:39:05,329 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event ae91cd15-4bee-4a05-bca6-93044c9a81a2 (appointment.created) confirmed by broker
+2026-12-16 18:39:05,344 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 5384e559-ea34-46cf-912c-f527e97491ab (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:05,701 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event c6d53fb4-1cf8-4b0c-8484-8486a9aa5e72 (appointment.created) confirmed by broker
+2026-12-16 18:39:05,716 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event abd9d87d-c9d6-4b80-9468-1883338c4c18 (appointment.created) confirmed by broker
+2026-12-16 18:39:05,730 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 81b0e2f5-a9ab-4a7a-bcbc-28fff33ae4c8 (appointment.created) confirmed by broker
+2026-12-16 18:39:05,747 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 6e3fdee9-cf63-4715-8144-7517c77d6989 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:05,764 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event cf77b85b-178f-45db-afbe-d6c93e3314c4 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:05,780 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 5f78f9f8-ab1c-4b48-90ed-c33bad021ed9 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:05,904 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 413c1f55-068e-46a6-9482-1ec17819af0c (appointment.created) confirmed by broker
+2026-12-16 18:39:06,001 WARN  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event be7f0cc3-b182-4e11-bef7-b2728f92557b (appointment.reminder.due) not confirmed: ConnectException
+2026-12-16 18:39:06,053 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event be7f0cc3-b182-4e11-bef7-b2728f92557b (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:06,084 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event f5234a20-1190-40c0-a538-b2285d9ae67b (appointment.rescheduled) confirmed by broker
+2026-12-16 18:39:06,355 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 773707f1-4bf7-4d83-87c2-aaeb6051e51a (appointment.created) confirmed by broker
+2026-12-16 18:39:06,368 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event c7c894e3-c680-46ea-99f9-0af1a7a623b7 (appointment.created) confirmed by broker
+2026-12-16 18:39:06,384 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 32c00fd2-f006-4472-81f6-9439e69843b1 (appointment.reminder.due) confirmed by broker
+2026-12-16 18:39:06,397 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event d61ec30e-a34e-4cd2-9456-305c0dd59f97 (appointment.created) confirmed by broker
+2026-12-16 18:39:06,410 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event bae8d156-c57e-422e-b3bf-81708c13ae6a (appointment.reminder.due) suppressed by the owning service
+2026-12-16 18:39:06,423 INFO  [com.rnair.drivingplusplus.outbox.OutboxRelay] (Test worker) Outbox event 7cc5eca1-8738-40d5-a0d2-49718f584302 (appointment.cancelled) confirmed by broker
+]]></system-out>
+  <system-err><![CDATA[WARNING: A Java agent has been loaded dynamically (C:\Users\rohit\.gradle\caches\modules-2\files-2.1\net.bytebuddy\byte-buddy-agent\1.18.8\ed5c6c9b3a146b4aa376df3b6770d6cabed20482\byte-buddy-agent-1.18.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+</testsuite>

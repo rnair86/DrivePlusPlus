@@ -1,0 +1,76 @@
+﻿Calculating task graph as no cached configuration is available for tasks: :appointment-service:test
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :appointment-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCode UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :appointment-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes UP-TO-DATE
+> Task :appointment-service:jar UP-TO-DATE
+> Task :appointment-service:compileTestKotlin UP-TO-DATE
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+.\gradlew.bat : OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap 
+classpath has been appended
+At local-script.ps1:657 char:80
++ ... | Out-Null; .\gradlew.bat :appointment-service:test --offline 2>&1 |  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenJDK 64-Bit ...s been appended:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Outbox event fcb782c4-bb84-40f3-8405-d286e5bb39d3 (appointment.created) not confirmed: ConnectException
+Outbox event be7f0cc3-b182-4e11-bef7-b2728f92557b (appointment.reminder.due) not confirmed: ConnectException
+> Task :appointment-service:test
+
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(764a903b-e8b9-478c-a438-3ef9ee98fbb7, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(764a903b-e8b9-478c-a438-3ef9ee98fbb7, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(83967362-8818-4db1-8a45-b534479554ed, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(83967362-8818-4db1-8a45-b534479554ed, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(c99826df-7a1a-4280-8266-6de5b463fcac, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(c99826df-7a1a-4280-8266-6de5b463fcac, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23514
+ERROR: new row for relation "appointments" violates check constraint "appointments_valid_interval"
+  Detail: Failing row contains (0291c729-c3b3-4679-9e81-156902b287d1, 71b93515-fc96-4968-8f2f-f39fb84bd0b5, 2a496adf-b723-49e9-8913-09f093c15da0, null, 2026-11-02 10:00:00-05, 2026-11-02 09:00:00-05, null, CONFIRMED, null, null, null).
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+BUILD SUCCESSFUL in 1m 10s
+24 actionable tasks: 1 executed, 23 up-to-date
+Configuration cache entry stored.
+
