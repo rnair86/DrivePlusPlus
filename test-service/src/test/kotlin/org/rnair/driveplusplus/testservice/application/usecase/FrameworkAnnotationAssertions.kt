@@ -26,14 +26,52 @@ fun assertNoFrameworkAnnotations(vararg useCases: Class<*>) {
 }
 
 fun frameworkReferenceLines(source: String): List<String> {
-    val stripped = stripCommentsAndLiterals(source)
+    val stripped = unwrapBackticks(stripCommentsAndLiterals(source))
     return forbiddenFramework
         .findAll(stripped)
-        .map { match ->
-            val lineNumber = stripped.substring(0, match.range.first).count { it == '\n' }
-            source.lineSequence().elementAt(lineNumber).trim()
-        }.distinct()
+        .map { match -> source.lineSequence().elementAt(lineIndexAt(stripped, match.range.first)).trim() }
+        .distinct()
         .toList()
+}
+
+private fun lineIndexAt(
+    source: String,
+    offset: Int,
+): Int {
+    var line = 0
+    var index = 0
+    while (index < offset && index < source.length) {
+        when (source[index]) {
+            '\r' -> {
+                line++
+                if (index + 1 < source.length && source[index + 1] == '\n') index++
+            }
+
+            '\n' -> {
+                line++
+            }
+        }
+        index++
+    }
+    return line
+}
+
+private fun unwrapBackticks(source: String): String {
+    val unwrapped = StringBuilder(source)
+    var index = 0
+    while (index < source.length) {
+        if (source[index] == '`') {
+            val end = source.indexOf('`', index + 1)
+            if (end > index && !source.substring(index + 1, end).contains('\n') && !source.substring(index + 1, end).contains('\r')) {
+                unwrapped[index] = ' '
+                unwrapped[end] = ' '
+                index = end + 1
+                continue
+            }
+        }
+        index++
+    }
+    return unwrapped.toString()
 }
 
 fun assertCoreAndApplicationSourcesHaveNoFrameworkImports() {

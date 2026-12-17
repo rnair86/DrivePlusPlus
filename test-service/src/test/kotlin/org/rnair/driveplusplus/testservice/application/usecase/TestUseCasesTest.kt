@@ -521,6 +521,15 @@ class TestUseCasesTest {
         assertEquals(listOf("import jakarta /* note"), frameworkReferenceLines(source))
     }
 
+    @Test
+    fun reportsTheLineAfterACarriageReturnAndABacktickPackageName() {
+        val afterCarriageReturn = "val ok = 1\rimport jakarta.persistence.Entity"
+        val escaped = "import `jakarta`.persistence.Entity"
+
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(afterCarriageReturn))
+        assertEquals(listOf(escaped), frameworkReferenceLines(escaped))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),
