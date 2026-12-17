@@ -13,12 +13,12 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.CancelTest
 import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResult
+import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTest
+import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTest
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestScheduleNotFoundException
@@ -33,11 +33,11 @@ import java.util.UUID
 
 @Path("/api/v1/tests")
 class TestResource(
-    private val scheduleTestUseCase: ScheduleTestUseCase,
+    private val scheduleTestUseCase: ScheduleTest,
     private val listTestsForStudentUseCase: ListTestsForStudentUseCase,
-    private val rescheduleTestUseCase: RescheduleTestUseCase,
-    private val cancelTestUseCase: CancelTestUseCase,
-    private val recordTestResultUseCase: RecordTestResultUseCase,
+    private val rescheduleTestUseCase: RescheduleTest,
+    private val cancelTestUseCase: CancelTest,
+    private val recordTestResultUseCase: RecordTestResult,
     private val getTestScheduleUseCase: GetTestScheduleUseCase,
     private val securityIdentity: SecurityIdentity,
 ) {

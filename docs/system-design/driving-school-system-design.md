@@ -143,7 +143,7 @@ com.drivingschool.<service>
 └── presentation/rest/{resource,dto}/
 ```
 
-Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, payment-service, course-service, and appointment-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
+Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, payment-service, course-service, appointment-service, and test-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
 
 ### 4.1 identity-service
 
@@ -1234,10 +1234,25 @@ class PanacheTestScheduleRepository : TestScheduleRepository, PanacheRepositoryB
 class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
     AbstractRabbitMqEventPublisher(emitter)
 
+interface FindDueReminderTests {
+    fun execute()
+}
+
 @ApplicationScoped
-class TestReminderJob(private val findDueReminderTestsUseCase: FindDueReminderTestsUseCase) {
+class FindDueReminderTestsAdapter(
+    testScheduleRepository: TestScheduleRepository,
+    eventPublisher: DomainEventPublisher,
+) : FindDueReminderTests {
+    private val delegate = FindDueReminderTestsUseCase(testScheduleRepository, eventPublisher)
+
+    @Transactional
+    override fun execute() = delegate.execute()
+}
+
+@ApplicationScoped
+class TestReminderJob(private val findDueReminderTests: FindDueReminderTests) {
     @Scheduled(every = "15m") @RunOnVirtualThread
-    fun run() = findDueReminderTestsUseCase.execute()
+    fun run() = findDueReminderTests.execute()
 }
 ```
 

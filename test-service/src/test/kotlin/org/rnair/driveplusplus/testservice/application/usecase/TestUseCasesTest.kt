@@ -444,6 +444,23 @@ class TestUseCasesTest {
         assertThrows<TestScheduleNotFoundException> { GetTestScheduleUseCase(repo).execute(existing.id) }
     }
 
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            ScheduleTestUseCase::class.java,
+            RescheduleTestUseCase::class.java,
+            CancelTestUseCase::class.java,
+            RecordTestResultUseCase::class.java,
+            GetTestScheduleUseCase::class.java,
+            ListTestsForStudentUseCase::class.java,
+        )
+    }
+
+    @Test
+    fun coreAndApplicationSourcesReferenceNoFrameworkPackages() {
+        assertCoreAndApplicationSourcesHaveNoFrameworkImports()
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

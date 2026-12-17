@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.testservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
@@ -26,13 +24,21 @@ data class TestScheduledPayload(
     val scheduledAt: Instant,
 )
 
-@ApplicationScoped
+interface ScheduleTest {
+    fun execute(
+        studentId: UUID,
+        testType: TestType,
+        scheduledAt: Instant,
+        location: String?,
+        examinerId: UUID?,
+    ): TestSchedule
+}
+
 class ScheduleTestUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : ScheduleTest {
+    override fun execute(
         studentId: UUID,
         testType: TestType,
         scheduledAt: Instant,
@@ -62,13 +68,18 @@ class ScheduleTestUseCase(
     }
 }
 
-@ApplicationScoped
+interface RescheduleTest {
+    fun execute(
+        id: TestScheduleId,
+        newTime: Instant,
+    ): TestSchedule
+}
+
 class RescheduleTestUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(
+) : RescheduleTest {
+    override fun execute(
         id: TestScheduleId,
         newTime: Instant,
     ): TestSchedule {
@@ -103,13 +114,15 @@ class RescheduleTestUseCase(
     }
 }
 
-@ApplicationScoped
+interface CancelTest {
+    fun execute(id: TestScheduleId)
+}
+
 class CancelTestUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute(id: TestScheduleId) {
+) : CancelTest {
+    override fun execute(id: TestScheduleId) {
         val existing = testScheduleRepository.lockByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
         rejectClosed(existing)
         testScheduleRepository.updateStatus(id, TestScheduleStatus.CANCELLED)
@@ -123,15 +136,22 @@ class CancelTestUseCase(
     }
 }
 
-@ApplicationScoped
+interface RecordTestResult {
+    fun execute(
+        id: TestScheduleId,
+        result: TestResult,
+        notes: String?,
+        requiredExaminerId: UUID?,
+    )
+}
+
 class RecordTestResultUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
+) : RecordTestResult {
     // requiredExaminerId is derived by the REST adapter from the verified JWT: null imposes no assignment
     // constraint (admin), otherwise it is the caller's canonical subject id and must equal the locked row's examiner.
-    @Transactional
-    fun execute(
+    override fun execute(
         id: TestScheduleId,
         result: TestResult,
         notes: String?,
@@ -156,14 +176,12 @@ class RecordTestResultUseCase(
     }
 }
 
-@ApplicationScoped
 class GetTestScheduleUseCase(
     private val repo: TestScheduleRepository,
 ) {
     fun execute(id: TestScheduleId): TestSchedule = repo.findByTestScheduleId(id) ?: throw TestScheduleNotFoundException(id)
 }
 
-@ApplicationScoped
 class ListTestsForStudentUseCase(
     private val repo: TestScheduleRepository,
 ) {
