@@ -21,11 +21,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.CancelTest
+import org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTests
+import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResult
+import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTest
+import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTest
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
@@ -50,15 +50,15 @@ import java.util.concurrent.TimeUnit
 class TestOutboxIntegrationTest {
     @Inject lateinit var entityManager: EntityManager
 
-    @Inject lateinit var schedule: ScheduleTestUseCase
+    @Inject lateinit var schedule: ScheduleTest
 
-    @Inject lateinit var reschedule: RescheduleTestUseCase
+    @Inject lateinit var reschedule: RescheduleTest
 
-    @Inject lateinit var cancel: CancelTestUseCase
+    @Inject lateinit var cancel: CancelTest
 
-    @Inject lateinit var recordResult: RecordTestResultUseCase
+    @Inject lateinit var recordResult: RecordTestResult
 
-    @Inject lateinit var reminders: FindDueReminderTestsUseCase
+    @Inject lateinit var reminders: FindDueReminderTests
 
     @Inject lateinit var reminderJob: TestReminderJob
 

@@ -9,6 +9,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
@@ -442,6 +443,109 @@ class TestUseCasesTest {
 
         assertEquals(existing, GetTestScheduleUseCase(repo).execute(existing.id))
         assertThrows<TestScheduleNotFoundException> { GetTestScheduleUseCase(repo).execute(existing.id) }
+    }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            ScheduleTestUseCase::class.java,
+            RescheduleTestUseCase::class.java,
+            CancelTestUseCase::class.java,
+            RecordTestResultUseCase::class.java,
+            GetTestScheduleUseCase::class.java,
+            ListTestsForStudentUseCase::class.java,
+        )
+    }
+
+    @Test
+    fun coreAndApplicationSourcesReferenceNoFrameworkPackages() {
+        assertCoreAndApplicationSourcesHaveNoFrameworkImports()
+    }
+
+    @Test
+    fun rejectsAHibernateImportAndIgnoresCommentsAndLiterals() {
+        val source =
+            """
+            import org.hibernate.Session
+            // jakarta.transaction.Transactional
+            val note = "io.quarkus.runtime.Startup"
+            val session: org.hibernate.Session? = null
+            """.trimIndent()
+
+        assertEquals(
+            listOf("import org.hibernate.Session", "val session: org.hibernate.Session? = null"),
+            frameworkReferenceLines(source),
+        )
+    }
+
+    @Test
+    fun reportsCodeHiddenByACharacterLiteralOrAStringTemplate() {
+        val afterChar = "val quote = '\"'\nval entity: jakarta.persistence.Entity? = null"
+        val ordinary = "val name = \"\${jakarta.persistence.Entity::class.simpleName}\""
+        val triple = "val name = \"\"\"\${jakarta.persistence.Entity::class.simpleName}\"\"\""
+        val nested = "/* outer /* inner */ jakarta.persistence.Entity */"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(afterChar))
+        assertTrue(frameworkReferenceLines(ordinary).single().contains("jakarta.persistence.Entity"))
+        assertTrue(frameworkReferenceLines(triple).single().contains("jakarta.persistence.Entity"))
+        assertEquals(emptyList<String>(), frameworkReferenceLines(nested))
+    }
+
+    @Test
+    fun literalDollarPrefixesDoNotHideTheNextLine() {
+        val literal =
+            "val marker = \$\$\"\"\"\${\"\"\"\nval entity: jakarta.persistence.Entity? = null"
+        val active = "val marker = \$\$\"\"\"\$\${jakarta.persistence.Entity::class.simpleName}\"\"\""
+        val closingQuotes =
+            "val message = \"\"\"say \"hello\"\"\"\"\nval entity: jakarta.persistence.Entity? = null"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(literal))
+        assertTrue(frameworkReferenceLines(active).single().contains("jakarta.persistence.Entity"))
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(closingQuotes))
+    }
+
+    @Test
+    fun rejectsAFrameworkImportWithSpaceOrACommentBeforeTheDot() {
+        val spaced = "import jakarta . persistence.Entity"
+        val commented = "import jakarta /* note */ . persistence.Entity"
+
+        assertEquals(listOf(spaced), frameworkReferenceLines(spaced))
+        assertTrue(frameworkReferenceLines(commented).single().contains("jakarta"))
+        assertTrue(frameworkReferenceLines(commented).single().contains("persistence.Entity"))
+    }
+
+    @Test
+    fun rejectsAFrameworkImportSplitByAMultilineComment() {
+        val source = "import jakarta /* note\ncontinued */ . persistence.Entity"
+
+        assertEquals(listOf("import jakarta /* note"), frameworkReferenceLines(source))
+    }
+
+    @Test
+    fun reportsTheLineAfterACarriageReturnAndABacktickPackageName() {
+        val afterCarriageReturn = "val ok = 1\rimport jakarta.persistence.Entity"
+        val escaped = "import `jakarta`.persistence.Entity"
+
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(afterCarriageReturn))
+        assertEquals(listOf(escaped), frameworkReferenceLines(escaped))
+    }
+
+    @Test
+    fun aBacktickPhraseIsNotAPackageAndACommentEndsAtACarriageReturn() {
+        val phrase = "val label = `read jakarta`.length"
+        val lineComment = "// hidden\rimport jakarta.persistence.Entity"
+        val blockComment = "/* note\r */\rimport jakarta.persistence.Entity"
+
+        assertEquals(emptyList<String>(), frameworkReferenceLines(phrase))
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(lineComment))
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(blockComment))
+    }
+
+    @Test
+    fun aQuoteInsideABacktickNameDoesNotHideTheNextReference() {
+        val source = "val `inch \" mark` = 0\nval entity: jakarta.persistence.Entity? = null"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(source))
     }
 
     private fun schedule(

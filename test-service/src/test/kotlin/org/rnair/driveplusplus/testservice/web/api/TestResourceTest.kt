@@ -11,12 +11,12 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.testservice.application.usecase.CancelTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.CancelTest
 import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResultUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTestUseCase
-import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTestUseCase
+import org.rnair.driveplusplus.testservice.application.usecase.RecordTestResult
+import org.rnair.driveplusplus.testservice.application.usecase.RescheduleTest
+import org.rnair.driveplusplus.testservice.application.usecase.ScheduleTest
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCompletedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestInstructorNotAssignedException
 import org.rnair.driveplusplus.testservice.core.exceptions.TestPendingResultException
@@ -35,7 +35,7 @@ import java.util.UUID
 class TestResourceTest {
     @Test
     fun schedulesTestAndReturnsCreatedStatus() {
-        val schedule = mockk<ScheduleTestUseCase>()
+        val schedule = mockk<ScheduleTest>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000a201")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a202")
         val scheduledAt = Instant.parse("2026-11-20T15:00:00Z")
@@ -53,7 +53,7 @@ class TestResourceTest {
 
     @Test
     fun aNonAdminCannotScheduleATest() {
-        val schedule = mockk<ScheduleTestUseCase>()
+        val schedule = mockk<ScheduleTest>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000a231")
         val request = ScheduleTestRequest(studentId, TestType.MOCK_THEORY, Instant.parse("2026-11-20T15:00:00Z"), "Room 2", null)
         every { schedule.execute(any(), any(), any(), any(), any()) } returns
@@ -86,7 +86,7 @@ class TestResourceTest {
 
     @Test
     fun reschedulesTest() {
-        val reschedule = mockk<RescheduleTestUseCase>()
+        val reschedule = mockk<RescheduleTest>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a210")
         val newTime = Instant.parse("2026-11-21T15:00:00Z")
         every { reschedule.execute(any(), any()) } returns
@@ -101,8 +101,8 @@ class TestResourceTest {
 
     @Test
     fun aNonAdminCannotRescheduleOrCancelATest() {
-        val reschedule = mockk<RescheduleTestUseCase>()
-        val cancel = mockk<CancelTestUseCase>()
+        val reschedule = mockk<RescheduleTest>()
+        val cancel = mockk<CancelTest>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a240")
         val whenAt = Instant.parse("2026-11-21T15:00:00Z")
         every { reschedule.execute(any(), any()) } returns test(UUID.randomUUID(), null, whenAt, TestScheduleId(id))
@@ -144,7 +144,7 @@ class TestResourceTest {
 
     @Test
     fun propagatesCompletedConflict() {
-        val reschedule = mockk<RescheduleTestUseCase>()
+        val reschedule = mockk<RescheduleTest>()
         val id = UUID.randomUUID()
         every { reschedule.execute(any(), any()) } throws TestAlreadyCompletedException(TestScheduleId(id))
 
@@ -155,7 +155,7 @@ class TestResourceTest {
 
     @Test
     fun cancelsTestAndReturnsNoContent() {
-        val cancel = mockk<CancelTestUseCase>()
+        val cancel = mockk<CancelTest>()
         val id = UUID.randomUUID()
         every { cancel.execute(TestScheduleId(id)) } just runs
 
@@ -166,7 +166,7 @@ class TestResourceTest {
 
     @Test
     fun recordsResultAndReturnsNoContent() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
         val adminSubject = UUID.randomUUID().toString()
@@ -184,7 +184,7 @@ class TestResourceTest {
 
     @Test
     fun aPendingResultIsRejectedBeforeRecording() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(TestScheduleId(id)) } returns
@@ -198,7 +198,7 @@ class TestResourceTest {
 
     @Test
     fun anInstructorPendingResultIsDeniedBeforeValidation() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a311")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a312")
@@ -225,7 +225,7 @@ class TestResourceTest {
 
     @Test
     fun recordsAFailingResultAndReturnsNoContent() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(TestScheduleId(id)) } returns
@@ -240,7 +240,7 @@ class TestResourceTest {
 
     @Test
     fun onlyAnAdminOrTheAssignedExaminerCanRecordAResult() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a261")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a262")
@@ -289,7 +289,7 @@ class TestResourceTest {
 
     @Test
     fun aCallerWhoIsNotAnInstructorIsDeniedBeforeTheScheduleIsLoaded() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a281")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a282")
@@ -310,7 +310,7 @@ class TestResourceTest {
 
     @Test
     fun aMissingTestIsNotFoundForAnAdminAndHiddenFromAnyoneElse() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a271")
         val request = RecordTestResultRequest(TestResult.FAIL, null)
@@ -330,7 +330,7 @@ class TestResourceTest {
 
     @Test
     fun aLockedRowRejectionIsForbiddenAndAMissingLockedRowStaysHiddenFromInstructors() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a291")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a292")
@@ -357,7 +357,7 @@ class TestResourceTest {
 
     @Test
     fun anInstructorWithoutACanonicalSubjectIsDeniedBeforeRecording() {
-        val record = mockk<RecordTestResultUseCase>()
+        val record = mockk<RecordTestResult>()
         val get = mockk<GetTestScheduleUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000a301")
         val examinerId = UUID.fromString("00000000-0000-0000-0000-00000000a302")
@@ -376,11 +376,11 @@ class TestResourceTest {
     }
 
     private fun resource(
-        schedule: ScheduleTestUseCase = mockk(),
+        schedule: ScheduleTest = mockk(),
         list: ListTestsForStudentUseCase = mockk(),
-        reschedule: RescheduleTestUseCase = mockk(),
-        cancel: CancelTestUseCase = mockk(),
-        record: RecordTestResultUseCase = mockk(),
+        reschedule: RescheduleTest = mockk(),
+        cancel: CancelTest = mockk(),
+        record: RecordTestResult = mockk(),
         get: GetTestScheduleUseCase = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = TestResource(schedule, list, reschedule, cancel, record, get, identity)

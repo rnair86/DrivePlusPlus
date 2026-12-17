@@ -143,7 +143,7 @@ com.drivingschool.<service>
 └── presentation/rest/{resource,dto}/
 ```
 
-Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, payment-service, course-service, and appointment-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
+Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture. user-service, notification-preference-service, notification-service, payment-service, course-service, appointment-service, and test-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required).
 
 ### 4.1 identity-service
 
@@ -1174,11 +1174,15 @@ class ListTestsForStudentUseCase(private val repo: TestScheduleRepository) {
 
 data class TestReminderDuePayload(val testId: UUID, val studentId: UUID, val testType: String, val scheduledAt: Instant)
 
+interface FindDueReminderTests {
+    fun execute()
+}
+
 class FindDueReminderTestsUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher
-) {
-    fun execute() {
+) : FindDueReminderTests {
+    override fun execute() {
         testScheduleRepository.findStartingWithinWithNoReminderSent(withinHours = 24).forEach { test ->
             eventPublisher.publish(EventEnvelope(eventType = "test.reminder.due", source = "test-service",
                 payload = TestReminderDuePayload(test.id.value, test.studentId, test.testType.name, test.scheduledAt)))
@@ -1235,9 +1239,20 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
     AbstractRabbitMqEventPublisher(emitter)
 
 @ApplicationScoped
-class TestReminderJob(private val findDueReminderTestsUseCase: FindDueReminderTestsUseCase) {
+class FindDueReminderTestsAdapter(
+    testScheduleRepository: TestScheduleRepository,
+    eventPublisher: DomainEventPublisher,
+) : FindDueReminderTests {
+    private val delegate = FindDueReminderTestsUseCase(testScheduleRepository, eventPublisher)
+
+    @Transactional
+    override fun execute() = delegate.execute()
+}
+
+@ApplicationScoped
+class TestReminderJob(private val findDueReminderTests: FindDueReminderTests) {
     @Scheduled(every = "15m") @RunOnVirtualThread
-    fun run() = findDueReminderTestsUseCase.execute()
+    fun run() = findDueReminderTests.execute()
 }
 ```
 

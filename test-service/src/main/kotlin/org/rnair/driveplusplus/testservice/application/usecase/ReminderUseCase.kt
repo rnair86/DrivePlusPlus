@@ -2,8 +2,6 @@ package org.rnair.driveplusplus.testservice.application.usecase
 
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.testservice.core.repository.TestScheduleRepository
 import java.time.Instant
 import java.util.UUID
@@ -15,13 +13,15 @@ data class TestReminderDuePayload(
     val scheduledAt: Instant,
 )
 
-@ApplicationScoped
+interface FindDueReminderTests {
+    fun execute()
+}
+
 class FindDueReminderTestsUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher,
-) {
-    @Transactional
-    fun execute() {
+) : FindDueReminderTests {
+    override fun execute() {
         testScheduleRepository.claimDueReminders(withinHours = 24).forEach { test ->
             val envelope =
                 EventEnvelope(
