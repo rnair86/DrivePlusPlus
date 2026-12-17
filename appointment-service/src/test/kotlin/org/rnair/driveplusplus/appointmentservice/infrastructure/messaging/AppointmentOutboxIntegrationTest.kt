@@ -19,11 +19,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailabilityUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.FindDueReminderAppointmentsUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailability
+import org.rnair.driveplusplus.appointmentservice.application.usecase.FindDueReminderAppointments
+import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
 import java.time.DayOfWeek
 import java.time.Duration
@@ -42,15 +42,15 @@ import java.util.concurrent.TimeUnit
 class AppointmentOutboxIntegrationTest {
     @Inject lateinit var entityManager: EntityManager
 
-    @Inject lateinit var availability: DefineAvailabilityUseCase
+    @Inject lateinit var availability: DefineAvailability
 
-    @Inject lateinit var book: BookAppointmentUseCase
+    @Inject lateinit var book: BookAppointment
 
-    @Inject lateinit var reminders: FindDueReminderAppointmentsUseCase
+    @Inject lateinit var reminders: FindDueReminderAppointments
 
-    @Inject lateinit var reschedule: RescheduleAppointmentUseCase
+    @Inject lateinit var reschedule: RescheduleAppointment
 
-    @Inject lateinit var cancel: CancelAppointmentUseCase
+    @Inject lateinit var cancel: CancelAppointment
 
     @Inject lateinit var repository: OutboxRepository
 

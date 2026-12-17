@@ -11,12 +11,12 @@ import org.eclipse.microprofile.jwt.JsonWebToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointment
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppointmentsUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentFinalStateException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.PrematureCompletionException
@@ -33,7 +33,7 @@ import java.util.UUID
 class AppointmentResourceTest {
     @Test
     fun booksAppointmentAndReturnsCreatedStatus() {
-        val book = mockk<BookAppointmentUseCase>()
+        val book = mockk<BookAppointment>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-000000009501")
         val instructorId = UUID.fromString("00000000-0000-0000-0000-000000009502")
         val start = Instant.parse("2026-11-02T14:00:00Z")
@@ -48,7 +48,7 @@ class AppointmentResourceTest {
 
     @Test
     fun propagatesSlotConflict() {
-        val book = mockk<BookAppointmentUseCase>()
+        val book = mockk<BookAppointment>()
         val instructorId = UUID.randomUUID()
         every { book.execute(any(), any(), any(), any(), any()) } throws SlotConflictException(instructorId)
 
@@ -80,7 +80,7 @@ class AppointmentResourceTest {
 
     @Test
     fun reschedulesAppointment() {
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
         val get = mockk<GetAppointmentUseCase>()
         val id = UUID.fromString("00000000-0000-0000-0000-000000009510")
         val start = Instant.parse("2026-11-03T14:00:00Z")
@@ -99,7 +99,7 @@ class AppointmentResourceTest {
 
     @Test
     fun cancelsAppointmentAndReturnsNoContent() {
-        val cancel = mockk<CancelAppointmentUseCase>()
+        val cancel = mockk<CancelAppointment>()
         val get = mockk<GetAppointmentUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(AppointmentId(id)) } returns
@@ -119,7 +119,7 @@ class AppointmentResourceTest {
 
     @Test
     fun completesAppointmentAndReturnsNoContent() {
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val complete = mockk<CompleteAppointment>()
         val get = mockk<GetAppointmentUseCase>()
         val id = UUID.randomUUID()
         every { get.execute(AppointmentId(id)) } returns
@@ -144,7 +144,7 @@ class AppointmentResourceTest {
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000095a2")
         val start = Instant.parse("2026-11-02T14:00:00Z")
         val end = Instant.parse("2026-11-02T15:00:00Z")
-        val book = mockk<BookAppointmentUseCase>()
+        val book = mockk<BookAppointment>()
         every { book.execute(any(), any(), any(), any(), any()) } returns
             appointment(studentId, UUID.randomUUID(), start, end)
         val api = resource(book = book, identity = identity(setOf("STUDENT"), studentId.toString()))
@@ -168,7 +168,7 @@ class AppointmentResourceTest {
                 nonJwt,
             )
         callers.forEach { who ->
-            val rejectedBook = mockk<BookAppointmentUseCase>()
+            val rejectedBook = mockk<BookAppointment>()
             every { rejectedBook.execute(any(), any(), any(), any(), any()) } returns
                 appointment(studentId, UUID.randomUUID(), start, end)
             val rejected = resource(book = rejectedBook, identity = who)
@@ -232,8 +232,8 @@ class AppointmentResourceTest {
         val stored = appointment(studentId, instructorId, start, end, AppointmentId(id))
 
         val get = mockk<GetAppointmentUseCase>()
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
-        val cancel = mockk<CancelAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
+        val cancel = mockk<CancelAppointment>()
         every { get.execute(AppointmentId(id)) } returns stored
         every { reschedule.execute(any(), any(), any()) } returns stored.copy(status = AppointmentStatus.RESCHEDULED)
         every { cancel.execute(AppointmentId(id)) } just runs
@@ -243,8 +243,8 @@ class AppointmentResourceTest {
 
         // Another student's appointment, and any instructor mutation, are denied before the use cases run.
         val otherGet = mockk<GetAppointmentUseCase>()
-        val otherReschedule = mockk<RescheduleAppointmentUseCase>()
-        val otherCancel = mockk<CancelAppointmentUseCase>()
+        val otherReschedule = mockk<RescheduleAppointment>()
+        val otherCancel = mockk<CancelAppointment>()
         every { otherGet.execute(AppointmentId(id)) } returns stored
         every { otherReschedule.execute(any(), any(), any()) } returns stored
         every { otherCancel.execute(any()) } just runs
@@ -259,8 +259,8 @@ class AppointmentResourceTest {
         assertThrows<ForbiddenException> { otherStudent.cancel(id) }
 
         val instructorGet = mockk<GetAppointmentUseCase>()
-        val instructorReschedule = mockk<RescheduleAppointmentUseCase>()
-        val instructorCancel = mockk<CancelAppointmentUseCase>()
+        val instructorReschedule = mockk<RescheduleAppointment>()
+        val instructorCancel = mockk<CancelAppointment>()
         every { instructorGet.execute(AppointmentId(id)) } returns stored
         every { instructorReschedule.execute(any(), any(), any()) } returns stored
         every { instructorCancel.execute(any()) } just runs
@@ -295,7 +295,7 @@ class AppointmentResourceTest {
             )
 
         val get = mockk<GetAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val complete = mockk<CompleteAppointment>()
         every { get.execute(AppointmentId(id)) } returns stored
         every { complete.execute(AppointmentId(id)) } just runs
         val assigned = resource(get = get, complete = complete, identity = identity(setOf("INSTRUCTOR"), instructorId.toString()))
@@ -309,7 +309,7 @@ class AppointmentResourceTest {
             identity(emptySet(), instructorId.toString()),
         ).forEach { who ->
             val rejectedGet = mockk<GetAppointmentUseCase>()
-            val rejectedComplete = mockk<CompleteAppointmentUseCase>()
+            val rejectedComplete = mockk<CompleteAppointment>()
             every { rejectedGet.execute(AppointmentId(id)) } returns stored
             every { rejectedComplete.execute(any()) } just runs
             assertThrows<ForbiddenException> { resource(get = rejectedGet, complete = rejectedComplete, identity = who).complete(id) }
@@ -328,9 +328,9 @@ class AppointmentResourceTest {
 
         val studentId = UUID.randomUUID()
         val studentGet = mockk<GetAppointmentUseCase>()
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
-        val cancel = mockk<CancelAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
+        val cancel = mockk<CancelAppointment>()
+        val complete = mockk<CompleteAppointment>()
         every { studentGet.execute(AppointmentId(id)) } throws AppointmentNotFoundException(AppointmentId(id))
         every { reschedule.execute(any(), any(), any()) } returns
             appointment(studentId, UUID.randomUUID(), Instant.now(), Instant.now(), AppointmentId(id))
@@ -348,7 +348,7 @@ class AppointmentResourceTest {
         assertThrows<ForbiddenException> { api.cancel(id) }
 
         val instructorGet = mockk<GetAppointmentUseCase>()
-        val instructorComplete = mockk<CompleteAppointmentUseCase>()
+        val instructorComplete = mockk<CompleteAppointment>()
         every { instructorGet.execute(AppointmentId(id)) } throws AppointmentNotFoundException(AppointmentId(id))
         every { instructorComplete.execute(any()) } just runs
         val instructorApi =
@@ -374,8 +374,8 @@ class AppointmentResourceTest {
 
         val completed = appointment(studentId, instructorId, start, end, AppointmentId(id), AppointmentStatus.COMPLETED)
         val get = mockk<GetAppointmentUseCase>()
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
-        val cancel = mockk<CancelAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
+        val cancel = mockk<CancelAppointment>()
         every { get.execute(AppointmentId(id)) } returns completed
         every { reschedule.execute(any(), any(), any()) } returns completed
         every { cancel.execute(any()) } just runs
@@ -388,7 +388,7 @@ class AppointmentResourceTest {
 
         val cancelled = completed.copy(status = AppointmentStatus.CANCELLED)
         val instructorGet = mockk<GetAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val complete = mockk<CompleteAppointment>()
         every { instructorGet.execute(AppointmentId(id)) } returns cancelled
         every { complete.execute(any()) } just runs
         val instructor =
@@ -407,9 +407,9 @@ class AppointmentResourceTest {
         val noShow = appointment(studentId, instructorId, start, end, AppointmentId(id), AppointmentStatus.NO_SHOW)
 
         val get = mockk<GetAppointmentUseCase>()
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
-        val cancel = mockk<CancelAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
+        val cancel = mockk<CancelAppointment>()
+        val complete = mockk<CompleteAppointment>()
         every { get.execute(AppointmentId(id)) } returns noShow
         val student =
             resource(
@@ -439,7 +439,7 @@ class AppointmentResourceTest {
         val end = start.plusSeconds(3600)
         val confirmed = appointment(UUID.randomUUID(), instructorId, start, end, AppointmentId(id), AppointmentStatus.CONFIRMED)
         val get = mockk<GetAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val complete = mockk<CompleteAppointment>()
         every { get.execute(AppointmentId(id)) } returns confirmed
         every { complete.execute(AppointmentId(id)) } throws PrematureCompletionException(AppointmentId(id), end)
 
@@ -481,8 +481,8 @@ class AppointmentResourceTest {
 
         // Reschedule/cancel: dual-role is denied like an instructor.
         val get = mockk<GetAppointmentUseCase>()
-        val reschedule = mockk<RescheduleAppointmentUseCase>()
-        val cancel = mockk<CancelAppointmentUseCase>()
+        val reschedule = mockk<RescheduleAppointment>()
+        val cancel = mockk<CancelAppointment>()
         every { get.execute(AppointmentId(id)) } returns stored
         every { reschedule.execute(any(), any(), any()) } returns stored
         every { cancel.execute(any()) } just runs
@@ -500,7 +500,7 @@ class AppointmentResourceTest {
 
         // Complete: dual-role subject matching the assigned instructor succeeds.
         val completeGet = mockk<GetAppointmentUseCase>()
-        val complete = mockk<CompleteAppointmentUseCase>()
+        val complete = mockk<CompleteAppointment>()
         every { completeGet.execute(AppointmentId(id)) } returns stored
         every { complete.execute(AppointmentId(id)) } just runs
         val dualForComplete =
@@ -510,11 +510,11 @@ class AppointmentResourceTest {
     }
 
     private fun resource(
-        book: BookAppointmentUseCase = mockk(),
+        book: BookAppointment = mockk(),
         list: ListAppointmentsUseCase = mockk(),
-        reschedule: RescheduleAppointmentUseCase = mockk(),
-        cancel: CancelAppointmentUseCase = mockk(),
-        complete: CompleteAppointmentUseCase = mockk(),
+        reschedule: RescheduleAppointment = mockk(),
+        cancel: CancelAppointment = mockk(),
+        complete: CompleteAppointment = mockk(),
         get: GetAppointmentUseCase = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN"), UUID.randomUUID().toString()),
     ) = AppointmentResource(book, list, reschedule, cancel, complete, get, identity)

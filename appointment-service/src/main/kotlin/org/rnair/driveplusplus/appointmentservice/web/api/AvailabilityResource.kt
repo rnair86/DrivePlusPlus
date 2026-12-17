@@ -10,7 +10,7 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailabilityUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvailability
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAvailableSlotsUseCase
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.web.dtos.AvailabilityResponse
@@ -19,7 +19,7 @@ import java.util.UUID
 
 @Path("/api/v1/availability")
 class AvailabilityResource(
-    private val defineAvailabilityUseCase: DefineAvailabilityUseCase,
+    private val defineAvailabilityUseCase: DefineAvailability,
     private val getAvailableSlotsUseCase: GetAvailableSlotsUseCase,
     private val securityIdentity: SecurityIdentity,
 ) {

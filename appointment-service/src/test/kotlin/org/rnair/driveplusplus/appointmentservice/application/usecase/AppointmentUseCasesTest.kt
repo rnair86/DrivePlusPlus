@@ -713,6 +713,23 @@ class AppointmentUseCasesTest {
         assertThrows<AppointmentNotFoundException> { GetAppointmentUseCase(repo).execute(id) }
     }
 
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            BookAppointmentUseCase::class.java,
+            RescheduleAppointmentUseCase::class.java,
+            CancelAppointmentUseCase::class.java,
+            CompleteAppointmentUseCase::class.java,
+            GetAppointmentUseCase::class.java,
+            ListAppointmentsUseCase::class.java,
+        )
+    }
+
+    @Test
+    fun coreAndApplicationSourcesReferenceNoFrameworkPackages() {
+        assertCoreAndApplicationSourcesHaveNoFrameworkImports()
+    }
+
     private fun appointment(studentId: UUID = UUID.fromString("00000000-0000-0000-0000-000000009201")) =
         Appointment(
             id = AppointmentId(UUID.fromString("00000000-0000-0000-0000-000000009210")),

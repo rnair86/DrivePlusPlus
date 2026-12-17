@@ -143,7 +143,7 @@ com.drivingschool.<service>
 └── presentation/rest/{resource,dto}/
 ```
 
-Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, payment-service, and course-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
+Actual services use `core/` for domain and `web/api` for presentation. The skeleton above is the target architecture; today user-service, notification-preference-service, notification-service, payment-service, course-service, and appointment-service implement the adapter layout: `infrastructure/adapter` holds CDI wiring beans (`@Produces` methods for plain non-transactional use cases, transactional port adapters implementing `application` ports where a transaction boundary is required). Other services still declare CDI/transaction annotations in application classes until their own adapter tickets land.
 
 ### 4.1 identity-service
 
@@ -1058,10 +1058,26 @@ class PanacheAppointmentRepository : AppointmentRepository, PanacheRepositoryBas
 class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
     AbstractRabbitMqEventPublisher(emitter)
 
+// Booking, reschedule, cancel, complete, and define-availability use this same shape.
+interface FindDueReminderAppointments {
+    fun execute()
+}
+
 @ApplicationScoped
-class AppointmentReminderJob(private val findDueReminderAppointmentsUseCase: FindDueReminderAppointmentsUseCase) {
+class FindDueReminderAppointmentsAdapter(
+    appointmentRepository: AppointmentRepository,
+    eventPublisher: DomainEventPublisher,
+) : FindDueReminderAppointments {
+    private val delegate = FindDueReminderAppointmentsUseCase(appointmentRepository, eventPublisher)
+
+    @Transactional
+    override fun execute() = delegate.execute()
+}
+
+@ApplicationScoped
+class AppointmentReminderJob(private val findDueReminderAppointments: FindDueReminderAppointments) {
     @Scheduled(every = "15m") @RunOnVirtualThread
-    fun run() = findDueReminderAppointmentsUseCase.execute()
+    fun run() = findDueReminderAppointments.execute()
 }
 ```
 

@@ -71,4 +71,9 @@ class ReminderUseCaseTest {
 
         verify(exactly = 0) { publisher.publish(any()) }
     }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(FindDueReminderAppointmentsUseCase::class.java)
+    }
 }

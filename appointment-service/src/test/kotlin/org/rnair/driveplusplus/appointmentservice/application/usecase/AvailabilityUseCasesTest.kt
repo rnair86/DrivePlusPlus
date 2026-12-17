@@ -89,4 +89,12 @@ class AvailabilityUseCasesTest {
 
         assertEquals(expected, GetAvailableSlotsUseCase(repo).execute(instructorId))
     }
+
+    @Test
+    fun useCasesCarryNoFrameworkAnnotations() {
+        assertNoFrameworkAnnotations(
+            DefineAvailabilityUseCase::class.java,
+            GetAvailableSlotsUseCase::class.java,
+        )
+    }
 }

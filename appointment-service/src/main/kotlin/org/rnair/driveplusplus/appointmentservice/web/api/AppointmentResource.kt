@@ -13,12 +13,12 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
-import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointmentUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointment
+import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointment
 import org.rnair.driveplusplus.appointmentservice.application.usecase.GetAppointmentUseCase
 import org.rnair.driveplusplus.appointmentservice.application.usecase.ListAppointmentsUseCase
-import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointmentUseCase
+import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
 import org.rnair.driveplusplus.appointmentservice.application.usecase.requireMutable
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.AppointmentNotFoundException
 import org.rnair.driveplusplus.appointmentservice.core.models.Appointment
@@ -31,11 +31,11 @@ import java.util.UUID
 
 @Path("/api/v1/appointments")
 class AppointmentResource(
-    private val bookAppointmentUseCase: BookAppointmentUseCase,
+    private val bookAppointmentUseCase: BookAppointment,
     private val listAppointmentsUseCase: ListAppointmentsUseCase,
-    private val rescheduleAppointmentUseCase: RescheduleAppointmentUseCase,
-    private val cancelAppointmentUseCase: CancelAppointmentUseCase,
-    private val completeAppointmentUseCase: CompleteAppointmentUseCase,
+    private val rescheduleAppointmentUseCase: RescheduleAppointment,
+    private val cancelAppointmentUseCase: CancelAppointment,
+    private val completeAppointmentUseCase: CompleteAppointment,
     private val getAppointmentUseCase: GetAppointmentUseCase,
     private val securityIdentity: SecurityIdentity,
 ) {

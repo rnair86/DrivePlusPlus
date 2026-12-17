@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.appointmentservice.application.usecase
 
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.transaction.Transactional
 import org.rnair.driveplusplus.appointmentservice.core.exceptions.InvalidAvailabilityIntervalException
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlot
 import org.rnair.driveplusplus.appointmentservice.core.models.AvailabilitySlotId
@@ -10,12 +8,19 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.UUID
 
-@ApplicationScoped
+interface DefineAvailability {
+    fun execute(
+        instructorId: UUID,
+        dayOfWeek: DayOfWeek,
+        start: LocalTime,
+        end: LocalTime,
+    ): AvailabilitySlot
+}
+
 class DefineAvailabilityUseCase(
     private val repo: AvailabilityRepository,
-) {
-    @Transactional
-    fun execute(
+) : DefineAvailability {
+    override fun execute(
         instructorId: UUID,
         dayOfWeek: DayOfWeek,
         start: LocalTime,
@@ -30,7 +35,6 @@ class DefineAvailabilityUseCase(
     }
 }
 
-@ApplicationScoped
 class GetAvailableSlotsUseCase(
     private val repo: AvailabilityRepository,
 ) {
