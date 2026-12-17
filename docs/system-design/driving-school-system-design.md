@@ -1058,6 +1058,22 @@ class PanacheAppointmentRepository : AppointmentRepository, PanacheRepositoryBas
 class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
     AbstractRabbitMqEventPublisher(emitter)
 
+// Booking, reschedule, cancel, complete, and define-availability use this same shape.
+interface FindDueReminderAppointments {
+    fun execute()
+}
+
+@ApplicationScoped
+class FindDueReminderAppointmentsAdapter(
+    appointmentRepository: AppointmentRepository,
+    eventPublisher: DomainEventPublisher,
+) : FindDueReminderAppointments {
+    private val delegate = FindDueReminderAppointmentsUseCase(appointmentRepository, eventPublisher)
+
+    @Transactional
+    override fun execute() = delegate.execute()
+}
+
 @ApplicationScoped
 class AppointmentReminderJob(private val findDueReminderAppointments: FindDueReminderAppointments) {
     @Scheduled(every = "15m") @RunOnVirtualThread
