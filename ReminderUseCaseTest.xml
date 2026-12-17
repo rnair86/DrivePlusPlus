@@ -1,45 +1,9 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" tests="35" skipped="0" failures="0" errors="0" timestamp="2026-12-17T02:20:07.908Z" hostname="local" time="3.338">
+<testsuite name="org.rnair.driveplusplus.testservice.application.usecase.ReminderUseCaseTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T00:39:55.762Z" hostname="local" time="0.949">
   <properties/>
-  <testcase name="throwsWhenRecordingAResultForAMissingTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="1.04"/>
-  <testcase name="aQuoteInsideABacktickNameDoesNotHideTheNextReference()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.018"/>
-  <testcase name="throwsWhenRecordingAResultAsAnInstructorForATestWithNoAssignedExaminer()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.015"/>
-  <testcase name="throwsWhenCancellingACompletedTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.02"/>
-  <testcase name="listsTestsForStudent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.353"/>
-  <testcase name="throwsWhenRecordingAPendingResultWithoutLockingOrPublishing()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.011"/>
-  <testcase name="getReturnsTheStoredScheduleAndRejectsAMissingOne()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.005"/>
-  <testcase name="reportsCodeHiddenByACharacterLiteralOrAStringTemplate()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.003"/>
-  <testcase name="throwsNotAssignedBeforeTheClosedStateCheckForAWrongInstructor()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.009"/>
-  <testcase name="useCasesCarryNoFrameworkAnnotations()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.004"/>
-  <testcase name="rejectsAFrameworkImportWithSpaceOrACommentBeforeTheDot()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.002"/>
-  <testcase name="rejectsAFrameworkImportSplitByAMultilineComment()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.001"/>
-  <testcase name="throwsWhenReschedulingACompletedTestAndPublishesNothing()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.01"/>
-  <testcase name="reschedulingToTheSameStartKeepsTheQueuedReminder()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.011"/>
-  <testcase name="throwsWhenReschedulingAMissingTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.006"/>
-  <testcase name="recordsResultAndPublishesEvent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.009"/>
-  <testcase name="recordsAFailingResultAndPublishesEvent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.008"/>
-  <testcase name="throwsWhenRecordingAResultAsAnInstructorWhoIsNotTheAssignedExaminer()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.008"/>
-  <testcase name="throwsWhenCancellingAMissingTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.008"/>
-  <testcase name="coreAndApplicationSourcesReferenceNoFrameworkPackages()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.018"/>
-  <testcase name="reopeningACancelledTestAtTheSameStartMakesItEligibleForAFreshReminder()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.008"/>
-  <testcase name="throwsWhenRecordingAResultForACancelledTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.009"/>
-  <testcase name="throwsWhenCancellingAnAlreadyCancelledTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.007"/>
-  <testcase name="rejectsAHibernateImportAndIgnoresCommentsAndLiterals()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.002"/>
-  <testcase name="recordsAResultForTheAssignedInstructor()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.011"/>
-  <testcase name="reschedulingToANewStartMakesTheNewStartEligibleForAReminder()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.009"/>
-  <testcase name="reschedulesACancelledTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.01"/>
-  <testcase name="throwsWhenRecordingAResultForACompletedTest()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.009"/>
-  <testcase name="aBacktickPhraseIsNotAPackageAndACommentEndsAtACarriageReturn()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.002"/>
-  <testcase name="startsAreKeptToTheMicrosecondTheDatabaseStores()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.012"/>
-  <testcase name="reschedulesTestAndPublishesEvent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.013"/>
-  <testcase name="literalDollarPrefixesDoNotHideTheNextLine()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.002"/>
-  <testcase name="reportsTheLineAfterACarriageReturnAndABacktickPackageName()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.002"/>
-  <testcase name="schedulesTestAndPublishesScheduledEvent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.005"/>
-  <testcase name="cancelsTestAndPublishesEvent()" classname="org.rnair.driveplusplus.testservice.application.usecase.TestUseCasesTest" time="0.005"/>
+  <testcase name="useCasesCarryNoFrameworkAnnotations()" classname="org.rnair.driveplusplus.testservice.application.usecase.ReminderUseCaseTest" time="0.003"/>
+  <testcase name="doesNotPublishWhenTheClaimedScheduleIsNoLongerCurrent()" classname="org.rnair.driveplusplus.testservice.application.usecase.ReminderUseCaseTest" time="0.907"/>
+  <testcase name="queuesTheClaimedReminderAndPointsTheTestAtIt()" classname="org.rnair.driveplusplus.testservice.application.usecase.ReminderUseCaseTest" time="0.02"/>
   <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARNING: A Java agent has been loaded dynamically (local-path
-WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
-WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
-WARNING: Dynamic loading of agents will be disallowed by default in a future release
-]]></system-err>
+  <system-err><![CDATA[]]></system-err>
 </testsuite>
