@@ -1,0 +1,134 @@
+﻿Calculating task graph as no cached configuration is available for tasks: :test-service:spotlessCheck :test-service:test
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:processTestResources NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+> Task :test-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :test-service:compileKotlin UP-TO-DATE
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :test-service:jar UP-TO-DATE
+> Task :test-service:compileTestKotlin UP-TO-DATE
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+> Task :test-service:spotlessKotlinGradle
+> Task :test-service:spotlessKotlinGradleCheck
+> Task :test-service:spotlessKotlin
+> Task :test-service:spotlessKotlinCheck
+> Task :test-service:spotlessCheck
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+.\gradlew.bat : OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap 
+classpath has been appended
+At local-script.ps1:657 char:80
++ ... | Out-Null; .\gradlew.bat :test-service:spotlessCheck :test-service:t ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (OpenJDK 64-Bit ...s been appended:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+> Task :test-service:test
+
+Outbox event 2e179dd5-dd21-49b9-8510-b416ec07c261 (test.scheduled) not confirmed: ConnectException
+Outbox event 1407f8f6-d680-43d2-8dc4-cc7da1cfc7ed (test.reminder.due) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Error occurred while executing task for trigger IntervalTrigger 
+[id=1_org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob#run, interval=900000] [Error 
+Occurred After Shutdown]
+java.util.concurrent.CompletionException: java.lang.IllegalArgumentException: Unable to find an EntityManagerFactory 
+for persistence unit '<default>'.
+	at java.base/java.util.concurrent.CompletableFuture.wrapInCompletionException(CompletableFuture.java:323)
+	at java.base/java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:376)
+	at java.base/java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:391)
+	at java.base/java.util.concurrent.CompletableFuture.uniWhenComplete(CompletableFuture.java:895)
+	at java.base/java.util.concurrent.CompletableFuture.uniWhenCompleteStage(CompletableFuture.java:908)
+	at java.base/java.util.concurrent.CompletableFuture.whenComplete(CompletableFuture.java:2384)
+	at java.base/java.util.concurrent.CompletableFuture$MinimalStage.whenComplete(CompletableFuture.java:2967)
+	at io.quarkus.scheduler.common.runtime.DefaultInvoker.invoke(DefaultInvoker.java:25)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeDelegate(DelegateInvoker.java:29)
+	at io.quarkus.scheduler.common.runtime.StatusEmitterInvoker.invoke(StatusEmitterInvoker.java:35)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeDelegate(DelegateInvoker.java:29)
+	at io.quarkus.scheduler.common.runtime.DelegateInvoker.invokeComplete(DelegateInvoker.java:36)
+	at io.quarkus.scheduler.common.runtime.OffloadingInvoker$1$1.run(OffloadingInvoker.java:45)
+	at io.quarkus.virtual.threads.ContextPreservingExecutorService$ContextPreservingRunnable.run(ContextPreservingExecutor
+Service.java:45)
+	at java.base/java.util.concurrent.ThreadPerTaskExecutor$TaskRunner.run(ThreadPerTaskExecutor.java:291)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:460)
+Caused by: java.lang.IllegalArgumentException: Unable to find an EntityManagerFactory for persistence unit '<default>'.
+	at io.quarkus.hibernate.orm.runtime.JPAConfig.getEntityManagerFactory(JPAConfig.java:106)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions.lambda$getSession$0(TransactionSessions.java:47)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1724)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions.getSession(TransactionSessions.java:45)
+	at io.quarkus.hibernate.orm.runtime.TransactionSessions_ClientProxy.getSession(Unknown Source)
+	at io.quarkus.hibernate.orm.runtime.HibernateOrmRecorder$5$1.get(HibernateOrmRecorder.java:181)
+	at io.quarkus.hibernate.orm.runtime.HibernateOrmRecorder$5$1.get(HibernateOrmRecorder.java:178)
+	at org.hibernate.engine.spi.SessionLazyDelegator.flush(SessionLazyDelegator.java:90)
+	at org.hibernate.Session_x03UFp930IxQOyJJLmtWw2baujI_Synthetic_ClientProxy.flush(Unknown Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.repository.PanacheTestScheduleRepository.claimDueReminders(Panac
+heTestScheduleRepository.kt:47)
+	at org.rnair.driveplusplus.testservice.infrastructure.repository.PanacheTestScheduleRepository_ClientProxy.claimDueRem
+inders(Unknown Source)
+	at org.rnair.driveplusplus.testservice.application.usecase.FindDueReminderTestsUseCase.execute(ReminderUseCase.kt:25)
+	at org.rnair.driveplusplus.testservice.infrastructure.adapter.FindDueReminderTestsAdapter.execute(FindDueReminderTests
+Adapter.kt:18)
+	at org.rnair.driveplusplus.testservice.infrastructure.adapter.FindDueReminderTestsAdapter_Subclass.execute$$superforwa
+rd(Unknown Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.adapter.FindDueReminderTestsAdapter_Subclass$0.apply(Unknown 
+Source)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:73)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:62)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase
+.java:167)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase
+.java:138)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.doIntercept(TransactionalInterceptorRe
+quired.java:37)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.intercept(TransactionalInterceptorBase.jav
+a:82)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.intercept(TransactionalInterceptorRequ
+ired.java:31)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired_Bean.intercept(Unknown Source)
+	at io.quarkus.arc.impl.InterceptorInvocation.invoke(InterceptorInvocation.java:42)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.perform(AroundInvokeInvocationContext.java:30)
+	at io.quarkus.arc.impl.InvocationContexts.performAroundInvoke(InvocationContexts.java:27)
+	at org.rnair.driveplusplus.testservice.infrastructure.adapter.FindDueReminderTestsAdapter_Subclass.execute(Unknown 
+Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.adapter.FindDueReminderTestsAdapter_ClientProxy.execute(Unknown 
+Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob.run(TestReminderJob.kt:14)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob_ClientProxy.run(Unknown Source)
+	at org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob_ScheduledInvoker_run_72e66771a77415a7
+284d3ae42331659c186071de.invokeBean(Unknown Source)
+	... 9 more
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+BUILD SUCCESSFUL in 1m 9s
+28 actionable tasks: 5 executed, 23 up-to-date
+Configuration cache entry stored.
+
