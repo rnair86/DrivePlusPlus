@@ -491,6 +491,19 @@ class TestUseCasesTest {
         assertEquals(emptyList<String>(), frameworkReferenceLines(nested))
     }
 
+    @Test
+    fun literalDollarPrefixesDoNotHideTheNextLine() {
+        val literal =
+            "val marker = \$\$\"\"\"\${\"\"\"\nval entity: jakarta.persistence.Entity? = null"
+        val active = "val marker = \$\$\"\"\"\$\${jakarta.persistence.Entity::class.simpleName}\"\"\""
+        val closingQuotes =
+            "val message = \"\"\"say \"hello\"\"\"\"\nval entity: jakarta.persistence.Entity? = null"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(literal))
+        assertTrue(frameworkReferenceLines(active).single().contains("jakarta.persistence.Entity"))
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(closingQuotes))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),

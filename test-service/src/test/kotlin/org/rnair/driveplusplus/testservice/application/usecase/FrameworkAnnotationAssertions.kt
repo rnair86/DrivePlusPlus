@@ -67,14 +67,6 @@ private fun scan(
             continue
         }
         when {
-            source.startsWith("\"\"\"", i) -> {
-                i = consumeString(source, i, triple = true, out)
-            }
-
-            source[i] == '"' -> {
-                i = consumeString(source, i, triple = false, out)
-            }
-
             source[i] == '\'' -> {
                 i = consumeChar(source, i, out)
             }
@@ -87,45 +79,91 @@ private fun scan(
                 i = consumeBlock(source, i, out)
             }
 
-            stopAtTemplateBrace && source[i] == '{' -> {
-                braceDepth++
-                out.append(source[i++])
-            }
-
             else -> {
-                out.append(source[i++])
+                val opening = openingAt(source, i)
+                if (opening != null) {
+                    i = consumeString(source, opening, out)
+                } else if (stopAtTemplateBrace && source[i] == '{') {
+                    braceDepth++
+                    out.append(source[i++])
+                } else {
+                    out.append(source[i++])
+                }
             }
         }
     }
     return i
 }
 
-private fun consumeString(
+private data class StringOpening(
+    val openStart: Int,
+    val contentStart: Int,
+    val triple: Boolean,
+    val prefix: Int,
+)
+
+private fun openingAt(
     source: String,
     start: Int,
-    triple: Boolean,
+): StringOpening? {
+    var quotes = start
+    var dollars = 0
+    if (source[start] == '$') {
+        while (quotes < source.length && source[quotes] == '$') {
+            dollars++
+            quotes++
+        }
+        if (quotes >= source.length || source[quotes] != '"') return null
+    } else if (source[start] != '"') {
+        return null
+    }
+    val triple = source.startsWith("\"\"\"", quotes)
+    val quoteLength = if (triple) 3 else 1
+    return StringOpening(start, quotes + quoteLength, triple, if (dollars == 0) 1 else dollars)
+}
+
+private fun consumeString(
+    source: String,
+    opening: StringOpening,
     out: StringBuilder,
 ): Int {
-    val quote = if (triple) "\"\"\"" else "\""
-    var i = start + quote.length
-    blank(out, source, start, i)
+    var i = opening.contentStart
+    blank(out, source, opening.openStart, i)
     while (i < source.length) {
-        if (!triple && source[i] == '\\' && i + 1 < source.length) {
+        if (!opening.triple && source[i] == '\\' && i + 1 < source.length) {
             blank(out, source, i, i + 2)
             i += 2
             continue
         }
-        if (source.startsWith(quote, i)) {
-            blank(out, source, i, i + quote.length)
-            return i + quote.length
-        }
-        if (source[i] == '$' && i + 1 < source.length && source[i + 1] == '{') {
-            blank(out, source, i, i + 2)
-            i = scan(source, i + 2, out, stopAtTemplateBrace = true)
-            if (i < source.length && source[i] == '}') {
-                blank(out, source, i, i + 1)
-                i++
+        if (opening.triple && source[i] == '"') {
+            var end = i
+            while (end < source.length && source[end] == '"') end++
+            if (end - i >= 3) {
+                blank(out, source, i, end)
+                return end
             }
+            blank(out, source, i, end)
+            i = end
+            continue
+        }
+        if (!opening.triple && source[i] == '"') {
+            blank(out, source, i, i + 1)
+            return i + 1
+        }
+        if (source[i] == '$') {
+            var end = i
+            while (end < source.length && source[end] == '$') end++
+            if (end - i >= opening.prefix && end < source.length && source[end] == '{') {
+                blank(out, source, i, end + 1)
+                i = scan(source, end + 1, out, stopAtTemplateBrace = true)
+                if (i < source.length && source[i] == '}') {
+                    blank(out, source, i, i + 1)
+                    i++
+                }
+                continue
+            }
+            blank(out, source, i, end)
+            i = end
             continue
         }
         out.append(if (source[i] == '\n') '\n' else ' ')
