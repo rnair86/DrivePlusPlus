@@ -9,6 +9,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.testservice.core.exceptions.TestAlreadyCancelledException
@@ -475,6 +476,19 @@ class TestUseCasesTest {
             listOf("import org.hibernate.Session", "val session: org.hibernate.Session? = null"),
             frameworkReferenceLines(source),
         )
+    }
+
+    @Test
+    fun reportsCodeHiddenByACharacterLiteralOrAStringTemplate() {
+        val afterChar = "val quote = '\"'\nval entity: jakarta.persistence.Entity? = null"
+        val ordinary = "val name = \"\${jakarta.persistence.Entity::class.simpleName}\""
+        val triple = "val name = \"\"\"\${jakarta.persistence.Entity::class.simpleName}\"\"\""
+        val nested = "/* outer /* inner */ jakarta.persistence.Entity */"
+
+        assertEquals(listOf("val entity: jakarta.persistence.Entity? = null"), frameworkReferenceLines(afterChar))
+        assertTrue(frameworkReferenceLines(ordinary).single().contains("jakarta.persistence.Entity"))
+        assertTrue(frameworkReferenceLines(triple).single().contains("jakarta.persistence.Entity"))
+        assertEquals(emptyList<String>(), frameworkReferenceLines(nested))
     }
 
     private fun schedule(

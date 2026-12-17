@@ -47,59 +47,148 @@ fun assertCoreAndApplicationSourcesHaveNoFrameworkImports() {
 
 private fun stripCommentsAndLiterals(source: String): String {
     val out = StringBuilder(source.length)
-    var i = 0
-    while (i < source.length) {
-        when {
-            source.startsWith("\"\"\"", i) -> i = blankUntil(out, source, i, closingTripleQuote(source, i + 3))
-            source[i] == '"' -> i = blankUntil(out, source, i, closingString(source, i + 1))
-            source.startsWith("//", i) -> i = source.indexOf('\n', i).let { if (it < 0) source.length else it }
-            source.startsWith("/*", i) -> i = blankUntil(out, source, i, closingBlockComment(source, i + 2))
-            else -> out.append(source[i++])
-        }
-    }
+    scan(source, 0, out, stopAtTemplateBrace = false)
     return out.toString()
 }
 
-private fun closingTripleQuote(
+private fun scan(
     source: String,
-    from: Int,
+    start: Int,
+    out: StringBuilder,
+    stopAtTemplateBrace: Boolean,
 ): Int {
-    val end = source.indexOf("\"\"\"", from)
-    return if (end < 0) source.length else end + 3
-}
-
-private fun closingString(
-    source: String,
-    from: Int,
-): Int {
-    var j = from
-    while (j < source.length) {
-        if (source[j] == '\\') {
-            j += 2
+    var i = start
+    var braceDepth = 0
+    while (i < source.length) {
+        if (stopAtTemplateBrace && source[i] == '}') {
+            if (braceDepth == 0) return i
+            braceDepth--
+            out.append(source[i++])
             continue
         }
-        if (source[j] == '"') return j + 1
-        j++
+        when {
+            source.startsWith("\"\"\"", i) -> {
+                i = consumeString(source, i, triple = true, out)
+            }
+
+            source[i] == '"' -> {
+                i = consumeString(source, i, triple = false, out)
+            }
+
+            source[i] == '\'' -> {
+                i = consumeChar(source, i, out)
+            }
+
+            source.startsWith("//", i) -> {
+                i = source.indexOf('\n', i).let { if (it < 0) source.length else it }
+            }
+
+            source.startsWith("/*", i) -> {
+                i = consumeBlock(source, i, out)
+            }
+
+            stopAtTemplateBrace && source[i] == '{' -> {
+                braceDepth++
+                out.append(source[i++])
+            }
+
+            else -> {
+                out.append(source[i++])
+            }
+        }
     }
-    return source.length
+    return i
 }
 
-private fun closingBlockComment(
+private fun consumeString(
     source: String,
-    from: Int,
+    start: Int,
+    triple: Boolean,
+    out: StringBuilder,
 ): Int {
-    val end = source.indexOf("*/", from)
-    return if (end < 0) source.length else end + 2
+    val quote = if (triple) "\"\"\"" else "\""
+    var i = start + quote.length
+    blank(out, source, start, i)
+    while (i < source.length) {
+        if (!triple && source[i] == '\\' && i + 1 < source.length) {
+            blank(out, source, i, i + 2)
+            i += 2
+            continue
+        }
+        if (source.startsWith(quote, i)) {
+            blank(out, source, i, i + quote.length)
+            return i + quote.length
+        }
+        if (source[i] == '$' && i + 1 < source.length && source[i + 1] == '{') {
+            blank(out, source, i, i + 2)
+            i = scan(source, i + 2, out, stopAtTemplateBrace = true)
+            if (i < source.length && source[i] == '}') {
+                blank(out, source, i, i + 1)
+                i++
+            }
+            continue
+        }
+        out.append(if (source[i] == '\n') '\n' else ' ')
+        i++
+    }
+    return i
 }
 
-private fun blankUntil(
+private fun consumeChar(
+    source: String,
+    start: Int,
+    out: StringBuilder,
+): Int {
+    var i = start + 1
+    if (i < source.length && source[i] == '\\') {
+        i++
+        if (i < source.length && source[i] == 'u') {
+            i = minOf(source.length, i + 5)
+        } else if (i < source.length) {
+            i++
+        }
+    } else if (i < source.length) {
+        i++
+    }
+    if (i < source.length && source[i] == '\'') i++
+    blank(out, source, start, i)
+    return i
+}
+
+private fun consumeBlock(
+    source: String,
+    start: Int,
+    out: StringBuilder,
+): Int {
+    var depth = 1
+    var i = start + 2
+    blank(out, source, start, i)
+    while (i < source.length && depth > 0) {
+        if (source.startsWith("/*", i)) {
+            depth++
+            blank(out, source, i, i + 2)
+            i += 2
+            continue
+        }
+        if (source.startsWith("*/", i)) {
+            depth--
+            blank(out, source, i, i + 2)
+            i += 2
+            continue
+        }
+        out.append(if (source[i] == '\n') '\n' else ' ')
+        i++
+    }
+    return i
+}
+
+private fun blank(
     out: StringBuilder,
     source: String,
     start: Int,
     end: Int,
-): Int {
+) {
     for (index in start until end) {
         out.append(if (source[index] == '\n') '\n' else ' ')
     }
-    return end
 }
