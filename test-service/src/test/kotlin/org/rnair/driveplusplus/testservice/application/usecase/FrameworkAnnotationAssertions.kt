@@ -5,10 +5,20 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import java.nio.file.Files
 import java.nio.file.Path
 
-private val forbiddenFramework =
-    Regex(
-        """\b(jakarta|io\s*\.\s*quarkus|org\s*\.\s*eclipse\s*\.\s*microprofile|io\s*\.\s*smallrye|org\s*\.\s*hibernate)\s*\.""",
+private val frameworkPackages =
+    listOf(
+        listOf("jakarta"),
+        listOf("io", "quarkus"),
+        listOf("org", "eclipse", "microprofile"),
+        listOf("io", "smallrye"),
+        listOf("org", "hibernate"),
     )
+
+private data class Identifier(
+    val text: String,
+    val start: Int,
+    val end: Int,
+)
 
 fun assertNoFrameworkAnnotations(vararg useCases: Class<*>) {
     val annotations =
@@ -26,12 +36,80 @@ fun assertNoFrameworkAnnotations(vararg useCases: Class<*>) {
 }
 
 fun frameworkReferenceLines(source: String): List<String> {
-    val stripped = unwrapBackticks(stripCommentsAndLiterals(source))
-    return forbiddenFramework
-        .findAll(stripped)
-        .map { match -> source.lineSequence().elementAt(lineIndexAt(stripped, match.range.first)).trim() }
-        .distinct()
-        .toList()
+    val stripped = stripCommentsAndLiterals(source)
+    val lines = mutableListOf<String>()
+    var index = 0
+    while (index < stripped.length) {
+        val token = identifierAt(stripped, index)
+        if (token == null) {
+            index++
+            continue
+        }
+        val prefixEnd = frameworkPrefixEnd(stripped, token)
+        if (prefixEnd == null) {
+            index = token.end
+            continue
+        }
+        lines += source.lineSequence().elementAt(lineIndexAt(stripped, token.start)).trim()
+        index = prefixEnd
+    }
+    return lines.distinct()
+}
+
+private fun identifierAt(
+    source: String,
+    start: Int,
+): Identifier? {
+    if (start >= source.length) return null
+    if (source[start] == '`') {
+        val end = source.indexOf('`', start + 1)
+        if (end < 0) return null
+        val text = source.substring(start + 1, end)
+        if (text.contains('\n') || text.contains('\r')) return null
+        return Identifier(text, start, end + 1)
+    }
+    if (!source[start].isJavaIdentifierStart()) return null
+    var end = start + 1
+    while (end < source.length && source[end].isJavaIdentifierPart()) end++
+    return Identifier(source.substring(start, end), start, end)
+}
+
+private fun frameworkPrefixEnd(
+    source: String,
+    first: Identifier,
+): Int? {
+    for (segments in frameworkPackages) {
+        if (first.text != segments[0]) continue
+        var position = first.end
+        var matched = true
+        for (segment in segments.drop(1)) {
+            position = skipWhitespace(source, position)
+            if (position >= source.length || source[position] != '.') {
+                matched = false
+                break
+            }
+            position = skipWhitespace(source, position + 1)
+            val next = identifierAt(source, position)
+            if (next == null || next.text != segment) {
+                matched = false
+                break
+            }
+            position = next.end
+        }
+        if (!matched) continue
+        position = skipWhitespace(source, position)
+        if (position < source.length && source[position] == '.') return position + 1
+    }
+    return null
+}
+
+private fun skipWhitespace(
+    source: String,
+    start: Int,
+): Int {
+    var index = start
+    while (index < source.length && source[index].isWhitespace()) index++
+    return index
 }
 
 private fun lineIndexAt(
@@ -54,24 +132,6 @@ private fun lineIndexAt(
         index++
     }
     return line
-}
-
-private fun unwrapBackticks(source: String): String {
-    val unwrapped = StringBuilder(source)
-    var index = 0
-    while (index < source.length) {
-        if (source[index] == '`') {
-            val end = source.indexOf('`', index + 1)
-            if (end > index && !source.substring(index + 1, end).contains('\n') && !source.substring(index + 1, end).contains('\r')) {
-                unwrapped[index] = ' '
-                unwrapped[end] = ' '
-                index = end + 1
-                continue
-            }
-        }
-        index++
-    }
-    return unwrapped.toString()
 }
 
 fun assertCoreAndApplicationSourcesHaveNoFrameworkImports() {
@@ -116,7 +176,10 @@ private fun scan(
             }
 
             source.startsWith("//", i) -> {
-                i = source.indexOf('\n', i).let { if (it < 0) source.length else it }
+                var end = i + 2
+                while (end < source.length && source[end] != '\n' && source[end] != '\r') end++
+                blank(out, source, i, end)
+                i = end
             }
 
             source.startsWith("/*", i) -> {
@@ -210,7 +273,7 @@ private fun consumeString(
             i = end
             continue
         }
-        out.append(if (source[i] == '\n') '\n' else ' ')
+        out.append(if (source[i] == '\n' || source[i] == '\r') source[i] else ' ')
         i++
     }
     return i
@@ -258,7 +321,7 @@ private fun consumeBlock(
             i += 2
             continue
         }
-        out.append(if (source[i] == '\n') '\n' else ' ')
+        out.append(if (source[i] == '\n' || source[i] == '\r') source[i] else ' ')
         i++
     }
     return i
@@ -271,6 +334,6 @@ private fun blank(
     end: Int,
 ) {
     for (index in start until end) {
-        out.append(if (source[index] == '\n') '\n' else ' ')
+        out.append(if (source[index] == '\n' || source[index] == '\r') source[index] else ' ')
     }
 }

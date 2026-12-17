@@ -530,6 +530,17 @@ class TestUseCasesTest {
         assertEquals(listOf(escaped), frameworkReferenceLines(escaped))
     }
 
+    @Test
+    fun aBacktickPhraseIsNotAPackageAndACommentEndsAtACarriageReturn() {
+        val phrase = "val label = `read jakarta`.length"
+        val lineComment = "// hidden\rimport jakarta.persistence.Entity"
+        val blockComment = "/* note\r */\rimport jakarta.persistence.Entity"
+
+        assertEquals(emptyList<String>(), frameworkReferenceLines(phrase))
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(lineComment))
+        assertEquals(listOf("import jakarta.persistence.Entity"), frameworkReferenceLines(blockComment))
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),
