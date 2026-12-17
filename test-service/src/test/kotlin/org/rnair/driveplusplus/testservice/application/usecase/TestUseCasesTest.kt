@@ -461,6 +461,22 @@ class TestUseCasesTest {
         assertCoreAndApplicationSourcesHaveNoFrameworkImports()
     }
 
+    @Test
+    fun rejectsAHibernateImportAndIgnoresCommentsAndLiterals() {
+        val source =
+            """
+            import org.hibernate.Session
+            // jakarta.transaction.Transactional
+            val note = "io.quarkus.runtime.Startup"
+            val session: org.hibernate.Session? = null
+            """.trimIndent()
+
+        assertEquals(
+            listOf("import org.hibernate.Session", "val session: org.hibernate.Session? = null"),
+            frameworkReferenceLines(source),
+        )
+    }
+
     private fun schedule(
         status: TestScheduleStatus = TestScheduleStatus.SCHEDULED,
         studentId: UUID = UUID.fromString("00000000-0000-0000-0000-00000000a001"),
