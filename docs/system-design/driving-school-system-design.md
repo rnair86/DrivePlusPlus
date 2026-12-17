@@ -1174,11 +1174,15 @@ class ListTestsForStudentUseCase(private val repo: TestScheduleRepository) {
 
 data class TestReminderDuePayload(val testId: UUID, val studentId: UUID, val testType: String, val scheduledAt: Instant)
 
+interface FindDueReminderTests {
+    fun execute()
+}
+
 class FindDueReminderTestsUseCase(
     private val testScheduleRepository: TestScheduleRepository,
     private val eventPublisher: DomainEventPublisher
-) {
-    fun execute() {
+) : FindDueReminderTests {
+    override fun execute() {
         testScheduleRepository.findStartingWithinWithNoReminderSent(withinHours = 24).forEach { test ->
             eventPublisher.publish(EventEnvelope(eventType = "test.reminder.due", source = "test-service",
                 payload = TestReminderDuePayload(test.id.value, test.studentId, test.testType.name, test.scheduledAt)))
@@ -1233,10 +1237,6 @@ class PanacheTestScheduleRepository : TestScheduleRepository, PanacheRepositoryB
 @ApplicationScoped
 class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnvelope<*>>) :
     AbstractRabbitMqEventPublisher(emitter)
-
-interface FindDueReminderTests {
-    fun execute()
-}
 
 @ApplicationScoped
 class FindDueReminderTestsAdapter(
