@@ -5,6 +5,8 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
+import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
@@ -46,6 +48,7 @@ class RegisterStudentUseCase(
     private val eventPublisher: DomainEventPublisher,
 ) {
     fun execute(command: RegisterStudentCommand): StudentProfile {
+        if (command.password.length > MAX_PASSWORD_LENGTH) throw PasswordTooLongException()
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
         val account =

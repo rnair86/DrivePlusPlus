@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.LogoutSession
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshResult
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshSession
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.web.dtos.LoginRequest
 import org.rnair.driveplusplus.userservice.web.dtos.LoginResponse
 import java.time.Duration
@@ -127,7 +128,6 @@ class AuthResource(
 
     companion object {
         const val MAX_EMAIL_LENGTH = 255
-        const val MAX_PASSWORD_LENGTH = 128
         const val REFRESH_COOKIE_NAME = "dpp_refresh"
         private const val AUTH_COOKIE_PATH = "/api/v1/auth"
         private const val CSRF_HEADER_NAME = "X-DPP-CSRF"

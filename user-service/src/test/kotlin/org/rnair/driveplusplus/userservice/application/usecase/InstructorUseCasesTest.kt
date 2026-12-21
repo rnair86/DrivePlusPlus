@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
+import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
@@ -87,6 +89,38 @@ class InstructorUseCasesTest {
         verify(exactly = 1) { accountRepository.save(any()) }
         verify(exactly = 1) { profileRepository.save(any()) }
         verify(exactly = 1) { eventPublisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenInstructorPasswordExceedsMaxLength() {
+        val command =
+            RegisterInstructorCommand(
+                email = "long-password@example.com",
+                password = "p".repeat(MAX_PASSWORD_LENGTH + 1),
+                firstName = "Noah",
+                lastName = "Lane",
+                phone = null,
+                licenseCertNumber = null,
+                yearsExperience = 3,
+                specialties = emptyList(),
+                vehicleAssigned = null,
+            )
+        val accountRepository = mockk<UserAccountRepository>()
+        val profileRepository = mockk<InstructorProfileRepository>()
+        val passwordHasher = mockk<PasswordHasher>()
+        val eventPublisher = mockk<DomainEventPublisher>()
+
+        val useCase = RegisterInstructorUseCase(accountRepository, profileRepository, passwordHasher, eventPublisher)
+
+        assertThrows<PasswordTooLongException> {
+            useCase.execute(command)
+        }
+
+        verify(exactly = 0) { accountRepository.existsByEmail(any()) }
+        verify(exactly = 0) { passwordHasher.hash(any()) }
+        verify(exactly = 0) { accountRepository.save(any()) }
+        verify(exactly = 0) { profileRepository.save(any()) }
+        verify(exactly = 0) { eventPublisher.publish(any()) }
     }
 
     @Test

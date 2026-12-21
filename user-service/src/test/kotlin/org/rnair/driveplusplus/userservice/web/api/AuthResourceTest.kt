@@ -29,6 +29,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.LogoutSession
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshResult
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshSession
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.RefreshTokenCodec
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
@@ -508,7 +509,7 @@ class AuthResourceTest {
         val refresh = mockk<RefreshSession>()
         val logout = mockk<LogoutSession>()
         val resource = AuthResource(auth, refresh, logout)
-        val oversizedPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH + 1)
+        val oversizedPassword = "p".repeat(MAX_PASSWORD_LENGTH + 1)
 
         assertThrows<InvalidCredentialsException> {
             resource.login(LoginRequest("user@example.com", oversizedPassword))
@@ -524,7 +525,7 @@ class AuthResourceTest {
         val logout = mockk<LogoutSession>()
         val expiresAt = Instant.now().plusSeconds(3600)
         val maxEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH - "@example.com".length) + "@example.com"
-        val maxPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH)
+        val maxPassword = "p".repeat(MAX_PASSWORD_LENGTH)
 
         every { auth.execute(maxEmail, maxPassword) } returns
             AuthenticationResult("jwt-token", "refresh-token", expiresAt)
@@ -541,7 +542,7 @@ class AuthResourceTest {
     fun oversizedLoginInputReturns422WithoutCreatingSession() {
         val account = createAccount(AccountStatus.ACTIVE)
         val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
-        val oversizedPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH + 1)
+        val oversizedPassword = "p".repeat(MAX_PASSWORD_LENGTH + 1)
 
         assertEquals(422, login(oversizedEmail, password).statusCode)
         assertEquals(422, login(account.email, oversizedPassword).statusCode)

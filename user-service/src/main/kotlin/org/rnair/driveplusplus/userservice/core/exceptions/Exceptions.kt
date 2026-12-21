@@ -16,3 +16,7 @@ class UserNotFoundException(
 ) : NotFoundException("User not found: ${id.value}")
 
 class InvalidCredentialsException : ValidationException("Invalid email or password")
+
+const val MAX_PASSWORD_LENGTH = 128
+
+class PasswordTooLongException : ValidationException("Password must be at most $MAX_PASSWORD_LENGTH characters")
