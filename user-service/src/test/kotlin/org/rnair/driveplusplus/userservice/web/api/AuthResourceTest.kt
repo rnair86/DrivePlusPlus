@@ -518,6 +518,26 @@ class AuthResourceTest {
     }
 
     @Test
+    fun acceptsEmailAndPasswordAtMaxLength() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val expiresAt = Instant.now().plusSeconds(3600)
+        val maxEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH - "@example.com".length) + "@example.com"
+        val maxPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH)
+
+        every { auth.execute(maxEmail, maxPassword) } returns
+            AuthenticationResult("jwt-token", "refresh-token", expiresAt)
+
+        val resource = AuthResource(auth, refresh, logout)
+
+        val response = resource.login(LoginRequest(maxEmail, maxPassword))
+
+        assertEquals("jwt-token", (response.entity as LoginResponse).token)
+        verify(exactly = 1) { auth.execute(maxEmail, maxPassword) }
+    }
+
+    @Test
     fun oversizedLoginInputReturns422WithoutCreatingSession() {
         val account = createAccount(AccountStatus.ACTIVE)
         val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
