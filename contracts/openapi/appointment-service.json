@@ -1,0 +1,453 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Drive Plus Plus",
+    "version" : "1.0.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "description" : "Authentication",
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    },
+    "schemas" : {
+      "AppointmentResponse" : {
+        "required" : [ "id", "studentId", "instructorId", "vehicleId", "startAt", "endAt", "pickupLocation", "status", "notes", "reminderSentAt" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "studentId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "instructorId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "vehicleId" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "startAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "endAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "pickupLocation" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "reminderSentAt" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          }
+        }
+      },
+      "AvailabilityResponse" : {
+        "required" : [ "id", "instructorId", "dayOfWeek", "startTime", "endTime" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "instructorId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "dayOfWeek" : {
+            "type" : "string"
+          },
+          "startTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          },
+          "endTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          }
+        }
+      },
+      "BookAppointmentRequest" : {
+        "required" : [ "studentId", "instructorId", "startAt", "endAt", "pickupLocation" ],
+        "type" : "object",
+        "properties" : {
+          "studentId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "instructorId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "startAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "endAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "pickupLocation" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "DayOfWeek" : {
+        "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ],
+        "type" : "string"
+      },
+      "DefineAvailabilityRequest" : {
+        "required" : [ "instructorId", "dayOfWeek", "startTime", "endTime" ],
+        "type" : "object",
+        "properties" : {
+          "instructorId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "dayOfWeek" : {
+            "$ref" : "#/components/schemas/DayOfWeek"
+          },
+          "startTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          },
+          "endTime" : {
+            "$ref" : "#/components/schemas/LocalTime"
+          }
+        }
+      },
+      "Instant" : {
+        "format" : "date-time",
+        "type" : "string",
+        "example" : "2022-03-10T16:15:50Z"
+      },
+      "LocalTime" : {
+        "format" : "local-time",
+        "type" : "string",
+        "externalDocs" : {
+          "description" : "As defined by 'partial-time' in RFC3339",
+          "url" : "https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6"
+        },
+        "example" : "13:45:30.123456789"
+      },
+      "RescheduleAppointmentRequest" : {
+        "required" : [ "startAt", "endAt" ],
+        "type" : "object",
+        "properties" : {
+          "startAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "endAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
+      },
+      "UUID" : {
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
+        "type" : "string"
+      }
+    }
+  },
+  "security" : [ {
+    "SecurityScheme" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/appointments" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "instructorId",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "studentId",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AppointmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Appointment Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT", "INSTRUCTOR" ]
+        } ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookAppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Book",
+        "tags" : [ "Appointment Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      }
+    },
+    "/api/v1/appointments/{id}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RescheduleAppointmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Reschedule",
+        "tags" : [ "Appointment Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      },
+      "delete" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Cancel",
+        "tags" : [ "Appointment Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      }
+    },
+    "/api/v1/appointments/{id}/complete" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Complete",
+        "tags" : [ "Appointment Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "INSTRUCTOR" ]
+        } ]
+      }
+    },
+    "/api/v1/availability" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "instructorId",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AvailabilityResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Availability Resource" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DefineAvailabilityRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Define",
+        "tags" : [ "Availability Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "INSTRUCTOR" ]
+        } ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8082",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8082",
+    "description" : "Auto generated value"
+  } ]
+}
