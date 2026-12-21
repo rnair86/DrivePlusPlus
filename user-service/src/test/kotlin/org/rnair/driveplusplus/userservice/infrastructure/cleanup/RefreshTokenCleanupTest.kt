@@ -1,12 +1,14 @@
 package org.rnair.driveplusplus.userservice.infrastructure.cleanup
 
 import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.runtime.StartupEvent
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.RefreshToken
@@ -14,8 +16,10 @@ import org.rnair.driveplusplus.userservice.core.model.RefreshTokenCodec
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.core.repository.RefreshTokenRepository
 import org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepository
 import org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheUserAccountRepository
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -109,6 +113,65 @@ class RefreshTokenCleanupTest {
 
         expiredIds.forEach { assertNull(read(it)) }
         keptIds.forEach { assertNotNull(read(it)) }
+    }
+
+    /** Fails the first purges, then delegates to the real repository. */
+    private class FlakyRepository(
+        private val real: RefreshTokenRepository,
+        var failures: Int = 1,
+    ) : RefreshTokenRepository by real {
+        var calls = 0
+
+        override fun deleteExpiredBatch(
+            cutoff: Instant,
+            batchSize: Int,
+        ): Int {
+            calls++
+            if (failures > 0) {
+                failures--
+                throw IllegalStateException("transient failure")
+            }
+            return real.deleteExpiredBatch(cutoff, batchSize)
+        }
+    }
+
+    @Test
+    fun schedulerRunsPurgeOnItsOwnThreadAndSurvivesTransientFailures() {
+        val now = Instant.now()
+        val expiredId =
+            QuarkusTransaction.requiringNew().call {
+                tokenRepo.save(newToken(createUser(), now.minusSeconds(60))).id
+            }
+        val flaky = FlakyRepository(tokenRepo, failures = 2)
+        val scheduler =
+            RefreshTokenCleanupScheduler(RefreshTokenCleanup(flaky, 10), true, Duration.ofMillis(50))
+        scheduler.start()
+        try {
+            val deadline = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < deadline && read(expiredId) != null) Thread.sleep(100)
+            assertNull(read(expiredId))
+            assertTrue(flaky.calls >= 3, "a failed tick must not cancel later ticks")
+        } finally {
+            scheduler.stop()
+        }
+    }
+
+    @Test
+    fun disabledSchedulerDoesNotStartPurgeThread() {
+        val now = Instant.now()
+        val expiredId =
+            QuarkusTransaction.requiringNew().call {
+                tokenRepo.save(newToken(createUser(), now.minusSeconds(60))).id
+            }
+        val scheduler =
+            RefreshTokenCleanupScheduler(RefreshTokenCleanup(tokenRepo, 10), false, Duration.ofMillis(50))
+        scheduler.onStart(StartupEvent())
+        try {
+            Thread.sleep(300)
+            assertNotNull(read(expiredId), "no purge thread may run when disabled")
+        } finally {
+            scheduler.stop()
+        }
     }
 
     @Test
