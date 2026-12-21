@@ -1,0 +1,875 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Drive Plus Plus",
+    "version" : "1.0.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "description" : "Authentication",
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    },
+    "schemas" : {
+      "AccountStatus" : {
+        "enum" : [ "ACTIVE", "SUSPENDED", "ARCHIVED" ],
+        "type" : "string"
+      },
+      "InstructorProfile" : {
+        "required" : [ "userId", "firstName", "lastName", "phone", "licenseCertNumber", "vehicleAssigned" ],
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "licenseCertNumber" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "yearsExperience" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "vehicleAssigned" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "InstructorResponse" : {
+        "required" : [ "userId", "firstName", "lastName", "specialties" ],
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "LicenseStage" : {
+        "enum" : [ "LEARNER", "PROVISIONAL", "FULL" ],
+        "type" : "string"
+      },
+      "LocalDate" : {
+        "format" : "date",
+        "type" : "string",
+        "example" : "2022-03-10"
+      },
+      "LoginRequest" : {
+        "required" : [ "email", "password" ],
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageResultInstructorProfile" : {
+        "required" : [ "items", "page", "size", "totalElements" ],
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InstructorProfile"
+            }
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "PageResultStudentProfile" : {
+        "required" : [ "items", "page", "size", "totalElements" ],
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StudentProfile"
+            }
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }
+      },
+      "RecipientEmailResponse" : {
+        "required" : [ "email" ],
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RegisterInstructorRequest" : {
+        "required" : [ "email", "password", "firstName", "lastName", "phone", "licenseCertNumber", "yearsExperience", "specialties", "vehicleAssigned" ],
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "licenseCertNumber" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "yearsExperience" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "vehicleAssigned" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "RegisterStudentRequest" : {
+        "required" : [ "email", "password", "firstName", "lastName", "phone", "dateOfBirth", "guardianContact" ],
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "dateOfBirth" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            } ],
+            "nullable" : true
+          },
+          "guardianContact" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "StudentProfile" : {
+        "required" : [ "userId", "firstName", "lastName", "phone", "dateOfBirth", "guardianContact" ],
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "dateOfBirth" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            } ],
+            "nullable" : true
+          },
+          "guardianContact" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "licenseStage" : {
+            "$ref" : "#/components/schemas/LicenseStage"
+          },
+          "minor" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "StudentResponse" : {
+        "required" : [ "userId", "email", "firstName", "lastName", "licenseStage" ],
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "licenseStage" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UUID" : {
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
+        "type" : "string"
+      },
+      "UpdateInstructorProfileRequest" : {
+        "required" : [ "firstName", "lastName", "specialties" ],
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "specialties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "vehicleAssigned" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "UpdateStatusRequest" : {
+        "required" : [ "status" ],
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "$ref" : "#/components/schemas/AccountStatus"
+          }
+        }
+      },
+      "UpdateStudentProfileRequest" : {
+        "required" : [ "firstName", "lastName" ],
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "guardianContact" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      }
+    }
+  },
+  "security" : [ {
+    "SecurityScheme" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/auth/login" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Login",
+        "tags" : [ "Auth Resource" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "X-DPP-CSRF",
+          "in" : "header",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "dpp_refresh",
+          "in" : "cookie",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          }
+        },
+        "summary" : "Logout",
+        "tags" : [ "Auth Resource" ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "X-DPP-CSRF",
+          "in" : "header",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "dpp_refresh",
+          "in" : "cookie",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          }
+        },
+        "summary" : "Refresh",
+        "tags" : [ "Auth Resource" ]
+      }
+    },
+    "/api/v1/instructors" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterInstructorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Register",
+        "tags" : [ "Instructor Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer",
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer",
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultInstructorProfile"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Instructor Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/api/v1/instructors/{id}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateInstructorProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstructorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Update",
+        "tags" : [ "Instructor Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "INSTRUCTOR" ]
+        } ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstructorResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Get",
+        "tags" : [ "Instructor Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "INSTRUCTOR" ]
+        } ]
+      }
+    },
+    "/api/v1/students" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer",
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer",
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResultStudentProfile"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Search",
+        "tags" : [ "Student Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterStudentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Register",
+        "tags" : [ "Student Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/api/v1/students/{id}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStudentProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StudentResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Update",
+        "tags" : [ "Student Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StudentResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Get",
+        "tags" : [ "Student Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      }
+    },
+    "/api/v1/users/{id}/status" : {
+      "patch" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Update Status",
+        "tags" : [ "User Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/hello" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Hello",
+        "tags" : [ "Example Resource" ]
+      }
+    },
+    "/internal/recipients/{userId}/email" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipientEmailResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Email",
+        "tags" : [ "Recipient Email Resource" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8080",
+    "description" : "Auto generated value"
+  } ]
+}

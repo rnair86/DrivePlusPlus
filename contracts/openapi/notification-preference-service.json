@@ -1,0 +1,310 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Drive Plus Plus",
+    "version" : "1.0.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "description" : "Authentication",
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    },
+    "schemas" : {
+      "LocalTime" : {
+        "format" : "local-time",
+        "type" : "string",
+        "externalDocs" : {
+          "description" : "As defined by 'partial-time' in RFC3339",
+          "url" : "https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6"
+        },
+        "example" : "13:45:30.123456789"
+      },
+      "NotificationChannel" : {
+        "enum" : [ "EMAIL", "SMS", "PUSH" ],
+        "type" : "string"
+      },
+      "NotificationEventType" : {
+        "enum" : [ "STUDENT_REGISTERED", "INSTRUCTOR_REGISTERED", "CLASS_SESSION_SCHEDULED", "CLASS_SESSION_RESCHEDULED", "CLASS_SESSION_CANCELLED", "APPOINTMENT_CREATED", "APPOINTMENT_REMINDER", "APPOINTMENT_CANCELLED", "TEST_SCHEDULED", "TEST_REMINDER", "TEST_RESULT_PUBLISHED", "PAYMENT_DUE", "PAYMENT_OVERDUE", "PAYMENT_RECEIVED" ],
+        "type" : "string"
+      },
+      "PreferenceResponse" : {
+        "required" : [ "userId", "eventType", "channel", "enabled", "quietHoursStart", "quietHoursEnd" ],
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "quietHoursStart" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalTime"
+            } ],
+            "nullable" : true
+          },
+          "quietHoursEnd" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalTime"
+            } ],
+            "nullable" : true
+          }
+        }
+      },
+      "SnapshotResponse" : {
+        "required" : [ "published" ],
+        "type" : "object",
+        "properties" : {
+          "published" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      },
+      "TogglePreferenceRequest" : {
+        "required" : [ "enabled" ],
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "UUID" : {
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
+        "type" : "string"
+      },
+      "UpsertPreferenceRequest" : {
+        "required" : [ "eventType", "channel" ],
+        "type" : "object",
+        "properties" : {
+          "eventType" : {
+            "$ref" : "#/components/schemas/NotificationEventType"
+          },
+          "channel" : {
+            "$ref" : "#/components/schemas/NotificationChannel"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "quietHoursStart" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalTime"
+            } ],
+            "nullable" : true
+          },
+          "quietHoursEnd" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalTime"
+            } ],
+            "nullable" : true
+          }
+        }
+      },
+      "UpsertPreferencesRequest" : {
+        "required" : [ "preferences" ],
+        "type" : "object",
+        "properties" : {
+          "preferences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UpsertPreferenceRequest"
+            }
+          }
+        }
+      }
+    }
+  },
+  "security" : [ {
+    "SecurityScheme" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/preferences/snapshot" : {
+      "post" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SnapshotResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Publish",
+        "tags" : [ "Preference Snapshot Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/api/v1/users/{userId}/preferences" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpsertPreferencesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Upsert",
+        "tags" : [ "Preference Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PreferenceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Preference Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/users/{userId}/preferences/{eventType}/{channel}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "channel",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/NotificationChannel"
+          }
+        }, {
+          "name" : "eventType",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/NotificationEventType"
+          }
+        }, {
+          "name" : "userId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TogglePreferenceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Toggle",
+        "tags" : [ "Preference Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8085",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8085",
+    "description" : "Auto generated value"
+  } ]
+}

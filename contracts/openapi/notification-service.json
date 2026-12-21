@@ -1,0 +1,195 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Drive Plus Plus",
+    "version" : "1.0.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "description" : "Authentication",
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    },
+    "schemas" : {
+      "Instant" : {
+        "format" : "date-time",
+        "type" : "string",
+        "example" : "2022-03-10T16:15:50Z"
+      },
+      "NotificationChannel" : {
+        "enum" : [ "EMAIL", "SMS", "PUSH" ],
+        "type" : "string"
+      },
+      "NotificationEventType" : {
+        "enum" : [ "STUDENT_REGISTERED", "INSTRUCTOR_REGISTERED", "CLASS_SESSION_SCHEDULED", "CLASS_SESSION_RESCHEDULED", "CLASS_SESSION_CANCELLED", "APPOINTMENT_CREATED", "APPOINTMENT_REMINDER", "APPOINTMENT_CANCELLED", "TEST_SCHEDULED", "TEST_REMINDER", "TEST_RESULT_PUBLISHED", "PAYMENT_DUE", "PAYMENT_OVERDUE", "PAYMENT_RECEIVED" ],
+        "type" : "string"
+      },
+      "TemplateRequest" : {
+        "required" : [ "eventType", "channel", "subjectTemplate", "bodyTemplate" ],
+        "type" : "object",
+        "properties" : {
+          "eventType" : {
+            "$ref" : "#/components/schemas/NotificationEventType"
+          },
+          "channel" : {
+            "$ref" : "#/components/schemas/NotificationChannel"
+          },
+          "subjectTemplate" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "bodyTemplate" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UUID" : {
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
+        "type" : "string"
+      }
+    }
+  },
+  "security" : [ {
+    "SecurityScheme" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/notifications" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "eventType",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/NotificationEventType"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        }, {
+          "name" : "userId",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "History",
+        "tags" : [ "Notification History Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/templates" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TemplateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Save",
+        "tags" : [ "Template Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Template Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8086",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8086",
+    "description" : "Auto generated value"
+  } ]
+}

@@ -1,0 +1,340 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Drive Plus Plus",
+    "version" : "1.0.0"
+  },
+  "components" : {
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "description" : "Authentication",
+        "type" : "http",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    },
+    "schemas" : {
+      "Instant" : {
+        "format" : "date-time",
+        "type" : "string",
+        "example" : "2022-03-10T16:15:50Z"
+      },
+      "RecordTestResultRequest" : {
+        "required" : [ "result", "notes" ],
+        "type" : "object",
+        "properties" : {
+          "result" : {
+            "$ref" : "#/components/schemas/TestResult"
+          },
+          "notes" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "RescheduleTestRequest" : {
+        "required" : [ "scheduledAt" ],
+        "type" : "object",
+        "properties" : {
+          "scheduledAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          }
+        }
+      },
+      "ScheduleTestRequest" : {
+        "required" : [ "studentId", "testType", "scheduledAt", "location", "examinerOrInstructorId" ],
+        "type" : "object",
+        "properties" : {
+          "studentId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "testType" : {
+            "$ref" : "#/components/schemas/TestType"
+          },
+          "scheduledAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "location" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "examinerOrInstructorId" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          }
+        }
+      },
+      "TestResult" : {
+        "enum" : [ "PASS", "FAIL", "PENDING" ],
+        "type" : "string"
+      },
+      "TestScheduleResponse" : {
+        "required" : [ "id", "studentId", "testType", "scheduledAt", "location", "examinerOrInstructorId", "status", "result", "resultNotes", "reminderSentAt" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "studentId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "testType" : {
+            "type" : "string"
+          },
+          "scheduledAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "location" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "examinerOrInstructorId" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "result" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "resultNotes" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "reminderSentAt" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Instant"
+            } ],
+            "nullable" : true
+          }
+        }
+      },
+      "TestType" : {
+        "enum" : [ "MOCK_THEORY", "MOCK_PRACTICAL", "OFFICIAL_THEORY", "OFFICIAL_ROAD" ],
+        "type" : "string"
+      },
+      "UUID" : {
+        "format" : "uuid",
+        "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
+        "type" : "string"
+      }
+    }
+  },
+  "security" : [ {
+    "SecurityScheme" : [ ]
+  } ],
+  "paths" : {
+    "/api/v1/tests" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleTestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Schedule",
+        "tags" : [ "Test Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "name" : "studentId",
+          "in" : "query",
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "required" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TestScheduleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "Test Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+        } ]
+      }
+    },
+    "/api/v1/tests/{id}" : {
+      "put" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RescheduleTestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestScheduleResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Reschedule",
+        "tags" : [ "Test Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      },
+      "delete" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Cancel",
+        "tags" : [ "Test Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/api/v1/tests/{id}/result" : {
+      "post" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecordTestResultRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : { }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "400" : {
+            "description" : "Bad Request"
+          }
+        },
+        "summary" : "Record Result",
+        "tags" : [ "Test Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ "ADMIN", "INSTRUCTOR" ]
+        } ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8083",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8083",
+    "description" : "Auto generated value"
+  } ]
+}

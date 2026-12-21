@@ -66,6 +66,13 @@ jobs:
                 appointment-service/* | course-service/* | notification-preference-service/* | notification-service/* | payment-service/* | test-service/* | user-service/*)
                   add_service "${f%%/*}" changed ;;
                 contracts/*)
+                  if [[ "$f" == contracts/openapi/*.json ]]; then
+                    svc="$(basename "$f" .json)"
+                    if [ -d "$svc" ]; then
+                      add_service "$svc" changed
+                      continue
+                    fi
+                  fi
                   while IFS= read -r build_file; do
                     [ -n "$build_file" ] || continue
                     add_service "${build_file%%/*}" contract
@@ -140,14 +147,29 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$RUN_ALL" = "true" ]; then
-            ./gradlew :build-logic:spotlessCheck spotlessCheck testClasses build -x test --no-daemon --stacktrace
+            ./gradlew :build-logic:spotlessCheck spotlessCheck testClasses build -x test --no-daemon --no-build-cache --stacktrace
           else
             tasks=()
             for svc in $SERVICES; do
               tasks+=(":$svc:spotlessCheck" ":$svc:testClasses" ":$svc:build")
             done
-            ./gradlew "${tasks[@]}" -x test --no-daemon --stacktrace
+            ./gradlew "${tasks[@]}" -x test --no-daemon --no-build-cache --stacktrace
           fi
+          # NOTE: --no-build-cache is required here (same pattern as the test job):
+          # schemas are an undeclared side effect of quarkusBuild, so a cache hit
+          # would skip regeneration and the drift check below would pass vacuously.
+      - name: Check OpenAPI schemas are current
+        if: needs.changes.outputs.has_build_changes == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain contracts/openapi)" ]; then
+            echo "contracts/openapi differs from the committed schemas." >&2
+            echo "Run './gradlew quarkusBuild -x test' and commit the result." >&2
+            git status --porcelain contracts/openapi
+            exit 1
+          fi
+          git diff --exit-code contracts/openapi
 
   test:
     needs: [changes, build]

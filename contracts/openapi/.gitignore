@@ -1,0 +1,3 @@
+# SmallRye writes both JSON and YAML schemas on every quarkusBuild.
+# Only the JSON schemas are committed (frontend types generate from JSON).
+*.yaml
