@@ -343,23 +343,79 @@ afterAll(() => server.close())
 
 ### `office`
 
-| Route | Screen | Phase |
-|---|---|---|
-| `/sign-in` | Sign in | 0 |
-| `/students` | Students list and search | 1 |
-| `/students/new` | Register student | 1 |
-| `/students/:id/enrol` | Enrol in a course | 1 |
-| `/students/:id` | Student record: profile, classes, appointments, tests, invoices, record payment | 1 |
-| `/courses`, `/courses/:id` | Courses and their batches | 2 |
-| `/batches/:id` | Batch and sessions | 2 |
-| `/instructors`, `/instructors/:id` | Instructors | 2 |
-| `/schedule` | Appointments and availability | 3 |
-| `/tests` | Tests and results | 4 |
-| `/payments` | Invoices and payments | 4 |
-| `/messages`, `/messages/templates` | Delivery history and templates | 5 |
-| `/` | Home, replaces the redirect to students | 5 |
+Every screen is drawn in Stitch project `10916399518038650784`. A screen's resource name is `projects/10916399518038650784/screens/<id>`; fetch it with the Stitch `get_screen` tool. Where a mockup differs from `DESIGN.md`, the matrix in [section 7](#7-operation-matrix) or an enum in the code, those win: mockups show layout, and their names, values and statuses are samples.
 
-Navigation items are hidden until their phase ships. Screens for phase 1 are drawn in Stitch project `10916399518038650784`; where they differ from `DESIGN.md`, the document wins. Design later screens in Stitch before building them.
+Long forms are pages. Short actions on a record are dialogs, which have no route of their own. "Reuses" means the layout was not drawn separately.
+
+#### Phase 0
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Sign in | `/sign-in` | `6678277006be46a4b4b526eca80da4f7` |
+
+#### Phase 1
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Students list and search | `/students` | `c692f1907068418d8437d9d73c9704cd` |
+| Students list, dark mode | `/students` | `08644d13e58d493d9c47ec6e280fb966` |
+| Register student | `/students/new` | `966e8b9c6ef343c6a108e590661337df` |
+| Enrol in a course | `/students/:id/enrol` | `8a31620ebb234bf0bae475a080a7eee6` |
+| Student record: profile, classes, appointments, tests, invoices | `/students/:id` | `52eca5d1555a4585b014ec71a94e11fd` |
+| Record payment | dialog on the student record | `328689f380f04d77aae7eae3d91a535a` |
+
+#### Phase 2
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Courses list | `/courses` | `f4e989ae82aa46e1804a9f917ae3f2d5` |
+| Course detail and its batches | `/courses/:id` | `005cfd5f577943ccb00ac667ab325a10` |
+| New course | `/courses/new` | `c53aad7a06fc4acdb155c083a5d9a35d` |
+| Edit course | `/courses/:id/edit` | reuses New course |
+| New batch | `/courses/:id/batches/new` | `3b85036ebc284995996b804d79165314` |
+| Batch and sessions | `/batches/:id` | `f47edd295655490e9e15aee29cde6e6f` |
+| Add session | dialog on the batch | `96154d737701406c82d62e5a6c300e91` |
+| Move or cancel a session | dialogs on the batch | reuse Add session and Suspend account |
+| Instructors list | `/instructors` | `f1147da2e58c41749d54ce5356f50ed1` |
+| Instructor detail | `/instructors/:id` | `6dc40e6d99294f77895307543b590e84` |
+| Register instructor | `/instructors/new` | `e9013178a27f40b28f714a5ddfa13310` |
+| Edit instructor | `/instructors/:id/edit` | reuses Register instructor |
+| Edit student | `/students/:id/edit` | `19104cfbf9a54f6abbc1b0752b47d1b0` |
+| Suspend or reactivate an account | dialog on the student record and instructor detail | `dd11f860d4364d76be8408e3a968e164` |
+
+#### Phase 3
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Weekly schedule | `/schedule` | `58a5494c227645b981e32c67ba51ad29` |
+| Book appointment | dialog on the schedule | `402a195944b0492ba35c5229e9bf3dfb` |
+| Move or cancel an appointment | dialogs on the schedule | reuse Book appointment and Suspend account |
+| Instructor availability | `/schedule/availability` | `1d3e415917c24bc8acf2b8a4535e9d57` |
+| Add or edit a window | dialog on availability | reuses Add session |
+
+#### Phase 4
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Tests list | `/tests` | `18063793d8fc4de389345a0af05a3be5` |
+| Schedule test | dialog on tests | `aadc4a2e42f74b2cb37b3111df42f4d5` |
+| Record test result | dialog on tests | `4a5ca0902b3e4f92979146908daa3f83` |
+| Move or cancel a test | dialogs on tests | reuse Schedule test and Suspend account |
+| Invoices list | `/payments` | `ce54be28565a47619170c89d77c85460` |
+| Invoice detail and payments | `/payments/:id` | `dcac39c5345d4c4aa9a7f9276a881078` |
+| New invoice | dialog on payments | `4402dc0fc5cd41ab9f2b90668e0a34b5` |
+| Cancel invoice | dialog on invoice detail | reuses Suspend account |
+
+#### Phase 5
+
+| Screen | Route or place | Stitch screen ID |
+|---|---|---|
+| Home, replaces the redirect to students | `/` | `7ad1a8d7866747bdb3163746cf1a234e` |
+| Message history | `/messages` | `93d101b114324fb6925100ef6a5cc489` |
+| Message templates | `/messages/templates` | `ad9c5a5e3bc844d0beb58b589a517724` |
+| Own notification preferences, from the account menu | `/settings/notifications` | `14dca85237d24f0fbe95eb2ed1ceafc8` |
+
+Navigation items are hidden until their phase ships.
 
 ### `portal`
 
@@ -407,7 +463,7 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/students/{id}` | ADMIN; STUDENT own | | student | 1 | Change: fill email; add status, phone, birth date, guardian |
 | PUT | `/api/v1/students/{id}` | ADMIN; STUDENT own | `firstName, lastName, phone?, guardianContact?` | student | 2 | Change: office needs birth date and license stage; only ADMIN may change them |
 | PATCH | `/api/v1/users/{id}/status` | ADMIN | `status` | 204 | 2 | Exists |
-| GET | `/api/v1/instructors` | ADMIN | `page, size` | `PageResult` | 1 | Change: return a response type; add name search |
+| GET | `/api/v1/instructors` | ADMIN | `page, size` | `PageResult` | 1 | Change: return a response type; add name search, status and vehicle (the last three for phase 2) |
 | POST | `/api/v1/instructors` | ADMIN | `email, password, firstName, lastName, phone?, licenseCertNumber?, yearsExperience, specialties, vehicleAssigned?` | 201 instructor | 2 | Exists |
 | GET | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | | `userId, firstName, lastName, specialties` | 1 | Change: add email, status, phone, license, experience, vehicle |
 | PUT | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | `firstName, lastName, phone?, specialties, vehicleAssigned?` | instructor | 2 | Change: office needs license and experience; only ADMIN may change them |
@@ -460,11 +516,13 @@ No endpoint changes a batch's status or marks an enrolment completed. Phase 2 sh
 |---|---|---|---|---|---|---|
 | GET | `/api/v1/invoices` | ADMIN; STUDENT own | `studentId` (required today) | array | 1 | Change: add amount paid and balance (array; `PageResult` from phase 4) |
 | GET | `/api/v1/invoices` | ADMIN | `status, page, size` | `PageResult` | 4 | Change: optional `studentId` |
+| GET | `/api/v1/invoices/{id}` | ADMIN | | invoice with amount paid and balance | 4 | New |
 | POST | `/api/v1/invoices/{id}/payments` | ADMIN | `amount, method` (20 characters) | 201; 409 paid or cancelled; 422 overpayment | 1 | Change: accept an idempotency key |
 | GET | `/api/v1/invoices/{id}/payments` | ADMIN; STUDENT own | | array | 4 | New |
 | POST | `/api/v1/invoices` | ADMIN | `studentId, enrollmentId?, amount, dueDate` | 201 invoice | 4 | Exists |
 | DELETE | `/api/v1/invoices/{id}` | ADMIN | | 204; 409 has payments | 4 | Exists |
 | GET | `/api/v1/notifications` | ADMIN all; others own | `userId, eventType, from, to` | array | 5 | Exists |
+| GET | `/api/v1/users` | ADMIN | `ids` | id, name and role of each | 5 | New |
 | GET | `/api/v1/templates` | ADMIN | | array | 5 | Exists |
 | PUT | `/api/v1/templates` | ADMIN | `eventType, channel, subjectTemplate?, bodyTemplate` | template | 5 | Exists |
 | GET | `/api/v1/users/{userId}/preferences` | own only, staff included | | array | 5 | Exists |
@@ -718,14 +776,16 @@ Each phase starts by checking its matrix rows against the code, then designs its
 |---|---|---|---|
 | 0 Foundations | Sign in, shell, empty Students route | DPP-62; Traefik host route and compose service; OpenAPI export, annotations, response classes | Staff sign in, stay signed in past 15 minutes, sign out; CI runs both gates; cookie test passed |
 | 1 Register and bill | Students, register, enrol, record, record payment | Student search and detail fields; search by email and full name; seats left; `GET /batches/{id}`; invoice balance; payment idempotency; error codes; refuse `STUDENT` on enrol and withdraw (phase 1 creates student accounts that can already call the API) | A Playwright flow registers, enrols, sees the invoice and records a payment |
-| 2 Setup | Courses, batches, sessions, instructors, status changes | Instructor detail; course activate and deactivate; office student edits | A school can be set up with no API calls |
+| 2 Setup | Courses, batches, sessions, instructors, status changes | Instructor detail, list status, vehicle and name search; course activate and deactivate; office student edits | A school can be set up with no API calls |
 | 3 Schedule | Appointments, availability | Edit and delete availability; agree how weekly windows become bookable times; refuse overlapping appointments for one student (today only the instructor is protected) | Staff book, move and cancel without conflicts |
-| 4 Tests and payments | Test and payment pages | Office-wide test and invoice lists; payment history | Staff find overdue invoices and upcoming tests |
-| 5 Messages and home | History, templates, preferences, home | Real email provider configured in production (the logging sender records a delivery as sent) | Staff see what was sent |
+| 4 Tests and payments | Test and payment pages | Office-wide test and invoice lists; one invoice by ID; payment history | Staff find overdue invoices and upcoming tests |
+| 5 Messages and home | History, templates, preferences, home | Names for a set of user IDs, for message history; real email provider configured in production (the logging sender records a delivery as sent) | Staff see what was sent |
 | 6 Portal students | Student routes | Instructor directory; free slots; set-password and reset | A student sets a password and books on a phone |
 | 7 Portal instructors | Instructor routes | Student directory; instructor test list | An instructor completes an appointment and records a result |
 
 With the logging provider, the history screen shows a banner saying deliveries are simulated. Messages cover email only: SMS and push senders only log, so they report success without delivering. Staff cannot change another person's preferences.
+
+Message history returns user IDs only. The app gets names from `GET /users?ids=`. To filter by recipient, staff search students or instructors by name and the app sends that `userId`.
 
 ## 14. Rules for AI implementers
 
