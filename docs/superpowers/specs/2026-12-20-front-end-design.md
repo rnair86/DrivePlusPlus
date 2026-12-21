@@ -7,7 +7,7 @@ Status: approved. This covers the first task only; the [front-end system design]
 Drive Plus Plus has services but no user interface. Office staff are the first users, then students and instructors. The first slice is one complete task: find, register, enrol and bill a student.
 
 - Visual design: `docs/design/DESIGN.md`
-- Screens: Stitch project `10916399518038650784` (Students list, light and dark; Register student; Enrol in a course; Student record). The screens show layout. Where they differ from `DESIGN.md`, the document wins.
+- Screens: Stitch project `1815840104523953256` (Students list, light and dark; Register student; Enrol in a course; Student record). The screens show layout. Where they differ from `DESIGN.md`, the document wins.
 
 ## Goals
 

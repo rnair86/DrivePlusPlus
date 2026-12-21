@@ -343,7 +343,7 @@ afterAll(() => server.close())
 
 ### `office`
 
-Every screen is drawn in Stitch project `10916399518038650784`. A screen's resource name is `projects/10916399518038650784/screens/<id>`; fetch it with the Stitch `get_screen` tool. Where a mockup differs from `DESIGN.md`, the matrix in [section 7](#7-operation-matrix) or an enum in the code, those win: mockups show layout, and their names, values and statuses are samples.
+Every screen is drawn in Stitch project `1815840104523953256`. A screen's resource name is `projects/1815840104523953256/screens/<id>`; fetch it with the Stitch `get_screen` tool. If that returns no image, open the screen in Stitch. Where a mockup differs from `DESIGN.md`, the matrix in [section 7](#7-operation-matrix) or an enum in the code, those win: mockups show layout, and their names, values and statuses are samples.
 
 Long forms are pages. Short actions on a record are dialogs, which have no route of their own. "Reuses" means the layout was not drawn separately.
 
@@ -351,69 +351,69 @@ Long forms are pages. Short actions on a record are dialogs, which have no route
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Sign in | `/sign-in` | `6678277006be46a4b4b526eca80da4f7` |
+| Sign in | `/sign-in` | `node_6678277006be46a4b4b526eca80da4f7` |
 
 #### Phase 1
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Students list and search | `/students` | `c692f1907068418d8437d9d73c9704cd` |
-| Students list, dark mode | `/students` | `08644d13e58d493d9c47ec6e280fb966` |
-| Register student | `/students/new` | `966e8b9c6ef343c6a108e590661337df` |
-| Enrol in a course | `/students/:id/enrol` | `8a31620ebb234bf0bae475a080a7eee6` |
-| Student record: profile, classes, appointments, tests, invoices | `/students/:id` | `52eca5d1555a4585b014ec71a94e11fd` |
-| Record payment | dialog on the student record | `328689f380f04d77aae7eae3d91a535a` |
+| Students list and search | `/students` | `node_c692f1907068418d8437d9d73c9704cd` |
+| Students list, dark mode | `/students` | `node_08644d13e58d493d9c47ec6e280fb966` |
+| Register student | `/students/new` | `node_966e8b9c6ef343c6a108e590661337df` |
+| Enrol in a course | `/students/:id/enrol` | `node_8a31620ebb234bf0bae475a080a7eee6` |
+| Student record: profile, classes, appointments, tests, invoices | `/students/:id` | `node_52eca5d1555a4585b014ec71a94e11fd` |
+| Record payment | dialog on the student record | `node_328689f380f04d77aae7eae3d91a535a` |
 
 #### Phase 2
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Courses list | `/courses` | `f4e989ae82aa46e1804a9f917ae3f2d5` |
-| Course detail and its batches | `/courses/:id` | `005cfd5f577943ccb00ac667ab325a10` |
-| New course | `/courses/new` | `c53aad7a06fc4acdb155c083a5d9a35d` |
+| Courses list | `/courses` | `node_f4e989ae82aa46e1804a9f917ae3f2d5` |
+| Course detail and its batches | `/courses/:id` | `node_005cfd5f577943ccb00ac667ab325a10` |
+| New course | `/courses/new` | `node_c53aad7a06fc4acdb155c083a5d9a35d` |
 | Edit course | `/courses/:id/edit` | reuses New course |
-| New batch | `/courses/:id/batches/new` | `3b85036ebc284995996b804d79165314` |
-| Batch and sessions | `/batches/:id` | `f47edd295655490e9e15aee29cde6e6f` |
-| Add session | dialog on the batch | `96154d737701406c82d62e5a6c300e91` |
+| New batch | `/courses/:id/batches/new` | `node_3b85036ebc284995996b804d79165314` |
+| Batch and sessions | `/batches/:id` | `node_f47edd295655490e9e15aee29cde6e6f` |
+| Add session | dialog on the batch | `node_96154d737701406c82d62e5a6c300e91` |
 | Move or cancel a session | dialogs on the batch | reuse Add session and Suspend account |
-| Instructors list | `/instructors` | `f1147da2e58c41749d54ce5356f50ed1` |
-| Instructor detail | `/instructors/:id` | `6dc40e6d99294f77895307543b590e84` |
-| Register instructor | `/instructors/new` | `e9013178a27f40b28f714a5ddfa13310` |
+| Instructors list | `/instructors` | `node_f1147da2e58c41749d54ce5356f50ed1` |
+| Instructor detail | `/instructors/:id` | `node_6dc40e6d99294f77895307543b590e84` |
+| Register instructor | `/instructors/new` | `node_e9013178a27f40b28f714a5ddfa13310` |
 | Edit instructor | `/instructors/:id/edit` | reuses Register instructor |
-| Edit student | `/students/:id/edit` | `19104cfbf9a54f6abbc1b0752b47d1b0` |
-| Suspend or reactivate an account | dialog on the student record and instructor detail | `dd11f860d4364d76be8408e3a968e164` |
+| Edit student | `/students/:id/edit` | `node_19104cfbf9a54f6abbc1b0752b47d1b0` |
+| Suspend or reactivate an account | dialog on the student record and instructor detail | `node_dd11f860d4364d76be8408e3a968e164` |
 
 #### Phase 3
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Weekly schedule | `/schedule` | `58a5494c227645b981e32c67ba51ad29` |
-| Book appointment | dialog on the schedule | `402a195944b0492ba35c5229e9bf3dfb` |
+| Weekly schedule | `/schedule` | `node_58a5494c227645b981e32c67ba51ad29` |
+| Book appointment | dialog on the schedule | `node_402a195944b0492ba35c5229e9bf3dfb` |
 | Move or cancel an appointment | dialogs on the schedule | reuse Book appointment and Suspend account |
-| Instructor availability | `/schedule/availability` | `1d3e415917c24bc8acf2b8a4535e9d57` |
+| Instructor availability | `/schedule/availability` | `node_1d3e415917c24bc8acf2b8a4535e9d57` |
 | Add or edit a window | dialog on availability | reuses Add session |
 
 #### Phase 4
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Tests list | `/tests` | `18063793d8fc4de389345a0af05a3be5` |
-| Schedule test | dialog on tests | `aadc4a2e42f74b2cb37b3111df42f4d5` |
-| Record test result | dialog on tests | `4a5ca0902b3e4f92979146908daa3f83` |
+| Tests list | `/tests` | `node_18063793d8fc4de389345a0af05a3be5` |
+| Schedule test | dialog on tests | `node_aadc4a2e42f74b2cb37b3111df42f4d5` |
+| Record test result | dialog on tests | `node_4a5ca0902b3e4f92979146908daa3f83` |
 | Move or cancel a test | dialogs on tests | reuse Schedule test and Suspend account |
-| Invoices list | `/payments` | `ce54be28565a47619170c89d77c85460` |
-| Invoice detail and payments | `/payments/:id` | `dcac39c5345d4c4aa9a7f9276a881078` |
-| New invoice | dialog on payments | `4402dc0fc5cd41ab9f2b90668e0a34b5` |
+| Invoices list | `/payments` | `node_ce54be28565a47619170c89d77c85460` |
+| Invoice detail and payments | `/payments/:id` | `node_dcac39c5345d4c4aa9a7f9276a881078` |
+| New invoice | dialog on payments | `node_4402dc0fc5cd41ab9f2b90668e0a34b5` |
 | Cancel invoice | dialog on invoice detail | reuses Suspend account |
 
 #### Phase 5
 
 | Screen | Route or place | Stitch screen ID |
 |---|---|---|
-| Home, replaces the redirect to students | `/` | `7ad1a8d7866747bdb3163746cf1a234e` |
-| Message history | `/messages` | `93d101b114324fb6925100ef6a5cc489` |
-| Message templates | `/messages/templates` | `ad9c5a5e3bc844d0beb58b589a517724` |
-| Own notification preferences, from the account menu | `/settings/notifications` | `14dca85237d24f0fbe95eb2ed1ceafc8` |
+| Home, replaces the redirect to students | `/` | `node_7ad1a8d7866747bdb3163746cf1a234e` |
+| Message history | `/messages` | `node_93d101b114324fb6925100ef6a5cc489` |
+| Message templates | `/messages/templates` | `node_ad9c5a5e3bc844d0beb58b589a517724` |
+| Own notification preferences, from the account menu | `/settings/notifications` | `node_14dca85237d24f0fbe95eb2ed1ceafc8` |
 
 Navigation items are hidden until their phase ships.
 
