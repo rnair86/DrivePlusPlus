@@ -149,6 +149,45 @@ class PanacheRefreshTokenRepositoryTest {
     }
 
     @Test
+    @TestTransaction
+    fun deleteExpiredBatchHonoursLimitAndCutoffBoundary() {
+        val userId = createUser()
+        val now = Instant.now()
+        val expiredIds = (1..3).map { tokenRepo.save(newToken(userId, expiresAt = now.minusSeconds(60))).id }
+        val boundary = tokenRepo.save(newToken(userId, expiresAt = now))
+        val fresh = tokenRepo.save(newToken(userId, expiresAt = now.plusSeconds(300)))
+        tokenRepo.flush()
+
+        assertEquals(2, tokenRepo.deleteExpiredBatch(now, 2))
+        assertEquals(2, tokenRepo.deleteExpiredBatch(now, 2), "a row with expires_at == cutoff counts as expired")
+        assertEquals(0, tokenRepo.deleteExpiredBatch(now, 2))
+
+        expiredIds.forEach { assertNull(tokenRepo.findTokenById(it)) }
+        assertNull(tokenRepo.findTokenById(boundary.id))
+        assertNotNull(tokenRepo.findTokenById(fresh.id))
+    }
+
+    @Test
+    @TestTransaction
+    fun deleteExpiredBatchKeepsUnexpiredReplacedAndRevokedRows() {
+        val userId = createUser()
+        val now = Instant.now()
+        val replacedExpired =
+            tokenRepo.save(newToken(userId, expiresAt = now.minusSeconds(60), replacedAt = now.minusSeconds(30)))
+        val replacedFresh =
+            tokenRepo.save(newToken(userId, expiresAt = now.plusSeconds(300), replacedAt = now))
+        val revokedFresh =
+            tokenRepo.save(newToken(userId, expiresAt = now.plusSeconds(300), revokedAt = now))
+        tokenRepo.flush()
+
+        assertEquals(1, tokenRepo.deleteExpiredBatch(now, 100))
+
+        assertNull(tokenRepo.findTokenById(replacedExpired.id))
+        assertNotNull(tokenRepo.findTokenById(replacedFresh.id), "unexpired replaced rows back replay detection")
+        assertNotNull(tokenRepo.findTokenById(revokedFresh.id))
+    }
+
+    @Test
     fun lockingUserReadsBlockConcurrentTransactionUntilRelease() {
         val userId =
             QuarkusTransaction.requiringNew().call {

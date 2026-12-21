@@ -7,6 +7,7 @@ import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.repository.RefreshTokenRepository
 import org.rnair.driveplusplus.userservice.infrastructure.entities.RefreshTokenJpaEntity
 import org.rnair.driveplusplus.userservice.infrastructure.mappers.RefreshTokenMapper
+import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
@@ -70,4 +71,23 @@ class PanacheRefreshTokenRepository :
     ) {
         delete("userId = ?1 and expiresAt <= ?2", userId.value, now)
     }
+
+    override fun deleteExpiredBatch(
+        cutoff: Instant,
+        batchSize: Int,
+    ): Int =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                delete from refresh_tokens where id in (
+                    select id from refresh_tokens
+                    where expires_at <= ?1
+                    order by id
+                    limit ?2
+                    for update skip locked
+                )
+                """.trimIndent(),
+            ).setParameter(1, Timestamp.from(cutoff))
+            .setParameter(2, batchSize)
+            .executeUpdate()
 }

@@ -32,4 +32,14 @@ interface RefreshTokenRepository {
         userId: UserId,
         now: Instant,
     )
+
+    /**
+     * Deletes up to [batchSize] rows with `expires_at <= cutoff`, skipping rows another
+     * transaction holds. Returns how many were deleted. Unexpired rows (including replaced
+     * or revoked ones needed for replay detection) are never touched.
+     */
+    fun deleteExpiredBatch(
+        cutoff: Instant,
+        batchSize: Int,
+    ): Int
 }
