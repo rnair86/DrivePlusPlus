@@ -29,6 +29,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.LogoutSession
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshResult
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshSession
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.RefreshTokenCodec
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
@@ -485,6 +486,67 @@ class AuthResourceTest {
         assertEquals(200, response.status)
         assertEquals("new-jwt", (response.entity as LoginResponse).token)
         verify(exactly = 1) { refresh.execute("raw-cookie") }
+    }
+
+    @Test
+    fun rejectsOversizedEmailWithoutInvokingUseCase() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val resource = AuthResource(auth, refresh, logout)
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1 - "@example.com".length) + "@example.com"
+
+        assertThrows<InvalidCredentialsException> {
+            resource.login(LoginRequest(oversizedEmail, "correct-password"))
+        }
+
+        verify(exactly = 0) { auth.execute(any(), any()) }
+    }
+
+    @Test
+    fun rejectsOversizedPasswordWithoutInvokingUseCase() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val resource = AuthResource(auth, refresh, logout)
+        val oversizedPassword = "p".repeat(MAX_PASSWORD_LENGTH + 1)
+
+        assertThrows<InvalidCredentialsException> {
+            resource.login(LoginRequest("user@example.com", oversizedPassword))
+        }
+
+        verify(exactly = 0) { auth.execute(any(), any()) }
+    }
+
+    @Test
+    fun acceptsEmailAndPasswordAtMaxLength() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val expiresAt = Instant.now().plusSeconds(3600)
+        val maxEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH - "@example.com".length) + "@example.com"
+        val maxPassword = "p".repeat(MAX_PASSWORD_LENGTH)
+
+        every { auth.execute(maxEmail, maxPassword) } returns
+            AuthenticationResult("jwt-token", "refresh-token", expiresAt)
+
+        val resource = AuthResource(auth, refresh, logout)
+
+        val response = resource.login(LoginRequest(maxEmail, maxPassword))
+
+        assertEquals("jwt-token", (response.entity as LoginResponse).token)
+        verify(exactly = 1) { auth.execute(maxEmail, maxPassword) }
+    }
+
+    @Test
+    fun oversizedLoginInputReturns422WithoutCreatingSession() {
+        val account = createAccount(AccountStatus.ACTIVE)
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1 - "@example.com".length) + "@example.com"
+        val oversizedPassword = "p".repeat(MAX_PASSWORD_LENGTH + 1)
+
+        assertEquals(422, login(oversizedEmail, password).statusCode)
+        assertEquals(422, login(account.email, oversizedPassword).statusCode)
+        assertEquals(0L, tokenCountForUser(account.id.value))
     }
 
     @Test

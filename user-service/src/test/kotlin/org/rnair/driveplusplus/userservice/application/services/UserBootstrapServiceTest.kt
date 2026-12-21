@@ -10,6 +10,7 @@ import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -72,6 +73,34 @@ class UserBootstrapServiceTest {
         assertEquals(BootstrapOutcome.MISSING_CREDENTIALS, service("  ", "").execute())
 
         verify(exactly = 0) { repository.save(any()) }
+    }
+
+    @Test
+    fun createsNoAdminWhenPasswordExceedsMaxLength() {
+        every { repository.getCount() } returns 0L
+
+        assertEquals(
+            BootstrapOutcome.MISSING_CREDENTIALS,
+            service("first@example.com", "p".repeat(MAX_PASSWORD_LENGTH + 1)).execute(),
+        )
+
+        verify(exactly = 0) { repository.save(any()) }
+        verify(exactly = 0) { hasher.hash(any()) }
+    }
+
+    @Test
+    fun createsAdminWhenPasswordIsAtMaxLength() {
+        val saved = slot<UserAccount>()
+        every { repository.getCount() } returns 0L
+        every { hasher.hash(any()) } answers { "hashed-${firstArg<String>()}" }
+        every { repository.save(capture(saved)) } answers { saved.captured }
+
+        val maxPassword = "p".repeat(MAX_PASSWORD_LENGTH)
+
+        assertEquals(BootstrapOutcome.CREATED, service("first@example.com", maxPassword).execute())
+
+        verify(exactly = 1) { hasher.hash(maxPassword) }
+        verify(exactly = 1) { repository.save(any()) }
     }
 
     @Test

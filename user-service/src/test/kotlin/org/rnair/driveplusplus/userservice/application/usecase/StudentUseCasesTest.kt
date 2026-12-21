@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.core.exceptions.MinorMissingGuardianContactException
+import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
@@ -123,6 +125,67 @@ class StudentUseCasesTest {
         verify(exactly = 1) { passwordHasher.hash(command.password) }
         verify(exactly = 1) { profileRepository.save(any()) }
         verify(exactly = 1) { eventPublisher.publish(any()) }
+    }
+
+    @Test
+    fun throwsWhenStudentPasswordExceedsMaxLength() {
+        val command =
+            RegisterStudentCommand(
+                email = "long-password@example.com",
+                password = "p".repeat(MAX_PASSWORD_LENGTH + 1),
+                firstName = "Mia",
+                lastName = "Hill",
+                phone = null,
+                dateOfBirth = LocalDate.now().minusYears(20),
+                guardianContact = null,
+            )
+        val accountRepository = mockk<UserAccountRepository>()
+        val profileRepository = mockk<StudentProfileRepository>()
+        val passwordHasher = mockk<PasswordHasher>()
+        val eventPublisher = mockk<DomainEventPublisher>()
+
+        val useCase = RegisterStudentUseCase(accountRepository, profileRepository, passwordHasher, eventPublisher)
+
+        assertThrows<PasswordTooLongException> {
+            useCase.execute(command)
+        }
+
+        verify(exactly = 0) { accountRepository.existsByEmail(any()) }
+        verify(exactly = 0) { passwordHasher.hash(any()) }
+        verify(exactly = 0) { accountRepository.save(any()) }
+        verify(exactly = 0) { profileRepository.save(any()) }
+        verify(exactly = 0) { eventPublisher.publish(any()) }
+    }
+
+    @Test
+    fun registersStudentWhenPasswordIsAtMaxLength() {
+        val command =
+            RegisterStudentCommand(
+                email = "max-password@example.com",
+                password = "p".repeat(MAX_PASSWORD_LENGTH),
+                firstName = "Mia",
+                lastName = "Hill",
+                phone = null,
+                dateOfBirth = LocalDate.now().minusYears(20),
+                guardianContact = null,
+            )
+        val accountRepository = mockk<UserAccountRepository>()
+        val profileRepository = mockk<StudentProfileRepository>()
+        val passwordHasher = mockk<PasswordHasher>()
+        val eventPublisher = mockk<DomainEventPublisher>()
+
+        every { accountRepository.existsByEmail(command.email) } returns false
+        every { passwordHasher.hash(command.password) } returns "hashed-password"
+        every { accountRepository.save(any()) } answers { firstArg() }
+        every { profileRepository.save(any()) } answers { firstArg() }
+        every { eventPublisher.publish(any()) } just runs
+
+        val useCase = RegisterStudentUseCase(accountRepository, profileRepository, passwordHasher, eventPublisher)
+
+        useCase.execute(command)
+
+        verify(exactly = 1) { passwordHasher.hash(command.password) }
+        verify(exactly = 1) { accountRepository.save(any()) }
     }
 
     @Test

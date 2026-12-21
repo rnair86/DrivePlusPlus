@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.userservice.application.services
 
+import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
@@ -34,6 +35,8 @@ class UserBootstrapService(
         val email = adminEmail.orElse("")
         val password = adminPassword.orElse("")
         if (email.isBlank() || password.isBlank()) return BootstrapOutcome.MISSING_CREDENTIALS
+        // Never provision an admin whose password login would reject
+        if (password.length > MAX_PASSWORD_LENGTH) return BootstrapOutcome.MISSING_CREDENTIALS
 
         userAccountRepository.save(
             UserAccount(
