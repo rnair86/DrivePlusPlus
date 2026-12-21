@@ -488,6 +488,47 @@ class AuthResourceTest {
     }
 
     @Test
+    fun rejectsOversizedEmailWithoutInvokingUseCase() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val resource = AuthResource(auth, refresh, logout)
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
+
+        assertThrows<InvalidCredentialsException> {
+            resource.login(LoginRequest(oversizedEmail, "correct-password"))
+        }
+
+        verify(exactly = 0) { auth.execute(any(), any()) }
+    }
+
+    @Test
+    fun rejectsOversizedPasswordWithoutInvokingUseCase() {
+        val auth = mockk<AuthenticateUser>()
+        val refresh = mockk<RefreshSession>()
+        val logout = mockk<LogoutSession>()
+        val resource = AuthResource(auth, refresh, logout)
+        val oversizedPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH + 1)
+
+        assertThrows<InvalidCredentialsException> {
+            resource.login(LoginRequest("user@example.com", oversizedPassword))
+        }
+
+        verify(exactly = 0) { auth.execute(any(), any()) }
+    }
+
+    @Test
+    fun oversizedLoginInputReturns422WithoutCreatingSession() {
+        val account = createAccount(AccountStatus.ACTIVE)
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
+        val oversizedPassword = "p".repeat(AuthResource.MAX_PASSWORD_LENGTH + 1)
+
+        assertEquals(422, login(oversizedEmail, password).statusCode)
+        assertEquals(422, login(account.email, oversizedPassword).statusCode)
+        assertEquals(0L, tokenCountForUser(account.id.value))
+    }
+
+    @Test
     fun logoutUnitDelegatesToUseCaseWhenCsrfHeaderAndCookiePresent() {
         val auth = mockk<AuthenticateUser>()
         val refresh = mockk<RefreshSession>()

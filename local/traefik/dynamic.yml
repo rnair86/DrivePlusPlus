@@ -1,12 +1,29 @@
 http:
+  middlewares:
+    # Local/single-hop peer IP. Production behind a reverse proxy must set the
+    # appropriate proxy depth instead of 0.
+    auth-rate-limit:
+      rateLimit:
+        average: 20
+        burst: 40
+        period: 1m
+        sourceCriterion:
+          ipStrategy:
+            depth: 0
   routers:
     preferences:
       rule: PathRegexp(`^/api/v1/users/[^/]+/preferences`)
       service: preferences
       entryPoints: [web]
       priority: 1000
+    auth:
+      rule: PathPrefix(`/api/v1/auth`)
+      service: user
+      entryPoints: [web]
+      priority: 1000
+      middlewares: [auth-rate-limit]
     user:
-      rule: PathPrefix(`/api/v1/students`) || PathPrefix(`/api/v1/instructors`) || PathPrefix(`/api/v1/auth`) || PathPrefix(`/api/v1/users`)
+      rule: PathPrefix(`/api/v1/students`) || PathPrefix(`/api/v1/instructors`) || PathPrefix(`/api/v1/users`)
       service: user
       entryPoints: [web]
     course:
