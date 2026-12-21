@@ -66,6 +66,7 @@ class AuthResource(
         }
         return Response
             .noContent()
+            .header("Cache-Control", "no-store")
             .cookie(clearedRefreshCookie())
             .build()
     }
@@ -79,7 +80,7 @@ class AuthResource(
             Duration
                 .between(Instant.now(), expiresAt)
                 .seconds
-                .coerceAtLeast(0L)
+                .coerceIn(0L, Int.MAX_VALUE.toLong())
                 .toInt()
         return Response
             .ok(LoginResponse(accessToken))
@@ -92,6 +93,7 @@ class AuthResource(
         Response
             .status(Response.Status.UNAUTHORIZED)
             .type(MediaType.APPLICATION_JSON)
+            .header("Cache-Control", "no-store")
             .entity(ProblemDetail(title = "Unauthorized", status = 401, detail = "Invalid or expired refresh token"))
             .cookie(clearedRefreshCookie())
             .build()

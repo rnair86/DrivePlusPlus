@@ -13,8 +13,6 @@ interface UserAccountRepository {
 
     fun findByEmail(email: String): UserAccount?
 
-    fun findByEmailForUpdate(email: String): UserAccount?
-
     fun existsByEmail(email: String): Boolean
 
     fun updateStatus(

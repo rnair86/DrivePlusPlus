@@ -116,7 +116,7 @@ class SessionUseCasesTest {
     }
 
     @Test
-    fun refreshReturnsUnauthorizedWithoutRevokingFamilyWhenTokenIsExpiredOrRevoked() {
+    fun refreshReturnsUnauthorizedWithoutRevokingFamilyWhenTokenIsExpired() {
         val users = mockk<UserAccountRepository>()
         val tokens = mockk<RefreshTokenRepository>()
         val issuer = mockk<TokenIssuer>()
@@ -135,7 +135,26 @@ class SessionUseCasesTest {
     }
 
     @Test
-    fun refreshRevokesFamilyAndReturnsUnauthorizedWhenAccountIsNotActive() {
+    fun refreshReturnsUnauthorizedWithoutRevokingFamilyWhenTokenIsAlreadyRevoked() {
+        val users = mockk<UserAccountRepository>()
+        val tokens = mockk<RefreshTokenRepository>()
+        val issuer = mockk<TokenIssuer>()
+        val existing = storedToken("revoked-token", revokedAt = fixedNow.minusSeconds(5))
+
+        every { tokens.findByTokenHash(existing.tokenHash) } returns existing
+        every { users.findByIdForUpdate(userId) } returns account()
+        every { tokens.claimForReplacement(existing.id, fixedNow) } returns false
+        every { tokens.findTokenById(existing.id) } returns existing
+
+        val useCase = RefreshSessionUseCase(users, tokens, issuer, fixedClock)
+
+        assertEquals(RefreshResult.Unauthorized, useCase.execute("revoked-token"))
+        verify(exactly = 0) { tokens.revokeFamily(any(), any()) }
+        verify(exactly = 0) { issuer.issue(any(), any()) }
+    }
+
+    @Test
+    fun refreshRevokesFamilyAndReturnsUnauthorizedWithoutClaimingWhenAccountIsNotActive() {
         val users = mockk<UserAccountRepository>()
         val tokens = mockk<RefreshTokenRepository>()
         val issuer = mockk<TokenIssuer>()
@@ -143,12 +162,12 @@ class SessionUseCasesTest {
 
         every { tokens.findByTokenHash(existing.tokenHash) } returns existing
         every { users.findByIdForUpdate(userId) } returns account(AccountStatus.SUSPENDED)
-        every { tokens.claimForReplacement(existing.id, fixedNow) } returns true
         every { tokens.revokeFamily(familyId, fixedNow) } just runs
 
         val useCase = RefreshSessionUseCase(users, tokens, issuer, fixedClock)
 
         assertEquals(RefreshResult.Unauthorized, useCase.execute("valid-token"))
+        verify(exactly = 0) { tokens.claimForReplacement(any(), any()) }
         verify(exactly = 1) { tokens.revokeFamily(familyId, fixedNow) }
         verify(exactly = 0) { tokens.save(any()) }
         verify(exactly = 0) { issuer.issue(any(), any()) }

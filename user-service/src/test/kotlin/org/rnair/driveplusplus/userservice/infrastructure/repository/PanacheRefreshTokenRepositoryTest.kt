@@ -87,12 +87,14 @@ class PanacheRefreshTokenRepositoryTest {
         val userId = createUser()
         val now = Instant.now()
         val valid = tokenRepo.save(newToken(userId, expiresAt = now.plusSeconds(300)))
+        val expiresNow = tokenRepo.save(newToken(userId, expiresAt = now))
         val expired = tokenRepo.save(newToken(userId, expiresAt = now.minusSeconds(1)))
         val revoked = tokenRepo.save(newToken(userId, expiresAt = now.plusSeconds(300), revokedAt = now.minusSeconds(5)))
         tokenRepo.flush()
 
         assertTrue(tokenRepo.claimForReplacement(valid.id, now))
         assertFalse(tokenRepo.claimForReplacement(valid.id, now))
+        assertFalse(tokenRepo.claimForReplacement(expiresNow.id, now))
         assertFalse(tokenRepo.claimForReplacement(expired.id, now))
         assertFalse(tokenRepo.claimForReplacement(revoked.id, now))
     }
@@ -128,6 +130,7 @@ class PanacheRefreshTokenRepositoryTest {
         val tB1 = tokenRepo.save(newToken(user1, familyId = familyB, expiresAt = now.plusSeconds(300)))
         val tExpired = tokenRepo.save(newToken(user1, familyId = familyB, expiresAt = now.minusSeconds(10)))
         val tOtherUser = tokenRepo.save(newToken(user2, expiresAt = now.plusSeconds(300)))
+        val tOtherUserExpired = tokenRepo.save(newToken(user2, expiresAt = now.minusSeconds(10)))
         tokenRepo.flush()
 
         tokenRepo.revokeFamily(familyA, now)
@@ -142,6 +145,7 @@ class PanacheRefreshTokenRepositoryTest {
         tokenRepo.deleteExpiredForUser(user1, now)
         assertNull(tokenRepo.findTokenById(tExpired.id))
         assertNotNull(tokenRepo.findTokenById(tB1.id))
+        assertNotNull(tokenRepo.findTokenById(tOtherUserExpired.id))
     }
 
     @Test

@@ -48,8 +48,8 @@ class UpdateAccountStatusUseCase(
     private val eventPublisher: DomainEventPublisher,
     private val refreshTokenRepository: RefreshTokenRepository,
     private val clock: Clock = Clock.systemUTC(),
-) {
-    fun execute(
+) : UpdateAccountStatus {
+    override fun execute(
         id: UserId,
         newStatus: AccountStatus,
     ) {
@@ -81,8 +81,10 @@ class AuthenticateUserUseCase(
         email: String,
         password: String,
     ): AuthenticationResult {
-        val account = userAccountRepository.findByEmailForUpdate(email) ?: throw InvalidCredentialsException()
-        if (!passwordHasher.matches(password, account.passwordHash)) throw InvalidCredentialsException()
+        // Verify password before locking the user row so wrong-password attempts never hold a FOR UPDATE lock.
+        val candidate = userAccountRepository.findByEmail(email) ?: throw InvalidCredentialsException()
+        if (!passwordHasher.matches(password, candidate.passwordHash)) throw InvalidCredentialsException()
+        val account = userAccountRepository.findByIdForUpdate(candidate.id) ?: throw InvalidCredentialsException()
         // Same failure as a wrong password, so the response does not reveal the account status.
         if (account.status != AccountStatus.ACTIVE) throw InvalidCredentialsException()
         val now = clock.instant()

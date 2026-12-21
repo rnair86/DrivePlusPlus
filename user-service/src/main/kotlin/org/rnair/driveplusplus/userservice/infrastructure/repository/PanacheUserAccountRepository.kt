@@ -23,20 +23,16 @@ class PanacheUserAccountRepository :
 
     override fun findById(id: UserId) = findById(id.value)?.let(UserAccountMapper::toDomain)
 
-    override fun findByIdForUpdate(id: UserId) =
-        find("id", id.value)
-            .withLock(LockModeType.PESSIMISTIC_WRITE)
-            .firstResult()
-            ?.let(UserAccountMapper::toDomain)
+    override fun findByIdForUpdate(id: UserId): UserAccount? {
+        val em = getEntityManager()
+        val entity = em.find(UserAccountJpaEntity::class.java, id.value, LockModeType.PESSIMISTIC_WRITE) ?: return null
+        // Refresh so an earlier unlocked read (e.g. findByEmail before bcrypt) cannot return a stale status from L1.
+        em.refresh(entity, LockModeType.PESSIMISTIC_WRITE)
+        return UserAccountMapper.toDomain(entity)
+    }
 
     override fun findByEmail(email: String) =
         find("email", email)
-            .firstResult()
-            ?.let(UserAccountMapper::toDomain)
-
-    override fun findByEmailForUpdate(email: String) =
-        find("email", email)
-            .withLock(LockModeType.PESSIMISTIC_WRITE)
             .firstResult()
             ?.let(UserAccountMapper::toDomain)
 

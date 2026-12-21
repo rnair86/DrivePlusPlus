@@ -138,8 +138,9 @@ class UserUseCasesTest {
         val savedSlot = slot<RefreshToken>()
         val lifetime = Duration.ofHours(12)
 
-        every { repository.findByEmailForUpdate(account.email) } returns account
+        every { repository.findByEmail(account.email) } returns account
         every { hasher.matches("raw-password", account.passwordHash) } returns true
+        every { repository.findByIdForUpdate(accountId) } returns account
         every { issuer.issue(account.id, account.role) } returns "jwt-token"
         every { refreshTokens.deleteExpiredForUser(accountId, fixedNow) } just runs
         every { refreshTokens.save(capture(savedSlot)) } answers { firstArg() }
@@ -161,8 +162,9 @@ class UserUseCasesTest {
         assertEquals("raw-refresh-token", result.refreshToken)
         assertEquals(fixedNow.plus(lifetime), result.refreshTokenExpiresAt)
 
-        verify(exactly = 1) { repository.findByEmailForUpdate(account.email) }
+        verify(exactly = 1) { repository.findByEmail(account.email) }
         verify(exactly = 1) { hasher.matches("raw-password", account.passwordHash) }
+        verify(exactly = 1) { repository.findByIdForUpdate(accountId) }
         verify(exactly = 1) { refreshTokens.deleteExpiredForUser(accountId, fixedNow) }
         verify(exactly = 1) { refreshTokens.save(any()) }
         verify(exactly = 1) { issuer.issue(account.id, account.role) }
@@ -180,7 +182,7 @@ class UserUseCasesTest {
         val issuer = mockk<TokenIssuer>()
         val refreshTokens = mockk<RefreshTokenRepository>()
 
-        every { repository.findByEmailForUpdate("missing@example.com") } returns null
+        every { repository.findByEmail("missing@example.com") } returns null
 
         val useCase = AuthenticateUserUseCase(repository, hasher, issuer, refreshTokens, clock = fixedClock)
 
@@ -188,7 +190,8 @@ class UserUseCasesTest {
             useCase.execute("missing@example.com", "raw-password")
         }
 
-        verify(exactly = 1) { repository.findByEmailForUpdate("missing@example.com") }
+        verify(exactly = 1) { repository.findByEmail("missing@example.com") }
+        verify(exactly = 0) { repository.findByIdForUpdate(any()) }
         verify(exactly = 0) { hasher.matches(any(), any()) }
         verify(exactly = 0) { issuer.issue(any(), any()) }
         verify(exactly = 0) { refreshTokens.save(any()) }
@@ -203,7 +206,7 @@ class UserUseCasesTest {
         val issuer = mockk<TokenIssuer>()
         val refreshTokens = mockk<RefreshTokenRepository>()
 
-        every { repository.findByEmailForUpdate(account.email) } returns account
+        every { repository.findByEmail(account.email) } returns account
         every { hasher.matches("wrong-password", account.passwordHash) } returns false
 
         val useCase = AuthenticateUserUseCase(repository, hasher, issuer, refreshTokens, clock = fixedClock)
@@ -212,8 +215,9 @@ class UserUseCasesTest {
             useCase.execute(account.email, "wrong-password")
         }
 
-        verify(exactly = 1) { repository.findByEmailForUpdate(account.email) }
+        verify(exactly = 1) { repository.findByEmail(account.email) }
         verify(exactly = 1) { hasher.matches("wrong-password", account.passwordHash) }
+        verify(exactly = 0) { repository.findByIdForUpdate(any()) }
         verify(exactly = 0) { issuer.issue(any(), any()) }
         verify(exactly = 0) { refreshTokens.save(any()) }
     }
@@ -237,8 +241,9 @@ class UserUseCasesTest {
         val issuer = mockk<TokenIssuer>()
         val refreshTokens = mockk<RefreshTokenRepository>()
 
-        every { repository.findByEmailForUpdate(account.email) } returns account
+        every { repository.findByEmail(account.email) } returns account
         every { hasher.matches("raw-password", account.passwordHash) } returns true
+        every { repository.findByIdForUpdate(accountId) } returns account
 
         val useCase = AuthenticateUserUseCase(repository, hasher, issuer, refreshTokens, clock = fixedClock)
 
@@ -246,8 +251,9 @@ class UserUseCasesTest {
             useCase.execute(account.email, "raw-password")
         }
 
-        verify(exactly = 1) { repository.findByEmailForUpdate(account.email) }
+        verify(exactly = 1) { repository.findByEmail(account.email) }
         verify(exactly = 1) { hasher.matches("raw-password", account.passwordHash) }
+        verify(exactly = 1) { repository.findByIdForUpdate(accountId) }
         verify(exactly = 0) { issuer.issue(any(), any()) }
         verify(exactly = 0) { refreshTokens.save(any()) }
     }

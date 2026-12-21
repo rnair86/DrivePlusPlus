@@ -36,15 +36,15 @@ class RefreshSessionUseCase(
         val existing = refreshTokenRepository.findByTokenHash(tokenHash) ?: return RefreshResult.Unauthorized
         val account = userAccountRepository.findByIdForUpdate(existing.userId) ?: return RefreshResult.Unauthorized
         val now = clock.instant()
+        if (account.status != AccountStatus.ACTIVE) {
+            refreshTokenRepository.revokeFamily(existing.familyId, now)
+            return RefreshResult.Unauthorized
+        }
         if (!refreshTokenRepository.claimForReplacement(existing.id, now)) {
             val current = refreshTokenRepository.findTokenById(existing.id)
             if (current?.replacedAt != null) {
                 refreshTokenRepository.revokeFamily(existing.familyId, now)
             }
-            return RefreshResult.Unauthorized
-        }
-        if (account.status != AccountStatus.ACTIVE) {
-            refreshTokenRepository.revokeFamily(existing.familyId, now)
             return RefreshResult.Unauthorized
         }
         val newRawToken = tokenGenerator()
