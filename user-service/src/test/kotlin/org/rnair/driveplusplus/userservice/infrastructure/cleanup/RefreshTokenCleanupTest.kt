@@ -23,6 +23,9 @@ import org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheUser
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @QuarkusTest
 class RefreshTokenCleanupTest {
@@ -189,6 +192,46 @@ class RefreshTokenCleanupTest {
         assertThrows<IllegalArgumentException> {
             RefreshTokenCleanupScheduler(RefreshTokenCleanup(tokenRepo, 10), true, Duration.ofSeconds(-1)).start()
         }
+    }
+
+    @Test
+    fun lockedExpiredRowsAreSkippedAndGoOnTheNextRun() {
+        val now = Instant.now()
+        val ids =
+            QuarkusTransaction.requiringNew().call {
+                val userId = createUser()
+                listOf(
+                    tokenRepo.save(newToken(userId, now.minusSeconds(60))).id,
+                    tokenRepo.save(newToken(userId, now.minusSeconds(60))).id,
+                )
+            }
+        val locked = ids[0]
+        val holding = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val holder = Executors.newSingleThreadExecutor()
+        val held =
+            holder.submit {
+                QuarkusTransaction.requiringNew().run {
+                    tokenRepo
+                        .getEntityManager()
+                        .createNativeQuery("select id from refresh_tokens where id = ?1 for update")
+                        .setParameter(1, locked)
+                        .resultList
+                    holding.countDown()
+                    release.await(30, TimeUnit.SECONDS)
+                }
+            }
+        try {
+            assertTrue(holding.await(10, TimeUnit.SECONDS))
+            assertEquals(1, RefreshTokenCleanup(tokenRepo, 10).purge(now), "the locked row is skipped, not waited for")
+            assertNotNull(read(locked))
+        } finally {
+            release.countDown()
+            held.get(30, TimeUnit.SECONDS)
+            holder.shutdown()
+        }
+        assertEquals(1, RefreshTokenCleanup(tokenRepo, 10).purge(now), "the released row goes on the next run")
+        assertNull(read(locked))
     }
 
     @Test
