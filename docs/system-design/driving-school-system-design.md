@@ -3,6 +3,8 @@
 Stack: Quarkus + Kotlin, Java virtual threads, RabbitMQ, PostgreSQL, Helm/Kubernetes.
 Internal structure: **Clean Architecture** in every service (domain → application → infrastructure/presentation, dependencies point inward only).
 
+The web apps are designed in [front-end-system-design.md](front-end-system-design.md).
+
 ## 1. Goals & Constraints
 
 - Microservice architecture, cheap to run on day one, scalable later without re-architecting.

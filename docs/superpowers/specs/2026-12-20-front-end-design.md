@@ -1,6 +1,6 @@
 # Office front end: register and enrol a student
 
-Status: draft, awaiting approval.
+Status: approved. This covers the first task only; the [front-end system design](../../system-design/front-end-system-design.md) covers the whole front end and wins where they differ.
 
 ## Intent
 
@@ -36,9 +36,9 @@ Drive Plus Plus has services but no user interface. Office staff are the first u
 
 ## Application
 
-- React, TypeScript and Vite, in a new `office-web/` directory, using `pnpm` and `bun`.
+- React, TypeScript and Vite, in `frontend/office/`, using `pnpm` and `bun`.
 - Built to static files and served on the same origin as the API, so no CORS setup is needed.
-- Locally, Traefik gets a lowest-priority `/` route to the app, so the existing `/api/v1/...` routes are unchanged. During development, the Vite server proxies `/api` to `localhost:8000`.
+- Locally, Traefik gets a lowest-priority route for the host `office.localhost`, so the existing `/api/v1/...` routes are unchanged. During development, the Vite server proxies `/api` to `localhost:8000`.
 - Theme tokens are CSS custom properties, as described in `DESIGN.md`.
 - Sign-in is described below. The app admits only the `ADMIN` group.
 
@@ -98,4 +98,4 @@ Not ticketed yet. The screens cannot be built as drawn without these.
 
 ## Left to the builder
 
-Routing, data-fetching and component libraries, folder layout inside `office-web/`, and the Dockerfile.
+Routing, data-fetching and component libraries, folder layout inside `frontend/office/`, and the Dockerfile. All are now settled in the system design.
