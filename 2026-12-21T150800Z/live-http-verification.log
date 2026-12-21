@@ -1,0 +1,10 @@
+login_active status=200 cacheControl=no-store setCookie=dpp_refresh=<REDACTED>;Version=1;Path=/api/v1/auth;Max-Age=43199;Secure;HttpOnly;SameSite=Strict
+protected_route_with_login_token status=200
+login_wrong_password status=422 hasSetCookie=False body={"type":"about:blank","title":"Error","status":422,"detail":"Invalid email or password","instance":null,"errors":[]}
+missing_csrf refreshStatus=403 logoutStatus=403
+refresh_valid status=200 cacheControl=no-store cookieChanged=True setCookie=dpp_refresh=<REDACTED>;Version=1;Path=/api/v1/auth;Max-Age=43198;Secure;HttpOnly;SameSite=Strict
+replay_old status=401 setCookie=dpp_refresh=;Version=1;Path=/api/v1/auth;Max-Age=0;Secure;HttpOnly;SameSite=Strict body={"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid or expired refresh token","instance":null,"errors":[]}
+newest_after_replay status=401 setCookie=dpp_refresh=;Version=1;Path=/api/v1/auth;Max-Age=0;Secure;HttpOnly;SameSite=Strict
+missing_unknown_refresh missingStatus=401 unknownStatus=401 identicalProblemDetail=True
+logout_isolation logoutStatus=204 logoutNoCookie=204 session1AfterLogout=401 session2AfterLogout=200
+db_token_hash_check rows_and_64char=5|5
