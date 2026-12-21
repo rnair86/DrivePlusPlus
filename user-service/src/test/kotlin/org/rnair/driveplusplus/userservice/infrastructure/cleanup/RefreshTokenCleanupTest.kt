@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.RefreshToken
 import org.rnair.driveplusplus.userservice.core.model.RefreshTokenCodec
@@ -171,6 +172,22 @@ class RefreshTokenCleanupTest {
             assertNotNull(read(expiredId), "no purge thread may run when disabled")
         } finally {
             scheduler.stop()
+        }
+    }
+
+    @Test
+    fun rejectsNonPositiveBatchSize() {
+        assertThrows<IllegalArgumentException> { RefreshTokenCleanup(tokenRepo, 0) }
+        assertThrows<IllegalArgumentException> { RefreshTokenCleanup(tokenRepo, -1) }
+    }
+
+    @Test
+    fun schedulerRejectsNonPositiveInterval() {
+        assertThrows<IllegalArgumentException> {
+            RefreshTokenCleanupScheduler(RefreshTokenCleanup(tokenRepo, 10), true, Duration.ZERO).start()
+        }
+        assertThrows<IllegalArgumentException> {
+            RefreshTokenCleanupScheduler(RefreshTokenCleanup(tokenRepo, 10), true, Duration.ofSeconds(-1)).start()
         }
     }
 

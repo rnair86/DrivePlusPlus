@@ -11,7 +11,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-/** Runs the refresh-token purge on its own thread, so a slow purge never blocks request handling. */
+/**
+ * Runs the refresh-token purge on its own thread, so a slow purge never blocks request handling.
+ * Runs on a fixed delay, so ticks of one instance never overlap.
+ */
 @ApplicationScoped
 class RefreshTokenCleanupScheduler(
     private val cleanup: RefreshTokenCleanup,
@@ -34,6 +37,7 @@ class RefreshTokenCleanupScheduler(
 
     @Synchronized
     fun start() {
+        require(!interval.isZero && !interval.isNegative) { "dpp.auth.refresh-token.cleanup.interval must be positive" }
         if (executor != null) return
         executor =
             Executors
@@ -52,7 +56,7 @@ class RefreshTokenCleanupScheduler(
             cleanup.purge()
         } catch (e: Exception) {
             // A thrown exception would cancel all later runs
-            Log.errorf("Refresh token cleanup tick failed: %s", e.javaClass.simpleName)
+            Log.errorf(e, "Refresh token cleanup tick failed: %s", e.javaClass.simpleName)
         }
     }
 }
