@@ -85,7 +85,7 @@ class OutboxTestSupport(
     fun deleteUsers(userIds: Collection<UUID>) {
         QuarkusTransaction.requiringNew().run {
             userIds.forEach {
-                listOf("instructor_specialties", "instructor_profiles", "student_profiles").forEach { table ->
+                listOf("instructor_specialties", "instructor_profiles", "student_profiles", "refresh_tokens").forEach { table ->
                     em.createNativeQuery("delete from $table where user_id = ?1").setParameter(1, it).executeUpdate()
                 }
                 em.createNativeQuery("delete from user_accounts where id = ?1").setParameter(1, it).executeUpdate()
