@@ -192,6 +192,10 @@ class UserServiceTestFixtures(
             .setParameter("ids", idList)
             .executeUpdate()
         entityManager
+            .createNativeQuery("delete from refresh_tokens where user_id in (:ids)")
+            .setParameter("ids", idList)
+            .executeUpdate()
+        entityManager
             .createNativeQuery("delete from user_accounts where id in (:ids)")
             .setParameter("ids", idList)
             .executeUpdate()

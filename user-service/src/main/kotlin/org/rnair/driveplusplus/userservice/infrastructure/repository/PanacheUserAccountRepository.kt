@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.userservice.infrastructure.repository
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
@@ -22,8 +23,20 @@ class PanacheUserAccountRepository :
 
     override fun findById(id: UserId) = findById(id.value)?.let(UserAccountMapper::toDomain)
 
+    override fun findByIdForUpdate(id: UserId) =
+        find("id", id.value)
+            .withLock(LockModeType.PESSIMISTIC_WRITE)
+            .firstResult()
+            ?.let(UserAccountMapper::toDomain)
+
     override fun findByEmail(email: String) =
         find("email", email)
+            .firstResult()
+            ?.let(UserAccountMapper::toDomain)
+
+    override fun findByEmailForUpdate(email: String) =
+        find("email", email)
+            .withLock(LockModeType.PESSIMISTIC_WRITE)
             .firstResult()
             ?.let(UserAccountMapper::toDomain)
 

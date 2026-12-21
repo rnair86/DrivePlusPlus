@@ -7,14 +7,16 @@ import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStat
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateAccountStatusUseCase
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.core.repository.RefreshTokenRepository
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
 
 @ApplicationScoped
 class UpdateAccountStatusAdapter(
     userAccountRepository: UserAccountRepository,
     eventPublisher: DomainEventPublisher,
+    refreshTokenRepository: RefreshTokenRepository,
 ) : UpdateAccountStatus {
-    private val delegate = UpdateAccountStatusUseCase(userAccountRepository, eventPublisher)
+    private val delegate = UpdateAccountStatusUseCase(userAccountRepository, eventPublisher, refreshTokenRepository)
 
     @Transactional
     override fun execute(

@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.AuthenticateUserU
 import org.rnair.driveplusplus.userservice.core.exceptions.InvalidCredentialsException
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
+import org.rnair.driveplusplus.userservice.core.repository.RefreshTokenRepository
 import org.rnair.driveplusplus.userservice.core.repository.TokenIssuer
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
 import org.rnair.driveplusplus.userservice.infrastructure.adapter.UserBootstrapAdapter
@@ -26,6 +27,9 @@ class BootstrapAdminLoginTest {
 
     @Inject
     lateinit var hasher: PasswordHasher
+
+    @Inject
+    lateinit var refreshTokenRepository: RefreshTokenRepository
 
     @Inject
     lateinit var entityManager: EntityManager
@@ -42,11 +46,12 @@ class BootstrapAdminLoginTest {
             repository,
             hasher,
             mockk<TokenIssuer> { every { issue(any(), any()) } returns "jwt" },
+            refreshTokenRepository,
         )
     }
 
     private fun emptyAccountTables() {
-        listOf("instructor_specialties", "instructor_profiles", "student_profiles", "user_accounts")
+        listOf("instructor_specialties", "instructor_profiles", "student_profiles", "refresh_tokens", "user_accounts")
             .forEach { entityManager.createNativeQuery("delete from $it").executeUpdate() }
     }
 
@@ -60,7 +65,7 @@ class BootstrapAdminLoginTest {
 
         assertEquals(1L, repository.getCount())
         assertEquals(UserRole.ADMIN, repository.findByEmail(email)?.role)
-        assertEquals("jwt", authenticate.execute(email, password))
+        assertEquals("jwt", authenticate.execute(email, password).accessToken)
         assertThrows<InvalidCredentialsException> { authenticate.execute(email, "wrong-password") }
     }
 
