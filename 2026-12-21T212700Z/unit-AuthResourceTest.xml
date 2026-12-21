@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-21T20:52:34.573Z" hostname="RNAIR-THREADRIP" time="11.158">
+  <properties/>
+  <testcase name="logoutRevokesCurrentSignInWithoutAffectingAnotherSignIn()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="1.023"/>
+  <testcase name="activeAccountLogsInAndReceivesFifteenMinuteTokenAndRefreshCookie()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="1.134"/>
+  <testcase name="propagatesInvalidCredentialsExceptionWhenUseCaseThrows()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.757"/>
+  <testcase name="replayingReplacedTokenReturns401AndRevokesWholeFamily()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.649"/>
+  <testcase name="suspendedAndArchivedAccountsAndWrongPasswordCreateNoCookieOrRow()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.806"/>
+  <testcase name="concurrentSuspensionWithLoginOrRefreshLeavesNoUnrevokedTokens()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="3.036"/>
+  <testcase name="tokenThatExpiredFiveSecondsAgoIsRejectedByProtectedRoute()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.066"/>
+  <testcase name="refreshAndLogoutRequireCsrfHeaderAndLeaveTokensUntouched()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.416"/>
+  <testcase name="acceptsEmailAndPasswordAtMaxLength()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.009"/>
+  <testcase name="concurrentRefreshCallsWithSameTokenEndWithWholeFamilyRevoked()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.375"/>
+  <testcase name="rejectsOversizedEmailWithoutInvokingUseCase()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.007"/>
+  <testcase name="missingUnknownAndExpiredRefreshCookiesReturnSame401AndClearCookie()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.482"/>
+  <testcase name="rejectsOversizedPasswordWithoutInvokingUseCase()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.009"/>
+  <testcase name="validCookieRefreshesTokenWithNewCookieAndSameExpiry()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.397"/>
+  <testcase name="returnsTokenAndCookieWhenCredentialsAreValid()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.008"/>
+  <testcase name="suspendedOrArchivedAccountCannotRefreshEvenAfterReactivation()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="1.264"/>
+  <testcase name="logoutUnitDelegatesToUseCaseWhenCsrfHeaderAndCookiePresent()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.236"/>
+  <testcase name="oversizedLoginInputReturns422WithoutCreatingSession()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.193"/>
+  <testcase name="refreshUnitDelegatesToUseCaseWhenCsrfHeaderMatches()" classname="org.rnair.driveplusplus.userservice.web.api.AuthResourceTest" time="0.23"/>
+  <system-out><![CDATA[2026-12-21 15:52:40,206 WARNING [io.quarkus.opentelemetry.runtime.exporter.otlp.sender.VertxGrpcSender] (vert.x-eventloop-thread-5) Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
