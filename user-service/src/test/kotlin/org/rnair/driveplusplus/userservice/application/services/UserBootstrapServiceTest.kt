@@ -89,6 +89,21 @@ class UserBootstrapServiceTest {
     }
 
     @Test
+    fun createsAdminWhenPasswordIsAtMaxLength() {
+        val saved = slot<UserAccount>()
+        every { repository.getCount() } returns 0L
+        every { hasher.hash(any()) } answers { "hashed-${firstArg<String>()}" }
+        every { repository.save(capture(saved)) } answers { saved.captured }
+
+        val maxPassword = "p".repeat(MAX_PASSWORD_LENGTH)
+
+        assertEquals(BootstrapOutcome.CREATED, service("first@example.com", maxPassword).execute())
+
+        verify(exactly = 1) { hasher.hash(maxPassword) }
+        verify(exactly = 1) { repository.save(any()) }
+    }
+
+    @Test
     fun leavesPopulatedDatabaseUntouchedEvenWhenCredentialsAreSupplied() {
         every { repository.getCount() } returns 3L
 

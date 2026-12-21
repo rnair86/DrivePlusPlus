@@ -5,7 +5,9 @@ import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -121,6 +123,39 @@ class InstructorUseCasesTest {
         verify(exactly = 0) { accountRepository.save(any()) }
         verify(exactly = 0) { profileRepository.save(any()) }
         verify(exactly = 0) { eventPublisher.publish(any()) }
+    }
+
+    @Test
+    fun registersInstructorWhenPasswordIsAtMaxLength() {
+        val command =
+            RegisterInstructorCommand(
+                email = "max-password@example.com",
+                password = "p".repeat(MAX_PASSWORD_LENGTH),
+                firstName = "Noah",
+                lastName = "Lane",
+                phone = null,
+                licenseCertNumber = null,
+                yearsExperience = 3,
+                specialties = emptyList(),
+                vehicleAssigned = null,
+            )
+        val accountRepository = mockk<UserAccountRepository>()
+        val profileRepository = mockk<InstructorProfileRepository>()
+        val passwordHasher = mockk<PasswordHasher>()
+        val eventPublisher = mockk<DomainEventPublisher>()
+
+        every { accountRepository.existsByEmail(command.email) } returns false
+        every { passwordHasher.hash(command.password) } returns "hashed-password"
+        every { accountRepository.save(any()) } answers { firstArg() }
+        every { profileRepository.save(any()) } answers { firstArg() }
+        every { eventPublisher.publish(any()) } just runs
+
+        val useCase = RegisterInstructorUseCase(accountRepository, profileRepository, passwordHasher, eventPublisher)
+
+        useCase.execute(command)
+
+        verify(exactly = 1) { passwordHasher.hash(command.password) }
+        verify(exactly = 1) { accountRepository.save(any()) }
     }
 
     @Test

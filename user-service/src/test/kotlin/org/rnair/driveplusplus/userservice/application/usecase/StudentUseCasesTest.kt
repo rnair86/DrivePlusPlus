@@ -158,6 +158,37 @@ class StudentUseCasesTest {
     }
 
     @Test
+    fun registersStudentWhenPasswordIsAtMaxLength() {
+        val command =
+            RegisterStudentCommand(
+                email = "max-password@example.com",
+                password = "p".repeat(MAX_PASSWORD_LENGTH),
+                firstName = "Mia",
+                lastName = "Hill",
+                phone = null,
+                dateOfBirth = LocalDate.now().minusYears(20),
+                guardianContact = null,
+            )
+        val accountRepository = mockk<UserAccountRepository>()
+        val profileRepository = mockk<StudentProfileRepository>()
+        val passwordHasher = mockk<PasswordHasher>()
+        val eventPublisher = mockk<DomainEventPublisher>()
+
+        every { accountRepository.existsByEmail(command.email) } returns false
+        every { passwordHasher.hash(command.password) } returns "hashed-password"
+        every { accountRepository.save(any()) } answers { firstArg() }
+        every { profileRepository.save(any()) } answers { firstArg() }
+        every { eventPublisher.publish(any()) } just runs
+
+        val useCase = RegisterStudentUseCase(accountRepository, profileRepository, passwordHasher, eventPublisher)
+
+        useCase.execute(command)
+
+        verify(exactly = 1) { passwordHasher.hash(command.password) }
+        verify(exactly = 1) { accountRepository.save(any()) }
+    }
+
+    @Test
     fun throwsWhenStudentEmailIsAlreadyRegistered() {
         val command =
             RegisterStudentCommand(

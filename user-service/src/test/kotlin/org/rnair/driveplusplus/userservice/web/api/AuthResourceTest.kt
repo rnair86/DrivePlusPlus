@@ -494,7 +494,7 @@ class AuthResourceTest {
         val refresh = mockk<RefreshSession>()
         val logout = mockk<LogoutSession>()
         val resource = AuthResource(auth, refresh, logout)
-        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1 - "@example.com".length) + "@example.com"
 
         assertThrows<InvalidCredentialsException> {
             resource.login(LoginRequest(oversizedEmail, "correct-password"))
@@ -541,7 +541,7 @@ class AuthResourceTest {
     @Test
     fun oversizedLoginInputReturns422WithoutCreatingSession() {
         val account = createAccount(AccountStatus.ACTIVE)
-        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1) + "@example.com"
+        val oversizedEmail = "a".repeat(AuthResource.MAX_EMAIL_LENGTH + 1 - "@example.com".length) + "@example.com"
         val oversizedPassword = "p".repeat(MAX_PASSWORD_LENGTH + 1)
 
         assertEquals(422, login(oversizedEmail, password).statusCode)
