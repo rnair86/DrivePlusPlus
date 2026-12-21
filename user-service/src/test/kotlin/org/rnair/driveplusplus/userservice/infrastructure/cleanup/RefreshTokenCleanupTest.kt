@@ -1,0 +1,131 @@
+package org.rnair.driveplusplus.userservice.infrastructure.cleanup
+
+import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.rnair.driveplusplus.userservice.core.model.AccountStatus
+import org.rnair.driveplusplus.userservice.core.model.RefreshToken
+import org.rnair.driveplusplus.userservice.core.model.RefreshTokenCodec
+import org.rnair.driveplusplus.userservice.core.model.UserAccount
+import org.rnair.driveplusplus.userservice.core.model.UserId
+import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepository
+import org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheUserAccountRepository
+import java.time.Instant
+import java.util.UUID
+
+@QuarkusTest
+class RefreshTokenCleanupTest {
+    @Inject
+    lateinit var userRepo: PanacheUserAccountRepository
+
+    @Inject
+    lateinit var tokenRepo: PanacheRefreshTokenRepository
+
+    private val createdUsers = mutableListOf<UserId>()
+
+    @AfterEach
+    fun deleteCreatedRows() {
+        val ids = createdUsers.toList()
+        createdUsers.clear()
+        if (ids.isEmpty()) return
+        QuarkusTransaction.requiringNew().run {
+            val em = tokenRepo.getEntityManager()
+            ids.forEach { id ->
+                em
+                    .createNativeQuery("delete from refresh_tokens where user_id = ?1")
+                    .setParameter(1, id.value)
+                    .executeUpdate()
+                em
+                    .createNativeQuery("delete from user_accounts where id = ?1")
+                    .setParameter(1, id.value)
+                    .executeUpdate()
+            }
+        }
+    }
+
+    private fun createUser(status: AccountStatus = AccountStatus.ACTIVE): UserId {
+        val id = UserId(UUID.randomUUID())
+        userRepo.save(
+            UserAccount(
+                id = id,
+                email = "cleanup-${id.value}@example.com",
+                passwordHash = "hash",
+                role = UserRole.STUDENT,
+                status = status,
+                createdAt = Instant.now(),
+            ),
+        )
+        createdUsers += id
+        return id
+    }
+
+    private fun newToken(
+        userId: UserId,
+        expiresAt: Instant,
+        replacedAt: Instant? = null,
+        revokedAt: Instant? = null,
+    ) = RefreshToken(
+        id = UUID.randomUUID(),
+        userId = userId,
+        familyId = UUID.randomUUID(),
+        tokenHash = RefreshTokenCodec.sha256Hex(UUID.randomUUID().toString()),
+        expiresAt = expiresAt,
+        replacedAt = replacedAt,
+        revokedAt = revokedAt,
+    )
+
+    private fun read(id: UUID) = QuarkusTransaction.requiringNew().call { tokenRepo.findTokenById(id) }
+
+    @Test
+    fun multiBatchPurgeDeletesExpiredRowsAcrossUsersAndReturnsTotal() {
+        val now = Instant.now()
+        val expiredIds = mutableListOf<UUID>()
+        val keptIds = mutableListOf<UUID>()
+        QuarkusTransaction.requiringNew().run {
+            listOf(AccountStatus.ACTIVE, AccountStatus.SUSPENDED, AccountStatus.ARCHIVED).forEach { status ->
+                val userId = createUser(status)
+                repeat(2) { expiredIds += tokenRepo.save(newToken(userId, now.minusSeconds(60))).id }
+                keptIds += tokenRepo.save(newToken(userId, now.plusSeconds(300))).id
+            }
+            keptIds +=
+                tokenRepo
+                    .save(
+                        newToken(createUser(), now.plusSeconds(300), replacedAt = now),
+                    ).id
+            keptIds +=
+                tokenRepo
+                    .save(
+                        newToken(createUser(), now.plusSeconds(300), revokedAt = now),
+                    ).id
+        }
+
+        assertEquals(6, RefreshTokenCleanup(tokenRepo, 2).purge(now), "all expired rows go across bounded transactions")
+
+        expiredIds.forEach { assertNull(read(it)) }
+        keptIds.forEach { assertNotNull(read(it)) }
+    }
+
+    @Test
+    fun purgeWithOnlyUnexpiredRowsDeletesNothing() {
+        val now = Instant.now()
+        val kept =
+            QuarkusTransaction.requiringNew().call {
+                val userId = createUser()
+                listOf(
+                    tokenRepo.save(newToken(userId, now.plusSeconds(300))).id,
+                    tokenRepo.save(newToken(userId, now.plusSeconds(300), replacedAt = now)).id,
+                    tokenRepo.save(newToken(userId, now.plusSeconds(300), revokedAt = now)).id,
+                )
+            }
+
+        assertEquals(0, RefreshTokenCleanup(tokenRepo, 2).purge(now))
+
+        kept.forEach { assertNotNull(read(it)) }
+    }
+}
