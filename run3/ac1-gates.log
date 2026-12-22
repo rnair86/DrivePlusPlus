@@ -1,0 +1,116 @@
+Scope: all 2 workspace projects
+✓ Lockfile passes supply-chain policies (verified 7h ago)
+Lockfile is up to date, resolution step is skipped
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: <home>\AppData\Local\pnpm\store\v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 105, reused 105, downloaded 0, added 90
+Progress: resolved 157, reused 157, downloaded 0, added 142
+Progress: resolved 200, reused 200, downloaded 0, added 185
+Progress: resolved 225, reused 225, downloaded 0, added 210
+Progress: resolved 258, reused 258, downloaded 0, added 243
+Progress: resolved 304, reused 304, downloaded 0, added 289
+Progress: resolved 355, reused 355, downloaded 0, added 340
+Progress: resolved 414, reused 414, downloaded 0, added 398
+Progress: resolved 475, reused 475, downloaded 0, added 459
+Progress: resolved 527, reused 527, downloaded 0, added 511
+Progress: resolved 532, reused 532, downloaded 0, added 523
+Progress: resolved 532, reused 532, downloaded 0, added 524
+Progress: resolved 532, reused 532, downloaded 0, added 527
+Progress: resolved 535, reused 535, downloaded 0, added 535
+Packages: +535
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 535, reused 535, downloaded 0, added 535, done
+Agent skills awaiting approval: @tanstack/react-table.
+Run "pnpm approve" to review them.
+Done in 22.6s using pnpm v12.21.0
+### pnpm install --frozen-lockfile -> exit 0
+$ pnpm --filter office gen:api
+$ bun --bun scripts/gen-api.mjs
+appointment-service.json -> appointment.ts
+course-service.json -> course.ts
+notification-preference-service.json -> notification-preference.ts
+notification-service.json -> notification.ts
+payment-service.json -> payment.ts
+test-service.json -> test.ts
+user-service.json -> user.ts
+### pnpm gen:api -> exit 0
+$ pnpm --filter office lint
+$ bun --bun eslint . && bun --bun prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+### pnpm lint -> exit 0
+$ pnpm --filter office typecheck
+$ bun --bun tsc -b
+### pnpm typecheck -> exit 0
+$ pnpm --filter office test
+$ vitest run
+
+ RUN  v5.1.2 <proof-dir>/clone3/frontend/office
+
+
+ Test Files  6 passed (6)
+      Tests  88 passed (88)
+   Start at  09:59:21
+   Duration  5.21s (environment 61%, import 17%, tests 13%, setup 7%, transform 2%)
+
+### pnpm test -> exit 0
+$ pnpm --filter office build
+$ bun --bun tsc -b && bun --bun vite build
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 20 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     1.10 kB │ gzip:  0.57 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2          4.22 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2       5.32 kB
+dist/assets/jetbrains-mono-vietnamese-400-normal-CqNFfHCs.woff      5.37 kB
+dist/assets/jetbrains-mono-greek-400-normal-B9oWc5Lo.woff           5.66 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff       6.39 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff       6.58 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff       6.58 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff        6.97 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2      7.33 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2      8.20 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2      8.41 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2      8.46 kB
+dist/assets/ibm-plex-sans-greek-400-normal-D9ESIMu3.woff            8.76 kB
+dist/assets/ibm-plex-sans-greek-500-normal-CuWXN6rf.woff            9.14 kB
+dist/assets/ibm-plex-sans-greek-600-normal-D-CqTdkO.woff            9.22 kB
+dist/assets/ibm-plex-sans-greek-400-normal-_efipK4i.woff2           9.94 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-fXTG6kC5.woff      10.12 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff    10.28 kB
+dist/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2          10.36 kB
+dist/assets/ibm-plex-sans-greek-500-normal-JMMifIXV.woff2          10.37 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff    10.59 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff    10.61 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2   12.14 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2   12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2   12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff        13.51 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff        13.85 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff        13.88 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-RBey6euL.woff       14.36 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff       14.73 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff       14.77 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2       14.80 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2       15.00 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2       15.04 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2      15.98 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2      16.44 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2      16.45 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2         21.16 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff           22.10 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2          22.58 kB
+dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff           23.87 kB
+dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff           23.91 kB
+dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2          24.18 kB
+dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2          24.25 kB
+dist/assets/jetbrains-mono-latin-400-normal-6-qcROiO.woff          27.49 kB
+dist/assets/index-CC50dBfs.css                                     27.10 kB │ gzip: 11.13 kB
+dist/assets/index-YvOU1mB_.js                                     219.29 kB │ gzip: 68.50 kB
+
+✓ built in 564ms
+### pnpm build -> exit 0
+### git status after gates: []

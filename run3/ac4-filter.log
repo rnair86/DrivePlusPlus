@@ -1,0 +1,7 @@
+frontend/office/src/main.tsx             frontend_changed=true  services=[]
+frontend/AGENTS.md                       frontend_changed=true  services=[]
+contracts/openapi/user-service.json      frontend_changed=true  services=[user-service]
+.github/workflows/ci.yml                 frontend_changed=true  services=[]
+README.md                                frontend_changed=false services=[]
+user-service/build.gradle.kts            frontend_changed=false services=[user-service]
+docs/design/DESIGN.md                    frontend_changed=false services=[]

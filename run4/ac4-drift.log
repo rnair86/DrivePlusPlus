@@ -1,0 +1,2 @@
+after editing a contract, git status of generated types:
+ M frontend/office/src/shared/api/generated/user.ts

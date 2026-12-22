@@ -1,0 +1,11 @@
+
+<proof-dir>\clone2\frontend\office\src\features\a\ui\bad.tsx
+  1:1  error  '@/features/b/api' import is restricted from being used by a pattern. Use relative imports inside a feature; other features are off limits  no-restricted-imports
+
+<proof-dir>\clone2\frontend\office\src\features\students\model\bad.ts
+  1:1  error  'react' import is restricted from being used by a pattern. model/ may import only zod, its own model files and shared/lib  no-restricted-imports
+
+✖ 2 problems (2 errors, 0 warnings)
+
+### eslint with violations -> exit 1
+### pnpm lint with violations -> exit 1
