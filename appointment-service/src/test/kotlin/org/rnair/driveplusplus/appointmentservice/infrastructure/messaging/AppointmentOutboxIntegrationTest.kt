@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.appointmentservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEligibility

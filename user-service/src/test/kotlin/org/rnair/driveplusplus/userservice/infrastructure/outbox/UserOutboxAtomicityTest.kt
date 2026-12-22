@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
-import com.fasterxml.jackson.core.JsonProcessingException
+import tools.jackson.core.JacksonException
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -173,7 +173,7 @@ class UserOutboxAtomicityTest {
 
         val failure = assertThrows<Exception> { publisher.publish(event) }
 
-        assertTrue(generateSequence<Throwable>(failure) { it.cause }.any { it is JsonProcessingException })
+        assertTrue(generateSequence<Throwable>(failure) { it.cause }.any { it is JacksonException })
         assertEquals(Status.STATUS_MARKED_ROLLBACK, transactions.transactionStatus)
     }
 

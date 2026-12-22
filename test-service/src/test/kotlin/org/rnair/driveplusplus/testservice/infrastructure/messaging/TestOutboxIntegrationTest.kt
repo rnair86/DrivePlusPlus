@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.testservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEligibility
@@ -619,7 +619,7 @@ class TestOutboxIntegrationTest {
         }
     }
 
-    private fun payloadInstant(node: com.fasterxml.jackson.databind.JsonNode): Instant =
+    private fun payloadInstant(node: tools.jackson.databind.JsonNode): Instant =
         if (node.isTextual) Instant.parse(node.asText()) else Instant.ofEpochSecond(node.asLong())
 
     private fun payloadOf(eventId: UUID) =

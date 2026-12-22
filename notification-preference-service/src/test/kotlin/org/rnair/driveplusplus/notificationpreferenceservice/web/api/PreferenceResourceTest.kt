@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.web.api
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rabbitmq.client.GetResponse
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
@@ -421,7 +421,7 @@ class PreferenceResourceHttpTest {
         return probe.receive(expected)
     }
 
-    private fun relayedPayloads(expected: Int): List<Pair<String, com.fasterxml.jackson.databind.JsonNode>> {
+    private fun relayedPayloads(expected: Int): List<Pair<String, tools.jackson.databind.JsonNode>> {
         drain()
         return probe.receivePayloads(expected)
     }
@@ -532,8 +532,8 @@ internal class PreferenceEventProbe : AutoCloseable {
         expected: Int,
         timeoutMs: Long = 10_000,
         settleMs: Long = 2_000,
-    ): List<Pair<String, com.fasterxml.jackson.databind.JsonNode>> {
-        val seen = mutableListOf<Pair<String, com.fasterxml.jackson.databind.JsonNode>>()
+    ): List<Pair<String, tools.jackson.databind.JsonNode>> {
+        val seen = mutableListOf<Pair<String, tools.jackson.databind.JsonNode>>()
         var deadline = System.currentTimeMillis() + if (expected == 0) settleMs else timeoutMs
         var settling = expected == 0
         while (System.currentTimeMillis() < deadline) {

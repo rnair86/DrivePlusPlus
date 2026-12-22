@@ -1,9 +1,9 @@
 package com.rnair.drivingplusplus.outbox
 
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.cfg.JsonNodeFeature
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.cfg.JsonNodeFeature
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.logging.Log
 import io.quarkus.narayana.jta.QuarkusTransaction

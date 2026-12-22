@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.sender
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.config.inject.ConfigProperty

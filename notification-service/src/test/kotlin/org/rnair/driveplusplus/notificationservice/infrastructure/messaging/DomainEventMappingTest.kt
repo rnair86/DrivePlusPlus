@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.node.JsonNodeFactory
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

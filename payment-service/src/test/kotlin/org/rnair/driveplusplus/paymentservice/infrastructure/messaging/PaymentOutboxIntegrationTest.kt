@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEventPublisher
@@ -415,11 +415,11 @@ class PaymentOutboxIntegrationTest {
         assertTrue(delivery.body.contains(eventId.toString()))
     }
 
-    private fun json(body: String): com.fasterxml.jackson.databind.JsonNode =
+    private fun json(body: String): tools.jackson.databind.JsonNode =
         mapper
             .reader()
-            .with(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-            .without(com.fasterxml.jackson.databind.cfg.JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
+            .with(tools.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .without(tools.jackson.databind.cfg.JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
             .readTree(body)
 
     private data class Delivery(

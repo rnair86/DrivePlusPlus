@@ -1,7 +1,7 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
 import io.smallrye.common.annotation.RunOnVirtualThread
 import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped

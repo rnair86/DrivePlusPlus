@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.lookup
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.quarkus.arc.DefaultBean
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.config.inject.ConfigProperty

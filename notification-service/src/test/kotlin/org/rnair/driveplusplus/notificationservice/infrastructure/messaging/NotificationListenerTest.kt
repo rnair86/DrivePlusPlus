@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.node.JsonNodeFactory
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.mockk.every
@@ -324,7 +324,7 @@ class NotificationListenerTest {
     private fun domainEnvelope(
         eventId: UUID,
         eventType: String,
-        payload: com.fasterxml.jackson.databind.JsonNode,
+        payload: tools.jackson.databind.JsonNode,
     ) = DomainEventEnvelope(
         eventId = eventId,
         eventType = eventType,

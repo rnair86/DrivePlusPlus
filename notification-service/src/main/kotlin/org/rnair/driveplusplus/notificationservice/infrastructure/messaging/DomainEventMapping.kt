@@ -1,6 +1,6 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
 import java.time.Instant
