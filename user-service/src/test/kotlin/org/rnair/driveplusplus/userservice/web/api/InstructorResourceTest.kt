@@ -15,7 +15,6 @@ import jakarta.ws.rs.ForbiddenException
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.hasItem
-import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -299,19 +298,23 @@ class InstructorResourceTest {
             )
         createdUserIds += createdId
         assertNotNull(fixtures.findInstructor(createdId))
+        val expectedTotal = fixtures.countInstructors()
 
-        given()
-            .auth()
-            .oauth2(adminToken)
-            .`when`()
-            .get("/api/v1/instructors")
-            .then()
-            .statusCode(200)
-            .body("items.firstName", hasItem("Coach$uniqueTag"))
-            .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
-            .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
-            .body("page", equalTo(0))
-            .body("totalElements", greaterThanOrEqualTo(1))
+        val instructorsPage =
+            given()
+                .auth()
+                .oauth2(adminToken)
+                .`when`()
+                .get("/api/v1/instructors")
+                .then()
+                .statusCode(200)
+                .body("items.firstName", hasItem("Coach$uniqueTag"))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
+                .body("page", equalTo(0))
+                .extract()
+                .response()
+        assertEquals(expectedTotal, (instructorsPage.path<Number>("totalElements")).toLong())
 
         given()
             .auth()

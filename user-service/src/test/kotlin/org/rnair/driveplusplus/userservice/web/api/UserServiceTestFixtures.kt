@@ -81,6 +81,12 @@ class UserServiceTestFixtures(
     }
 
     @Transactional
+    fun countInstructors(): Long {
+        entityManager.clear()
+        return (entityManager.createNativeQuery("select count(*) from instructor_profiles").singleResult as Number).toLong()
+    }
+
+    @Transactional
     fun setStatus(
         id: UUID,
         status: AccountStatus,
