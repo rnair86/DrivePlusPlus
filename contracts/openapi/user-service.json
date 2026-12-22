@@ -18,40 +18,15 @@
         "enum" : [ "ACTIVE", "SUSPENDED", "ARCHIVED" ],
         "type" : "string"
       },
-      "InstructorProfile" : {
-        "required" : [ "userId", "firstName", "lastName", "phone", "licenseCertNumber", "vehicleAssigned" ],
+      "FieldError" : {
+        "required" : [ "field", "message" ],
         "type" : "object",
         "properties" : {
-          "userId" : {
-            "$ref" : "#/components/schemas/UUID"
-          },
-          "firstName" : {
+          "field" : {
             "type" : "string"
           },
-          "lastName" : {
+          "message" : {
             "type" : "string"
-          },
-          "phone" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "licenseCertNumber" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "yearsExperience" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "specialties" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "vehicleAssigned" : {
-            "type" : "string",
-            "nullable" : true
           }
         }
       },
@@ -97,14 +72,23 @@
           }
         }
       },
-      "PageResultInstructorProfile" : {
+      "LoginResponse" : {
+        "required" : [ "token" ],
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PageResultInstructorResponse" : {
         "required" : [ "items", "page", "size", "totalElements" ],
         "type" : "object",
         "properties" : {
           "items" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/InstructorProfile"
+              "$ref" : "#/components/schemas/InstructorResponse"
             }
           },
           "page" : {
@@ -121,14 +105,14 @@
           }
         }
       },
-      "PageResultStudentProfile" : {
+      "PageResultStudentResponse" : {
         "required" : [ "items", "page", "size", "totalElements" ],
         "type" : "object",
         "properties" : {
           "items" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/StudentProfile"
+              "$ref" : "#/components/schemas/StudentResponse"
             }
           },
           "page" : {
@@ -142,6 +126,36 @@
           "totalElements" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        }
+      },
+      "ProblemDetail" : {
+        "required" : [ "type", "title", "status", "errors" ],
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "detail" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "instance" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            }
           }
         }
       },
@@ -226,41 +240,6 @@
           }
         }
       },
-      "StudentProfile" : {
-        "required" : [ "userId", "firstName", "lastName", "phone", "dateOfBirth", "guardianContact" ],
-        "type" : "object",
-        "properties" : {
-          "userId" : {
-            "$ref" : "#/components/schemas/UUID"
-          },
-          "firstName" : {
-            "type" : "string"
-          },
-          "lastName" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "dateOfBirth" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/LocalDate"
-            } ],
-            "nullable" : true
-          },
-          "guardianContact" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "licenseStage" : {
-            "$ref" : "#/components/schemas/LicenseStage"
-          },
-          "minor" : {
-            "type" : "boolean"
-          }
-        }
-      },
       "StudentResponse" : {
         "required" : [ "userId", "email", "firstName", "lastName", "licenseStage" ],
         "type" : "object",
@@ -278,7 +257,7 @@
             "type" : "string"
           },
           "licenseStage" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/LicenseStage"
           }
         }
       },
@@ -362,10 +341,22 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Signed in",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid email or password",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
@@ -397,11 +388,16 @@
           "required" : true
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "204" : {
+            "description" : "Signed out"
+          },
+          "403" : {
+            "description" : "Missing or invalid CSRF header",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           }
@@ -431,10 +427,32 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Session refreshed",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Invalid or expired refresh token",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Missing or invalid CSRF header",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           }
@@ -456,11 +474,33 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "201" : {
+            "description" : "Instructor registered",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstructorResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Email already registered",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
@@ -506,7 +546,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResultInstructorProfile"
+                  "$ref" : "#/components/schemas/PageResultInstructorResponse"
                 }
               }
             }
@@ -547,11 +587,21 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Instructor updated",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InstructorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Instructor not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -583,11 +633,21 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Instructor found",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InstructorResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Instructor not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -641,7 +701,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResultStudentProfile"
+                  "$ref" : "#/components/schemas/PageResultStudentResponse"
                 }
               }
             }
@@ -671,11 +731,33 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "201" : {
+            "description" : "Student registered",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/StudentResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Email already registered",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
@@ -718,11 +800,31 @@
         },
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Student updated",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StudentResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Student not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -754,11 +856,21 @@
         } ],
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "Student found",
             "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StudentResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Student not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -798,11 +910,16 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "204" : {
+            "description" : "Status updated"
+          },
+          "404" : {
+            "description" : "User not found",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },

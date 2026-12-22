@@ -9,6 +9,10 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.NewCookie
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.userservice.application.usecase.AuthenticateUser
 import org.rnair.driveplusplus.userservice.application.usecase.LogoutSession
 import org.rnair.driveplusplus.userservice.application.usecase.RefreshResult
@@ -29,6 +33,20 @@ class AuthResource(
     @POST
     @Path("/login")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Signed in",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = LoginResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Invalid email or password",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun login(request: LoginRequest): Response {
         if (request.email.length > MAX_EMAIL_LENGTH || request.password.length > MAX_PASSWORD_LENGTH) {
             throw InvalidCredentialsException()
@@ -40,6 +58,25 @@ class AuthResource(
     @POST
     @Path("/refresh")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Session refreshed",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = LoginResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "401",
+                description = "Invalid or expired refresh token",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "403",
+                description = "Missing or invalid CSRF header",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun refresh(
         @CookieParam(REFRESH_COOKIE_NAME) refreshToken: String?,
         @HeaderParam(CSRF_HEADER_NAME) csrfHeader: String?,
@@ -59,6 +96,16 @@ class AuthResource(
     @POST
     @Path("/logout")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Signed out"),
+            APIResponse(
+                responseCode = "403",
+                description = "Missing or invalid CSRF header",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun logout(
         @CookieParam(REFRESH_COOKIE_NAME) refreshToken: String?,
         @HeaderParam(CSRF_HEADER_NAME) csrfHeader: String?,

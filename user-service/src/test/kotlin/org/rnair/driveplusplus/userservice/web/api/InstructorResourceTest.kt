@@ -122,11 +122,30 @@ class InstructorResourceTest {
     @Test
     fun listsInstructorsWithPaginationParameters() {
         val listUseCase = mockk<ListInstructorsUseCase>()
-        val result = PageResult<InstructorProfile>(items = emptyList(), page = 2, size = 15, totalElements = 0)
+        val profile =
+            InstructorProfile(
+                userId = UserId(UUID.fromString("00000000-0000-0000-0000-000000005006")),
+                firstName = "Riley",
+                lastName = "Chen",
+                phone = "555-5006",
+                licenseCertNumber = "CERT-5006",
+                yearsExperience = 7,
+                specialties = listOf("highway"),
+                vehicleAssigned = "CAR-206",
+            )
+        val result = PageResult<InstructorProfile>(items = listOf(profile), page = 2, size = 15, totalElements = 1)
         every { listUseCase.execute(PageRequest(2, 15)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
         val response = resource.list(2, 15)
-        assertEquals(result, response)
+        assertEquals(2, response.page)
+        assertEquals(15, response.size)
+        assertEquals(1, response.totalElements)
+        assertEquals(1, response.items.size)
+        val item = response.items.single()
+        assertEquals(profile.userId.value, item.userId)
+        assertEquals("Riley", item.firstName)
+        assertEquals("Chen", item.lastName)
+        assertEquals(listOf("highway"), item.specialties)
         verify(exactly = 1) { listUseCase.execute(PageRequest(2, 15)) }
     }
 
@@ -137,7 +156,10 @@ class InstructorResourceTest {
         every { listUseCase.execute(PageRequest(0, 20)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
         val response = resource.list(null, null)
-        assertEquals(result, response)
+        assertEquals(0, response.page)
+        assertEquals(20, response.size)
+        assertEquals(0, response.totalElements)
+        assertEquals(emptyList<Any>(), response.items)
         verify(exactly = 1) { listUseCase.execute(PageRequest(0, 20)) }
     }
 
@@ -276,15 +298,23 @@ class InstructorResourceTest {
             )
         createdUserIds += createdId
         assertNotNull(fixtures.findInstructor(createdId))
+        val expectedTotal = fixtures.countInstructors()
 
-        given()
-            .auth()
-            .oauth2(adminToken)
-            .`when`()
-            .get("/api/v1/instructors")
-            .then()
-            .statusCode(200)
-            .body("items.firstName", hasItem("Coach$uniqueTag"))
+        val instructorsPage =
+            given()
+                .auth()
+                .oauth2(adminToken)
+                .`when`()
+                .get("/api/v1/instructors")
+                .then()
+                .statusCode(200)
+                .body("items.firstName", hasItem("Coach$uniqueTag"))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
+                .body("page", equalTo(0))
+                .extract()
+                .response()
+        assertEquals(expectedTotal, (instructorsPage.path<Number>("totalElements")).toLong())
 
         given()
             .auth()

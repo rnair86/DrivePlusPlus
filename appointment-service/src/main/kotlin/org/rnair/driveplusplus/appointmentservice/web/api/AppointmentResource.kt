@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.appointmentservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -11,8 +12,13 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.appointmentservice.application.usecase.BookAppointment
 import org.rnair.driveplusplus.appointmentservice.application.usecase.CancelAppointment
 import org.rnair.driveplusplus.appointmentservice.application.usecase.CompleteAppointment
@@ -42,6 +48,25 @@ class AppointmentResource(
     @POST
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Appointment booked",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = AppointmentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Instructor unavailable or time slot already booked",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Invalid appointment interval",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun book(request: BookAppointmentRequest): Response {
         requireSelfOrAdmin(request.studentId)
         val appointment =
@@ -92,6 +117,30 @@ class AppointmentResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Appointment rescheduled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = AppointmentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Appointment not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Appointment in final state, instructor unavailable, or time slot already booked",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Invalid appointment interval",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun reschedule(
         @PathParam("id") id: UUID,
         request: RescheduleAppointmentRequest,
@@ -107,6 +156,21 @@ class AppointmentResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Appointment cancelled"),
+            APIResponse(
+                responseCode = "404",
+                description = "Appointment not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Appointment is in a final state",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun cancel(
         @PathParam("id") id: UUID,
     ): Response {
@@ -122,6 +186,21 @@ class AppointmentResource(
     @Path("/{id}/complete")
     @RolesAllowed("ADMIN", "INSTRUCTOR")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Appointment completed"),
+            APIResponse(
+                responseCode = "404",
+                description = "Appointment not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Appointment in final state or completed before scheduled end",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun complete(
         @PathParam("id") id: UUID,
     ): Response {

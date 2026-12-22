@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.paymentservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -10,8 +11,13 @@ import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.ListInvoicesForStudentUseCase
@@ -36,6 +42,25 @@ class InvoiceResource(
     @POST
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Invoice created",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = InvoiceResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Invoice already exists for enrollment",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Invalid monetary amount",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun create(request: CreateInvoiceRequest): Response {
         requireAdmin()
         val invoice =
@@ -62,6 +87,21 @@ class InvoiceResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Invoice cancelled"),
+            APIResponse(
+                responseCode = "404",
+                description = "Invoice not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Invoice already paid, already cancelled, or has recorded payments",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun cancel(
         @PathParam("id") id: UUID,
     ): Response {
@@ -74,6 +114,30 @@ class InvoiceResource(
     @Path("/{id}/payments")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Payment recorded",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = PaymentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Invoice not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Invoice is cancelled or already paid",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Overpayment or invalid monetary amount",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun recordPayment(
         @PathParam("id") id: UUID,
         request: RecordPaymentRequest,
