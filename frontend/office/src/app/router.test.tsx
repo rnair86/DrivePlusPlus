@@ -1,0 +1,96 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { rejected, serveAuth, signedIn, token } from '@/shared/testing/auth'
+import { installLocks } from '@/shared/testing/locks'
+
+beforeEach(installLocks)
+
+async function open(path: string) {
+  vi.resetModules()
+  const { routes } = await import('./router')
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+describe('requireAdmin', () => {
+  it('sends a visitor to sign-in and remembers the address', async () => {
+    serveAuth('refresh', rejected(401))
+    const router = await open('/students?q=ada')
+
+    // The first lazy load of the page compiles it, which can take more than a second.
+    const heading = await screen.findByRole('heading', { name: 'Sign in' }, { timeout: 5000 })
+    expect(heading).toBeDefined()
+    expect(router.state.location.search).toBe('?next=%2Fstudents%3Fq%3Dada')
+  })
+
+  it('restores the session with the cookie and opens students from the root', async () => {
+    const refreshes = serveAuth('refresh', signedIn(token('u1')))
+    const router = await open('/')
+
+    expect(await screen.findByRole('heading', { name: 'Students' })).toBeDefined()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/students'))
+    expect(refreshes).toHaveLength(1)
+  })
+
+  it('refuses a session that is not an admin', async () => {
+    serveAuth('refresh', signedIn(token('u2', 'INSTRUCTOR')))
+    await open('/students')
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined()
+  })
+
+  it('asks for sign-in before showing an unknown address', async () => {
+    serveAuth('refresh', rejected(401))
+    const router = await open('/nowhere')
+    await screen.findByRole('heading', { name: 'Sign in' }, { timeout: 5000 })
+    expect(router.state.location.search).toBe('?next=%2Fnowhere')
+  })
+
+  it('shows a not-found block with a way back', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    await open('/nowhere')
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Go to students' }).getAttribute('href')).toBe(
+      '/students',
+    )
+  })
+
+  it('explains a page that fails to load, with a way to retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.resetModules()
+    const { routes } = await import('./router')
+    const failing = routes.map((route) =>
+      route.path === '/sign-in'
+        ? { ...route, lazy: () => Promise.reject(new Error('chunk not found')) }
+        : route,
+    )
+    render(
+      <RouterProvider router={createMemoryRouter(failing, { initialEntries: ['/sign-in'] })} />,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
+    expect(screen.queryByText('chunk not found')).toBeNull()
+  })
+
+  it('keeps a failing protected page from showing its error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    serveAuth('refresh', signedIn(token('u1')))
+    vi.resetModules()
+    const { routes } = await import('./router')
+    const Broken = () => {
+      throw new Error('row 42 is broken')
+    }
+    const failing = routes.map((route) =>
+      route.path === '/' ? { ...route, children: [{ path: 'broken', Component: Broken }] } : route,
+    ) as typeof routes
+    render(<RouterProvider router={createMemoryRouter(failing, { initialEntries: ['/broken'] })} />)
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeDefined()
+    expect(screen.queryByText(/row 42/)).toBeNull()
+  })
+})
