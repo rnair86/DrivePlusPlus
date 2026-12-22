@@ -86,3 +86,14 @@ Verdict: Incomplete (the hosted CI run is the only item not run).
 | AC3 | Date and instant in four browser zones, plus London school zone | 12 Jul 2026; 9:30 AM New York in all four; 2:30 PM London | run4/ac3-dates.log | pass |
 | AC4 | Change filter and drift check | Frontend job selected for frontend, contracts, ci.yml only; `user.ts` modified after a contract edit | run4/ac4-filter.log, run4/ac4-drift.log | pass |
 | AC4 | Job runs on GitHub with five gates | Recorded in the PR after it opens | pending | not run |
+
+### Run 2026-12-22T15:30Z
+- Revision: `f71142c532291a34718aa207774b5b9a96ef0a2f` (PR #75 head)
+- Execution: GitHub Actions `frontend` job, read with `gh api .../actions/jobs/157760001776`
+- Job: https://github.com/rnair86/DrivePlusPlus/actions/runs/51090766599/job/157760001776
+
+| Criterion | Scenario | Observed | Evidence | Status |
+|---|---|---|---|---|
+| AC4 | Job runs on GitHub with five gates | Job green; drift check, Lint, Typecheck, Test (89 passed), Build all succeeded | run4/ac4-hosted-ci.log | pass |
+
+Verdict: Verified (every criterion pass at `f71142c`).
