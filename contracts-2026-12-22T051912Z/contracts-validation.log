@@ -1,0 +1,197 @@
+[05:19:12] PASS user-service /api/v1/auth/login post has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/auth/login post 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/auth/login post 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/LoginResponse"}
+[05:19:12] PASS user-service /api/v1/auth/login post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/auth/logout post has-2xx :: codes=204
+[05:19:12] PASS user-service /api/v1/auth/logout post 403 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/auth/refresh post has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/auth/refresh post 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/auth/refresh post 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/LoginResponse"}
+[05:19:12] PASS user-service /api/v1/auth/refresh post 401 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/auth/refresh post 403 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/instructors post has-2xx :: codes=201
+[05:19:12] PASS user-service /api/v1/instructors post 201 has-content :: content present
+[05:19:12] PASS user-service /api/v1/instructors post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/InstructorResponse"}
+[05:19:12] PASS user-service /api/v1/instructors post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/instructors post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/instructors get has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/instructors get 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/instructors get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/PageResultInstructorResponse"}
+[05:19:12] PASS user-service /api/v1/instructors/{id} put has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/instructors/{id} put 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/instructors/{id} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/InstructorResponse"}
+[05:19:12] PASS user-service /api/v1/instructors/{id} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/instructors/{id} get has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/instructors/{id} get 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/instructors/{id} get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/InstructorResponse"}
+[05:19:12] PASS user-service /api/v1/instructors/{id} get 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/students get has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/students get 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/students get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/PageResultStudentResponse"}
+[05:19:12] PASS user-service /api/v1/students post has-2xx :: codes=201
+[05:19:12] PASS user-service /api/v1/students post 201 has-content :: content present
+[05:19:12] PASS user-service /api/v1/students post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/StudentResponse"}
+[05:19:12] PASS user-service /api/v1/students post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/students post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/students/{id} put has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/students/{id} put 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/students/{id} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/StudentResponse"}
+[05:19:12] PASS user-service /api/v1/students/{id} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/students/{id} put 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/students/{id} get has-2xx :: codes=200
+[05:19:12] PASS user-service /api/v1/students/{id} get 200 has-content :: content present
+[05:19:12] PASS user-service /api/v1/students/{id} get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/StudentResponse"}
+[05:19:12] PASS user-service /api/v1/students/{id} get 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /api/v1/users/{id}/status patch has-2xx :: codes=204
+[05:19:12] PASS user-service /api/v1/users/{id}/status patch 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:12] PASS user-service /hello get has-2xx :: codes=200
+[05:19:12] PASS user-service /hello get 200 has-content :: content present
+[05:19:12] PASS user-service /hello get 200 text/plain typed-schema :: schema={"type":"string"}
+[05:19:12] PASS user-service /internal/recipients/{userId}/email get has-2xx :: codes=200
+[05:19:12] PASS user-service /internal/recipients/{userId}/email get 200 has-content :: content present
+[05:19:12] PASS user-service /internal/recipients/{userId}/email get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/RecipientEmailResponse"}
+[05:19:12] user-service operationCount=14
+[05:19:12] PASS user-service ProblemDetail-named :: components.schemas.ProblemDetail present
+[05:19:12] PASS user-service ProblemDetail-required :: required=type,title,status,errors
+[05:19:12] PASS user-service FieldError-named :: components.schemas.FieldError present
+[05:19:12] PASS user-service FieldError-required :: required=field,message
+[05:19:12] PASS user students-search-page-result :: ref=#/components/schemas/PageResultStudentResponse
+[05:19:12] PASS user instructors-list-page-result :: ref=#/components/schemas/PageResultInstructorResponse
+[05:19:12] PASS user PageResultStudentResponse-items :: items=#/components/schemas/StudentResponse required=items,page,size,totalElements
+[05:19:12] PASS user PageResultInstructorResponse-items :: items=#/components/schemas/InstructorResponse required=items,page,size,totalElements
+[05:19:12] PASS user StudentResponse-userId-uuid :: StudentResponse.userId=#/components/schemas/UUID UUID=uuid
+[05:19:12] PASS user InstructorResponse-userId-uuid :: InstructorResponse.userId=#/components/schemas/UUID
+[05:19:12] PASS user StudentResponse-required :: required=userId,email,firstName,lastName,licenseStage
+[05:19:13] PASS user InstructorResponse-required :: required=userId,firstName,lastName,specialties
+[05:19:13] PASS user StudentResponse-licenseStage-enum :: ref=#/components/schemas/LicenseStage values=LEARNER,PROVISIONAL,FULL
+[05:19:13] PASS course-service /api/v1/batches get has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/batches get 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/batches get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/PageResultBatchResponse"}
+[05:19:13] PASS course-service /api/v1/batches post has-2xx :: codes=201
+[05:19:13] PASS course-service /api/v1/batches post 201 has-content :: content present
+[05:19:13] PASS course-service /api/v1/batches post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/BatchResponse"}
+[05:19:13] PASS course-service /api/v1/batches post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions post has-2xx :: codes=201
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions post 201 has-content :: content present
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/SessionResponse"}
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions get has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions get 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/SessionResponse"}}
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/SessionResponse"}
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} put 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} delete has-2xx :: codes=204
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} delete 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/batches/{id}/sessions/{sessionId} delete 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/courses get has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/courses get 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/courses get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/PageResultCourseResponse"}
+[05:19:13] PASS course-service /api/v1/courses post has-2xx :: codes=201
+[05:19:13] PASS course-service /api/v1/courses post 201 has-content :: content present
+[05:19:13] PASS course-service /api/v1/courses post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/CourseResponse"}
+[05:19:13] PASS course-service /api/v1/courses/{id} put has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/courses/{id} put 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/courses/{id} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/CourseResponse"}
+[05:19:13] PASS course-service /api/v1/courses/{id} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/courses/{id} get has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/courses/{id} get 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/courses/{id} get 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/CourseResponse"}
+[05:19:13] PASS course-service /api/v1/courses/{id} get 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/enrollments get has-2xx :: codes=200
+[05:19:13] PASS course-service /api/v1/enrollments get 200 has-content :: content present
+[05:19:13] PASS course-service /api/v1/enrollments get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/EnrollmentResponse"}}
+[05:19:13] PASS course-service /api/v1/enrollments post has-2xx :: codes=201
+[05:19:13] PASS course-service /api/v1/enrollments post 201 has-content :: content present
+[05:19:13] PASS course-service /api/v1/enrollments post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/EnrollmentResponse"}
+[05:19:13] PASS course-service /api/v1/enrollments post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/enrollments post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS course-service /api/v1/enrollments/{id} delete has-2xx :: codes=204
+[05:19:13] PASS course-service /api/v1/enrollments/{id} delete 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] course-service operationCount=13
+[05:19:13] PASS course-service ProblemDetail-named :: components.schemas.ProblemDetail present
+[05:19:13] PASS course-service ProblemDetail-required :: required=type,title,status,errors
+[05:19:13] PASS course-service FieldError-named :: components.schemas.FieldError present
+[05:19:13] PASS course-service FieldError-required :: required=field,message
+[05:19:13] PASS payment-service /api/v1/invoices get has-2xx :: codes=200
+[05:19:13] PASS payment-service /api/v1/invoices get 200 has-content :: content present
+[05:19:13] PASS payment-service /api/v1/invoices get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/InvoiceResponse"}}
+[05:19:13] PASS payment-service /api/v1/invoices post has-2xx :: codes=201
+[05:19:13] PASS payment-service /api/v1/invoices post 201 has-content :: content present
+[05:19:13] PASS payment-service /api/v1/invoices post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/InvoiceResponse"}
+[05:19:13] PASS payment-service /api/v1/invoices post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices/{id} delete has-2xx :: codes=204
+[05:19:13] PASS payment-service /api/v1/invoices/{id} delete 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices/{id} delete 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post has-2xx :: codes=201
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post 201 has-content :: content present
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/PaymentResponse"}
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS payment-service /api/v1/invoices/{id}/payments post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] payment-service operationCount=4
+[05:19:13] PASS payment-service ProblemDetail-named :: components.schemas.ProblemDetail present
+[05:19:13] PASS payment-service ProblemDetail-required :: required=type,title,status,errors
+[05:19:13] PASS payment-service FieldError-named :: components.schemas.FieldError present
+[05:19:13] PASS payment-service FieldError-required :: required=field,message
+[05:19:13] PASS appointment-service /api/v1/appointments get has-2xx :: codes=200
+[05:19:13] PASS appointment-service /api/v1/appointments get 200 has-content :: content present
+[05:19:13] PASS appointment-service /api/v1/appointments get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/AppointmentResponse"}}
+[05:19:13] PASS appointment-service /api/v1/appointments post has-2xx :: codes=201
+[05:19:13] PASS appointment-service /api/v1/appointments post 201 has-content :: content present
+[05:19:13] PASS appointment-service /api/v1/appointments post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/AppointmentResponse"}
+[05:19:13] PASS appointment-service /api/v1/appointments post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put has-2xx :: codes=200
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put 200 has-content :: content present
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/AppointmentResponse"}
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} put 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} delete has-2xx :: codes=204
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} delete 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id} delete 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id}/complete post has-2xx :: codes=204
+[05:19:13] PASS appointment-service /api/v1/appointments/{id}/complete post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/appointments/{id}/complete post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS appointment-service /api/v1/availability get has-2xx :: codes=200
+[05:19:13] PASS appointment-service /api/v1/availability get 200 has-content :: content present
+[05:19:13] PASS appointment-service /api/v1/availability get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/AvailabilityResponse"}}
+[05:19:13] PASS appointment-service /api/v1/availability post has-2xx :: codes=201
+[05:19:13] PASS appointment-service /api/v1/availability post 201 has-content :: content present
+[05:19:13] PASS appointment-service /api/v1/availability post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/AvailabilityResponse"}
+[05:19:13] PASS appointment-service /api/v1/availability post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] appointment-service operationCount=7
+[05:19:13] PASS appointment-service ProblemDetail-named :: components.schemas.ProblemDetail present
+[05:19:13] PASS appointment-service ProblemDetail-required :: required=type,title,status,errors
+[05:19:13] PASS appointment-service FieldError-named :: components.schemas.FieldError present
+[05:19:13] PASS appointment-service FieldError-required :: required=field,message
+[05:19:13] PASS test-service /api/v1/tests post has-2xx :: codes=201
+[05:19:13] PASS test-service /api/v1/tests post 201 has-content :: content present
+[05:19:13] PASS test-service /api/v1/tests post 201 application/json typed-schema :: schema={"$ref":"#/components/schemas/TestScheduleResponse"}
+[05:19:13] PASS test-service /api/v1/tests get has-2xx :: codes=200
+[05:19:13] PASS test-service /api/v1/tests get 200 has-content :: content present
+[05:19:13] PASS test-service /api/v1/tests get 200 application/json typed-schema :: schema={"type":"array","items":{"$ref":"#/components/schemas/TestScheduleResponse"}}
+[05:19:13] PASS test-service /api/v1/tests/{id} put has-2xx :: codes=200
+[05:19:13] PASS test-service /api/v1/tests/{id} put 200 has-content :: content present
+[05:19:13] PASS test-service /api/v1/tests/{id} put 200 application/json typed-schema :: schema={"$ref":"#/components/schemas/TestScheduleResponse"}
+[05:19:13] PASS test-service /api/v1/tests/{id} put 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id} put 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id} delete has-2xx :: codes=204
+[05:19:13] PASS test-service /api/v1/tests/{id} delete 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id} delete 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id}/result post has-2xx :: codes=204
+[05:19:13] PASS test-service /api/v1/tests/{id}/result post 404 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id}/result post 409 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] PASS test-service /api/v1/tests/{id}/result post 422 error-problemdetail :: ref=#/components/schemas/ProblemDetail
+[05:19:13] test-service operationCount=5
+[05:19:13] PASS test-service ProblemDetail-named :: components.schemas.ProblemDetail present
+[05:19:13] PASS test-service ProblemDetail-required :: required=type,title,status,errors
+[05:19:13] PASS test-service FieldError-named :: components.schemas.FieldError present
+[05:19:13] PASS test-service FieldError-required :: required=field,message
+[05:19:13] SUMMARY pass=191 fail=0 runDir=C:\Users\rohit\AppData\Roaming\orca\chat-scratch\ab73a528222f5809081a450b501ba4a4\proof\DPP-66\contracts-2026-12-22T051912Z

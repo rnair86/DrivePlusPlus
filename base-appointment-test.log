@@ -1,0 +1,68 @@
+Calculating task graph as no cached configuration is available for tasks: :appointment-service:test --tests org.rnair.driveplusplus.appointmentservice.web.api.AppointmentSecurityHttpTest.completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders
+> Task :build-logic:extractPrecompiledScriptPluginPlugins
+> Task :build-logic:generateScriptPluginAdapters
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compilePluginsBlocks
+> Task :build-logic:generatePrecompiledScriptPluginAccessors
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-outbox:processResources
+> Task :dpp-commons:processResources
+> Task :appointment-service:processResources
+> Task :dpp-commons:compileKotlin
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes
+> Task :dpp-commons:jar
+> Task :dpp-outbox:compileKotlin
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes
+> Task :dpp-outbox:jar
+> Task :appointment-service:quarkusGenerateAppModel
+> Task :appointment-service:quarkusGenerateTestAppModel
+> Task :appointment-service:quarkusGenerateCode
+> Task :appointment-service:quarkusGenerateCodeTests
+> Task :appointment-service:compileKotlin
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes
+> Task :appointment-service:jar
+> Task :appointment-service:compileTestKotlin
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :appointment-service:test
+
+AppointmentSecurityHttpTest > completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions() FAILED
+    java.lang.AssertionError at AppointmentSecurityHttpTest.kt:354
+
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+> Task :appointment-service:test FAILED
+
+1 test completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':appointment-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-66-base-check/appointment-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2m
+24 actionable tasks: 24 executed
+Configuration cache entry stored.

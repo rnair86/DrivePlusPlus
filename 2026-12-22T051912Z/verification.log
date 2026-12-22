@@ -1,0 +1,42 @@
+[05:19:12] RunId=2026-12-22T051912Z
+[05:19:12] Jar=D:\Projects\DrivePlusPlus\.worktrees\DPP-66-openapi-response-types\user-service\build\quarkus-app\quarkus-run.jar
+[05:19:13] Created fresh database identity_proof_dpp66 owned by identity
+[05:19:14] Started user-service process 91992 on port 18080
+[05:19:21] user-service ready at http://127.0.0.1:18080
+[05:19:21] PASS login :: status=200
+[05:19:21] PASS login-token :: token returned
+[05:19:22] PASS register-student-status :: status=201
+[05:19:22] PASS register-student-userId :: userId=4d2db744-79f3-407d-a2df-fb17f7d1edbb
+[05:19:22] PASS register-student-shape :: keys=email,firstName,lastName,licenseStage,userId
+[05:19:22] PASS register-student-licenseStage :: licenseStage=LEARNER
+[05:19:22] PASS register-instructor-status :: status=201
+[05:19:22] PASS register-instructor-userId :: userId=7f8e2e2d-b219-4ea5-8dbc-9a2f18a6327d
+[05:19:22] PASS register-instructor-shape :: keys=firstName,lastName,specialties,userId
+[05:19:22] PASS students-list-status :: status=200
+[05:19:22] PASS students-list-page-shape :: keys=items,page,size,totalElements
+[05:19:22] PASS students-list-paging :: page=0 size=100 totalElements=1
+[05:19:22] PASS students-list-contains-registered :: items=1
+[05:19:22] PASS students-list-item-shape :: keys=email,firstName,lastName,licenseStage,userId
+[05:19:22] PASS students-list-item-userId-string :: userId=4d2db744-79f3-407d-a2df-fb17f7d1edbb
+[05:19:22] PASS students-list-item-values :: firstName=Proof lastName=Student licenseStage=LEARNER
+[05:19:22] PASS students-list-no-domain-fields :: domainOnlyFields=[]
+[05:19:22] PASS instructors-list-status :: status=200
+[05:19:22] PASS instructors-list-page-shape :: keys=items,page,size,totalElements
+[05:19:22] PASS instructors-list-paging :: page=0 size=100 totalElements=1
+[05:19:22] PASS instructors-list-contains-registered :: items=1
+[05:19:22] PASS instructors-list-item-shape :: keys=firstName,lastName,specialties,userId
+[05:19:22] PASS instructors-list-item-userId-string :: userId=7f8e2e2d-b219-4ea5-8dbc-9a2f18a6327d
+[05:19:22] PASS instructors-list-item-values :: firstName=Proof lastName=Instructor specialties=highway
+[05:19:22] PASS instructors-list-no-domain-fields :: domainOnlyFields=[]
+[05:19:22] PASS student-get-status :: status=200
+[05:19:22] PASS student-missing-status :: status=404
+[05:19:22] PASS student-missing-problemdetail-shape :: keys=detail,errors,instance,status,title,type status=404 title=Error
+[05:19:22] PASS student-duplicate-status :: status=409
+[05:19:22] PASS student-duplicate-problemdetail-shape :: keys=detail,errors,instance,status,title,type status=409 title=Error
+[05:19:22] PASS runtime-openapi-status :: status=200
+[05:19:22] PASS runtime-openapi-students-ref :: ref=#/components/schemas/PageResultStudentResponse
+[05:19:22] PASS runtime-openapi-instructors-ref :: ref=#/components/schemas/PageResultInstructorResponse
+[05:19:22] PASS runtime-openapi-problemdetail-required :: required=type,title,status,errors
+[05:19:22] Stopped user-service process 91992
+[05:19:23] Dropped proof database identity_proof_dpp66
+[05:19:23] SUMMARY pass=34 fail=0 runDir=C:\Users\rohit\AppData\Roaming\orca\chat-scratch\ab73a528222f5809081a450b501ba4a4\proof\DPP-66\2026-12-22T051912Z

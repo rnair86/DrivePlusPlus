@@ -1,0 +1,2 @@
+POST /api/v1/auth/login -> 200
+{"token":"<redacted>"}

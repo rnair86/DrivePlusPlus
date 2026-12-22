@@ -1,0 +1,2 @@
+GET /api/v1/students?page=0&size=100 -> 200
+{"items":[{"userId":"4d2db744-79f3-407d-a2df-fb17f7d1edbb","email":"","firstName":"Proof","lastName":"Student","licenseStage":"LEARNER"}],"page":0,"size":100,"totalElements":1}

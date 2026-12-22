@@ -1,0 +1,476 @@
+Reusing configuration cache.
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:cleanTest UP-TO-DATE
+> Task :dpp-commons:processTestResources NO-SOURCE
+> Task :user-service:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :user-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :payment-service:processTestResources NO-SOURCE
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :user-service:processTestResources UP-TO-DATE
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :test-service:processTestResources NO-SOURCE
+> Task :payment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:processResources UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :user-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :payment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :payment-service:processResources UP-TO-DATE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:cleanTest
+> Task :course-service:cleanTest
+> Task :payment-service:cleanTest
+> Task :appointment-service:cleanTest
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-commons:compileTestKotlin NO-SOURCE
+> Task :dpp-commons:compileTestJava NO-SOURCE
+> Task :user-service:cleanTest
+> Task :dpp-commons:testClasses UP-TO-DATE
+> Task :course-service:processTestResources
+> Task :dpp-commons:test NO-SOURCE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :user-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :user-service:quarkusGenerateCode UP-TO-DATE
+> Task :course-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :user-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCode UP-TO-DATE
+> Task :course-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :payment-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :payment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateCode UP-TO-DATE
+> Task :user-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :test-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :payment-service:quarkusGenerateCode UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :payment-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :user-service:compileKotlin UP-TO-DATE
+> Task :user-service:compileJava NO-SOURCE
+> Task :user-service:classes UP-TO-DATE
+> Task :user-service:jar UP-TO-DATE
+> Task :test-service:compileKotlin UP-TO-DATE
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :test-service:jar UP-TO-DATE
+> Task :appointment-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :course-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:classes UP-TO-DATE
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes UP-TO-DATE
+> Task :payment-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:jar UP-TO-DATE
+> Task :payment-service:compileJava NO-SOURCE
+> Task :payment-service:classes UP-TO-DATE
+> Task :course-service:jar UP-TO-DATE
+> Task :payment-service:jar UP-TO-DATE
+> Task :user-service:compileTestKotlin UP-TO-DATE
+> Task :test-service:compileTestKotlin UP-TO-DATE
+> Task :user-service:compileTestJava NO-SOURCE
+> Task :user-service:testClasses UP-TO-DATE
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+> Task :appointment-service:compileTestKotlin UP-TO-DATE
+> Task :payment-service:compileTestKotlin UP-TO-DATE
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :payment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+> Task :course-service:compileTestKotlin UP-TO-DATE
+> Task :payment-service:testClasses UP-TO-DATE
+> Task :course-service:compileTestJava NO-SOURCE
+> Task :course-service:testClasses
+> Task :user-service:test
+> Task :test-service:test
+> Task :appointment-service:test
+> Task :payment-service:test
+> Task :course-service:test
+
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Outbox event 8122bacf-8432-4af5-b743-a7f4c1034739 (appointment.created) not confirmed: ConnectException
+Outbox event d3ce7926-4868-4780-b9af-ab86ec2e5bc8 (appointment.reminder.due) not confirmed: ConnectException
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+SRMSG00200: The method org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedListener#onMessage has thrown an exception
+org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException: Amount must be exact to the cent
+	at org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount.exactCents(MonetaryAmount.kt:31)
+	at org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount.enrollmentPrice(MonetaryAmount.kt:19)
+	at org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollmentUseCase.execute(InvoiceUseCases.kt:119)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.adapter.GenerateInvoiceOnEnrollmentAdapter.execute(InvoiceUseCaseAdapters.kt:52)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.adapter.GenerateInvoiceOnEnrollmentAdapter_Subclass.execute$$superforward(Unknown Source)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.adapter.GenerateInvoiceOnEnrollmentAdapter_Subclass$0.apply(Unknown Source)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:73)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.proceed(AroundInvokeInvocationContext.java:62)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase.java:167)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.invokeInOurTx(TransactionalInterceptorBase.java:138)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.doIntercept(TransactionalInterceptorRequired.java:37)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorBase.intercept(TransactionalInterceptorBase.java:82)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired.intercept(TransactionalInterceptorRequired.java:31)
+	at io.quarkus.narayana.jta.runtime.interceptor.TransactionalInterceptorRequired_Bean.intercept(Unknown Source)
+	at io.quarkus.arc.impl.InterceptorInvocation.invoke(InterceptorInvocation.java:42)
+	at io.quarkus.arc.impl.AroundInvokeInvocationContext.perform(AroundInvokeInvocationContext.java:30)
+	at io.quarkus.arc.impl.InvocationContexts.performAroundInvoke(InvocationContexts.java:27)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.adapter.GenerateInvoiceOnEnrollmentAdapter_Subclass.execute(Unknown Source)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.adapter.GenerateInvoiceOnEnrollmentAdapter_ClientProxy.execute(Unknown Source)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedListener.onMessage(EnrollmentCreatedListener.kt:58)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedListener.onMessage(EnrollmentCreatedListener.kt:38)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedListener_ClientProxy.onMessage(Unknown Source)
+	at org.rnair.driveplusplus.paymentservice.infrastructure.messaging.EnrollmentCreatedListener_SmallRyeMessagingInvoker_onMessage_207c401a8a9f1524b8f7f9f638c05686c5767ed2.invoke(Unknown Source)
+	at io.smallrye.reactive.messaging.providers.AbstractMediator.lambda$invokeBlocking$15(AbstractMediator.java:194)
+	at io.smallrye.mutiny.operators.uni.builders.UniCreateFromDeferredSupplier.subscribe(UniCreateFromDeferredSupplier.java:25)
+	at io.smallrye.mutiny.operators.AbstractUni.subscribe(AbstractUni.java:35)
+	at io.smallrye.mutiny.operators.uni.UniRunSubscribeOn.lambda$subscribe$0(UniRunSubscribeOn.java:27)
+	at io.quarkus.smallrye.reactivemessaging.runtime.QuarkusWorkerPoolRegistry$ContextPreservingRunnable.run(QuarkusWorkerPoolRegistry.java:229)
+	at io.quarkus.virtual.threads.ContextPreservingExecutorService$ContextPreservingRunnable.run(ContextPreservingExecutorService.java:45)
+	at java.base@25.0.4/java.util.concurrent.ThreadPerTaskExecutor$TaskRunner.run(ThreadPerTaskExecutor.java:291)
+	at java.base@25.0.4/java.lang.VirtualThread.run(VirtualThread.java:460)
+SRMSG17013: A message sent to channel `course-enrollment-events` has been nacked, ignoring the failure and marking the RabbitMQ message as rejected
+Outbox event 62723d2f-993d-4779-aad5-430d68d1bf22 (test.scheduled) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Outbox event 801ced28-2efa-42dd-807a-dd5a3f0f7fe6 (test.reminder.due) not confirmed: ConnectException
+Outbox event afc03a6d-bd46-4b3e-8feb-45084a3e169d (class.batch.created) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(38beeb29-6e20-4175-bd9d-7097f20f8220, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(38beeb29-6e20-4175-bd9d-7097f20f8220, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(0781e407-8ed1-4352-bea2-b5586bdc856e, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(0781e407-8ed1-4352-bea2-b5586bdc856e, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(5662bb0d-47c5-4c7e-a194-43e8f9eb2387, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(5662bb0d-47c5-4c7e-a194-43e8f9eb2387, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23514
+ERROR: new row for relation "appointments" violates check constraint "appointments_valid_interval"
+  Detail: Failing row contains (169929f8-0110-45cd-ae1d-6b840bc7dfe2, 5d9627c9-db9d-4a31-ac02-f7d8f6713da1, 04bfa2e0-5812-4fbb-ae98-405c0d5a08c0, null, 2026-11-02 10:00:00-05, 2026-11-02 09:00:00-05, null, CONFIRMED, null, null, null).
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Outbox event c4d229d8-56ca-48ef-b06b-3b81def6dda9 (payment.invoice.created) not confirmed: ConnectException
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Refresh token cleanup tick failed: IllegalStateException
+java.lang.IllegalStateException: transient failure
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest$FlakyRepository.deleteExpiredBatch(RefreshTokenCleanupTest.kt:136)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$lambda$0(RefreshTokenCleanup.kt:24)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callInOurTx(QuarkusTransactionImpl.java:136)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callRequireNew(QuarkusTransactionImpl.java:106)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.call(QuarkusTransactionImpl.java:29)
+	at io.quarkus.narayana.jta.TransactionRunnerImpl.call(TransactionRunnerImpl.java:34)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge(RefreshTokenCleanup.kt:24)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$default(RefreshTokenCleanup.kt:21)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.tick(RefreshTokenCleanupScheduler.kt:56)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.start$lambda$2$tick(RefreshTokenCleanupScheduler.kt:45)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:369)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:310)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Refresh token cleanup tick failed: IllegalStateException
+java.lang.IllegalStateException: transient failure
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest$FlakyRepository.deleteExpiredBatch(RefreshTokenCleanupTest.kt:136)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$lambda$0(RefreshTokenCleanup.kt:24)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callInOurTx(QuarkusTransactionImpl.java:136)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callRequireNew(QuarkusTransactionImpl.java:106)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.call(QuarkusTransactionImpl.java:29)
+	at io.quarkus.narayana.jta.TransactionRunnerImpl.call(TransactionRunnerImpl.java:34)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge(RefreshTokenCleanup.kt:24)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$default(RefreshTokenCleanup.kt:21)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.tick(RefreshTokenCleanupScheduler.kt:56)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.start$lambda$2$tick(RefreshTokenCleanupScheduler.kt:45)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:369)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:310)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+> Task :appointment-service:test
+
+AppointmentSecurityHttpTest > completionRequiresTheScheduledEndAndTerminalStatesRejectFurtherTransitions() FAILED
+    java.lang.AssertionError at AppointmentSecurityHttpTest.kt:354
+
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Migration of schema "dpp14_5979981cc69541d2b6d3d7dd505c5688" to version "1.0.2 - Unique enrollment invoice" failed! Changes successfully rolled back.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Migration of schema "dpp14_458f341aaa1f479ab3e88abb3eb4340b" to version "1.0.2 - Unique enrollment invoice" failed! Changes successfully rolled back.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+> Task :appointment-service:test
+
+101 tests completed, 1 failed
+
+> Task :appointment-service:test FAILED
+DB: preserved nonpositive or non-finite billing amounts before the amount trigger: invoice bf64f217-57f5-4843-8fcb-8531aba18b55 amount=0.00, invoice fa0a59aa-c1f5-4599-9325-2aa387c56cd4 amount=NaN, payment 8163e5f9-2f4e-491c-8115-66fddbbec8fa amount=0.00 (SQL State: 01000 - Error Code: 0)
+DB: preserved nonpositive or NaN billing amounts: invoice bf64f217-57f5-4843-8fcb-8531aba18b55 amount=0.00, invoice fa0a59aa-c1f5-4599-9325-2aa387c56cd4 amount=NaN, payment 8163e5f9-2f4e-491c-8115-66fddbbec8fa amount=0.00 (SQL State: 01000 - Error Code: 0)
+DB: preserved nonpositive or non-finite billing amounts: invoice bf64f217-57f5-4843-8fcb-8531aba18b55 amount=0.00, invoice fa0a59aa-c1f5-4599-9325-2aa387c56cd4 amount=NaN, payment 8163e5f9-2f4e-491c-8115-66fddbbec8fa amount=0.00 (SQL State: 01000 - Error Code: 0)
+Unexpected error
+java.lang.IllegalStateException: internal failure
+	at org.rnair.driveplusplus.userservice.web.providers.ExceptionMappingTest.logsUnexpectedExceptionsAtSevereAndDoesNotLogDomainExceptions(ExceptionMappingTest.kt:109)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at io.quarkus.test.junit.QuarkusTestExtension.runExtensionMethod(QuarkusTestExtension.java:995)
+	at io.quarkus.test.junit.QuarkusTestExtension.interceptTestMethod(QuarkusTestExtension.java:842)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:124)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:124)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:256)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:228)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:189)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:109)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:168)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:137)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:126)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:100)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:57)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$0(InterceptingLauncher.java:46)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:45)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:57)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.processAllTestDefinitions(JUnitPlatformTestDefinitionProcessor.java:205)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.access$000(JUnitPlatformTestDefinitionProcessor.java:122)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor.stop(JUnitPlatformTestDefinitionProcessor.java:116)
+	at org.gradle.api.internal.tasks.testing.SuiteTestDefinitionProcessor.stop(SuiteTestDefinitionProcessor.java:63)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.gradle.internal.dispatch.MethodInvocation.invokeOn(MethodInvocation.java:77)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:28)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:19)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:88)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.stop(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$3.run(TestWorker.java:195)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:126)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+Unexpected error
+java.lang.IllegalStateException: internal failure
+	at org.rnair.driveplusplus.userservice.web.providers.ExceptionMappingTest.mapsDomainAndUnexpectedExceptionsToExpectedStatuses(ExceptionMappingTest.kt:87)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at io.quarkus.test.junit.QuarkusTestExtension.runExtensionMethod(QuarkusTestExtension.java:995)
+	at io.quarkus.test.junit.QuarkusTestExtension.interceptTestMethod(QuarkusTestExtension.java:842)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:124)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:163)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:148)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:124)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:105)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:99)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:66)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:47)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:39)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:104)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:98)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invokeVoid(InterceptingExecutableInvoker.java:71)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$0(TestMethodTestDescriptor.java:219)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:215)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:157)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:70)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:176)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:42)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$2(NodeTestTask.java:180)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$1(NodeTestTask.java:166)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:139)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$0(NodeTestTask.java:164)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:74)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:163)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:116)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:36)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:52)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.executeEngine(EngineExecutionOrchestrator.java:256)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.failOrExecuteEngine(EngineExecutionOrchestrator.java:228)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:189)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:109)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:66)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:168)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:65)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:137)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:126)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:100)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:57)
+	at org.junit.platform.launcher.core.InterceptingLauncher.lambda$execute$0(InterceptingLauncher.java:46)
+	at org.junit.platform.launcher.core.ClasspathAlignmentCheckingLauncherInterceptor.intercept(ClasspathAlignmentCheckingLauncherInterceptor.java:25)
+	at org.junit.platform.launcher.core.InterceptingLauncher.execute(InterceptingLauncher.java:45)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:57)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.processAllTestDefinitions(JUnitPlatformTestDefinitionProcessor.java:205)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor$CollectThenExecuteTestDefinitionConsumer.access$000(JUnitPlatformTestDefinitionProcessor.java:122)
+	at org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestDefinitionProcessor.stop(JUnitPlatformTestDefinitionProcessor.java:116)
+	at org.gradle.api.internal.tasks.testing.SuiteTestDefinitionProcessor.stop(SuiteTestDefinitionProcessor.java:63)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.gradle.internal.dispatch.MethodInvocation.invokeOn(MethodInvocation.java:77)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:28)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:19)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:88)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.stop(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$3.run(TestWorker.java:195)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:126)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+An unexpected connection driver error occurred (Exception message: Socket closed)
+Outbox event 8fc7d0df-f15e-464c-89fc-e4d5585beb32 (user.status.changed) not confirmed: TimeoutException
+An unexpected connection driver error occurred (Exception message: Socket closed)
+Outbox event 9bd0df72-8290-46d6-9b21-f6b191618ffc (user.status.changed) not confirmed: TimeoutException
+Outbox event abb44585-b3aa-4bfd-aee6-440ef92ed465 (user.student.registered) not confirmed: ConnectException
+Outbox event abb44585-b3aa-4bfd-aee6-440ef92ed465 (user.student.registered) not confirmed: ConnectException
+Outbox event 214b300b-4c10-4a96-ace1-31913b807bad (user.student.registered) not confirmed: ConnectException
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Outbox event 044a9dc8-1a75-4fc9-8779-70bf4f5134b8 (user.status.changed) eligibility check failed: IllegalStateException
+Outbox event 6111adb0-bdd3-4121-9604-42861c503c18 (user.status.changed) eligibility check failed: IllegalStateException
+HHH000247: ErrorCode: 0, SQLState: 22012
+ERROR: division by zero
+Outbox event 4843f22e-d49e-407b-a916-4754904442ea (user.status.changed) eligibility check failed: PSQLException
+HHH000247: ErrorCode: 0, SQLState: 22012
+ERROR: division by zero
+Outbox event 5ba262a0-7a6a-436a-99fc-2538112e10b8 (user.status.changed) eligibility check failed: RollbackOnly
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Outbox event c0214ddc-885d-427d-ac7a-11630c82ec3a (user.status.changed) not confirmed: IllegalStateException
+Outbox event 307ffda8-7a59-42fe-9afe-1ec83f515d75 (user.status.changed) not confirmed: IllegalStateException
+Outbox event f7f68189-5835-471f-8a24-881348a6f327 (user.status.changed) not confirmed: IllegalStateException
+Outbox event f7f68189-5835-471f-8a24-881348a6f327 (user.status.changed) not confirmed: IllegalStateException
+Outbox event a25e596d-013f-40e1-a3ad-4c6e622ce785 (user.status.changed) not confirmed: IllegalStateException
+Outbox event 74bd6a79-cc19-4d00-8e7c-ee6e34a7d0d0 (user.status.changed) not confirmed: IllegalStateException
+No admin created: set dpp.bootstrap.admin.email and dpp.bootstrap.admin.password (DPP_BOOTSTRAP_ADMIN_EMAIL, DPP_BOOTSTRAP_ADMIN_PASSWORD) to provision the first admin
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':appointment-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-66-openapi-response-types/appointment-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3m 14s
+59 actionable tasks: 11 executed, 48 up-to-date
+Configuration cache entry reused.

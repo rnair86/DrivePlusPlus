@@ -1,0 +1,2 @@
+POST /api/v1/students (duplicate) -> 409
+{"type":"about:blank","title":"Error","status":409,"detail":"Email already registered: proof-student-2026-12-22T051912Z@example.com","instance":null,"errors":[]}

@@ -1,0 +1,2 @@
+POST /api/v1/students -> 201
+{"userId":"4d2db744-79f3-407d-a2df-fb17f7d1edbb","email":"","firstName":"Proof","lastName":"Student","licenseStage":"LEARNER"}

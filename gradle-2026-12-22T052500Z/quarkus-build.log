@@ -1,0 +1,106 @@
+Reusing configuration cache.
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:processResources
+> Task :dpp-commons:processResources
+> Task :course-service:processResources
+> Task :notification-preference-service:processResources
+> Task :appointment-service:processResources
+> Task :test-service:processResources
+> Task :user-service:processResources
+> Task :payment-service:processResources
+> Task :notification-service:processResources
+> Task :dpp-commons:compileKotlin
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes
+> Task :dpp-commons:jar
+> Task :notification-service:quarkusGenerateAppModel
+> Task :dpp-outbox:compileKotlin
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes
+> Task :dpp-outbox:jar
+> Task :user-service:quarkusGenerateAppModel
+> Task :course-service:quarkusGenerateAppModel
+> Task :notification-preference-service:quarkusGenerateAppModel
+> Task :appointment-service:quarkusGenerateAppModel
+> Task :test-service:quarkusGenerateAppModel
+> Task :payment-service:quarkusGenerateAppModel
+> Task :notification-service:quarkusGenerateCode
+> Task :notification-service:compileKotlin
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes
+> Task :notification-service:jar
+> Task :notification-service:quarkusBuildAppModel
+> Task :user-service:quarkusGenerateCode
+> Task :notification-service:quarkusDependenciesBuild
+
+> Task :user-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-66-openapi-response-types/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/adapter/UserBootstrapAdapter.kt:41:17 Expression is unused.
+
+> Task :user-service:compileJava NO-SOURCE
+> Task :user-service:classes
+> Task :course-service:quarkusGenerateCode
+> Task :user-service:jar
+> Task :user-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusGenerateCode
+> Task :appointment-service:quarkusGenerateCode
+> Task :user-service:quarkusDependenciesBuild
+> Task :course-service:compileKotlin
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes
+> Task :course-service:jar
+> Task :notification-preference-service:compileKotlin
+> Task :notification-preference-service:compileJava NO-SOURCE
+> Task :notification-preference-service:classes
+> Task :notification-preference-service:jar
+> Task :course-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusBuildAppModel
+> Task :test-service:quarkusGenerateCode
+> Task :appointment-service:compileKotlin
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes
+> Task :appointment-service:jar
+> Task :course-service:quarkusDependenciesBuild
+> Task :appointment-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusDependenciesBuild
+> Task :payment-service:quarkusGenerateCode
+> Task :test-service:compileKotlin
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes
+> Task :test-service:jar
+> Task :appointment-service:quarkusDependenciesBuild
+> Task :test-service:quarkusBuildAppModel
+> Task :payment-service:compileKotlin
+> Task :payment-service:compileJava NO-SOURCE
+> Task :payment-service:classes
+> Task :payment-service:jar
+> Task :payment-service:quarkusBuildAppModel
+> Task :test-service:quarkusDependenciesBuild
+> Task :notification-service:quarkusAppPartsBuild
+> Task :payment-service:quarkusDependenciesBuild
+> Task :notification-service:quarkusBuild
+> Task :user-service:quarkusAppPartsBuild
+> Task :user-service:quarkusBuild
+> Task :course-service:quarkusAppPartsBuild
+> Task :notification-preference-service:quarkusAppPartsBuild
+> Task :course-service:quarkusBuild
+> Task :test-service:quarkusAppPartsBuild
+> Task :notification-preference-service:quarkusBuild
+> Task :appointment-service:quarkusAppPartsBuild
+> Task :test-service:quarkusBuild
+> Task :appointment-service:quarkusBuild
+> Task :payment-service:quarkusAppPartsBuild
+> Task :payment-service:quarkusBuild
+
+[Incubating] Problems report is available at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-66-openapi-response-types/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 57s
+69 actionable tasks: 69 executed
+Configuration cache entry reused.

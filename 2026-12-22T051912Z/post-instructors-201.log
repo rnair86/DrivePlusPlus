@@ -1,0 +1,2 @@
+POST /api/v1/instructors -> 201
+{"userId":"7f8e2e2d-b219-4ea5-8dbc-9a2f18a6327d","firstName":"Proof","lastName":"Instructor","specialties":["highway"]}
