@@ -630,7 +630,7 @@ Rules:
 - Follow `next` only when it resolves to the app's own origin.
 - Never store tokens in `localStorage` or `sessionStorage`, and never log them.
 - Never render server text as HTML; template previews are plain text.
-- nginx sends `Content-Security-Policy: default-src 'self'` (plus the hash of the theme script), `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'` and `Referrer-Policy: same-origin`.
+- nginx sends `Content-Security-Policy: default-src 'self'` (plus the hash of the theme script, inline styles and `data:` images) with `frame-ancestors 'none'`, and `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.
 
 **Secure cookies on `*.localhost`.** Browsers treat `localhost` as secure over HTTP, but support for `office.localhost` varies. Tested in phase 0 (December 2026): Chrome 160, Edge 159 and Firefox 162 store the cookie on `http://office.localhost:8000` and send it on refresh, so local HTTPS is not needed. Production is always HTTPS.
 
