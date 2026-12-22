@@ -1,0 +1,5 @@
+signed in 19:50:49Z
+20:07:49Z GET /api/v1/students 401
+20:07:49Z POST /api/v1/auth/refresh 200
+20:07:49Z GET /api/v1/students 200
+PASS | call after expiry returned 200

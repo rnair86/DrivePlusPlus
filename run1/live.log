@@ -1,0 +1,18 @@
+Chrome 160.0.8195.45
+created synthetic instructor: 201
+PASS | Guard | visit /students?q=ada signed out | /sign-in?next=%2Fstudents%3Fq%3Dada
+PASS | Form | submit empty | field errors shown, focus on email, no login request
+PASS | AC2 | wrong password | login 422, banner shown, fields still filled
+PASS | AC3 | instructor signs in | logout 204, CSRF header 1, Authorization sent False, refresh cookie left: False
+PASS | Errors | network failure (request aborted in browser) | connection banner shown
+PASS | AC5 | next=https://evil.example | landed on /students on the app origin
+PASS | AC5 | next=/.//evil.example | landed on /students on the app origin
+PASS | AC1 | admin signs in with next | login 200, on /students?q=ada, no token in localStorage, sessionStorage or document.cookie
+PASS | Cookie | Secure cookie on http://office.localhost | stored: Secure=True HttpOnly=True SameSite=Strict Path=/api/v1/auth
+PASS | Session | reload keeps the user signed in | one refresh, status [200]
+PASS | AC4 | two calls get 401 at once | retried statuses [200, 200], refresh calls 1, CSRF 1, Authorization sent False
+PASS | AC4 | two tabs refresh at once | both calls [200, 200], refresh statuses [200, 200], session still alive after reload
+PASS | Tabs | sign out in one tab | other tab reloaded to /sign-in?next=%2Fstudents
+PASS | A11y | keyboard focus is visible | focused password outline 2px
+PASS | Layout | 390px wide | scroll width 390
+15/15 passed

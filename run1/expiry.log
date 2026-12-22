@@ -1,0 +1,7 @@
+signed in 19:31:16Z
+19:48:16Z GET /src/shared/api/clients.ts 200
+19:48:16Z GET /src/shared/api/auth-fetch.ts 200
+19:48:16Z GET /api/v1/students 401
+19:48:16Z POST /api/v1/auth/refresh 200
+19:48:16Z GET /api/v1/students 200
+FAIL | call after expiry returned 200
