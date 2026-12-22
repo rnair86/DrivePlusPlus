@@ -75,4 +75,22 @@ describe('requireAdmin', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
     expect(screen.queryByText('chunk not found')).toBeNull()
   })
+
+  it('keeps a failing protected page from showing its error', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    serveAuth('refresh', signedIn(token('u1')))
+    vi.resetModules()
+    const { routes } = await import('./router')
+    const Broken = () => {
+      throw new Error('row 42 is broken')
+    }
+    const failing = routes.map((route) =>
+      route.path === '/' ? { ...route, children: [{ path: 'broken', Component: Broken }] } : route,
+    ) as typeof routes
+    render(<RouterProvider router={createMemoryRouter(failing, { initialEntries: ['/broken'] })} />)
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeDefined()
+    expect(screen.queryByText(/row 42/)).toBeNull()
+  })
 })

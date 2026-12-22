@@ -57,6 +57,16 @@ describe('login', () => {
     await vi.waitFor(() => expect(messages).toEqual([{ type: 'signed-in', userId: 'u1' }]))
   })
 
+  it('empties the cache filled before the sign-in', async () => {
+    serveAuth('login', signedIn(token('u1')))
+    const { session, queryClient } = await openTab()
+    queryClient.setQueryData(['students'], [1])
+
+    await session.login('a@school.test', 'x')
+
+    expect(queryClient.getQueryData(['students'])).toBeUndefined()
+  })
+
   it.each(['STUDENT', 'INSTRUCTOR'])('signs a %s out again and keeps nothing', async (role) => {
     serveAuth('login', signedIn(token('u2', role)))
     const logouts = serveAuth('logout', signedOut)

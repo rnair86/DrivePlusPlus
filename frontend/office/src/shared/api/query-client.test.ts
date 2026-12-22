@@ -21,10 +21,10 @@ async function calls(error: Error) {
 
 describe('queryClient', () => {
   it.each([
-    ['a 4xx answer', new ApiError(422), 1],
-    ['a server failure', new ApiError(500), 2],
-    ['a network failure', new TypeError('Failed to fetch'), 2],
-  ])('reads %s %#: that many times', async (_name, error, expected) => {
+    ['a 4xx answer', 1, new ApiError(422)],
+    ['a server failure', 2, new ApiError(500)],
+    ['a network failure', 2, new TypeError('Failed to fetch')],
+  ])('reads %s: %i time(s) in total', async (_name, expected, error) => {
     expect(await calls(error)).toBe(expected)
   })
 
