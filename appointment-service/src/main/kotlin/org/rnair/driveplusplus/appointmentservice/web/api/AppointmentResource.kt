@@ -84,10 +84,10 @@ class AppointmentResource(
     @RolesAllowed("ADMIN", "STUDENT", "INSTRUCTOR")
     @RunOnVirtualThread
     fun list(
-        @QueryParam("studentId") studentId: UUID?,
-        @QueryParam("instructorId") instructorId: UUID?,
-        @QueryParam("from") from: Instant?,
-        @QueryParam("to") to: Instant?,
+        @QueryParam("studentId") studentId: UUID? = null,
+        @QueryParam("instructorId") instructorId: UUID? = null,
+        @QueryParam("from") from: Instant? = null,
+        @QueryParam("to") to: Instant? = null,
     ): List<AppointmentResponse> {
         val roles = securityIdentity.roles
         val appointments =

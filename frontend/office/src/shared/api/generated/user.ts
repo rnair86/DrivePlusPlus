@@ -172,9 +172,9 @@ export interface paths {
         /** List */
         get: {
             parameters: {
-                query: {
-                    page: number | null;
-                    size: number | null;
+                query?: {
+                    page?: number | null;
+                    size?: number | null;
                 };
                 header?: never;
                 path?: never;
@@ -405,10 +405,10 @@ export interface paths {
         /** Search */
         get: {
             parameters: {
-                query: {
-                    page: number | null;
-                    q: string | null;
-                    size: number | null;
+                query?: {
+                    page?: number | null;
+                    q?: string | null;
+                    size?: number | null;
                 };
                 header?: never;
                 path?: never;

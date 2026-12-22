@@ -25,10 +25,10 @@ class NotificationHistoryResource(
     @GET
     @RunOnVirtualThread
     fun history(
-        @QueryParam("userId") userId: UUID?,
-        @QueryParam("eventType") eventType: NotificationEventType?,
-        @QueryParam("from") from: Instant?,
-        @QueryParam("to") to: Instant?,
+        @QueryParam("userId") userId: UUID? = null,
+        @QueryParam("eventType") eventType: NotificationEventType? = null,
+        @QueryParam("from") from: Instant? = null,
+        @QueryParam("to") to: Instant? = null,
     ): Response {
         val entries = getNotificationHistoryUseCase.execute(scopedUserId(userId), eventType, from, to).map(::toResponse)
         return Response.ok(entries).build()

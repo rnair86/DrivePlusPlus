@@ -5,9 +5,7 @@ import { setApiFetch, userApi } from './clients'
 import { ApiError } from './errors'
 import { unwrap } from './unwrap'
 
-// The contract marks the optional filters as required and nullable; nulls are left off the address.
-const students = () =>
-  userApi.GET('/api/v1/students', { params: { query: { q: null, page: null, size: null } } })
+const students = () => userApi.GET('/api/v1/students', {})
 const respond = (response: Response) => server.use(http.get('*/api/v1/students', () => response))
 
 afterEach(() => setApiFetch((request) => fetch(request)))

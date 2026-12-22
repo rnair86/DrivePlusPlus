@@ -108,9 +108,9 @@ class StudentResource(
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     fun search(
-        @QueryParam("q") q: String?,
-        @QueryParam("page") page: Int?,
-        @QueryParam("size") size: Int?,
+        @QueryParam("q") q: String? = null,
+        @QueryParam("page") page: Int? = null,
+        @QueryParam("size") size: Int? = null,
     ): PageResult<StudentResponse> {
         val result = searchStudentsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20))
         return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)

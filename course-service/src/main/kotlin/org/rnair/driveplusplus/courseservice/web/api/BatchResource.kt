@@ -82,11 +82,11 @@ class BatchResource(
     @GET
     @RunOnVirtualThread
     fun list(
-        @QueryParam("courseId") courseId: UUID?,
-        @QueryParam("instructorId") instructorId: UUID?,
-        @QueryParam("status") status: BatchStatus?,
-        @QueryParam("page") page: Int?,
-        @QueryParam("size") size: Int?,
+        @QueryParam("courseId") courseId: UUID? = null,
+        @QueryParam("instructorId") instructorId: UUID? = null,
+        @QueryParam("status") status: BatchStatus? = null,
+        @QueryParam("page") page: Int? = null,
+        @QueryParam("size") size: Int? = null,
     ): PageResult<BatchResponse> {
         val result =
             listBatchesUseCase.execute(

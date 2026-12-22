@@ -90,10 +90,10 @@ class CourseResource(
     @GET
     @RunOnVirtualThread
     fun list(
-        @QueryParam("activeOnly") activeOnly: Boolean?,
-        @QueryParam("type") type: CourseType?,
-        @QueryParam("page") page: Int?,
-        @QueryParam("size") size: Int?,
+        @QueryParam("activeOnly") activeOnly: Boolean? = null,
+        @QueryParam("type") type: CourseType? = null,
+        @QueryParam("page") page: Int? = null,
+        @QueryParam("size") size: Int? = null,
     ): PageResult<CourseResponse> {
         val result = listCoursesUseCase.execute(activeOnly ?: false, type, PageRequest(page ?: 0, size ?: 20))
         return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
