@@ -393,10 +393,19 @@
                 }
               }
             }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
           }
         },
         "summary" : "List",
-        "tags" : [ "Batch Resource" ]
+        "tags" : [ "Batch Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
       },
       "post" : {
         "requestBody" : {
@@ -536,10 +545,19 @@
                 }
               }
             }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
           }
         },
         "summary" : "List Sessions",
-        "tags" : [ "Batch Resource" ]
+        "tags" : [ "Batch Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
       }
     },
     "/api/v1/batches/{id}/sessions/{sessionId}" : {
@@ -725,10 +743,19 @@
                 }
               }
             }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
           }
         },
         "summary" : "List",
-        "tags" : [ "Course Resource" ]
+        "tags" : [ "Course Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
       },
       "post" : {
         "requestBody" : {
@@ -855,10 +882,19 @@
                 }
               }
             }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
           }
         },
         "summary" : "Get",
-        "tags" : [ "Course Resource" ]
+        "tags" : [ "Course Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
       }
     },
     "/api/v1/enrollments" : {
