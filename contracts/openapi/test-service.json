@@ -396,6 +396,16 @@
               }
             }
           },
+          "409" : {
+            "description" : "Test already completed or cancelled",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "422" : {
             "description" : "Result must be PASS or FAIL",
             "content" : {

@@ -197,7 +197,7 @@ class StudentResourceTest {
         assertEquals(userId, response.userId)
         assertEquals("Casey", response.firstName)
         assertEquals("Mitchell", response.lastName)
-        assertEquals("LEARNER", response.licenseStage)
+        assertEquals(LicenseStage.LEARNER, response.licenseStage)
         verify(exactly = 1) { getUseCase.execute(UserId(userId)) }
     }
 
@@ -258,7 +258,7 @@ class StudentResourceTest {
         assertEquals(profile.userId.value, item.userId)
         assertEquals(profile.firstName, item.firstName)
         assertEquals(profile.lastName, item.lastName)
-        assertEquals("PROVISIONAL", item.licenseStage)
+        assertEquals(LicenseStage.PROVISIONAL, item.licenseStage)
         verify(exactly = 1) { searchUseCase.execute("casey", PageRequest(1, 10)) }
     }
 
@@ -330,7 +330,7 @@ class StudentResourceTest {
         assertEquals(userId, response.userId)
         assertEquals("Dakota", response.firstName)
         assertEquals("Stone", response.lastName)
-        assertEquals("LEARNER", response.licenseStage)
+        assertEquals(LicenseStage.LEARNER, response.licenseStage)
         verify(exactly = 1) { getUseCase.execute(UserId(userId)) }
         verify(exactly = 1) { updateUseCase.execute(any()) }
     }

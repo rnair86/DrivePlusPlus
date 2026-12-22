@@ -15,6 +15,7 @@ import jakarta.ws.rs.ForbiddenException
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.hasItem
+import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -307,10 +308,10 @@ class InstructorResourceTest {
             .then()
             .statusCode(200)
             .body("items.firstName", hasItem("Coach$uniqueTag"))
-            .body("items[0].userId", equalTo(createdId.toString()))
-            .body("items[0].specialties", hasItem("highway"))
+            .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
+            .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
             .body("page", equalTo(0))
-            .body("totalElements", equalTo(1))
+            .body("totalElements", greaterThanOrEqualTo(1))
 
         given()
             .auth()

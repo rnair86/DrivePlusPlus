@@ -153,6 +153,11 @@ class TestResource(
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
             APIResponse(
+                responseCode = "409",
+                description = "Test already completed or cancelled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
                 responseCode = "422",
                 description = "Result must be PASS or FAIL",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],

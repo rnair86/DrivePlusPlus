@@ -51,6 +51,10 @@
           }
         }
       },
+      "LicenseStage" : {
+        "enum" : [ "LEARNER", "PROVISIONAL", "FULL" ],
+        "type" : "string"
+      },
       "LocalDate" : {
         "format" : "date",
         "type" : "string",
@@ -253,7 +257,7 @@
             "type" : "string"
           },
           "licenseStage" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/LicenseStage"
           }
         }
       },
