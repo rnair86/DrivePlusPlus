@@ -87,12 +87,16 @@ Build and test everything:
 
 The tests use the local Postgres and RabbitMQ from the compose file, so those containers need to be up.
 
-Run every service in Docker, on the same ports, against that Postgres and RabbitMQ:
+Run every service and the office app in Docker against that Postgres and RabbitMQ. The services keep the same ports:
 
 ```shell
 ./gradlew quarkusBuild -x test
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
 docker compose -f local/docker-compose.services.yml up -d --build
 ```
+
+With the Traefik gateway up (below), the office app is at http://office.localhost:8000.
 
 `gradlew :user-service:quarkusDev` still uses `localhost`. The containers use the Postgres and RabbitMQ hostnames on the infrastructure network.
 

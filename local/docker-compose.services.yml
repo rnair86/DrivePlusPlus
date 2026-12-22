@@ -1,5 +1,7 @@
 # Application services. Start local/docker-compose.infrastructure.yml first, then:
 #   ./gradlew quarkusBuild -x test
+#   pnpm --dir frontend install --frozen-lockfile
+#   pnpm --dir frontend build
 #   docker compose -f local/docker-compose.services.yml up -d --build
 name: dpp_local_services
 
@@ -107,6 +109,12 @@ services:
       NOTIFICATION_EMAIL_API_KEY: ${NOTIFICATION_EMAIL_API_KEY:-}
       NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-no-reply@driveplusplus.local}
     ports: ["8086:8086"]
+    networks: [infrastructure]
+    restart: on-failure
+  office:
+    image: dpp/office
+    build:
+      context: ../frontend/office
     networks: [infrastructure]
     restart: on-failure
 

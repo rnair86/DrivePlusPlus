@@ -11,6 +11,12 @@ http:
           ipStrategy:
             depth: 0
   routers:
+    office:
+      rule: Host(`office.localhost`)
+      service: office
+      entryPoints: [web]
+      # Lowest, so every API path rule above wins on this host.
+      priority: 1
     preferences:
       rule: PathRegexp(`^/api/v1/users/[^/]+/preferences`)
       service: preferences
@@ -47,6 +53,10 @@ http:
       service: notification
       entryPoints: [web]
   services:
+    office:
+      loadBalancer:
+        servers:
+          - url: http://office:80
     user:
       loadBalancer:
         servers:
