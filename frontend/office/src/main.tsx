@@ -12,7 +12,9 @@ watchSystemMode()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <main className="p-6">
-      <h1 className="text-2xl font-semibold">Drive Plus Plus</h1>
+      <h1 className="text-2xl font-semibold text-balance" translate="no">
+        Drive Plus Plus
+      </h1>
       <p className="text-text-muted">Office app foundations. Screens arrive in later tickets.</p>
     </main>
   </StrictMode>,
