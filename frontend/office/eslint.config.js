@@ -20,12 +20,44 @@ const inFeature = [
     message: 'Use relative imports inside a feature; other features are off limits.',
   },
   { regex: '^@/app(/|$)', message: 'Features may not import from app.' },
-  { regex: '^(\\.\\./){2,}', message: 'This path leaves the feature.' },
 ]
 
-const modelOnly = (extra) => ({
-  regex: `^(?!zod(/|$)|\\./(?!\\.\\.)|@/shared/lib/${extra})`,
-  message: 'model/ may import only zod, its own model files and shared/lib.',
+// A file `depth` folders below the feature may climb `depth` times before it leaves it.
+const leaves = (depth) => ({
+  regex: `^(\\.\\./){${depth + 1},}`,
+  message: 'This path leaves the feature.',
+})
+
+// Inside model/, a nested file may climb back up to model/ but no further.
+const modelOnly = (nesting, extra = '') => {
+  const up = nesting ? `|(\\.\\./){1,${nesting}}(?!\\.\\.|api(/|$)|ui(/|$))` : ''
+  return {
+    regex: `^(?!zod(/|$)|\\./(?!\\.\\.)${up}|@/shared/lib/${extra})`,
+    message: 'model/ may import only zod, its own model files and shared/lib.',
+  }
+}
+
+const apiOnly = { regex: '^((\\.\\./)+ui|@/shared/ui)(/|$)', message: 'api/ may not import ui.' }
+
+// Files at the feature root, in a layer, and up to two folders inside a layer.
+const featureBlocks = [0, 1, 2, 3].flatMap((depth) => {
+  const at = (layer) => `src/features/*/${layer}${'*/'.repeat(Math.max(depth - 1, 0))}`
+  const common = [...inFeature, leaves(depth)]
+  if (depth === 0) {
+    return [{ files: ['src/features/*/*.{ts,tsx}'], rules: boundaries(...common) }]
+  }
+  return [
+    { files: [`${at('*/')}*.{ts,tsx}`], rules: boundaries(...common) },
+    { files: [`${at('api/')}*.{ts,tsx}`], rules: boundaries(...common, apiOnly) },
+    {
+      files: [`${at('model/')}*.{ts,tsx}`],
+      rules: boundaries(modelOnly(depth - 1), leaves(depth)),
+    },
+    {
+      files: [`${at('model/')}*.test.ts`],
+      rules: boundaries(modelOnly(depth - 1, '|vitest$'), leaves(depth)),
+    },
+  ]
 })
 
 export default defineConfig(
@@ -37,29 +69,9 @@ export default defineConfig(
     languageOptions: { globals: { console: 'readonly', URL: 'readonly' } },
   },
   { files: ['**/*.{ts,tsx,js,mjs}'], rules: boundaries() },
+  // Deeper than the blocks below: the alias bans still hold.
   { files: ['src/features/**/*.{ts,tsx}'], rules: boundaries(...inFeature) },
-  {
-    files: ['src/features/*/*.{ts,tsx}'],
-    rules: boundaries(...inFeature, {
-      regex: '^\\.\\./',
-      message: 'This path leaves the feature.',
-    }),
-  },
-  {
-    files: ['src/features/*/model/**/*.{ts,tsx}'],
-    rules: boundaries(modelOnly('')),
-  },
-  {
-    files: ['src/features/*/model/**/*.test.ts'],
-    rules: boundaries(modelOnly('|vitest$')),
-  },
-  {
-    files: ['src/features/*/api/**/*.{ts,tsx}'],
-    rules: boundaries(...inFeature, {
-      regex: '^(\\.\\./ui|@/shared/ui)(/|$)',
-      message: 'api/ may not import ui.',
-    }),
-  },
+  ...featureBlocks,
   {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: boundaries({

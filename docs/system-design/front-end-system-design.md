@@ -141,6 +141,8 @@ frontend/
         ui/                   shadcn components, DataTable, StatusBadge
         lib/                  dates, money, search params
         styles/theme.css
+        testing/              test setup and the fake API server
+    scripts/gen-api.mjs
     e2e/                      Playwright flows
   portal/                     added in phase 6, same shape
   packages/                   added in phase 6: code both apps really share
@@ -266,10 +268,18 @@ export const studentListQuery = (search: { q: string; page: number }) =>
 import createClient from 'openapi-fetch'
 import type { paths as UserPaths } from './generated/user'
 
-export const userApi = createClient<UserPaths>({ baseUrl: window.location.origin, fetch: authFetch })
+let apiFetch = (request: Request) => fetch(request)
+export function setApiFetch(next: typeof apiFetch) {
+  apiFetch = next
+}
+
+export const userApi = createClient<UserPaths>({
+  baseUrl: window.location.origin,
+  fetch: (request) => apiFetch(request),
+})
 ```
 
-One client per service file, all sharing `authFetch` ([section 9](#9-sign-in-session-and-security)).
+One client per service the app calls, all sharing one transport. Sign-in passes `authFetch` ([section 9](#9-sign-in-session-and-security)) to `setApiFetch`.
 
 ### Rules and schema (`features/students/model/register.ts`)
 
@@ -812,5 +822,7 @@ Known traps:
 | `useEffect` + `fetch` | a TanStack Query hook |
 | `new Date('2026-07-12')` | the date helpers in `shared/lib` |
 | Showing `error.detail` | the status and code mapping |
+| MSW `onUnhandledRequest` | `onUnhandledFrame` |
+| `--spacing-md` and similar in `@theme` | `--space-*` variables; `--spacing-*` also changes `max-w-md` |
 
 Review model-written changes for authentication, money and permissions with a stronger model or by hand.

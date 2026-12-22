@@ -27,6 +27,10 @@ describe('import boundaries', () => {
     ['src/shared/lib/a.ts', '@/features/a/ui/page'],
     ['src/shared/lib/a.ts', '@/app/router'],
     ['src/shared/lib/a.ts', '../../features/a/ui/page'],
+    ['src/features/a/ui/forms/x.tsx', '../../../b/api'],
+    ['src/features/a/api/nested/x.ts', '../../ui/page'],
+    ['src/features/a/model/nested/x.ts', '../../api/queries'],
+    ['src/features/a/model/nested/x.ts', 'react'],
     ['src/app/a.tsx', 'react-router-dom'],
     ['src/features/a/ui/a.tsx', 'react-router-dom'],
     ['src/shared/lib/a.ts', 'react-router-dom'],
@@ -47,6 +51,9 @@ describe('import boundaries', () => {
     ['src/features/a/ui/a.tsx', 'react'],
     ['src/shared/ui/a.tsx', '@/shared/lib/utils'],
     ['src/app/pages/a.tsx', '@/features/a/ui/page'],
+    ['src/features/a/ui/forms/x.tsx', '../../api/queries'],
+    ['src/features/a/api/nested/x.ts', '../../model/a'],
+    ['src/features/a/model/nested/x.ts', '../rules'],
   ])('%s may import %s', async (filePath, specifier) => {
     expect(await restricted(filePath, specifier)).toBe(false)
   })

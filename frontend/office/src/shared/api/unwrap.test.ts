@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../testing/server'
 import { setApiFetch, userApi } from './clients'
 import { ApiError } from './errors'
@@ -55,6 +55,10 @@ describe('api clients', () => {
   })
 
   it('fails a test on a request nothing handles', async () => {
-    await expect(students()).rejects.toThrow()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    // A plain network failure also rejects, so check that MSW's error strategy caused it.
+    await expect(students()).rejects.toMatchObject({
+      cause: { message: expect.stringContaining('"error" strategy') },
+    })
   })
 })
