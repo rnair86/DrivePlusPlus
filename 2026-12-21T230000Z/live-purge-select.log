@@ -1,0 +1,16 @@
+--- Post-purge SELECT (observed 23:04 local, after the Section B purge tick) ---
+select token_hash, expires_at <= now() as expired, replaced_at is not null as replaced, revoked_at is not null as revoked from refresh_tokens where token_hash like 'proof-dpp82-%';
+ proof-dpp82-keep-plain-10000000000000000000000000000000000000000 | f       | f        | f
+ proof-dpp82-keep-repl-10000000000000000000000000000000000000000  | f       | t        | f
+ proof-dpp82-keep-rev-1000000000000000000000000000000000000000000 | f       | f        | t
+(3 rows)
+--- Synthetic-data cleanup (observed 23:04 local, after revert) ---
+delete from refresh_tokens where token_hash like 'proof-dpp82-%';
+DELETE 3
+delete from user_accounts where email like 'proof-dpp82-%';
+DELETE 3
+select count(*) from refresh_tokens;
+ count
+-------
+     0
+(1 row)

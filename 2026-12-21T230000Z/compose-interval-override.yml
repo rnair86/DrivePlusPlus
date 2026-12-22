@@ -1,0 +1,4 @@
+services:
+  user-service:
+    environment:
+      DPP_AUTH_REFRESH_TOKEN_CLEANUP_INTERVAL: "30s"

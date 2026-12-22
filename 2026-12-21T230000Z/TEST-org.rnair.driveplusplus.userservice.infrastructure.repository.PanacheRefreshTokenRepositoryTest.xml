@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-21T23:56:16.304Z" hostname="RNAIR-THREADRIP" time="0.401">
+  <properties/>
+  <testcase name="revokeFamilyAndRevokeAllForUserAndDeleteExpired()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.059"/>
+  <testcase name="findByIdBypassesStaleL1CacheAfterConditionalClaim()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.022"/>
+  <testcase name="lockingUserReadsBlockConcurrentTransactionUntilRelease()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.181"/>
+  <testcase name="savesAndFindsRefreshTokenByHash()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.012"/>
+  <testcase name="claimForReplacementSucceedsOnceAndRejectsExpiredOrRevoked()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.034"/>
+  <testcase name="deleteExpiredBatchKeepsUnexpiredReplacedAndRevokedRows()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.022"/>
+  <testcase name="deleteExpiredBatchHonoursLimitAndCutoffBoundary()" classname="org.rnair.driveplusplus.userservice.infrastructure.repository.PanacheRefreshTokenRepositoryTest" time="0.037"/>
+  <system-out><![CDATA[2026-12-21 18:56:16,366 WARNING [io.quarkus.opentelemetry.runtime.exporter.otlp.sender.VertxGrpcSender] (vert.x-eventloop-thread-4) Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

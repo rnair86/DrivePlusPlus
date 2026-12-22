@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-21T23:56:14.117Z" hostname="RNAIR-THREADRIP" time="0.991">
+  <properties/>
+  <testcase name="purgeWithOnlyUnexpiredRowsDeletesNothing()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.112"/>
+  <testcase name="multiBatchPurgeDeletesExpiredRowsAcrossUsersAndReturnsTotal()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.184"/>
+  <testcase name="disabledSchedulerDoesNotStartPurgeThread()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.327"/>
+  <testcase name="schedulerRunsPurgeOnItsOwnThreadAndSurvivesTransientFailures()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.256"/>
+  <testcase name="schedulerRejectsNonPositiveInterval()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.003"/>
+  <testcase name="lockedExpiredRowsAreSkippedAndGoOnTheNextRun()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.069"/>
+  <testcase name="rejectsNonPositiveBatchSize()" classname="org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest" time="0.004"/>
+  <system-out><![CDATA[2026-12-21 18:56:14,331 INFO  [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup] (Test worker) Refresh token cleanup removed 6 expired rows
+2026-12-21 18:56:14,834 ERROR [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler] (refresh-token-cleanup) Refresh token cleanup tick failed: IllegalStateException: java.lang.IllegalStateException: transient failure
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest$FlakyRepository.deleteExpiredBatch(RefreshTokenCleanupTest.kt:136)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$lambda$0(RefreshTokenCleanup.kt:24)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callInOurTx(QuarkusTransactionImpl.java:136)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callRequireNew(QuarkusTransactionImpl.java:106)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.call(QuarkusTransactionImpl.java:29)
+	at io.quarkus.narayana.jta.TransactionRunnerImpl.call(TransactionRunnerImpl.java:34)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge(RefreshTokenCleanup.kt:24)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$default(RefreshTokenCleanup.kt:21)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.tick(RefreshTokenCleanupScheduler.kt:56)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.start$lambda$2$tick(RefreshTokenCleanupScheduler.kt:45)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:369)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:310)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+2026-12-21 18:56:14,889 ERROR [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler] (refresh-token-cleanup) Refresh token cleanup tick failed: IllegalStateException: java.lang.IllegalStateException: transient failure
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupTest$FlakyRepository.deleteExpiredBatch(RefreshTokenCleanupTest.kt:136)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$lambda$0(RefreshTokenCleanup.kt:24)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callInOurTx(QuarkusTransactionImpl.java:136)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.callRequireNew(QuarkusTransactionImpl.java:106)
+	at io.quarkus.narayana.jta.QuarkusTransactionImpl.call(QuarkusTransactionImpl.java:29)
+	at io.quarkus.narayana.jta.TransactionRunnerImpl.call(TransactionRunnerImpl.java:34)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge(RefreshTokenCleanup.kt:24)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup.purge$default(RefreshTokenCleanup.kt:21)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.tick(RefreshTokenCleanupScheduler.kt:56)
+	at org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanupScheduler.start$lambda$2$tick(RefreshTokenCleanupScheduler.kt:45)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:545)
+	at java.base/java.util.concurrent.FutureTask.runAndReset(FutureTask.java:369)
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:310)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+2026-12-21 18:56:14,949 INFO  [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup] (refresh-token-cleanup) Refresh token cleanup removed 1 expired rows
+2026-12-21 18:56:15,063 INFO  [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup] (Test worker) Refresh token cleanup removed 1 expired rows
+2026-12-21 18:56:15,083 INFO  [org.rnair.driveplusplus.userservice.infrastructure.cleanup.RefreshTokenCleanup] (Test worker) Refresh token cleanup removed 1 expired rows
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
