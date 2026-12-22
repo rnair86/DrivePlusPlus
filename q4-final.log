@@ -1,0 +1,701 @@
+Calculating task graph as configuration cache cannot be reused because file 'gradle\libs.versions.toml' has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:processTestResources NO-SOURCE
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :payment-service:processTestResources NO-SOURCE
+> Task :assemble UP-TO-DATE
+> Task :notification-preference-service:processTestResources NO-SOURCE
+> Task :dpp-outbox:processTestResources NO-SOURCE
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :test-service:processTestResources NO-SOURCE
+> Task :course-service:processResources UP-TO-DATE
+> Task :notification-service:processResources UP-TO-DATE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:processTestResources NO-SOURCE
+> Task :e2e-tests:processResources NO-SOURCE
+> Task :dpp-outbox:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlinGradle UP-TO-DATE
+> Task :appointment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradle UP-TO-DATE
+> Task :payment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :e2e-tests:compileKotlin NO-SOURCE
+> Task :notification-preference-service:processResources UP-TO-DATE
+> Task :notification-service:processTestResources UP-TO-DATE
+> Task :notification-service:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-commons:spotlessKotlin UP-TO-DATE
+> Task :course-service:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-preference-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:processResources UP-TO-DATE
+> Task :payment-service:processResources UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :payment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:spotlessKotlinGradle UP-TO-DATE
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :user-service:processTestResources UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinCheck UP-TO-DATE
+> Task :appointment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :e2e-tests:compileJava NO-SOURCE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :user-service:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-outbox:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :user-service:processResources UP-TO-DATE
+> Task :spotlessKotlinGradle UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :course-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :notification-preference-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :spotlessKotlin UP-TO-DATE
+> Task :e2e-tests:classes UP-TO-DATE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :user-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :user-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:spotlessCheck UP-TO-DATE
+> Task :spotlessKotlinCheck UP-TO-DATE
+> Task :e2e-tests:jar UP-TO-DATE
+> Task :user-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :e2e-tests:assemble UP-TO-DATE
+> Task :spotlessCheck UP-TO-DATE
+> Task :check UP-TO-DATE
+> Task :build UP-TO-DATE
+> Task :course-service:processTestResources
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-commons:assemble UP-TO-DATE
+> Task :dpp-commons:compileTestKotlin NO-SOURCE
+> Task :dpp-commons:compileTestJava NO-SOURCE
+> Task :notification-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :dpp-commons:testClasses UP-TO-DATE
+> Task :dpp-commons:test NO-SOURCE
+> Task :dpp-commons:check UP-TO-DATE
+> Task :dpp-commons:build UP-TO-DATE
+> Task :notification-service:quarkusGenerateCode UP-TO-DATE
+> Task :e2e-tests:spotlessKotlin
+> Task :e2e-tests:spotlessKotlinCheck
+> Task :e2e-tests:spotlessCheck
+> Task :notification-preference-service:spotlessKotlin
+> Task :notification-preference-service:spotlessKotlinCheck
+> Task :notification-preference-service:spotlessCheck
+
+> Task :e2e-tests:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:28:41 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:29:45 'fun asText(): String!' is deprecated. Deprecated in Java.
+
+> Task :e2e-tests:compileTestJava NO-SOURCE
+> Task :e2e-tests:testClasses UP-TO-DATE
+> Task :e2e-tests:test SKIPPED
+> Task :e2e-tests:check
+> Task :e2e-tests:build
+> Task :dpp-outbox:spotlessKotlin
+> Task :dpp-outbox:spotlessKotlinCheck
+> Task :dpp-outbox:spotlessCheck
+> Task :payment-service:spotlessKotlin
+> Task :payment-service:spotlessKotlinCheck
+> Task :payment-service:spotlessCheck
+> Task :course-service:spotlessKotlin
+> Task :test-service:spotlessKotlin
+> Task :course-service:spotlessKotlinCheck
+> Task :course-service:spotlessCheck
+> Task :test-service:spotlessKotlinCheck
+> Task :test-service:spotlessCheck
+> Task :appointment-service:spotlessKotlin
+> Task :appointment-service:spotlessKotlinCheck
+> Task :appointment-service:spotlessCheck
+> Task :dpp-outbox:compileKotlin
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :dpp-outbox:assemble UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :payment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateCode UP-TO-DATE
+> Task :payment-service:quarkusGenerateCode UP-TO-DATE
+> Task :notification-preference-service:compileKotlin UP-TO-DATE
+> Task :notification-preference-service:compileJava NO-SOURCE
+> Task :notification-preference-service:classes UP-TO-DATE
+> Task :notification-preference-service:jar UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :notification-service:spotlessKotlin
+> Task :notification-service:spotlessKotlinCheck
+> Task :notification-service:spotlessCheck
+> Task :user-service:spotlessKotlin
+> Task :user-service:spotlessKotlinCheck
+> Task :user-service:spotlessCheck
+
+> Task :notification-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:17:2 'annotation class DefaultBean : Any, Annotation' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:59:22 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:211:30 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:212:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:223:21 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:230:40 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/NotificationSenders.kt:126:18 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes UP-TO-DATE
+> Task :notification-service:jar UP-TO-DATE
+> Task :notification-service:quarkusBuildAppModel UP-TO-DATE
+> Task :notification-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :notification-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :dpp-outbox:compileTestKotlin
+> Task :dpp-outbox:compileTestJava NO-SOURCE
+> Task :dpp-outbox:testClasses UP-TO-DATE
+> Task :dpp-outbox:test UP-TO-DATE
+> Task :dpp-outbox:check
+> Task :dpp-outbox:build
+> Task :notification-service:quarkusDependenciesBuild
+
+> Task :payment-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:40:63 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:41:51 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:43:47 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:44:45 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:45:102 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:48:88 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:49:82 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:50:78 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:51:80 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:60:61 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:60:91 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:62:115 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanacheInvoiceRepository.kt:55:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanacheInvoiceRepository.kt:66:62 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanacheInvoiceRepository.kt:100:62 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanacheInvoiceRepository.kt:177:26 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+
+> Task :notification-preference-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:177:58 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:178:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:179:72 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:211:122 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:214:86 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:242:19 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:256:72 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:257:58 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:258:56 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:261:26 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:263:105 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:203:110 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:215:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:410:30 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:413:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:416:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:430:35 Expression is unused.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:528:53 'fun asText(): String!' is deprecated. Deprecated in Java.
+
+> Task :notification-preference-service:compileTestJava NO-SOURCE
+> Task :notification-preference-service:testClasses UP-TO-DATE
+> Task :notification-preference-service:test UP-TO-DATE
+> Task :notification-preference-service:check
+> Task :payment-service:compileJava NO-SOURCE
+> Task :payment-service:classes UP-TO-DATE
+> Task :payment-service:jar
+
+> Task :notification-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:58:78 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:59:94 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:60:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:61:73 'fun asText(): String!' is deprecated. Deprecated in Java.
+
+> Task :notification-service:compileTestJava NO-SOURCE
+> Task :notification-service:testClasses UP-TO-DATE
+> Task :course-service:quarkusGenerateAppModel
+> Task :course-service:quarkusGenerateCode UP-TO-DATE
+> Task :user-service:quarkusGenerateAppModel
+> Task :user-service:quarkusGenerateCode UP-TO-DATE
+> Task :course-service:compileKotlin UP-TO-DATE
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes UP-TO-DATE
+> Task :course-service:jar UP-TO-DATE
+> Task :appointment-service:quarkusGenerateAppModel
+> Task :notification-preference-service:quarkusBuildAppModel
+> Task :user-service:compileKotlin UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel
+> Task :user-service:compileJava NO-SOURCE
+> Task :appointment-service:quarkusGenerateCode UP-TO-DATE
+> Task :user-service:classes UP-TO-DATE
+> Task :user-service:jar UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+
+> Task :test-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:26:60 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:27:68 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:39:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:50:14 'val singleResult: Any!' is deprecated. Deprecated in Java.
+
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+
+> Task :appointment-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:24:74 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:25:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:39:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes UP-TO-DATE
+> Task :test-service:jar UP-TO-DATE
+> Task :appointment-service:jar UP-TO-DATE
+> Task :notification-preference-service:quarkusDependenciesBuild
+> Task :payment-service:quarkusBuildAppModel
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+> Task :user-service:quarkusBuildAppModel
+> Task :course-service:quarkusBuildAppModel
+> Task :user-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :course-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :course-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :course-service:quarkusBuild UP-TO-DATE
+> Task :course-service:assemble UP-TO-DATE
+> Task :payment-service:quarkusDependenciesBuild
+> Task :payment-service:quarkusGenerateTestAppModel
+> Task :test-service:quarkusBuildAppModel
+> Task :appointment-service:quarkusBuildAppModel
+> Task :test-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :test-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :appointment-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :appointment-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :test-service:quarkusBuild UP-TO-DATE
+> Task :test-service:assemble UP-TO-DATE
+> Task :appointment-service:quarkusBuild UP-TO-DATE
+> Task :appointment-service:assemble UP-TO-DATE
+> Task :course-service:quarkusGenerateTestAppModel
+> Task :course-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :user-service:quarkusDependenciesBuild
+> Task :user-service:quarkusGenerateTestAppModel
+> Task :user-service:quarkusGenerateCodeTests UP-TO-DATE
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :appointment-service:quarkusGenerateTestAppModel
+> Task :test-service:quarkusGenerateTestAppModel
+> Task :appointment-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :test-service:quarkusGenerateCodeTests UP-TO-DATE
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+
+> Task :appointment-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:328:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:387:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:539:44 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:540:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:577:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:589:21 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:589:32 No cast needed.
+
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+
+> Task :test-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:365:30 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:449:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:478:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:591:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:597:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:608:97 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:623:18 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:623:48 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:708:44 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:709:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:725:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:737:21 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:737:32 No cast needed.
+
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+> Task :test-service:test UP-TO-DATE
+> Task :test-service:check
+> Task :test-service:build
+> Task :payment-service:quarkusGenerateCodeTests
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+> Task :user-service:quarkusBuild
+> Task :user-service:assemble
+
+> Task :course-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:176:87 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:245:102 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:255:82 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:310:73 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:413:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:455:56 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:456:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:457:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:458:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:470:56 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:470:94 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:474:69 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:475:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:479:71 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:480:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:481:65 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:486:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:487:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:488:70 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:489:70 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:490:68 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:495:71 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:496:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:497:65 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:506:104 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:515:41 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:515:105 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:516:44 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:516:109 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:520:70 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:210:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:211:117 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:212:113 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:213:107 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:349:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:350:120 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:351:113 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:352:107 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:368:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:394:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:448:100 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/repository/PanacheCourseRepositoriesTest.kt:460:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:39:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:45:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:51:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:54:110 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:57:113 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:60:112 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:63:106 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:829:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/web/api/CourseSecurityHttpTest.kt:840:20 'val singleResult: Any!' is deprecated. Deprecated in Java.
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:payment-service does not have a defined module name; using computed name driveplusplus.payment.service
+
+> Task :course-service:compileTestJava NO-SOURCE
+> Task :course-service:testClasses
+
+> Task :payment-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedBrokerTest.kt:81:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:134:88 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:184:107 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:353:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:395:56 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:396:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:397:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:398:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:406:49 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:406:70 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:408:60 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/PaymentOutboxIntegrationTest.kt:414:104 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceBrokerTest.kt:78:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceBrokerTest.kt:92:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:572:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:581:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:597:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:605:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:610:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:614:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/EnrollmentInvoiceUniquenessTest.kt:743:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:76:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:110:105 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:187:116 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:188:116 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:198:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:204:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:205:115 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:206:115 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:232:116 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:244:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:251:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:258:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:259:115 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:272:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:282:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/repository/PanachePaymentRepositoriesTest.kt:481:97 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:267:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:268:115 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:269:107 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:671:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:679:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/test/kotlin/org/rnair/driveplusplus/paymentservice/web/api/InvoiceResourceTest.kt:692:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+
+> Task :notification-service:quarkusAppPartsBuild
+> Task :payment-service:compileTestJava NO-SOURCE
+> Task :payment-service:testClasses UP-TO-DATE
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :user-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/application/services/BootstrapAdminLoginTest.kt:55:75 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/cleanup/RefreshTokenCleanupTest.kt:51:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/cleanup/RefreshTokenCleanupTest.kt:55:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/cleanup/RefreshTokenCleanupTest.kt:219:26 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/BrokerProbe.kt:38:61 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/BrokerProbe.kt:56:41 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxBrokerHardeningTest.kt:136:85 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxEligibilityTest.kt:165:87 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxEligibilityTest.kt:183:62 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxEligibilityTest.kt:200:126 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxHardeningTest.kt:210:129 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:129:71 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:130:68 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:244:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:252:76 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:253:66 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:20:16 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:41:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:53:15 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:62:11 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:73:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:80:107 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:89:103 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxTestSupport.kt:91:101 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/repository/PanacheRefreshTokenRepositoryTest.kt:228:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/repository/PanacheUserAccountRepositoryTest.kt:231:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/AuthResourceTest.kt:69:69 'static fun bcryptHash(password: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/AuthResourceTest.kt:168:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/AuthResourceTest.kt:178:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/AuthResourceTest.kt:188:22 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/AuthResourceTest.kt:202:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/SmallRyeTokenIssuerTest.kt:33:52 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/SmallRyeTokenIssuerTest.kt:34:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/SmallRyeTokenIssuerTest.kt:35:79 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:86:93 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:191:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:195:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:199:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:203:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/web/api/UserServiceTestFixtures.kt:207:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+
+> Task :user-service:compileTestJava NO-SOURCE
+> Task :user-service:testClasses UP-TO-DATE
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :notification-preference-service:quarkusAppPartsBuild
+> Task :notification-service:quarkusBuild
+> Task :notification-service:assemble
+> Task :notification-service:test
+
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+
+> Task :notification-preference-service:quarkusBuild
+> Task :notification-preference-service:assemble
+> Task :notification-preference-service:build
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :payment-service:quarkusAppPartsBuild
+> Task :payment-service:quarkusBuild
+> Task :payment-service:assemble
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:payment-service does not have a defined module name; using computed name driveplusplus.payment.service
+Artifact driveplusplus:payment-service does not have a defined module name; using computed name driveplusplus.payment.service
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :appointment-service:test
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :course-service:test
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :payment-service:test
+
+Artifact driveplusplus:payment-service does not have a defined module name; using computed name driveplusplus.payment.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :user-service:test
+
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > aRevisionedPreferenceUpdateReachesTheCache() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > anUnmappedClassEventIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:195
+
+NotificationConsumersBrokerTest > aClassSessionWithoutARosterIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:129
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :appointment-service:test
+
+PanacheAppointmentRepositoryTest > savingAnOverlappingAppointmentForTheSameInstructorIsRejected() FAILED
+    org.hibernate.exception.GenericJDBCException at StandardSQLExceptionConverter.java:35
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+                Caused by: org.postgresql.util.PSQLException at PanacheAppointmentRepositoryTest.kt:67
+
+PanacheAppointmentRepositoryTest > savingWithEndNotAfterStartIsRejected() FAILED
+    org.hibernate.exception.GenericJDBCException at StandardSQLExceptionConverter.java:35
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+                Caused by: org.postgresql.util.PSQLException at PanacheAppointmentRepositoryTest.kt:83
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > aLegacyPreferenceUpdateIsStoredAsRevisionZero() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :user-service:test
+
+PanacheInstructorProfileRepositoryTest > savesInstructorProfileWithMinimalFields() FAILED
+    org.hibernate.exception.ConstraintViolationException at SQLStateConversionDelegate.java:69
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+
+PanacheInstructorProfileRepositoryTest > savesInstructorProfileAndReturnsTheStoredDomainObject() FAILED
+    org.hibernate.exception.ConstraintViolationException at SQLStateConversionDelegate.java:69
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+
+PanacheInstructorProfileRepositoryTest > findsInstructorProfileByUserIdWhenProfileExists() FAILED
+    org.hibernate.exception.ConstraintViolationException at SQLStateConversionDelegate.java:69
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+
+> Task :appointment-service:test
+
+103 tests completed, 2 failed
+
+> Task :appointment-service:test FAILED
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > aClassSessionOptOutSuppressesOnlyThatRecipient() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :notification-service:test
+
+PreferenceUpdatedEnvelopeJsonTest > presentQuietHoursAreForwardedWithBothEndpoints() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:70
+
+PreferenceUpdatedEnvelopeJsonTest > explicitNullQuietHoursAreForwardedAsSpecified() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:55
+
+PreferenceUpdatedEnvelopeJsonTest > aRevisionedPayloadCarriesItsRevision() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyPayloadWithoutARevisionIsForwardedAsRevisionZero() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyJsonPayloadWithoutQuietHoursDoesNotSpecifyThem() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:42
+
+> Task :course-service:check
+> Task :course-service:build
+> Task :payment-service:check
+> Task :payment-service:build
+
+> Task :notification-service:test FAILED
+
+171 tests completed, 10 failed
+
+> Task :user-service:test
+
+214 tests completed, 3 failed
+
+> Task :user-service:test FAILED
+
+[Incubating] Problems report is available at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 3 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':appointment-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+3: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':user-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+BUILD FAILED in 3m 40s
+157 actionable tasks: 66 executed, 91 up-to-date
+Configuration cache entry stored.

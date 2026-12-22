@@ -1,0 +1,235 @@
+Calculating task graph as configuration cache cannot be reused because file 'gradle\libs.versions.toml' has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks
+> Task :build-logic:generatePrecompiledScriptPluginAccessors
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :assemble UP-TO-DATE
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:processTestResources NO-SOURCE
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:processTestResources NO-SOURCE
+> Task :e2e-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:processResources NO-SOURCE
+> Task :dpp-commons:processTestResources NO-SOURCE
+> Task :notification-service:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :notification-preference-service:processTestResources NO-SOURCE
+> Task :appointment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :course-service:processResources UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradle UP-TO-DATE
+> Task :payment-service:processTestResources NO-SOURCE
+> Task :test-service:processTestResources NO-SOURCE
+> Task :notification-preference-service:processResources UP-TO-DATE
+> Task :dpp-outbox:spotlessKotlin UP-TO-DATE
+> Task :e2e-tests:spotlessKotlin UP-TO-DATE
+> Task :dpp-outbox:spotlessKotlinGradle UP-TO-DATE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-commons:spotlessKotlin UP-TO-DATE
+> Task :e2e-tests:compileKotlin NO-SOURCE
+> Task :notification-service:spotlessKotlin UP-TO-DATE
+> Task :notification-service:spotlessKotlinGradle UP-TO-DATE
+> Task :user-service:processTestResources UP-TO-DATE
+> Task :appointment-service:spotlessKotlin UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:processResources UP-TO-DATE
+> Task :dpp-outbox:spotlessKotlinCheck UP-TO-DATE
+> Task :notification-service:spotlessKotlinCheck UP-TO-DATE
+> Task :payment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :e2e-tests:spotlessKotlinCheck UP-TO-DATE
+> Task :notification-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlin UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :payment-service:processResources UP-TO-DATE
+> Task :test-service:spotlessKotlinGradle UP-TO-DATE
+> Task :course-service:spotlessKotlin UP-TO-DATE
+> Task :course-service:spotlessKotlinGradle UP-TO-DATE
+> Task :appointment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlin UP-TO-DATE
+> Task :notification-preference-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :user-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-outbox:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinCheck UP-TO-DATE
+> Task :spotlessKotlinGradle UP-TO-DATE
+> Task :user-service:processResources UP-TO-DATE
+> Task :test-service:spotlessKotlin UP-TO-DATE
+> Task :appointment-service:spotlessKotlinCheck UP-TO-DATE
+> Task :e2e-tests:compileJava NO-SOURCE
+> Task :notification-preference-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-service:spotlessCheck UP-TO-DATE
+> Task :spotlessKotlin UP-TO-DATE
+> Task :e2e-tests:spotlessCheck UP-TO-DATE
+> Task :test-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlinCheck UP-TO-DATE
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :course-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-commons:spotlessCheck UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlinCheck UP-TO-DATE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :payment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :dpp-outbox:spotlessCheck UP-TO-DATE
+> Task :course-service:spotlessKotlinCheck UP-TO-DATE
+> Task :appointment-service:spotlessCheck UP-TO-DATE
+> Task :payment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-preference-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :user-service:spotlessKotlin UP-TO-DATE
+> Task :test-service:spotlessKotlinCheck UP-TO-DATE
+> Task :spotlessKotlinCheck UP-TO-DATE
+> Task :e2e-tests:classes UP-TO-DATE
+> Task :user-service:spotlessKotlinGradle UP-TO-DATE
+> Task :payment-service:spotlessCheck UP-TO-DATE
+> Task :spotlessKotlinGradleCheck UP-TO-DATE
+> Task :user-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :user-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :notification-preference-service:spotlessCheck UP-TO-DATE
+> Task :user-service:spotlessKotlinCheck UP-TO-DATE
+> Task :spotlessCheck UP-TO-DATE
+> Task :course-service:spotlessCheck UP-TO-DATE
+> Task :test-service:spotlessCheck UP-TO-DATE
+> Task :user-service:spotlessCheck UP-TO-DATE
+> Task :check UP-TO-DATE
+> Task :build UP-TO-DATE
+> Task :e2e-tests:jar UP-TO-DATE
+> Task :e2e-tests:assemble UP-TO-DATE
+> Task :course-service:processTestResources
+> Task :notification-service:processTestResources
+> Task :e2e-tests:compileTestKotlin
+> Task :e2e-tests:compileTestJava NO-SOURCE
+> Task :e2e-tests:testClasses UP-TO-DATE
+> Task :e2e-tests:test SKIPPED
+> Task :e2e-tests:check UP-TO-DATE
+> Task :e2e-tests:build UP-TO-DATE
+> Task :dpp-commons:compileKotlin
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-commons:assemble UP-TO-DATE
+> Task :dpp-commons:compileTestKotlin NO-SOURCE
+> Task :dpp-commons:compileTestJava NO-SOURCE
+> Task :dpp-commons:testClasses UP-TO-DATE
+> Task :dpp-commons:test NO-SOURCE
+> Task :dpp-commons:check UP-TO-DATE
+> Task :dpp-commons:build UP-TO-DATE
+
+> Task :dpp-outbox:compileKotlin
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:3:30 Unresolved reference 'core'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:4:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:18:31 Unresolved reference 'ObjectMapper'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:20:65 Only 'const val' can be used in constant expressions.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:20:66 Unresolved reference 'JsonProcessingException'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:20:66 Annotation argument must be a compile-time constant.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxEventPublisher.kt:32:44 Unresolved reference 'writeValueAsString'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:3:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:4:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:5:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:6:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:19:40 Unresolved reference 'ObjectMapper'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:19:69 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:20:5 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:30:18 Unresolved reference 'with'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:30:23 Unresolved reference 'DeserializationFeature'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:31:26 Unresolved reference 'JsonNodeFeature'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/dpp-outbox/src/main/kotlin/com/rnair/drivingplusplus/outbox/OutboxRelay.kt:49:31 Unresolved reference 'ObjectMapper'.
+
+> Task :dpp-outbox:compileKotlin FAILED
+> Task :notification-service:quarkusGenerateAppModel
+> Task :notification-service:quarkusGenerateCode
+
+> Task :notification-service:compileKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:3:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:29:24 Unresolved reference 'ObjectMapper'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/mappers/NotificationMappers.kt:3:30 Unresolved reference 'core'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/mappers/NotificationMappers.kt:4:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/mappers/NotificationMappers.kt:11:26 Unresolved reference 'ObjectMapper'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/mappers/NotificationMappers.kt:12:39 Unresolved reference 'TypeReference'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventListener.kt:3:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventListener.kt:4:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventListener.kt:21:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventListener.kt:21:29 Unresolved reference 'JsonNodeFactory'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:3:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:16:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:89:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:117:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:126:40 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:138:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:148:33 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:156:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:161:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:173:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:193:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:199:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:206:33 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:207:27 Unresolved reference 'path'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:210:27 Cannot infer type for value parameter 'element'. Specify it explicitly.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:211:30 Unresolved reference 'isTextual'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:212:55 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:214:30 Unresolved reference 'it'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:218:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:221:28 Unresolved reference 'path'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:223:16 Return type mismatch: expected 'String?', actual 'Sequence<uninferred ??? (Unknown type for type parameter T)>'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:223:30 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:227:18 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:230:28 Unresolved reference 'path'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/NotificationSenders.kt:3:30 Unresolved reference 'databind'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/NotificationSenders.kt:62:24 Unresolved reference 'ObjectMapper'.
+
+[Incubating] Problems report is available at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':dpp-outbox:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-service:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 3m 45s
+73 actionable tasks: 11 executed, 62 up-to-date
+Configuration cache entry stored.

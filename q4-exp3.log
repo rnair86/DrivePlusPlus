@@ -1,0 +1,191 @@
+Calculating task graph as no cached configuration is available for tasks: :e2e-tests:compileTestKotlin :notification-service:test :notification-preference-service:test :payment-service:test
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-preference-service:processTestResources NO-SOURCE
+> Task :payment-service:processTestResources NO-SOURCE
+> Task :e2e-tests:processResources NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :payment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :e2e-tests:compileKotlin NO-SOURCE
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-preference-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :payment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :e2e-tests:compileJava NO-SOURCE
+> Task :e2e-tests:classes UP-TO-DATE
+> Task :notification-preference-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :e2e-tests:jar UP-TO-DATE
+> Task :notification-preference-service:processResources
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :notification-service:processResources
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :payment-service:processResources
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :notification-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :notification-service:processTestResources
+> Task :notification-service:quarkusGenerateCode UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :notification-service:compileKotlin UP-TO-DATE
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes
+> Task :notification-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :notification-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :notification-service:jar
+> Task :notification-service:compileTestKotlin UP-TO-DATE
+> Task :notification-service:compileTestJava NO-SOURCE
+> Task :notification-service:testClasses
+
+> Task :e2e-tests:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:28:41 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:29:45 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:43:61 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:242:61 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/EnrollmentInvoiceFlowTest.kt:15:66 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/StudentRegistrationFlowTest.kt:14:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+
+> Task :notification-preference-service:quarkusGenerateAppModel
+> Task :notification-preference-service:quarkusGenerateCode UP-TO-DATE
+> Task :payment-service:quarkusGenerateAppModel
+> Task :payment-service:quarkusGenerateCode UP-TO-DATE
+> Task :notification-preference-service:compileKotlin UP-TO-DATE
+> Task :notification-preference-service:compileJava NO-SOURCE
+> Task :notification-preference-service:classes
+> Task :notification-preference-service:jar
+
+> Task :payment-service:compileKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:29:41 Unresolved reference 'enable'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:40:63 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:41:51 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:42:38 Argument type mismatch: actual type is 'MatchGroup?', but 'JsonNode' was expected.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:43:47 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:44:45 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:45:72 Unresolved reference 'isNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:45:102 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:48:68 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:49:65 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:50:63 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:51:64 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:52:59 Unresolved reference 'get'.
+
+> Task :notification-preference-service:quarkusGenerateTestAppModel
+> Task :notification-preference-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :notification-preference-service:compileTestKotlin UP-TO-DATE
+> Task :notification-preference-service:compileTestJava NO-SOURCE
+> Task :notification-preference-service:testClasses UP-TO-DATE
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :notification-service:test
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :notification-preference-service:test
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > aRevisionedPreferenceUpdateReachesTheCache() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > anUnmappedClassEventIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:195
+
+NotificationConsumersBrokerTest > aClassSessionWithoutARosterIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:129
+
+NotificationConsumersBrokerTest > aLegacyPreferenceUpdateIsStoredAsRevisionZero() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > aClassSessionOptOutSuppressesOnlyThatRecipient() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :notification-service:test
+
+PreferenceUpdatedEnvelopeJsonTest > presentQuietHoursAreForwardedWithBothEndpoints() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:70
+
+PreferenceUpdatedEnvelopeJsonTest > explicitNullQuietHoursAreForwardedAsSpecified() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:55
+
+PreferenceUpdatedEnvelopeJsonTest > aRevisionedPayloadCarriesItsRevision() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyPayloadWithoutARevisionIsForwardedAsRevisionZero() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyJsonPayloadWithoutQuietHoursDoesNotSpecifyThem() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:42
+
+EmailProviderAdapterTest > acceptedDeliverySendsExpectedPayloadHeadersAndCapturesProviderMessageId() FAILED
+    tools.jackson.databind.exc.JsonNodeException at EmailProviderAdapterTest.kt:59
+
+171 tests completed, 11 failed
+
+> Task :notification-service:test FAILED
+
+[Incubating] Problems report is available at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':payment-service:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+BUILD FAILED in 2m 22s
+40 actionable tasks: 13 executed, 27 up-to-date
+Configuration cache entry stored.

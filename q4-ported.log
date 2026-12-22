@@ -1,0 +1,1158 @@
+Calculating task graph as configuration cache cannot be reused because an input to unknown location has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:processTestResources NO-SOURCE
+> Task :e2e-tests:processResources NO-SOURCE
+> Task :notification-preference-service:processTestResources NO-SOURCE
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :assemble UP-TO-DATE
+> Task :dpp-commons:processTestResources NO-SOURCE
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :course-service:processResources UP-TO-DATE
+> Task :e2e-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:processTestResources UP-TO-DATE
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:processTestResources UP-TO-DATE
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:processTestResources NO-SOURCE
+> Task :e2e-tests:processTestResources NO-SOURCE
+> Task :appointment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :payment-service:processResources UP-TO-DATE
+> Task :notification-service:processResources UP-TO-DATE
+> Task :notification-service:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-preference-service:processResources UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-commons:spotlessKotlin UP-TO-DATE
+> Task :payment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :test-service:processTestResources NO-SOURCE
+> Task :dpp-commons:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :test-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-outbox:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-commons:spotlessKotlinCheck UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradle UP-TO-DATE
+> Task :test-service:spotlessKotlinGradle UP-TO-DATE
+> Task :user-service:processTestResources UP-TO-DATE
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :e2e-tests:compileKotlin NO-SOURCE
+> Task :spotlessKotlin UP-TO-DATE
+> Task :notification-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :course-service:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :notification-preference-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :appointment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :notification-preference-service:spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-commons:spotlessCheck UP-TO-DATE
+> Task :user-service:processResources UP-TO-DATE
+> Task :course-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :spotlessKotlinGradle UP-TO-DATE
+> Task :dpp-outbox:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :spotlessKotlinCheck UP-TO-DATE
+> Task :test-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :user-service:spotlessKotlinGradle UP-TO-DATE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :test-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :payment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :payment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :user-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :notification-preference-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :e2e-tests:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :e2e-tests:compileJava NO-SOURCE
+> Task :spotlessKotlinGradleCheck UP-TO-DATE
+> Task :e2e-tests:classes UP-TO-DATE
+> Task :user-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-preference-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :spotlessCheck UP-TO-DATE
+> Task :check UP-TO-DATE
+> Task :user-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :build UP-TO-DATE
+> Task :e2e-tests:jar UP-TO-DATE
+> Task :e2e-tests:assemble UP-TO-DATE
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-commons:assemble UP-TO-DATE
+> Task :dpp-commons:compileTestKotlin NO-SOURCE
+> Task :dpp-commons:compileTestJava NO-SOURCE
+> Task :dpp-commons:testClasses UP-TO-DATE
+> Task :notification-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :dpp-commons:test NO-SOURCE
+> Task :dpp-commons:check UP-TO-DATE
+> Task :dpp-commons:build UP-TO-DATE
+> Task :notification-service:quarkusGenerateCode UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar
+> Task :dpp-outbox:assemble
+
+> Task :e2e-tests:compileTestKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:3:8 Unresolved reference 'tools'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:26:31 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:28:23 Unresolved reference 'it'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:29:20 Unresolved reference 'it'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/ClassSessionNotificationFlowTest.kt:30:23 Unresolved reference 'it'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:3:8 Unresolved reference 'tools'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:4:8 Unresolved reference 'tools'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:37:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:38:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:39:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:69:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:70:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:71:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:72:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:73:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:74:21 Unresolved reference 'putNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:75:21 Unresolved reference 'putNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:76:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:77:21 Unresolved reference 'putArray'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:78:21 Unresolved reference 'putNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:93:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:94:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:95:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:96:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:97:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:98:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:114:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:115:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:116:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:117:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:118:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:119:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:135:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:136:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:137:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:152:21 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:153:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:154:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:155:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:156:21 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:175:8 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:190:8 Unresolved reference 'JsonNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:226:8 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:227:13 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:228:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:229:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:230:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:231:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:232:13 Unresolved reference 'putNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:233:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:234:13 Unresolved reference 'put'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:251:15 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:284:27 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:284:51 Unresolved reference 'ObjectNode'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/e2e-tests/src/test/kotlin/org/rnair/driveplusplus/e2e/E2e.kt:284:96 Argument type mismatch: actual type is '(??? (Unresolved qualified name: ObjectNode)).() -> Unit', but 'ObjectNode!.() -> Unit' was expected.
+
+> Task :dpp-outbox:compileTestKotlin
+> Task :dpp-outbox:compileTestJava NO-SOURCE
+> Task :dpp-outbox:testClasses UP-TO-DATE
+> Task :user-service:quarkusGenerateAppModel
+> Task :payment-service:quarkusGenerateAppModel
+> Task :test-service:quarkusGenerateAppModel
+> Task :course-service:quarkusGenerateAppModel
+> Task :appointment-service:quarkusGenerateAppModel
+> Task :notification-preference-service:quarkusGenerateAppModel
+> Task :e2e-tests:spotlessKotlin
+> Task :dpp-outbox:spotlessKotlin
+> Task :e2e-tests:spotlessKotlinCheck FAILED
+> Task :dpp-outbox:spotlessKotlinCheck FAILED
+> Task :course-service:spotlessKotlin
+> Task :course-service:spotlessKotlinCheck FAILED
+> Task :payment-service:spotlessKotlin
+> Task :payment-service:spotlessKotlinCheck FAILED
+> Task :appointment-service:spotlessKotlin
+> Task :appointment-service:spotlessKotlinCheck FAILED
+> Task :notification-preference-service:spotlessKotlin
+> Task :notification-preference-service:spotlessKotlinCheck FAILED
+> Task :dpp-outbox:test
+> Task :notification-service:spotlessKotlin
+> Task :notification-service:spotlessKotlinCheck FAILED
+> Task :test-service:spotlessKotlin
+> Task :test-service:spotlessKotlinCheck FAILED
+> Task :user-service:spotlessKotlin
+> Task :user-service:spotlessKotlinCheck FAILED
+
+> Task :notification-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:17:2 'annotation class DefaultBean : Any, Annotation' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/lookup/HttpRecipientEmailLookup.kt:59:22 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:211:30 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:212:55 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:223:21 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/DomainEventMapping.kt:230:40 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:76:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:129:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:177:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:203:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:225:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:245:14 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:265:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:287:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:307:14 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:377:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositories.kt:395:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/main/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/NotificationSenders.kt:126:18 'fun asText(defaultValue: String!): String!' is deprecated. Deprecated in Java.
+
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes UP-TO-DATE
+> Task :payment-service:quarkusGenerateCode
+> Task :notification-service:jar
+> Task :appointment-service:quarkusGenerateCode
+> Task :course-service:quarkusGenerateCode
+> Task :user-service:quarkusGenerateCode
+> Task :notification-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusGenerateCode
+> Task :test-service:quarkusGenerateCode
+
+> Task :payment-service:compileKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:29:41 Unresolved reference 'enable'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:40:63 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:41:51 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:42:38 Argument type mismatch: actual type is 'MatchGroup?', but 'JsonNode' was expected.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:43:47 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:44:45 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:45:72 Unresolved reference 'isNull'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:45:102 Unresolved reference 'asText'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:48:68 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:49:65 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:50:63 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:51:64 Unresolved reference 'get'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/payment-service/src/main/kotlin/org/rnair/driveplusplus/paymentservice/infrastructure/messaging/EnrollmentCreatedListener.kt:52:59 Unresolved reference 'get'.
+
+> Task :notification-service:quarkusDependenciesBuild
+> Task :notification-service:quarkusGenerateTestAppModel
+
+> Task :notification-preference-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/main/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/repository/PanacheNotificationPreferenceRepository.kt:91:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+
+> Task :notification-preference-service:compileJava NO-SOURCE
+> Task :notification-preference-service:classes UP-TO-DATE
+
+> Task :appointment-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:24:74 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:25:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentReminderEligibility.kt:39:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepository.kt:97:14 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepository.kt:166:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/main/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepository.kt:198:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+
+> Task :notification-preference-service:jar
+
+> Task :test-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:26:60 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:27:68 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:39:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestReminderEligibility.kt:50:14 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/repository/PanacheTestScheduleRepository.kt:68:18 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/main/kotlin/org/rnair/driveplusplus/testservice/infrastructure/repository/PanacheTestScheduleRepository.kt:86:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :test-service:jar
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes UP-TO-DATE
+> Task :appointment-service:jar
+
+> Task :user-service:compileKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/adapter/UserBootstrapAdapter.kt:41:17 Expression is unused.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/auth/BCryptPasswordHasher.kt:9:65 'static fun bcryptHash(password: String!): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/auth/BCryptPasswordHasher.kt:14:29 'static fun matches(plainText: String!, passwordHash: String!): Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/repository/PanacheRefreshTokenRepository.kt:92:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/main/kotlin/org/rnair/driveplusplus/userservice/infrastructure/repository/PanacheUserAccountRepository.kt:55:14 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+
+> Task :course-service:compileKotlin
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes UP-TO-DATE
+> Task :course-service:jar
+> Task :user-service:compileJava NO-SOURCE
+> Task :user-service:classes UP-TO-DATE
+> Task :user-service:jar
+> Task :notification-preference-service:quarkusBuildAppModel
+> Task :notification-service:quarkusGenerateCodeTests
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+> Task :test-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusDependenciesBuild
+> Task :appointment-service:quarkusBuildAppModel
+> Task :notification-preference-service:quarkusGenerateTestAppModel
+> Task :course-service:quarkusBuildAppModel
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :user-service:quarkusBuildAppModel
+> Task :test-service:quarkusGenerateTestAppModel
+> Task :course-service:quarkusGenerateTestAppModel
+> Task :appointment-service:quarkusGenerateTestAppModel
+> Task :user-service:quarkusGenerateTestAppModel
+> Task :test-service:quarkusDependenciesBuild
+> Task :course-service:quarkusDependenciesBuild
+> Task :user-service:quarkusDependenciesBuild FAILED
+> Task :appointment-service:quarkusDependenciesBuild
+> Task :notification-preference-service:quarkusGenerateCodeTests
+> Task :test-service:quarkusGenerateCodeTests
+
+> Task :notification-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/messaging/NotificationConsumersBrokerTest.kt:291:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/NotificationDeliveryRecoveryTest.kt:308:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/NotificationDeliveryRecoveryTest.kt:318:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/NotificationDeliveryRecoveryTest.kt:327:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositoriesTest.kt:183:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositoriesTest.kt:354:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/repository/PanacheNotificationRepositoriesTest.kt:375:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:58:78 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:59:85 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:60:67 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/infrastructure/sender/EmailProviderAdapterTest.kt:61:73 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/src/test/kotlin/org/rnair/driveplusplus/notificationservice/web/api/NotificationResourceTest.kt:278:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+
+> Task :course-service:quarkusGenerateCodeTests
+> Task :notification-service:compileTestJava NO-SOURCE
+> Task :notification-service:testClasses UP-TO-DATE
+Artifact driveplusplus:test-service does not have a defined module name; using computed name driveplusplus.test.service
+> Task :notification-service:quarkusAppPartsBuild
+> Task :user-service:quarkusGenerateCodeTests
+
+> Task :notification-preference-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:177:58 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:178:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:179:72 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:211:122 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:214:86 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:242:19 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:256:72 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:257:58 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:258:56 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:261:26 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/PreferenceOutboxIntegrationTest.kt:263:105 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/messaging/UserRegisteredBrokerTest.kt:58:19 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/repository/PanacheNotificationPreferenceRepositoryTest.kt:98:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/repository/PanacheNotificationPreferenceRepositoryTest.kt:102:14 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/infrastructure/repository/PanacheNotificationPreferenceRepositoryTest.kt:252:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:203:110 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:215:22 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:410:30 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:413:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:416:57 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:430:35 Expression is unused.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/src/test/kotlin/org/rnair/driveplusplus/notificationpreferenceservice/web/api/PreferenceResourceTest.kt:528:53 'fun asText(): String!' is deprecated. Deprecated in Java.
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+
+> Task :notification-preference-service:compileTestJava NO-SOURCE
+> Task :notification-preference-service:testClasses UP-TO-DATE
+
+> Task :course-service:compileTestKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/course-service/src/test/kotlin/org/rnair/driveplusplus/courseservice/infrastructure/messaging/CourseOutboxIntegrationTest.kt:255:54 Return type mismatch: expected 'List<UUID>!', actual 'UUID!'.
+
+> Task :test-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:365:30 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:449:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:478:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:591:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:597:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:608:97 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:623:18 'val isTextual: Boolean' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:623:48 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:708:44 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:709:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:725:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:737:21 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/messaging/TestOutboxIntegrationTest.kt:737:32 No cast needed.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/repository/PanacheTestScheduleRepositoryTest.kt:123:28 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/repository/PanacheTestScheduleRepositoryTest.kt:140:24 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/infrastructure/repository/PanacheTestScheduleRepositoryTest.kt:170:67 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/web/api/TestSecurityHttpTest.kt:33:113 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/web/api/TestSecurityHttpTest.kt:343:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/web/api/TestSecurityHttpTest.kt:349:84 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/test-service/src/test/kotlin/org/rnair/driveplusplus/testservice/web/api/TestSecurityHttpTest.kt:357:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+
+Artifact driveplusplus:user-service does not have a defined module name; using computed name driveplusplus.user.service
+
+> Task :test-service:compileTestJava NO-SOURCE
+> Task :test-service:testClasses UP-TO-DATE
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+Artifact driveplusplus:course-service does not have a defined module name; using computed name driveplusplus.course.service
+> Task :appointment-service:quarkusGenerateCodeTests
+> Task :notification-preference-service:quarkusAppPartsBuild
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :test-service:quarkusAppPartsBuild
+> Task :appointment-service:quarkusAppPartsBuild
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+
+> Task :course-service:quarkusAppPartsBuild
+
+> Task :user-service:compileTestKotlin FAILED
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/BrokerProbe.kt:21:41 Unresolved reference 'enable'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:248:18 Unresolved reference 'fieldNames'.
+e: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/user-service/src/test/kotlin/org/rnair/driveplusplus/userservice/infrastructure/outbox/OutboxRelayBrokerTest.kt:257:18 Unresolved reference 'fieldNames'.
+
+> Task :user-service:quarkusAppPartsBuild
+
+> Task :appointment-service:compileTestKotlin
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:328:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:387:111 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:539:44 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:540:62 'fun asText(): String!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:577:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:589:21 'val resultList: (MutableList<Any?>..List<*>)' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/messaging/AppointmentOutboxIntegrationTest.kt:589:32 No cast needed.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:143:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:231:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:296:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:325:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:407:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:430:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:479:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:541:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:705:34 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/infrastructure/repository/PanacheAppointmentRepositoryTest.kt:727:26 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:41:111 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:44:122 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:388:18 'fun executeUpdate(): Int' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:1093:26 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:1153:18 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:1159:84 'val singleResult: Any!' is deprecated. Deprecated in Java.
+w: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/src/test/kotlin/org/rnair/driveplusplus/appointmentservice/web/api/AppointmentSecurityHttpTest.kt:1167:71 'val singleResult: Any!' is deprecated. Deprecated in Java.
+
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+> Task :notification-service:test
+> Task :notification-service:quarkusBuild
+> Task :notification-service:assemble
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+> Task :test-service:quarkusBuild
+> Task :test-service:assemble
+> Task :notification-preference-service:test
+> Task :test-service:test
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:test-service does not have a defined module name; using computed name driveplusplus.test.service
+Artifact driveplusplus:test-service does not have a defined module name; using computed name driveplusplus.test.service
+
+> Task :appointment-service:quarkusBuild
+> Task :appointment-service:assemble
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Artifact driveplusplus:notification-service does not have a defined module name; using computed name driveplusplus.notification.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :notification-preference-service:quarkusBuild
+> Task :notification-preference-service:assemble
+> Task :course-service:quarkusBuild
+> Task :course-service:assemble
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Artifact driveplusplus:notification-preference-service does not have a defined module name; using computed name driveplusplus.notification.preference.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+> Task :appointment-service:test
+
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Artifact driveplusplus:appointment-service does not have a defined module name; using computed name driveplusplus.appointment.service
+Redundant metrics collection detected: both Micrometer (registries: PrometheusMeterRegistry) and OpenTelemetry are active. Consider disabling one system (e.g., setting quarkus.otel.metrics.enabled=false).
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :appointment-service:test
+
+PanacheAppointmentRepositoryTest > savingAnOverlappingAppointmentForTheSameInstructorIsRejected() FAILED
+    org.hibernate.exception.GenericJDBCException at StandardSQLExceptionConverter.java:35
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+                Caused by: org.postgresql.util.PSQLException at PanacheAppointmentRepositoryTest.kt:67
+
+PanacheAppointmentRepositoryTest > savingWithEndNotAfterStartIsRejected() FAILED
+    org.hibernate.exception.GenericJDBCException at StandardSQLExceptionConverter.java:35
+        Caused by: java.sql.BatchUpdateException at BatchResultHandler.java:167
+            Caused by: org.postgresql.util.PSQLException at QueryExecutorImpl.java:3050
+                Caused by: org.postgresql.util.PSQLException at PanacheAppointmentRepositoryTest.kt:83
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > aRevisionedPreferenceUpdateReachesTheCache() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > userEventsFromTheOutboxRelayAreNotified() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+> Task :appointment-service:test FAILED
+
+103 tests completed, 2 failed
+
+> Task :notification-preference-service:test
+
+UserRegisteredBrokerTest > anInstructorRegistrationFromTheOutboxRelaySeedsTheInstructorDefaults() FAILED
+    org.opentest4j.AssertionFailedError at UserRegisteredBrokerTest.kt:72
+
+UserRegisteredBrokerTest > aStudentRegistrationFromTheOutboxRelaySeedsTheStudentDefaults() FAILED
+    org.opentest4j.AssertionFailedError at UserRegisteredBrokerTest.kt:72
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > classSessionChangesNotifyTheRecordedRoster() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > testEventsAreNotified() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > anUnmappedClassEventIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:193
+
+> Task :notification-preference-service:test
+
+52 tests completed, 2 failed
+
+> Task :notification-preference-service:test FAILED
+
+> Task :notification-service:test
+
+NotificationConsumersBrokerTest > appointmentEventsAreNotified() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > aClassSessionWithoutARosterIsAcknowledgedWithoutANotification() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:127
+
+NotificationConsumersBrokerTest > paymentEventsAreNotified() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > aClassQueueMessageIsDecodedAndDispatched() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > aLegacyPreferenceUpdateIsStoredAsRevisionZero() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+NotificationConsumersBrokerTest > aClassSessionOptOutSuppressesOnlyThatRecipient() FAILED
+    org.opentest4j.AssertionFailedError at NotificationConsumersBrokerTest.kt:305
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :notification-service:test
+
+PreferenceUpdatedEnvelopeJsonTest > presentQuietHoursAreForwardedWithBothEndpoints() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:70
+
+PreferenceUpdatedEnvelopeJsonTest > explicitNullQuietHoursAreForwardedAsSpecified() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:55
+
+PreferenceUpdatedEnvelopeJsonTest > aRevisionedPayloadCarriesItsRevision() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyPayloadWithoutARevisionIsForwardedAsRevisionZero() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:96
+
+PreferenceUpdatedEnvelopeJsonTest > aLegacyJsonPayloadWithoutQuietHoursDoesNotSpecifyThem() FAILED
+    tools.jackson.databind.exc.MismatchedInputException at PreferenceUpdatedEnvelopeJsonTest.kt:42
+
+EmailProviderAdapterTest > acceptedDeliverySendsExpectedPayloadHeadersAndCapturesProviderMessageId() FAILED
+    tools.jackson.databind.exc.JsonNodeException at EmailProviderAdapterTest.kt:59
+
+171 tests completed, 17 failed
+
+> Task :notification-service:test FAILED
+
+[Incubating] Problems report is available at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 17 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':e2e-tests:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':dpp-outbox:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\main\kotlin\com\rnair\drivingplusplus\outbox\OutboxEventPublisher.kt
+          @@ -1,11 +1,11 @@
+           package·com.rnair.drivingplusplus.outbox
+           
+          -import·tools.jackson.core.JacksonException
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.commons.event.EventEnvelope
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·jakarta.transaction.Transactional
+          +import·tools.jackson.core.JacksonException
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.time.temporal.ChronoUnit
+           
+           /**
+      src\main\kotlin\com\rnair\drivingplusplus\outbox\OutboxRelay.kt
+          @@ -1,14 +1,14 @@
+           package·com.rnair.drivingplusplus.outbox
+           
+          -import·tools.jackson.databind.DeserializationFeature
+          -import·tools.jackson.databind.JsonNode
+          -import·tools.jackson.databind.ObjectMapper
+          -import·tools.jackson.databind.cfg.JsonNodeFeature
+           import·com.rnair.drivingplusplus.commons.event.EventEnvelope
+           import·io.quarkus.logging.Log
+           import·io.quarkus.narayana.jta.QuarkusTransaction
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·org.eclipse.microprofile.config.inject.ConfigProperty
+          +import·tools.jackson.databind.DeserializationFeature
+          +import·tools.jackson.databind.JsonNode
+          +import·tools.jackson.databind.ObjectMapper
+          +import·tools.jackson.databind.cfg.JsonNodeFeature
+           import·java.time.Duration
+           import·java.util.concurrent.TimeUnit
+           
+      src\test\kotlin\com\rnair\drivingplusplus\outbox\OutboxRowEnvelopeTest.kt
+          @@ -1,12 +1,12 @@
+           package·com.rnair.drivingplusplus.outbox
+           
+          -import·tools.jackson.databind.DeserializationFeature
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rnair.drivingplusplus.commons.event.EventEnvelope
+           import·io.vertx.core.json.Json
+           import·org.junit.jupiter.api.Assertions.assertEquals
+           import·org.junit.jupiter.api.Assertions.assertTrue
+           import·org.junit.jupiter.api.Test
+          +import·tools.jackson.databind.DeserializationFeature
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.lang.reflect.Modifier
+           import·java.math.BigDecimal
+      ... (1 more lines that didn't fit)
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+3: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':e2e-tests:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\test\kotlin\org\rnair\driveplusplus\e2e\ClassSessionNotificationFlowTest.kt
+          @@ -1,7 +1,7 @@
+           package·org.rnair.driveplusplus.e2e
+           
+          +import·org.junit.jupiter.api.Test
+           import·tools.jackson.databind.JsonNode
+          -import·org.junit.jupiter.api.Test
+           
+           class·ClassSessionNotificationFlowTest·{
+           ····@Test
+      src\test\kotlin\org\rnair\driveplusplus\e2e\E2e.kt
+          @@ -1,8 +1,8 @@
+           package·org.rnair.driveplusplus.e2e
+           
+          +import·com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+           import·tools.jackson.databind.JsonNode
+           import·tools.jackson.databind.node.ObjectNode
+          -import·com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+           import·java.net.URI
+           import·java.net.http.HttpClient
+           import·java.net.http.HttpRequest
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+4: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':course-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\test\kotlin\org\rnair\driveplusplus\courseservice\infrastructure\messaging\CourseOutboxIntegrationTest.kt
+          @@ -1,7 +1,5 @@
+           package·org.rnair.driveplusplus.courseservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+          -import·tools.jackson.databind.node.ObjectNode
+           import·com.rabbitmq.client.ConnectionFactory
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.outbox.OutboxEventPublisher
+          @@ -36,6 +34,8 @@
+           import·org.rnair.driveplusplus.courseservice.core.models.SessionId
+           import·org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
+           import·org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheCourseRepository
+          +import·tools.jackson.databind.ObjectMapper
+          +import·tools.jackson.databind.node.ObjectNode
+           import·java.math.BigDecimal
+           import·java.time.Duration
+           import·java.time.Instant
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+5: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':payment-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\main\kotlin\org\rnair\driveplusplus\paymentservice\infrastructure\messaging\EnrollmentCreatedListener.kt
+          @@ -1,13 +1,13 @@
+           package·org.rnair.driveplusplus.paymentservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.DeserializationFeature
+          -import·tools.jackson.databind.JsonNode
+          -import·tools.jackson.databind.ObjectMapper
+           import·io.smallrye.common.annotation.RunOnVirtualThread
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·org.eclipse.microprofile.reactive.messaging.Incoming
+           import·org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
+           import·org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
+          +import·tools.jackson.databind.DeserializationFeature
+          +import·tools.jackson.databind.JsonNode
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.math.BigDecimal
+           import·java.time.Instant
+           import·java.util.UUID
+      src\test\kotlin\org\rnair\driveplusplus\paymentservice\infrastructure\messaging\PaymentOutboxIntegrationTest.kt
+          @@ -1,6 +1,5 @@
+           package·org.rnair.driveplusplus.paymentservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rabbitmq.client.ConnectionFactory
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.outbox.OutboxEventPublisher
+          @@ -26,6 +25,7 @@
+           import·org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoices
+           import·org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
+           import·org.rnair.driveplusplus.paymentservice.infrastructure.repository.PanacheInvoiceRepository
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.math.BigDecimal
+           import·java.time.Duration
+           import·java.time.LocalDate
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+6: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':appointment-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\main\kotlin\org\rnair\driveplusplus\appointmentservice\infrastructure\messaging\AppointmentReminderEligibility.kt
+          @@ -1,11 +1,11 @@
+           package·org.rnair.driveplusplus.appointmentservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rnair.drivingplusplus.outbox.Eligibility
+           import·com.rnair.drivingplusplus.outbox.OutboxEligibility
+           import·com.rnair.drivingplusplus.outbox.OutboxRow
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·jakarta.persistence.EntityManager
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.time.Instant
+           import·java.util.UUID
+           
+      src\test\kotlin\org\rnair\driveplusplus\appointmentservice\infrastructure\messaging\AppointmentOutboxIntegrationTest.kt
+          @@ -1,6 +1,5 @@
+           package·org.rnair.driveplusplus.appointmentservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rabbitmq.client.ConnectionFactory
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.outbox.OutboxEligibility
+          @@ -25,6 +24,7 @@
+           import·org.rnair.driveplusplus.appointmentservice.application.usecase.FindDueReminderAppointments
+           import·org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
+           import·org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.time.DayOfWeek
+           import·java.time.Duration
+           import·java.time.Instant
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+7: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-preference-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\test\kotlin\org\rnair\driveplusplus\notificationpreferenceservice\infrastructure\messaging\PreferenceOutboxIntegrationTest.kt
+          @@ -1,7 +1,5 @@
+           package·org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.JsonNode
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.commons.event.EventEnvelope
+           import·com.rnair.drivingplusplus.commons.notification.NotificationChannel
+          @@ -31,6 +29,8 @@
+           import·org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
+           import·org.rnair.driveplusplus.notificationpreferenceservice.web.api.DisposableExchangeResource
+           import·org.rnair.driveplusplus.notificationpreferenceservice.web.api.PreferenceEventProbe
+          +import·tools.jackson.databind.JsonNode
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.net.ServerSocket
+           import·java.time.Duration
+           import·java.util.Optional
+      src\test\kotlin\org\rnair\driveplusplus\notificationpreferenceservice\web\api\PreferenceResourceTest.kt
+          @@ -1,6 +1,5 @@
+           package·org.rnair.driveplusplus.notificationpreferenceservice.web.api
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rabbitmq.client.ConnectionFactory
+           import·com.rabbitmq.client.GetResponse
+           import·com.rnair.drivingplusplus.commons.notification.NotificationChannel
+          @@ -37,6 +36,7 @@
+           import·org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.TogglePreferenceRequest
+           import·org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.UpsertPreferenceRequest
+           import·org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.UpsertPreferencesRequest
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.security.Principal
+           import·java.time.Duration
+           import·java.time.LocalTime
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+8: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\main\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\lookup\HttpRecipientEmailLookup.kt
+          @@ -1,11 +1,11 @@
+           package·org.rnair.driveplusplus.notificationservice.infrastructure.lookup
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·io.quarkus.arc.DefaultBean
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·org.eclipse.microprofile.config.inject.ConfigProperty
+           import·org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
+           import·org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.net.URI
+           import·java.net.http.HttpClient
+           import·java.net.http.HttpRequest
+      src\main\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\mappers\NotificationMappers.kt
+          @@ -1,11 +1,11 @@
+           package·org.rnair.driveplusplus.notificationservice.infrastructure.mappers
+           
+          -import·tools.jackson.core.type.TypeReference
+          -import·tools.jackson.databind.ObjectMapper
+           import·org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
+           import·org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
+           import·org.rnair.driveplusplus.notificationservice.infrastructure.entities.NotificationLogJpaEntity
+           import·org.rnair.driveplusplus.notificationservice.infrastructure.entities.TemplateJpaEntity
+          +import·tools.jackson.core.type.TypeReference
+          +import·tools.jackson.databind.ObjectMapper
+           
+           object·NotificationLogMapper·{
+           ····private·val·mapper·=·ObjectMapper()
+      src\main\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\messaging\DomainEventListener.kt
+          @@ -1,12 +1,12 @@
+           package·org.rnair.driveplusplus.notificationservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.JsonNode
+          -import·tools.jackson.databind.node.JsonNodeFactory
+           import·io.smallrye.common.annotation.RunOnVirtualThread
+           import·io.vertx.core.json.JsonObject
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·org.eclipse.microprofile.reactive.messaging.Incoming
+           import·org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEvent
+          +import·tools.jackson.databind.JsonNode
+          +import·tools.jackson.databind.node.JsonNodeFactory
+           import·java.time.Instant
+           import·java.time.ZoneId
+           import·java.util.UUID
+      src\main\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\messaging\DomainEventMapping.kt
+          @@ -1,8 +1,8 @@
+           package·org.rnair.driveplusplus.notificationservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.JsonNode
+      ... (6 more lines that didn't fit)
+  Violations also present in:
+      src\main\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\sender\NotificationSenders.kt
+      src\test\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\messaging\DomainEventMappingTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\messaging\NotificationListenerTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\messaging\PreferenceUpdatedEnvelopeJsonTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\notificationservice\infrastructure\sender\EmailProviderAdapterTest.kt
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+9: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':test-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\main\kotlin\org\rnair\driveplusplus\testservice\infrastructure\messaging\TestReminderEligibility.kt
+          @@ -1,11 +1,11 @@
+           package·org.rnair.driveplusplus.testservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rnair.drivingplusplus.outbox.Eligibility
+           import·com.rnair.drivingplusplus.outbox.OutboxEligibility
+           import·com.rnair.drivingplusplus.outbox.OutboxRow
+           import·jakarta.enterprise.context.ApplicationScoped
+           import·jakarta.persistence.EntityManager
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.sql.Timestamp
+           import·java.time.Instant
+           import·java.time.OffsetDateTime
+      src\test\kotlin\org\rnair\driveplusplus\testservice\infrastructure\messaging\TestOutboxIntegrationTest.kt
+          @@ -1,6 +1,5 @@
+           package·org.rnair.driveplusplus.testservice.infrastructure.messaging
+           
+          -import·tools.jackson.databind.ObjectMapper
+           import·com.rabbitmq.client.ConnectionFactory
+           import·com.rnair.drivingplusplus.commons.event.DomainEventPublisher
+           import·com.rnair.drivingplusplus.outbox.OutboxEligibility
+          @@ -36,6 +35,7 @@
+           import·org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
+           import·org.rnair.driveplusplus.testservice.infrastructure.raceFirstCommitWins
+           import·org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob
+          +import·tools.jackson.databind.ObjectMapper
+           import·java.time.Duration
+           import·java.time.Instant
+           import·java.time.temporal.ChronoUnit
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+10: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':user-service:spotlessKotlinCheck' (registered in build file 'build.gradle.kts').
+> The following files had format violations:
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\BrokerProbe.kt
+          @@ -1,64 +1,64 @@
+          -package org.rnair.driveplusplus.userservice.infrastructure.outbox\n
+          -\n
+          -import tools.jackson.databind.DeserializationFeature\n
+          -import tools.jackson.databind.JsonNode\n
+          -import tools.jackson.databind.ObjectMapper\n
+          -import java.util.UUID\n
+          -\n
+          -data class ReceivedMessage(\n
+          -    val routingKey: String,\n
+          -    val json: JsonNode,\n
+          -    val body: String,\n
+          -    val deliveryMode: Int?,\n
+          -    val contentType: String?,\n
+          -)\n
+          -\n
+          -/** Reads from the real broker through a private queue bound to the given test exchange. Uses the admin user, not the service. */\n
+          -class BrokerProbe(\n
+          -    exchange: String,\n
+          -) : AutoCloseable {\n
+          -    // Decimals stay BigDecimal so precision loss in the relay would show up here\n
+          -    private val mapper = ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)\n
+          -    private val connection = brokerAdminConnection()\n
+          -    private val channel = connection.createChannel()\n
+          -    private val queue = channel.queueDeclare("", false, true, true, null).queue\n
+          -\n
+          -    init {\n
+          -        channel.queueBind(queue, exchange, "user.#")\n
+          -    }\n
+          -\n
+          -    private val received = mutableListOf<ReceivedMessage>()\n
+          -\n
+          -    /** Collects copies of one event, waiting up to timeoutMs for the first and settleMs for any extras. Other events stay buffered. */\n
+          -    fun receive(\n
+          -        eventId: UUID,\n
+          -        timeoutMs: Long = 10_000,\n
+          -        settleMs: Long = 1_000,\n
+          -    ): List<ReceivedMessage> {\n
+          -        fun copies() = received.filter { it.json["eventId"].asText() == eventId.toString() }\n
+          -        var deadline = System.currentTimeMillis() + timeoutMs\n
+          -        if (copies().isNotEmpty()) deadline = System.currentTimeMillis() + settleMs\n
+          -        while (System.currentTimeMillis() < deadline) {\n
+          -            val got = channel.basicGet(queue, true)\n
+          -            if (got == null) {\n
+          -                Thread.sleep(100)\n
+          -                continue\n
+          -            }\n
+          -            val message =\n
+          -                ReceivedMessage(\n
+      ... (80 more lines that didn't fit)
+  Violations also present in:
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\OutboxBrokerHardeningTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\OutboxEligibilityTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\OutboxHardeningTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\OutboxRelayBrokerTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\OutboxRelayTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\infrastructure\outbox\UserOutboxAtomicityTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\web\api\AuthResourceTest.kt
+      src\test\kotlin\org\rnair\driveplusplus\userservice\web\api\SmallRyeTokenIssuerTest.kt
+  Run 'gradlew.bat spotlessApply' to fix all violations.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+11: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':payment-service:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+12: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':user-service:quarkusDependenciesBuild' (registered by plugin 'io.quarkus').
+> Failed to copy C:\Users\user\.gradle\caches\modules-2\files-2.1\io.opentelemetry\opentelemetry-sdk-common\1.67.0\1698ded941dc41e3b26db47377f40ae528469a52\opentelemetry-sdk-common-1.67.0.jar to D:\Projects\DrivePlusPlus\.worktrees\DPP-86-quarkus-4-trial\user-service\build\quarkus-build\dep\lib\main\io.opentelemetry.opentelemetry-sdk-common-1.67.0.jar
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+13: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':course-service:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+14: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':user-service:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+15: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':appointment-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/appointment-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+16: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-preference-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-preference-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+17: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':notification-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-86-quarkus-4-trial/notification-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+BUILD FAILED in 6m 37s
+145 actionable tasks: 92 executed, 53 up-to-date
+Configuration cache entry stored.
