@@ -22,9 +22,13 @@ const inFeature = [
   { regex: '^@/app(/|$)', message: 'Features may not import from app.' },
 ]
 
+// One `../` step, allowing the `./` segments that resolve to the same file.
+const up = '(\\.\\./(\\./)*)'
+const start = '^(\\./)*'
+
 // A file `depth` folders below the feature may climb `depth` times before it leaves it.
 const leaves = (depth) => ({
-  regex: `^(\\.\\./){${depth + 1},}`,
+  regex: `${start}${up}{${depth + 1},}`,
   message: 'This path leaves the feature.',
 })
 
@@ -37,7 +41,10 @@ const modelOnly = (nesting, extra = '') => {
   }
 }
 
-const apiOnly = { regex: '^((\\.\\./)+ui|@/shared/ui)(/|$)', message: 'api/ may not import ui.' }
+const apiOnly = {
+  regex: `(${start}${up}+ui|^@/shared/ui)(/|$)`,
+  message: 'api/ may not import ui.',
+}
 
 // Files at the feature root, in a layer, and up to two folders inside a layer.
 const featureBlocks = [0, 1, 2, 3].flatMap((depth) => {
@@ -85,7 +92,7 @@ export default defineConfig(
   {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: boundaries({
-      regex: '^(@|(\\.\\./)+)/?(features|app)(/|$)',
+      regex: `(^@/?|${start}${up}+)(features|app)(/|$)`,
       message: 'shared/ may import only shared/.',
     }),
   },

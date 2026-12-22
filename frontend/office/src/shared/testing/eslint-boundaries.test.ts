@@ -40,6 +40,13 @@ describe('import boundaries', () => {
     ['src/features/a/api/nested/x.ts', '../../ui/page'],
     ['src/features/a/model/nested/x.ts', '../../api/queries'],
     ['src/features/a/model/nested/x.ts', 'react'],
+    ['src/features/a/ui/x/y/f.tsx', '../../../../b/api'],
+    ['src/features/a/api/x/y/f.ts', '../../../ui/page'],
+    ['src/features/a/model/x/y/f.ts', 'react'],
+    ['src/features/a/ui/f.tsx', './../../b/api'],
+    ['src/features/a/ui/f.tsx', '.././../b/api'],
+    ['src/features/a/api/f.ts', './../ui/page'],
+    ['src/shared/lib/a.ts', './../../features/a/ui/page'],
     ['src/app/a.tsx', 'react-router-dom'],
     ['src/features/a/ui/a.tsx', 'react-router-dom'],
     ['src/shared/lib/a.ts', 'react-router-dom'],
@@ -63,6 +70,10 @@ describe('import boundaries', () => {
     ['src/features/a/ui/forms/x.tsx', '../../api/queries'],
     ['src/features/a/api/nested/x.ts', '../../model/a'],
     ['src/features/a/model/nested/x.ts', '../rules'],
+    ['src/features/a/ui/x/y/f.tsx', '../../../api/queries'],
+    ['src/features/a/api/x/y/f.ts', '../../../model/a'],
+    ['src/features/a/model/x/y/f.ts', '../../rules'],
+    ['src/features/a/ui/f.tsx', './../api/queries'],
   ])('%s may import %s', async (filePath, specifier) => {
     expect(await restricted(filePath, specifier)).toBe(false)
   })
