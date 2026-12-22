@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.courseservice.web.api
 import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
+import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -67,6 +68,7 @@ class CourseResource(
     }
 
     @GET
+    @Authenticated
     @Path("/{id}")
     @RunOnVirtualThread
     @APIResponses(
@@ -88,6 +90,7 @@ class CourseResource(
     ): CourseResponse = toResponse(getCourseUseCase.execute(CourseId(id)))
 
     @GET
+    @Authenticated
     @RunOnVirtualThread
     fun list(
         @QueryParam("activeOnly") activeOnly: Boolean? = null,
