@@ -65,8 +65,6 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
         if: steps.gate.outputs.should_analyze == 'true'
-        with:
-          cache-provider: basic
       - uses: github/codeql-action/init@v4
         if: steps.gate.outputs.should_analyze == 'true'
         with:
