@@ -1,0 +1,10 @@
+DPP-83 bug reproduction before fix
+Revision: 062c031a4fb676bc781bd30ce788fe45ea05b107 (dirty, fix not yet applied)
+Command: pnpm typecheck (in frontend/)
+Expected before fix: fails because the generated contract requires q, page and size on GET /api/v1/students
+Output:
+$ pnpm --filter office typecheck
+$ bun --bun tsc -b
+src/shared/api/unwrap.test.ts(8,56): error TS2345: Argument of type '{}' is not assignable to parameter of type '{ params: { query: { page: number | null; q: string | null; size: number | null; }; header?: undefined; path?: undefined; cookie?: undefined; }; } & { body?: undefined; } & { baseUrl?: string | undefined; ... 6 more ...; middleware?: Middleware[] | undefined; } & Omit<...> & { ...; }'.
+  Property 'params' is missing in type '{}' but required in type '{ params: { query: { page: number | null; q: string | null; size: number | null; }; header?: undefined; path?: undefined; cookie?: undefined; }; }'.
+error: "tsc.cmd" exited with code 1

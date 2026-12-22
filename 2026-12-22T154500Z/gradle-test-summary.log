@@ -1,0 +1,3 @@
+gradle test results: tests=581 failures=0 errors=0 skipped=0
+StudentResourceTest tests= 19 failures= 0 errors= 0
+has no-query admin search test: True

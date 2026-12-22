@@ -1,0 +1,4 @@
+$ pnpm --filter office lint
+$ bun --bun eslint . && bun --bun prettier --check .
+Checking formatting...
+All matched files use Prettier code style!

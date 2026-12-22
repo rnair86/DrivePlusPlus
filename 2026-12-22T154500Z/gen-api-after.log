@@ -1,0 +1,9 @@
+$ pnpm --filter office gen:api
+$ bun --bun scripts/gen-api.mjs
+appointment-service.json -> appointment.ts
+course-service.json -> course.ts
+notification-preference-service.json -> notification-preference.ts
+notification-service.json -> notification.ts
+payment-service.json -> payment.ts
+test-service.json -> test.ts
+user-service.json -> user.ts

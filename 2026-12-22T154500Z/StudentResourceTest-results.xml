@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-22T15:33:26.683Z" hostname="RNAIR-THREADRIP" time="2.501">
+  <properties/>
+  <testcase name="unauthenticatedRequestsReturn401AndLeaveDataUnchanged()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.098"/>
+  <testcase name="forwardsRegisterRequestFieldsToUseCase()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.799"/>
+  <testcase name="searchesStudentsWithDefaultPageAndSizeWhenNotProvided()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.016"/>
+  <testcase name="minorCanUpdateProfileWhenGuardianContactIsSupplied()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.071"/>
+  <testcase name="throwsWhenGettingNonExistentStudent()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.012"/>
+  <testcase name="registersStudentAndReturnsCreatedStatusWithResponse()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.01"/>
+  <testcase name="returnsStudentProfileWhenGettingById()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.01"/>
+  <testcase name="throwsWhenUpdatingNonExistentStudent()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.016"/>
+  <testcase name="updatesStudentAndReturnsUpdatedResponse()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.01"/>
+  <testcase name="studentReceives403ForDirectoryRegistrationOtherUsersAndBadSubjects()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.192"/>
+  <testcase name="searchesStudentsWithQueryAndPaginationParameters()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.007"/>
+  <testcase name="adminSearchesStudentsWithNoQueryParametersUsingDefaultPageAndSize()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.061"/>
+  <testcase name="studentCanGetAndUpdateOwnEditableProfileWithoutChangingProtectedFields()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.16"/>
+  <testcase name="adminCanRegisterSearchGetAndUpdateAnyStudent()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.466"/>
+  <testcase name="studentCannotUpdateOwnProfileWhenMinorAndGuardianContactMissing()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.062"/>
+  <testcase name="adminCannotUpdateLegacyMinorWithoutGuardianContact()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.07"/>
+  <testcase name="unitOwnershipChecksRejectNonOwnerAndWrongRoleBeforeUseCaseLookup()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.047"/>
+  <testcase name="propagatesDuplicateEmailExceptionWhenRegistering()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.015"/>
+  <testcase name="instructorReceives403ForAllStudentRoutesAndLeavesDataUnchanged()" classname="org.rnair.driveplusplus.userservice.web.api.StudentResourceTest" time="0.345"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

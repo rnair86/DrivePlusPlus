@@ -1,0 +1,27 @@
+PASS optional: user-service /api/v1/students page
+PASS optional: user-service /api/v1/students q
+PASS optional: user-service /api/v1/students size
+PASS optional: user-service /api/v1/instructors page
+PASS optional: user-service /api/v1/instructors size
+PASS optional: course-service /api/v1/courses activeOnly
+PASS optional: course-service /api/v1/courses type
+PASS optional: course-service /api/v1/courses page
+PASS optional: course-service /api/v1/courses size
+PASS optional: course-service /api/v1/batches courseId
+PASS optional: course-service /api/v1/batches instructorId
+PASS optional: course-service /api/v1/batches status
+PASS optional: course-service /api/v1/batches page
+PASS optional: course-service /api/v1/batches size
+PASS optional: appointment-service /api/v1/appointments studentId
+PASS optional: appointment-service /api/v1/appointments instructorId
+PASS optional: appointment-service /api/v1/appointments from
+PASS optional: appointment-service /api/v1/appointments to
+PASS optional: notification-service /api/v1/notifications userId
+PASS optional: notification-service /api/v1/notifications eventType
+PASS optional: notification-service /api/v1/notifications from
+PASS optional: notification-service /api/v1/notifications to
+PASS required: appointment-service /api/v1/availability instructorId
+PASS required: course-service /api/v1/enrollments studentId
+PASS required: payment-service /api/v1/invoices studentId
+PASS required: test-service /api/v1/tests studentId
+SUMMARY optional_checked=22 required_checked=4 failures=0
