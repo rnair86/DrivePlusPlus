@@ -73,6 +73,16 @@ export default defineConfig(
   { files: ['src/features/**/*.{ts,tsx}'], rules: boundaries(...inFeature) },
   ...featureBlocks,
   {
+    // The blocks above stop here, so deeper files are refused rather than left unchecked.
+    files: ['src/features/*/*/*/*/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Program', message: 'Nest at most two folders inside a feature layer.' },
+      ],
+    },
+  },
+  {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: boundaries({
       regex: '^(@|(\\.\\./)+)/?(features|app)(/|$)',

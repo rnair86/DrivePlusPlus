@@ -10,6 +10,15 @@ async function restricted(filePath: string, specifier: string) {
 }
 
 describe('import boundaries', () => {
+  it.each(['ui', 'api', 'model'])('refuses %s files nested three folders deep', async (layer) => {
+    const lint = async (path: string) => {
+      const [result] = await eslint.lintText('export {}\n', { filePath: path })
+      return result.messages.map((message) => message.ruleId)
+    }
+    expect(await lint(`src/features/a/${layer}/x/y/z/f.ts`)).toContain('no-restricted-syntax')
+    expect(await lint(`src/features/a/${layer}/x/y/f.ts`)).toEqual([])
+  })
+
   it.each([
     ['src/features/students/model/a.ts', 'react'],
     ['src/features/students/model/a.ts', '@tanstack/react-query'],
