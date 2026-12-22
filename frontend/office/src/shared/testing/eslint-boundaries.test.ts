@@ -47,6 +47,15 @@ describe('import boundaries', () => {
     ['src/features/a/ui/f.tsx', '.././../b/api'],
     ['src/features/a/api/f.ts', './../ui/page'],
     ['src/shared/lib/a.ts', './../../features/a/ui/page'],
+    ['src/features/a/model/a.ts', './sub/../../api/client'],
+    ['src/features/a/model/a.ts', '././../api/queries'],
+    ['src/features/a/model/nested/x.ts', '.././../ui/page'],
+    ['src/features/a/ui/f.tsx', './sub/../../../b/api'],
+    ['src/features/a/api/f.ts', '../model/../ui/page'],
+    ['src/shared/lib/a.ts', '..//features/a/ui/page'],
+    ['src/shared/lib/a.ts', '@/shared/../features/a/ui/page'],
+    ['src/features/a/ui/f.tsx', '/src/features/b/api'],
+    ['src/features/a/ui/f.tsx', './../api/queries'],
     ['src/app/a.tsx', 'react-router-dom'],
     ['src/features/a/ui/a.tsx', 'react-router-dom'],
     ['src/shared/lib/a.ts', 'react-router-dom'],
@@ -73,7 +82,6 @@ describe('import boundaries', () => {
     ['src/features/a/ui/x/y/f.tsx', '../../../api/queries'],
     ['src/features/a/api/x/y/f.ts', '../../../model/a'],
     ['src/features/a/model/x/y/f.ts', '../../rules'],
-    ['src/features/a/ui/f.tsx', './../api/queries'],
   ])('%s may import %s', async (filePath, specifier) => {
     expect(await restricted(filePath, specifier)).toBe(false)
   })

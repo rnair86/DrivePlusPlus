@@ -4,12 +4,18 @@ import tseslint from 'typescript-eslint'
 
 // Import boundaries from section 4 of docs/system-design/front-end-system-design.md.
 // A later block replaces this rule's options, so every block repeats the router ban.
+// The rules match the import as written, so only one spelling of a path is allowed: no
+// leading `/`, no `//`, no `.` after the start, and no `..` after a folder name.
+const roundabout = {
+  regex: '^/|//|./\\.(/|$)|^\\./\\.\\.(/|$)|(^|/)(?!\\.\\.?/)[^/]+/(.*/)?\\.\\.(/|$)',
+  message: 'Write the shortest path: ./, ../ or @/ followed by folder names.',
+}
 const boundaries = (...patterns) => ({
   'no-restricted-imports': [
     'error',
     {
       paths: [{ name: 'react-router-dom', message: 'Import from react-router.' }],
-      patterns,
+      patterns: [roundabout, ...patterns],
     },
   ],
 })
@@ -22,13 +28,9 @@ const inFeature = [
   { regex: '^@/app(/|$)', message: 'Features may not import from app.' },
 ]
 
-// One `../` step, allowing the `./` segments that resolve to the same file.
-const up = '(\\.\\./(\\./)*)'
-const start = '^(\\./)*'
-
 // A file `depth` folders below the feature may climb `depth` times before it leaves it.
 const leaves = (depth) => ({
-  regex: `${start}${up}{${depth + 1},}`,
+  regex: `^(\\.\\./){${depth + 1},}`,
   message: 'This path leaves the feature.',
 })
 
@@ -41,10 +43,7 @@ const modelOnly = (nesting, extra = '') => {
   }
 }
 
-const apiOnly = {
-  regex: `(${start}${up}+ui|^@/shared/ui)(/|$)`,
-  message: 'api/ may not import ui.',
-}
+const apiOnly = { regex: '^((\\.\\./)+ui|@/shared/ui)(/|$)', message: 'api/ may not import ui.' }
 
 // Files at the feature root, in a layer, and up to two folders inside a layer.
 const featureBlocks = [0, 1, 2, 3].flatMap((depth) => {
@@ -92,7 +91,7 @@ export default defineConfig(
   {
     files: ['src/shared/**/*.{ts,tsx}'],
     rules: boundaries({
-      regex: `(^@/?|${start}${up}+)(features|app)(/|$)`,
+      regex: '^(@|(\\.\\./)+)/?(features|app)(/|$)',
       message: 'shared/ may import only shared/.',
     }),
   },
