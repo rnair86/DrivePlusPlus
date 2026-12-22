@@ -56,6 +56,7 @@ describe('import boundaries', () => {
     ['src/shared/lib/a.ts', '@/shared/../features/a/ui/page'],
     ['src/features/a/ui/f.tsx', '/src/features/b/api'],
     ['src/features/a/ui/f.tsx', './../api/queries'],
+    ['src/features/a/ui/f.tsx', '..//../b/api'],
     ['src/app/a.tsx', 'react-router-dom'],
     ['src/features/a/ui/a.tsx', 'react-router-dom'],
     ['src/shared/lib/a.ts', 'react-router-dom'],
