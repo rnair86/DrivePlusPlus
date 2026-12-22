@@ -1,0 +1,68 @@
+Calculating task graph as no cached configuration is available for tasks: :appointment-service:test --tests *AnonymousReadTest
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :appointment-service:processResources
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :appointment-service:quarkusGenerateAppModel
+> Task :appointment-service:quarkusGenerateTestAppModel
+> Task :appointment-service:quarkusGenerateCodeTests
+> Task :appointment-service:quarkusGenerateCode
+> Task :appointment-service:compileKotlin FROM-CACHE
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes
+> Task :appointment-service:jar
+> Task :appointment-service:compileTestKotlin
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :appointment-service:test
+
+AvailabilityAnonymousReadTest > anonymousReadReturns401WithoutThePathRule() FAILED
+    java.lang.AssertionError at AvailabilityAnonymousReadTest.kt:32
+
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+> Task :appointment-service:test FAILED
+
+2 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':appointment-service:test'.
+> There were failing tests. See the report at: file:///D:/Projects/DrivePlusPlus/.worktrees/DPP-84-quarkus-security-upgrade/appointment-service/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 52s
+24 actionable tasks: 8 executed, 1 from cache, 15 up-to-date
+Configuration cache entry stored.

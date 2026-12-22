@@ -1,0 +1,53 @@
+Calculating task graph as configuration cache cannot be reused because file 'gradle\libs.versions.toml' has changed.
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :user-service:processResources UP-TO-DATE
+> Task :user-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :user-service:processTestResources UP-TO-DATE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :user-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :dpp-commons:compileKotlin FROM-CACHE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :dpp-outbox:compileKotlin FROM-CACHE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :user-service:quarkusGenerateAppModel
+> Task :user-service:quarkusGenerateTestAppModel
+> Task :user-service:quarkusGenerateCode
+> Task :user-service:quarkusGenerateCodeTests
+> Task :user-service:compileKotlin FROM-CACHE
+> Task :user-service:compileJava NO-SOURCE
+> Task :user-service:classes UP-TO-DATE
+> Task :user-service:jar UP-TO-DATE
+> Task :user-service:compileTestKotlin FROM-CACHE
+> Task :user-service:compileTestJava NO-SOURCE
+> Task :user-service:testClasses UP-TO-DATE
+> Task :user-service:test
+
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+An unexpected connection driver error occurred (Exception message: Socket closed)
+Outbox event 7171a6b9-4b73-4625-b458-5378a0f63c09 (user.status.changed) not confirmed: TimeoutException
+An unexpected connection driver error occurred (Exception message: Socket closed)
+Outbox event 01c81913-eada-495a-9b54-190506cb04f9 (user.status.changed) not confirmed: TimeoutException
+
+BUILD SUCCESSFUL in 1m 32s
+25 actionable tasks: 5 executed, 4 from cache, 16 up-to-date
+Configuration cache entry stored.

@@ -1,0 +1,173 @@
+Calculating task graph as no cached configuration is available for tasks: :course-service:spotlessCheck :appointment-service:spotlessCheck :course-service:test :appointment-service:test quarkusBuild
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :notification-preference-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-outbox:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payment-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dpp-commons:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :course-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :test-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :user-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :notification-service:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :appointment-service:processTestResources NO-SOURCE
+> Task :appointment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :user-service:processResources UP-TO-DATE
+> Task :dpp-outbox:processResources UP-TO-DATE
+> Task :course-service:processResources UP-TO-DATE
+> Task :appointment-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :dpp-commons:processResources UP-TO-DATE
+> Task :course-service:spotlessKotlinGradle UP-TO-DATE
+> Task :appointment-service:processResources UP-TO-DATE
+> Task :appointment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :course-service:compileQuarkus-test-generated-sourcesKotlin NO-SOURCE
+> Task :course-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :appointment-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :course-service:compileQuarkusTestGeneratedSourcesJava NO-SOURCE
+> Task :notification-preference-service:processResources UP-TO-DATE
+> Task :test-service:processResources UP-TO-DATE
+> Task :notification-service:processResources UP-TO-DATE
+> Task :payment-service:processResources UP-TO-DATE
+> Task :course-service:processTestResources
+> Task :dpp-commons:compileKotlin UP-TO-DATE
+> Task :dpp-commons:compileJava NO-SOURCE
+> Task :dpp-commons:classes UP-TO-DATE
+> Task :dpp-commons:jar UP-TO-DATE
+> Task :notification-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :notification-service:quarkusGenerateCode UP-TO-DATE
+> Task :dpp-outbox:compileKotlin UP-TO-DATE
+> Task :dpp-outbox:compileJava NO-SOURCE
+> Task :dpp-outbox:classes UP-TO-DATE
+> Task :dpp-outbox:jar UP-TO-DATE
+> Task :course-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :user-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :test-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :payment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateAppModel UP-TO-DATE
+> Task :appointment-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateTestAppModel UP-TO-DATE
+> Task :course-service:quarkusGenerateCode UP-TO-DATE
+> Task :user-service:quarkusGenerateCode UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCode UP-TO-DATE
+> Task :test-service:quarkusGenerateCode UP-TO-DATE
+> Task :notification-preference-service:quarkusGenerateCode UP-TO-DATE
+> Task :course-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :payment-service:quarkusGenerateCode UP-TO-DATE
+> Task :appointment-service:quarkusGenerateCodeTests UP-TO-DATE
+> Task :course-service:compileKotlin UP-TO-DATE
+> Task :course-service:compileJava NO-SOURCE
+> Task :course-service:classes UP-TO-DATE
+> Task :course-service:jar UP-TO-DATE
+> Task :appointment-service:spotlessKotlin
+> Task :appointment-service:compileKotlin UP-TO-DATE
+> Task :user-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:compileJava NO-SOURCE
+> Task :appointment-service:classes UP-TO-DATE
+> Task :user-service:compileJava NO-SOURCE
+> Task :user-service:classes UP-TO-DATE
+> Task :course-service:quarkusBuildAppModel UP-TO-DATE
+> Task :appointment-service:jar UP-TO-DATE
+> Task :appointment-service:spotlessKotlinCheck
+> Task :appointment-service:spotlessCheck
+> Task :user-service:jar UP-TO-DATE
+> Task :notification-service:compileKotlin UP-TO-DATE
+> Task :appointment-service:quarkusBuildAppModel UP-TO-DATE
+> Task :user-service:quarkusBuildAppModel UP-TO-DATE
+> Task :course-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :notification-service:compileJava NO-SOURCE
+> Task :notification-service:classes UP-TO-DATE
+> Task :appointment-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :user-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :notification-service:jar UP-TO-DATE
+> Task :course-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :notification-service:quarkusBuildAppModel UP-TO-DATE
+> Task :appointment-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :course-service:quarkusBuild UP-TO-DATE
+> Task :notification-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :notification-preference-service:compileKotlin UP-TO-DATE
+> Task :test-service:compileKotlin UP-TO-DATE
+> Task :notification-preference-service:compileJava NO-SOURCE
+> Task :notification-preference-service:classes UP-TO-DATE
+> Task :payment-service:compileKotlin UP-TO-DATE
+> Task :test-service:compileJava NO-SOURCE
+> Task :test-service:classes UP-TO-DATE
+> Task :notification-preference-service:jar UP-TO-DATE
+> Task :payment-service:compileJava NO-SOURCE
+> Task :payment-service:classes UP-TO-DATE
+> Task :appointment-service:quarkusBuild UP-TO-DATE
+> Task :test-service:jar UP-TO-DATE
+> Task :payment-service:jar UP-TO-DATE
+> Task :notification-preference-service:quarkusBuildAppModel UP-TO-DATE
+> Task :test-service:quarkusBuildAppModel UP-TO-DATE
+> Task :payment-service:quarkusBuildAppModel UP-TO-DATE
+> Task :notification-preference-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :test-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :user-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :payment-service:quarkusAppPartsBuild UP-TO-DATE
+> Task :course-service:compileTestKotlin UP-TO-DATE
+> Task :course-service:compileTestJava NO-SOURCE
+> Task :course-service:testClasses
+> Task :appointment-service:compileTestKotlin UP-TO-DATE
+> Task :notification-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :appointment-service:compileTestJava NO-SOURCE
+> Task :appointment-service:testClasses UP-TO-DATE
+> Task :course-service:spotlessKotlin
+> Task :course-service:spotlessKotlinCheck
+> Task :course-service:spotlessCheck
+> Task :notification-preference-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :test-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :payment-service:quarkusDependenciesBuild UP-TO-DATE
+> Task :user-service:quarkusBuild UP-TO-DATE
+> Task :notification-service:quarkusBuild UP-TO-DATE
+> Task :test-service:quarkusBuild UP-TO-DATE
+> Task :notification-preference-service:quarkusBuild UP-TO-DATE
+> Task :payment-service:quarkusBuild UP-TO-DATE
+> Task :course-service:test
+> Task :appointment-service:test
+
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Outbox event 296db9a8-0ec5-4295-ae67-426829579937 (appointment.created) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+Outbox event a493357a-d309-46d8-9df6-57613e7c7ef8 (appointment.reminder.due) not confirmed: ConnectException
+Outbox event 09690a20-2b86-4dc2-a022-36a0f635538a (class.batch.created) not confirmed: ConnectException
+This Gauge has been already registered (MeterId{name='worker.pool.queue.size', tags=[tag(pool.name=vert.x-worker-thread),tag(pool.type=worker)]}), the registration will be ignored. Note that subsequent logs will be logged at debug level.
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(69c768a9-1577-4bb0-8be0-325aac516707, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(69c768a9-1577-4bb0-8be0-325aac516707, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(80368149-5518-405c-92eb-cc14ef6c7786, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(80368149-5518-405c-92eb-cc14ef6c7786, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23P01
+ERROR: conflicting key value violates exclusion constraint "appointments_no_instructor_overlap"
+  Detail: Key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(a84fb5f5-969e-4381-a508-62badba3fcd8, ["2026-11-02 09:30:00-05","2026-11-02 10:30:00-05")) conflicts with existing key (instructor_id, tstzrange(start_at, end_at, '[)'::text))=(a84fb5f5-969e-4381-a508-62badba3fcd8, ["2026-11-02 09:00:00-05","2026-11-02 10:00:00-05")).
+HHH000247: ErrorCode: 0, SQLState: 23514
+ERROR: new row for relation "appointments" violates check constraint "appointments_valid_interval"
+  Detail: Failing row contains (521cfc6c-eaab-445c-8978-c216a17168af, a983669b-a817-45d8-aa9e-4912ebf5e0d6, c79c4702-653b-4e0b-8fe7-05e143ab2047, null, 2026-11-02 10:00:00-05, 2026-11-02 09:00:00-05, null, CONFIRMED, null, null, null).
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+DB: extension "btree_gist" already exists, skipping (SQL State: 42710 - Error Code: 0)
+OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+
+BUILD SUCCESSFUL in 1m 26s
+95 actionable tasks: 7 executed, 88 up-to-date
+Configuration cache entry stored.
