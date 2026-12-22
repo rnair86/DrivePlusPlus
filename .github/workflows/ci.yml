@@ -297,11 +297,9 @@ jobs:
             $COMPOSE exec -T rabbitmq rabbitmq-diagnostics -q check_running > /dev/null 2>&1 || return 1
             exchanges=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_exchanges -p / name 2> /dev/null) || return 1
             echo "$exchanges" | grep -qx 'dpp.events' || return 1
-            users=$($COMPOSE exec -T rabbitmq rabbitmq-diagnostics -q list_users 2> /dev/null) || return 1
+            users=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_users 2> /dev/null) || return 1
             perms=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_permissions -p / 2> /dev/null) || return 1
             for u in admin_user application_user appointment_user course_user test_user payment_user notification_user preferences_user; do
-              echo "$users" | grep -q "^${u}[[:space:]]" || return 1
-              echo "$perms" | grep -q "^${u}[[:space:]]" || return 1
               echo "$users" | grep -q "^${u}[[:space:]]" || return 1
               echo "$perms" | grep -q "^${u}[[:space:]]" || return 1
             done
