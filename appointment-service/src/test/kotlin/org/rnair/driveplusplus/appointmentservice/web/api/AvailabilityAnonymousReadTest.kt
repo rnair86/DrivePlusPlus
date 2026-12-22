@@ -12,12 +12,12 @@ import java.time.Duration
 import java.util.UUID
 
 // Opens the /api/* path rule to show the read stays closed if that layer is bypassed.
-class OpenApiPathProfile : QuarkusTestProfile {
+class PermitApiPathProfile : QuarkusTestProfile {
     override fun getConfigOverrides() = mapOf("quarkus.http.auth.permission.api.policy" to "permit")
 }
 
 @QuarkusTest
-@TestProfile(OpenApiPathProfile::class)
+@TestProfile(PermitApiPathProfile::class)
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
 @QuarkusTestResource(value = AppointmentDisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class AvailabilityAnonymousReadTest {

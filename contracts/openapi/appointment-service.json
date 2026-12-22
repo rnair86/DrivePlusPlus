@@ -520,19 +520,10 @@
                 }
               }
             }
-          },
-          "401" : {
-            "description" : "Not Authorized"
-          },
-          "403" : {
-            "description" : "Not Allowed"
           }
         },
         "summary" : "List",
-        "tags" : [ "Availability Resource" ],
-        "security" : [ {
-          "SecurityScheme" : [ ]
-        } ]
+        "tags" : [ "Availability Resource" ]
       },
       "post" : {
         "requestBody" : {
