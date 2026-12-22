@@ -1,6 +1,8 @@
 package org.rnair.driveplusplus.userservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import com.rnair.drivingplusplus.commons.paging.PageRequest
+import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -12,8 +14,13 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
@@ -39,6 +46,25 @@ class InstructorResource(
     @RolesAllowed("ADMIN")
     @Transactional
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Instructor registered",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = InstructorResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Email already registered",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Validation failed",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun register(request: RegisterInstructorRequest): Response {
         val p =
             registerInstructor.execute(
@@ -61,6 +87,20 @@ class InstructorResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN", "INSTRUCTOR")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Instructor found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = InstructorResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Instructor not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun get(
         @PathParam("id") id: UUID,
     ): InstructorResponse {
@@ -74,13 +114,30 @@ class InstructorResource(
     fun list(
         @QueryParam("page") page: Int?,
         @QueryParam("size") size: Int?,
-    ) = listInstructorsUseCase.execute(PageRequest(page ?: 0, size ?: 20))
+    ): PageResult<InstructorResponse> {
+        val result = listInstructorsUseCase.execute(PageRequest(page ?: 0, size ?: 20))
+        return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
+    }
 
     @PUT
     @Path("/{id}")
     @RolesAllowed("ADMIN", "INSTRUCTOR")
     @Transactional
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Instructor updated",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = InstructorResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Instructor not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun update(
         @PathParam("id") id: UUID,
         request: UpdateInstructorProfileRequest,

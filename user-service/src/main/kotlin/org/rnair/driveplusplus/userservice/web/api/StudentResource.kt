@@ -1,6 +1,8 @@
 package org.rnair.driveplusplus.userservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import com.rnair.drivingplusplus.commons.paging.PageRequest
+import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -11,8 +13,13 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.userservice.application.usecase.GetStudentUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
@@ -37,6 +44,25 @@ class StudentResource(
     @POST
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Student registered",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = StudentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Email already registered",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Validation failed",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun register(request: RegisterStudentRequest): Response {
         val p =
             registerStudent.execute(
@@ -57,6 +83,20 @@ class StudentResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Student found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = StudentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Student not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun get(
         @PathParam("id") id: UUID,
     ): StudentResponse {
@@ -71,12 +111,34 @@ class StudentResource(
         @QueryParam("q") q: String?,
         @QueryParam("page") page: Int?,
         @QueryParam("size") size: Int?,
-    ) = searchStudentsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20))
+    ): PageResult<StudentResponse> {
+        val result = searchStudentsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20))
+        return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
+    }
 
     @PUT
     @Path("/{id}")
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Student updated",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = StudentResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Student not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Validation failed",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun update(
         @PathParam("id") id: UUID,
         request: UpdateStudentProfileRequest,

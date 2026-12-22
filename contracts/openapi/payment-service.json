@@ -35,6 +35,18 @@
           }
         }
       },
+      "FieldError" : {
+        "required" : [ "field", "message" ],
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
       "Instant" : {
         "format" : "date-time",
         "type" : "string",
@@ -77,6 +89,57 @@
         "format" : "date",
         "type" : "string",
         "example" : "2022-03-10"
+      },
+      "PaymentResponse" : {
+        "required" : [ "id", "invoiceId", "amount", "paidAt", "method" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "invoiceId" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "paidAt" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "method" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ProblemDetail" : {
+        "required" : [ "type", "title", "status", "errors" ],
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "detail" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "instance" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            }
+          }
+        }
       },
       "RecordPaymentRequest" : {
         "required" : [ "amount", "method" ],
@@ -150,11 +213,33 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "201" : {
+            "description" : "Invoice created",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Invoice already exists for enrollment",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Invalid monetary amount",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
@@ -186,11 +271,26 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "204" : {
+            "description" : "Invoice cancelled"
+          },
+          "404" : {
+            "description" : "Invoice not found",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Invoice already paid, already cancelled, or has recorded payments",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },
@@ -229,11 +329,43 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK",
+          "201" : {
+            "description" : "Payment recorded",
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaymentResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Invoice not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Invoice is cancelled or already paid",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Overpayment or invalid monetary amount",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
               }
             }
           },

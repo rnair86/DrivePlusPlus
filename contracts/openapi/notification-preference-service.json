@@ -14,6 +14,18 @@
       }
     },
     "schemas" : {
+      "FieldError" : {
+        "required" : [ "field", "message" ],
+        "type" : "object",
+        "properties" : {
+          "field" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        }
+      },
       "LocalTime" : {
         "format" : "local-time",
         "type" : "string",
@@ -58,6 +70,36 @@
               "$ref" : "#/components/schemas/LocalTime"
             } ],
             "nullable" : true
+          }
+        }
+      },
+      "ProblemDetail" : {
+        "required" : [ "type", "title", "status", "errors" ],
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "detail" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "instance" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldError"
+            }
           }
         }
       },

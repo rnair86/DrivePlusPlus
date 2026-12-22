@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.testservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -11,8 +12,13 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.testservice.application.usecase.CancelTest
 import org.rnair.driveplusplus.testservice.application.usecase.GetTestScheduleUseCase
 import org.rnair.driveplusplus.testservice.application.usecase.ListTestsForStudentUseCase
@@ -44,6 +50,15 @@ class TestResource(
     @POST
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Test scheduled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = TestScheduleResponse::class))],
+            ),
+        ],
+    )
     fun schedule(request: ScheduleTestRequest): Response {
         requireAdmin()
         val test =
@@ -71,6 +86,25 @@ class TestResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Test rescheduled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = TestScheduleResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Test schedule not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Test already completed",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun reschedule(
         @PathParam("id") id: UUID,
         request: RescheduleTestRequest,
@@ -83,6 +117,21 @@ class TestResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Test cancelled"),
+            APIResponse(
+                responseCode = "404",
+                description = "Test schedule not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Test already completed or cancelled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun cancel(
         @PathParam("id") id: UUID,
     ): Response {
@@ -95,6 +144,21 @@ class TestResource(
     @Path("/{id}/result")
     @RolesAllowed("ADMIN", "INSTRUCTOR")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Test result recorded"),
+            APIResponse(
+                responseCode = "404",
+                description = "Test schedule not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Result must be PASS or FAIL",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun recordResult(
         @PathParam("id") id: UUID,
         request: RecordTestResultRequest,

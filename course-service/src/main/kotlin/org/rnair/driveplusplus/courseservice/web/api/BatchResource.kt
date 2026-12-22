@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.courseservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.security.identity.SecurityIdentity
@@ -13,7 +14,12 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
@@ -46,6 +52,20 @@ class BatchResource(
     @POST
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Batch created",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = BatchResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Course not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun create(request: CreateBatchRequest): Response {
         requireAdmin()
         val batch =
@@ -89,6 +109,25 @@ class BatchResource(
     @Path("/{id}/sessions")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Session scheduled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = SessionResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Batch not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Session date outside batch range or invalid time interval",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun schedule(
         @PathParam("id") id: UUID,
         request: ScheduleSessionRequest,
@@ -109,6 +148,30 @@ class BatchResource(
     @Path("/{id}/sessions/{sessionId}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Session rescheduled",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = SessionResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Session or batch not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Session is not planned",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Session date outside batch range or invalid time interval",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun reschedule(
         @PathParam("id") id: UUID,
         @PathParam("sessionId") sessionId: UUID,
@@ -130,6 +193,21 @@ class BatchResource(
     @Path("/{id}/sessions/{sessionId}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "204", description = "Session cancelled"),
+            APIResponse(
+                responseCode = "404",
+                description = "Session or batch not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "409",
+                description = "Session is not planned",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun cancel(
         @PathParam("id") id: UUID,
         @PathParam("sessionId") sessionId: UUID,

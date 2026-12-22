@@ -35,6 +35,7 @@ import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterStudentRequest
+import org.rnair.driveplusplus.userservice.web.dtos.StudentResponse
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateStudentProfileRequest
 import java.security.Principal
 import java.time.LocalDate
@@ -225,12 +226,22 @@ class StudentResourceTest {
         val getUseCase = mockk<GetStudentUseCase>()
         val searchUseCase = mockk<SearchStudentsUseCase>()
         val updateUseCase = mockk<UpdateStudentProfile>()
+        val profile =
+            StudentProfile(
+                userId = UserId(UUID.fromString("00000000-0000-0000-0000-000000004005")),
+                firstName = "Casey",
+                lastName = "Reed",
+                phone = "555-4005",
+                dateOfBirth = LocalDate.now().minusYears(19),
+                guardianContact = null,
+                licenseStage = LicenseStage.PROVISIONAL,
+            )
         val expectedResult =
             PageResult<StudentProfile>(
-                items = emptyList(),
+                items = listOf(profile),
                 page = 1,
                 size = 10,
-                totalElements = 0,
+                totalElements = 1,
             )
 
         every { searchUseCase.execute("casey", PageRequest(1, 10)) } returns expectedResult
@@ -239,7 +250,15 @@ class StudentResourceTest {
 
         val result = resource.search("casey", 1, 10)
 
-        assertEquals(expectedResult, result)
+        assertEquals(1, result.page)
+        assertEquals(10, result.size)
+        assertEquals(1, result.totalElements)
+        assertEquals(1, result.items.size)
+        val item = result.items.single()
+        assertEquals(profile.userId.value, item.userId)
+        assertEquals(profile.firstName, item.firstName)
+        assertEquals(profile.lastName, item.lastName)
+        assertEquals("PROVISIONAL", item.licenseStage)
         verify(exactly = 1) { searchUseCase.execute("casey", PageRequest(1, 10)) }
     }
 
@@ -263,7 +282,7 @@ class StudentResourceTest {
 
         val result = resource.search(null, null, null)
 
-        assertEquals(expectedResult, result)
+        assertEquals(PageResult(emptyList<StudentResponse>(), 0, 20, 0), result)
         verify(exactly = 1) { searchUseCase.execute(null, PageRequest(0, 20)) }
     }
 
@@ -455,6 +474,10 @@ class StudentResourceTest {
             .then()
             .statusCode(200)
             .body("items.firstName", hasItem("Search$uniqueTag"))
+            .body("items[0].userId", equalTo(createdId.toString()))
+            .body("items[0].licenseStage", equalTo("LEARNER"))
+            .body("page", equalTo(0))
+            .body("totalElements", equalTo(1))
 
         given()
             .auth()

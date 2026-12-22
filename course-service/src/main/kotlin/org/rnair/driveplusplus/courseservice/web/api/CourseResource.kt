@@ -1,5 +1,6 @@
 package org.rnair.driveplusplus.courseservice.web.api
 
+import com.rnair.drivingplusplus.commons.error.ProblemDetail
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.security.identity.SecurityIdentity
@@ -12,7 +13,12 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import org.eclipse.microprofile.openapi.annotations.media.Content
+import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourse
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourseCommand
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
@@ -36,6 +42,15 @@ class CourseResource(
     @POST
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "201",
+                description = "Course created",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
+            ),
+        ],
+    )
     fun create(request: CreateCourseRequest): Response {
         requireAdmin()
         val course =
@@ -54,6 +69,20 @@ class CourseResource(
     @GET
     @Path("/{id}")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Course found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Course not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun get(
         @PathParam("id") id: UUID,
     ): CourseResponse = toResponse(getCourseUseCase.execute(CourseId(id)))
@@ -74,6 +103,20 @@ class CourseResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN")
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Course updated",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Course not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun update(
         @PathParam("id") id: UUID,
         request: CreateCourseRequest,
