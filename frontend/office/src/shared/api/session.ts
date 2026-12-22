@@ -37,7 +37,7 @@ const locked = async <T>(run: () => Promise<T>): Promise<T> =>
 function fromToken(token: string, email?: string): AuthSession {
   const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
   const { sub, groups } = JSON.parse(atob(payload)) as { sub: string; groups: string[] }
-  return { token, userId: sub, role: groups[0], email }
+  return { token, userId: sub, role: groups.includes('ADMIN') ? 'ADMIN' : groups[0], email }
 }
 
 async function endSession() {

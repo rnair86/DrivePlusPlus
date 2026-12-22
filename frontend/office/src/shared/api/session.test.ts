@@ -57,6 +57,16 @@ describe('login', () => {
     await vi.waitFor(() => expect(messages).toEqual([{ type: 'signed-in', userId: 'u1' }]))
   })
 
+  it('admits an account that lists ADMIN after another group', async () => {
+    const claims = btoa(JSON.stringify({ sub: 'u1', groups: ['INSTRUCTOR', 'ADMIN'] }))
+    serveAuth('login', signedIn(`header.${claims}.sig`))
+    const { session } = await openTab()
+
+    await session.login('a@school.test', 'x')
+
+    expect(session.current()?.role).toBe('ADMIN')
+  })
+
   it('empties the cache filled before the sign-in', async () => {
     serveAuth('login', signedIn(token('u1')))
     const { session, queryClient } = await openTab()

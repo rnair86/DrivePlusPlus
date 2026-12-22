@@ -20,7 +20,7 @@ function failureMessage(error: unknown) {
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="flex items-center gap-1.5 text-xs text-error-text">
+    <p id={id} className="flex items-center gap-2 text-xs text-error-text">
       <CircleAlert aria-hidden className="size-4 shrink-0" />
       {message}
     </p>
