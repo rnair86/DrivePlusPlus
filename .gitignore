@@ -41,3 +41,7 @@ local/.env
 
 # IntelliJ module files, regenerated from Gradle
 *.iml
+
+# Local secrets and private working notes
+.env
+plans/
