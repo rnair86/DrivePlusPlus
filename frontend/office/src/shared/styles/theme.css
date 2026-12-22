@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is([data-mode="dark"] *));
+
+/* Tokens from docs/design/DESIGN.md */
+@theme static {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-background: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef1f3;
+  --color-surface-overlay: #ffffff;
+  --color-text: #17202a;
+  --color-text-muted: #4a5563;
+  --color-border: #d5dae0;
+  --color-border-strong: #737e8c;
+  --color-primary: #0f6466;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #0b5052;
+  --color-primary-subtle: #ddefef;
+  --color-on-primary-subtle: #073b3c;
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-success-bg: #e7f5ec;
+  --color-success-text: #17663a;
+  --color-warning-bg: #fff4db;
+  --color-warning-text: #855000;
+  --color-error-bg: #fde8e7;
+  --color-error-text: #a8201a;
+  --color-info-bg: #e6effb;
+  --color-info-text: #1d4e89;
+  --color-neutral-bg: #eef1f3;
+  --color-neutral-text: #4a5563;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+}
+
+/* shadcn names point at the design tokens */
+@theme inline {
+  --color-foreground: var(--color-text);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-text);
+  --color-popover: var(--color-surface-overlay);
+  --color-popover-foreground: var(--color-text);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-surface);
+  --color-secondary-foreground: var(--color-text);
+  --color-muted: var(--color-surface-muted);
+  --color-muted-foreground: var(--color-text-muted);
+  --color-accent: var(--color-surface-muted);
+  --color-accent-foreground: var(--color-text);
+  --color-destructive: var(--color-danger);
+  --color-input: var(--color-border-strong);
+  --color-ring: var(--color-primary);
+  --color-sidebar: var(--color-surface);
+  --color-sidebar-accent: var(--color-primary-subtle);
+  --color-sidebar-accent-foreground: var(--color-on-primary-subtle);
+}
+
+/* Not --spacing-*: Tailwind would resolve max-w-md and w-sm to these values. */
+:root {
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 48px;
+
+  --control-height: 32px;
+  --row-height: 40px;
+  --card-padding: 16px;
+
+  color-scheme: light;
+}
+
+[data-density='comfortable'] {
+  --control-height: 44px;
+  --row-height: 56px;
+  --card-padding: 20px;
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+
+  --color-background: #111417;
+  --color-surface: #191d22;
+  --color-surface-muted: #22272e;
+  --color-surface-overlay: #262c34;
+  --color-text: #e6e9ed;
+  --color-text-muted: #a9b2bd;
+  --color-border: #323942;
+  --color-border-strong: #707b88;
+  --color-primary: #6cc7c8;
+  --color-on-primary: #06302f;
+  --color-primary-hover: #8ad6d7;
+  --color-primary-subtle: #163b3c;
+  --color-on-primary-subtle: #bdebec;
+  --color-danger: #ffb1aa;
+  --color-on-danger: #4a0b08;
+  --color-success-bg: #12301f;
+  --color-success-text: #8fdcaa;
+  --color-warning-bg: #35280b;
+  --color-warning-text: #f5c76b;
+  --color-error-bg: #3a1614;
+  --color-error-text: #ffb1aa;
+  --color-info-bg: #14263d;
+  --color-info-text: #a5c8f5;
+  --color-neutral-bg: #262c34;
+  --color-neutral-text: #b6bec8;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  [data-density='comfortable'] body {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

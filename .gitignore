@@ -45,3 +45,8 @@ local/.env
 # Local secrets and private working notes
 .env
 plans/
+
+# Front end
+node_modules/
+frontend/*/dist/
+*.tsbuildinfo

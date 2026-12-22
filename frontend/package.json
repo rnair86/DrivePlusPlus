@@ -1,0 +1,16 @@
+{
+  "name": "dpp-frontend",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "dev": "pnpm --filter office dev",
+    "build": "pnpm --filter office build",
+    "typecheck": "pnpm --filter office typecheck",
+    "lint": "pnpm --filter office lint",
+    "test": "pnpm --filter office test",
+    "gen:api": "pnpm --filter office gen:api"
+  }
+}

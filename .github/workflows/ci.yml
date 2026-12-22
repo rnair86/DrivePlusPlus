@@ -23,6 +23,7 @@ jobs:
       services: ${{ steps.filter.outputs.services }}
       has_build_changes: ${{ steps.filter.outputs.has_build_changes }}
       infra_changed: ${{ steps.filter.outputs.infra_changed }}
+      frontend_changed: ${{ steps.filter.outputs.frontend_changed }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,12 +39,14 @@ jobs:
           run_all=false
           has_build_changes=false
           infra_changed=false
+          frontend_changed=false
           services=""
 
           if [ "$EVENT_NAME" != "pull_request" ]; then
             run_all=true
             has_build_changes=true
             infra_changed=true
+            frontend_changed=true
           else
             git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
             echo "Changed files:"
@@ -56,6 +59,9 @@ jobs:
             }
             while IFS= read -r -d '' f; do
               printf '  %q\n' "$f"
+              case "$f" in
+                frontend/* | contracts/openapi/* | .github/workflows/ci.yml) frontend_changed=true ;;
+              esac
               case "$f" in
                 *.md) continue ;;
                 local/docker-compose.infrastructure.yml | local/db-bootstrap/* | local/rabbitmq/*)
@@ -116,6 +122,7 @@ jobs:
             echo "run_all=$run_all"
             echo "has_build_changes=$has_build_changes"
             echo "infra_changed=$infra_changed"
+            echo "frontend_changed=$frontend_changed"
             echo "services=$services"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -170,6 +177,64 @@ jobs:
             exit 1
           fi
           git diff --exit-code contracts/openapi
+
+  frontend:
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Report skip
+        if: needs.changes.outputs.frontend_changed != 'true'
+        run: echo "No frontend or contract changes; skipping the frontend gates."
+      - uses: actions/checkout@v7
+        if: needs.changes.outputs.frontend_changed == 'true'
+      - uses: pnpm/action-setup@v6
+        if: needs.changes.outputs.frontend_changed == 'true'
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        if: needs.changes.outputs.frontend_changed == 'true'
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - uses: oven-sh/setup-bun@v2
+        if: needs.changes.outputs.frontend_changed == 'true'
+        with:
+          bun-version: '1.4.5'
+      - name: Install
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Check generated API types are current
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm gen:api
+          if [ -n "$(git status --porcelain office/src/shared/api/generated)" ]; then
+            echo "Generated API types differ from the contracts. Run 'pnpm gen:api' and commit." >&2
+            git status --porcelain office/src/shared/api/generated
+            git diff office/src/shared/api/generated
+            exit 1
+          fi
+      - name: Lint
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        run: pnpm lint
+      - name: Typecheck
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        run: pnpm typecheck
+      - name: Test
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        run: pnpm test
+      - name: Build
+        if: needs.changes.outputs.frontend_changed == 'true'
+        working-directory: frontend
+        run: pnpm build
 
   test:
     needs: [changes, build]
