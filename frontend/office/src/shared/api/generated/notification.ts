@@ -11,11 +11,11 @@ export interface paths {
         /** History */
         get: {
             parameters: {
-                query: {
-                    eventType: components["schemas"]["NotificationEventType"] | null;
-                    from: components["schemas"]["Instant"] | null;
-                    to: components["schemas"]["Instant"] | null;
-                    userId: components["schemas"]["UUID"] | null;
+                query?: {
+                    eventType?: components["schemas"]["NotificationEventType"] | null;
+                    from?: components["schemas"]["Instant"] | null;
+                    to?: components["schemas"]["Instant"] | null;
+                    userId?: components["schemas"]["UUID"] | null;
                 };
                 header?: never;
                 path?: never;

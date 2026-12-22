@@ -11,12 +11,12 @@ export interface paths {
         /** List */
         get: {
             parameters: {
-                query: {
-                    courseId: components["schemas"]["UUID"] | null;
-                    instructorId: components["schemas"]["UUID"] | null;
-                    page: number | null;
-                    size: number | null;
-                    status: components["schemas"]["BatchStatus"] | null;
+                query?: {
+                    courseId?: components["schemas"]["UUID"] | null;
+                    instructorId?: components["schemas"]["UUID"] | null;
+                    page?: number | null;
+                    size?: number | null;
+                    status?: components["schemas"]["BatchStatus"] | null;
                 };
                 header?: never;
                 path?: never;
@@ -354,11 +354,11 @@ export interface paths {
         /** List */
         get: {
             parameters: {
-                query: {
-                    activeOnly: boolean | null;
-                    page: number | null;
-                    size: number | null;
-                    type: components["schemas"]["CourseType"] | null;
+                query?: {
+                    activeOnly?: boolean | null;
+                    page?: number | null;
+                    size?: number | null;
+                    type?: components["schemas"]["CourseType"] | null;
                 };
                 header?: never;
                 path?: never;

@@ -347,8 +347,7 @@
               "$ref" : "#/components/schemas/UUID"
             } ],
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "instructorId",
           "in" : "query",
@@ -357,8 +356,7 @@
               "$ref" : "#/components/schemas/UUID"
             } ],
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "page",
           "in" : "query",
@@ -366,8 +364,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "size",
           "in" : "query",
@@ -375,8 +372,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "status",
           "in" : "query",
@@ -385,8 +381,7 @@
               "$ref" : "#/components/schemas/BatchStatus"
             } ],
             "nullable" : true
-          },
-          "required" : true
+          }
         } ],
         "responses" : {
           "200" : {
@@ -693,8 +688,7 @@
           "schema" : {
             "type" : "boolean",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "page",
           "in" : "query",
@@ -702,8 +696,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "size",
           "in" : "query",
@@ -711,8 +704,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "type",
           "in" : "query",
@@ -721,8 +713,7 @@
               "$ref" : "#/components/schemas/CourseType"
             } ],
             "nullable" : true
-          },
-          "required" : true
+          }
         } ],
         "responses" : {
           "200" : {

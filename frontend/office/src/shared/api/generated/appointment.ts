@@ -11,11 +11,11 @@ export interface paths {
         /** List */
         get: {
             parameters: {
-                query: {
-                    from: components["schemas"]["Instant"] | null;
-                    instructorId: components["schemas"]["UUID"] | null;
-                    studentId: components["schemas"]["UUID"] | null;
-                    to: components["schemas"]["Instant"] | null;
+                query?: {
+                    from?: components["schemas"]["Instant"] | null;
+                    instructorId?: components["schemas"]["UUID"] | null;
+                    studentId?: components["schemas"]["UUID"] | null;
+                    to?: components["schemas"]["Instant"] | null;
                 };
                 header?: never;
                 path?: never;

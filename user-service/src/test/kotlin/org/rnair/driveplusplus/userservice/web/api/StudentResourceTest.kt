@@ -439,6 +439,22 @@ class StudentResourceTest {
     }
 
     @Test
+    fun adminSearchesStudentsWithNoQueryParametersUsingDefaultPageAndSize() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(200)
+            .body("page", equalTo(0))
+            .body("size", equalTo(20))
+    }
+
+    @Test
     fun adminCanRegisterSearchGetAndUpdateAnyStudent() {
         val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
         val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)

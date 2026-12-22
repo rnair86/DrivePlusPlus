@@ -528,8 +528,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "size",
           "in" : "query",
@@ -537,8 +536,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         } ],
         "responses" : {
           "200" : {
@@ -675,16 +673,14 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "q",
           "in" : "query",
           "schema" : {
             "type" : "string",
             "nullable" : true
-          },
-          "required" : true
+          }
         }, {
           "name" : "size",
           "in" : "query",
@@ -692,8 +688,7 @@
             "format" : "int32",
             "type" : "integer",
             "nullable" : true
-          },
-          "required" : true
+          }
         } ],
         "responses" : {
           "200" : {
