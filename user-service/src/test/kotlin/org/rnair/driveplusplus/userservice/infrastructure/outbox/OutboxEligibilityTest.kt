@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.outbox.Eligibility
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.ObjectMapper
 import java.time.Duration
 import java.util.UUID
 

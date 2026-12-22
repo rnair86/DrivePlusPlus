@@ -1,11 +1,11 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import tools.jackson.databind.node.JsonNodeFactory
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import tools.jackson.databind.node.JsonNodeFactory
 import java.time.Instant
 import java.util.UUID
 

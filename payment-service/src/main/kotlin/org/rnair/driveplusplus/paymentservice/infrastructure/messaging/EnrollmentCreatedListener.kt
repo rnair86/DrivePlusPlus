@@ -1,13 +1,13 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.ObjectMapper
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.paymentservice.application.usecase.EnrollmentCreatedPayload
 import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoiceOnEnrollment
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -26,7 +26,7 @@ data class EnrollmentCreatedEnvelope(
 class EnrollmentCreatedListener(
     private val generateInvoiceOnEnrollmentUseCase: GenerateInvoiceOnEnrollment,
 ) {
-    private val reader = ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+    private val reader = ObjectMapper().reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
 
     // Byte array keeps the JSON text. The JSON converter parses numbers as doubles before validation.
     @Incoming("course-enrollment-events")

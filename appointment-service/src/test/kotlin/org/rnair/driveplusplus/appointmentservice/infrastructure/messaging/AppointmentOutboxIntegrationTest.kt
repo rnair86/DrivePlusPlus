@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.appointmentservice.infrastructure.messaging
 
-import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEligibility
@@ -25,6 +24,7 @@ import org.rnair.driveplusplus.appointmentservice.application.usecase.DefineAvai
 import org.rnair.driveplusplus.appointmentservice.application.usecase.FindDueReminderAppointments
 import org.rnair.driveplusplus.appointmentservice.application.usecase.RescheduleAppointment
 import org.rnair.driveplusplus.appointmentservice.core.models.AppointmentId
+import tools.jackson.databind.ObjectMapper
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant

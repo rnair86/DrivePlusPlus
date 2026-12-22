@@ -1,11 +1,11 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.lookup
 
-import tools.jackson.databind.ObjectMapper
 import io.quarkus.arc.DefaultBean
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.rnair.driveplusplus.notificationservice.core.repository.EmailLookup
 import org.rnair.driveplusplus.notificationservice.core.repository.RecipientEmailLookup
+import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

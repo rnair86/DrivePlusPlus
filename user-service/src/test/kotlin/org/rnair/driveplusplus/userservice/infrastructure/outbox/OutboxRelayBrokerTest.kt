@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.outbox.OutboxRelay
 import com.rnair.drivingplusplus.outbox.OutboxRepository
@@ -29,6 +28,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.UserStatusChanged
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
+import tools.jackson.databind.ObjectMapper
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -245,7 +245,7 @@ class OutboxRelayBrokerTest {
         assertEquals(
             setOf("eventId", "eventType", "occurredAt", "version", "source", "correlationId", "payload"),
             received.json
-                .fieldNames()
+                .propertyNames()
                 .asSequence()
                 .toSet(),
         )
@@ -254,7 +254,7 @@ class OutboxRelayBrokerTest {
         assertEquals(
             setOf("studentId", "email", "firstName", "lastName"),
             received.json["payload"]
-                .fieldNames()
+                .propertyNames()
                 .asSequence()
                 .toSet(),
         )

@@ -18,7 +18,7 @@ class BrokerProbe(
     exchange: String,
 ) : AutoCloseable {
     // Decimals stay BigDecimal so precision loss in the relay would show up here
-    private val mapper = ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+    private val mapper = ObjectMapper().reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
     private val connection = brokerAdminConnection()
     private val channel = connection.createChannel()
     private val queue = channel.queueDeclare("", false, true, true, null).queue

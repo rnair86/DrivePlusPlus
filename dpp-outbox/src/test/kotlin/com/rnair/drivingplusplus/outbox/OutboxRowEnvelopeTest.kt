@@ -1,12 +1,12 @@
 package com.rnair.drivingplusplus.outbox
 
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.vertx.core.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.ObjectMapper
 import java.lang.reflect.Modifier
 import java.math.BigDecimal
 import java.time.Instant

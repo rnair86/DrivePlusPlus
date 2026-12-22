@@ -1,7 +1,7 @@
 package org.rnair.driveplusplus.e2e
 
-import tools.jackson.databind.JsonNode
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.JsonNode
 
 class ClassSessionNotificationFlowTest {
     @Test

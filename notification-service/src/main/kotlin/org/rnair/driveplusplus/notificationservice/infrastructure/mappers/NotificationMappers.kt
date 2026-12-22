@@ -1,11 +1,11 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.mappers
 
-import tools.jackson.core.type.TypeReference
-import tools.jackson.databind.ObjectMapper
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationLogEntry
 import org.rnair.driveplusplus.notificationservice.core.models.NotificationTemplate
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.NotificationLogJpaEntity
 import org.rnair.driveplusplus.notificationservice.infrastructure.entities.TemplateJpaEntity
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.ObjectMapper
 
 object NotificationLogMapper {
     private val mapper = ObjectMapper()

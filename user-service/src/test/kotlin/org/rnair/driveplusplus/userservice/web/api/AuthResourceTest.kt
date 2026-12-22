@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.userservice.web.api
 
-import tools.jackson.databind.ObjectMapper
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -36,6 +35,7 @@ import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.LoginRequest
 import org.rnair.driveplusplus.userservice.web.dtos.LoginResponse
+import tools.jackson.databind.ObjectMapper
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.Base64

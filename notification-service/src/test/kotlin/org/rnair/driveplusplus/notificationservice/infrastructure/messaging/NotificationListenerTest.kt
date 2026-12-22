@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import tools.jackson.databind.node.JsonNodeFactory
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import io.mockk.every
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEvent
 import org.rnair.driveplusplus.notificationservice.application.usecase.UpdatePreferenceCache
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import tools.jackson.databind.node.JsonNodeFactory
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID

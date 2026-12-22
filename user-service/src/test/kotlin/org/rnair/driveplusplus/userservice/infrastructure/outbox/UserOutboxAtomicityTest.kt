@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.userservice.infrastructure.outbox
 
-import tools.jackson.core.JacksonException
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -26,6 +25,7 @@ import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
 import org.rnair.driveplusplus.userservice.web.api.UserServiceTestFixtures
+import tools.jackson.core.JacksonException
 import java.time.LocalDate
 import java.util.UUID
 

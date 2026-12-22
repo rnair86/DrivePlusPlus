@@ -1,11 +1,11 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.sender
 
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.rnair.driveplusplus.notificationservice.core.models.SendResult
 import org.rnair.driveplusplus.notificationservice.core.repository.NotificationSender
+import tools.jackson.databind.ObjectMapper
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

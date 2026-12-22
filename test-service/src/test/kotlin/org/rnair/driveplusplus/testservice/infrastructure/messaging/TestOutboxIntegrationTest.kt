@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.testservice.infrastructure.messaging
 
-import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEligibility
@@ -36,6 +35,7 @@ import org.rnair.driveplusplus.testservice.core.models.TestType
 import org.rnair.driveplusplus.testservice.infrastructure.awaitBlockedBy
 import org.rnair.driveplusplus.testservice.infrastructure.raceFirstCommitWins
 import org.rnair.driveplusplus.testservice.infrastructure.scheduling.TestReminderJob
+import tools.jackson.databind.ObjectMapper
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit

@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.web.api
 
-import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rabbitmq.client.GetResponse
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
@@ -37,6 +36,7 @@ import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.Not
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.TogglePreferenceRequest
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.UpsertPreferenceRequest
 import org.rnair.driveplusplus.notificationpreferenceservice.web.dtos.UpsertPreferencesRequest
+import tools.jackson.databind.ObjectMapper
 import java.security.Principal
 import java.time.Duration
 import java.time.LocalTime

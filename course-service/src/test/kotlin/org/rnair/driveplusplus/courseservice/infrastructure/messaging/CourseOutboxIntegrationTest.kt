@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.courseservice.infrastructure.messaging
 
-import tools.jackson.databind.ObjectMapper
-import tools.jackson.databind.node.ObjectNode
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEventPublisher
@@ -36,6 +34,8 @@ import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.infrastructure.repository.PanacheCourseRepository
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.node.ObjectNode
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
@@ -252,7 +252,7 @@ class CourseOutboxIntegrationTest {
         // the outage enrollment, while reschedule/cancel ran after it (and after the original student withdrew).
         fun recipientsOf(type: String): List<UUID> {
             val payload = json(deliveries.getValue(eventId("sessionId", sessionId, type)).single().body).get("payload")
-            return payload.get("recipientIds").map { UUID.fromString(it.asText()) }
+            return payload.get("recipientIds").values().map { UUID.fromString(it.asText()) }
         }
         assertEquals(listOf(fixture.studentId, fixture.instructorId), recipientsOf("class.session.scheduled"))
         assertEquals(listOf(fixture.lateStudentId, fixture.instructorId), recipientsOf("class.session.rescheduled"))

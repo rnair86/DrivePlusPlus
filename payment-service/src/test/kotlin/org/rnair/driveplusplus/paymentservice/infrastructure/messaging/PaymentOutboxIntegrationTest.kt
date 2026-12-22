@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.paymentservice.infrastructure.messaging
 
-import tools.jackson.databind.ObjectMapper
 import com.rabbitmq.client.ConnectionFactory
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.outbox.OutboxEventPublisher
@@ -26,6 +25,7 @@ import org.rnair.driveplusplus.paymentservice.application.usecase.GenerateInvoic
 import org.rnair.driveplusplus.paymentservice.application.usecase.MarkOverdueInvoices
 import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
 import org.rnair.driveplusplus.paymentservice.infrastructure.repository.PanacheInvoiceRepository
+import tools.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.LocalDate

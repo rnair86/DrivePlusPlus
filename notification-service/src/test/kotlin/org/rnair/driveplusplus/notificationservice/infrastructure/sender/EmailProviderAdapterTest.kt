@@ -1,6 +1,5 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.sender
 
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import tools.jackson.databind.ObjectMapper
 import java.net.InetSocketAddress
 import java.time.Duration
 import java.util.Optional
@@ -56,7 +56,7 @@ class EmailProviderAdapterTest {
 
             val payload = json.readTree(capturedBody.get())
             assertEquals("no-reply@driveplusplus.test", payload.path("from").asText())
-            assertEquals(listOf("student@example.com"), payload.path("to").map { it.asText() })
+            assertEquals(listOf("student@example.com"), payload.path("to").values().map { it.asText() })
             assertEquals("Test Reminder", payload.path("subject").asText())
             assertEquals("Your test is tomorrow.", payload.path("text").asText())
         } finally {

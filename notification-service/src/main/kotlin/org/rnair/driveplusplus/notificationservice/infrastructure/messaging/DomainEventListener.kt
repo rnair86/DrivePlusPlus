@@ -1,12 +1,12 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.node.JsonNodeFactory
 import io.smallrye.common.annotation.RunOnVirtualThread
 import io.vertx.core.json.JsonObject
 import jakarta.enterprise.context.ApplicationScoped
 import org.eclipse.microprofile.reactive.messaging.Incoming
 import org.rnair.driveplusplus.notificationservice.application.usecase.ProcessDomainEvent
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID

@@ -1,8 +1,8 @@
 package org.rnair.driveplusplus.notificationservice.infrastructure.messaging
 
-import tools.jackson.databind.JsonNode
 import com.rnair.drivingplusplus.commons.notification.NotificationEventType
 import org.rnair.driveplusplus.notificationservice.core.models.Recipient
+import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime

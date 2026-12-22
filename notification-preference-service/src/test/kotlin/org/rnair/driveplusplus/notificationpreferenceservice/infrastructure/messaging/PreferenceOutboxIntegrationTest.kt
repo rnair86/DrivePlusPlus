@@ -1,7 +1,5 @@
 package org.rnair.driveplusplus.notificationpreferenceservice.infrastructure.messaging
 
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.ObjectMapper
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.notification.NotificationChannel
@@ -31,6 +29,8 @@ import org.rnair.driveplusplus.notificationpreferenceservice.core.models.Notific
 import org.rnair.driveplusplus.notificationpreferenceservice.core.repository.NotificationPreferenceRepository
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.DisposableExchangeResource
 import org.rnair.driveplusplus.notificationpreferenceservice.web.api.PreferenceEventProbe
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.net.ServerSocket
 import java.time.Duration
 import java.util.Optional
