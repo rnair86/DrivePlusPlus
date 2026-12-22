@@ -74,7 +74,7 @@ export default defineConfig(
   ...featureBlocks,
   {
     // The blocks above stop here, so deeper files are refused rather than left unchecked.
-    files: ['src/features/*/*/*/*/**/*.{ts,tsx}'],
+    files: ['src/features/*/*/*/*/*/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
         'error',
