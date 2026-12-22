@@ -1,14 +1,12 @@
 import { http, HttpResponse } from 'msw/http'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { server } from '../testing/server'
-import { setApiFetch, userApi } from './clients'
+import { userApi } from './clients'
 import { ApiError } from './errors'
 import { unwrap } from './unwrap'
 
 const students = () => userApi.GET('/api/v1/students', {})
 const respond = (response: Response) => server.use(http.get('*/api/v1/students', () => response))
-
-afterEach(() => setApiFetch((request) => fetch(request)))
 
 describe('unwrap', () => {
   it('returns the data', async () => {
@@ -42,12 +40,14 @@ describe('unwrap', () => {
 })
 
 describe('api clients', () => {
-  it('send requests to the app origin through the pluggable fetch', async () => {
+  it('send requests to the app origin', async () => {
     const seen: string[] = []
-    setApiFetch(async (request) => {
-      seen.push(request.url)
-      return Response.json({})
-    })
+    server.use(
+      http.get('*/api/v1/students', ({ request }) => {
+        seen.push(request.url)
+        return HttpResponse.json({})
+      }),
+    )
     await students()
     expect(seen).toEqual([`${window.location.origin}/api/v1/students`])
   })
