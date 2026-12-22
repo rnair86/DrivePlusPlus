@@ -1,0 +1,44 @@
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Cache-Control: no-store
+Content-Length: 1107
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Gs2CzDEqre8o4A/gluhpclDL3mtpS3dV8kCzrtYLpyo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'
+Content-Type: text/html
+Date: Tue, 22 Dec 2026 22:48:19 GMT
+Etag: "6b2afd8a-453"
+Last-Modified: Tue, 22 Dec 2026 22:45:30 GMT
+Referrer-Policy: same-origin
+Server: nginx/1.30.9
+X-Content-Type-Options: nosniff
+
+<!doctype html>
+<html lang="en" data-theme="default" data-density="compact">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <script>
+      // Sets the mode before first paint. Keep in step with src/shared/lib/theme.ts.
+      ;(() => {
+        let saved = null
+        try {
+          saved = localStorage.getItem('dpp-mode')
+        } catch {}
+        const dark =
+          saved === 'dark' ||
+          (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        const root = document.documentElement
+        root.dataset.mode = dark ? 'dark' : 'light'
+        root.dataset.theme = 'default'
+        root.dataset.density = 'compact'
+      })()
+    </script>
+    <title>Drive Plus Plus - Office</title>
+    <script type="module" crossorigin src="/assets/index-6mgp73l8.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-TencpmbX.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

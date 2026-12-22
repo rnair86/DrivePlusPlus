@@ -1,0 +1,7 @@
+POST http://localhost:8000/api/v1/auth/login (Host: office.localhost)
+HTTP/1.1 422 Unprocessable Entity
+Content-Length: 116
+Content-Type: application/json;charset=UTF-8
+Date: Tue, 22 Dec 2026 22:51:05 GMT
+
+{"type":"about:blank","title":"Error","status":422,"detail":"Invalid email or password","instance":null,"errors":[]}

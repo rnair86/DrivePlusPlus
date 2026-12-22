@@ -1,0 +1,6 @@
+HTTP/1.1 422 Unprocessable Entity
+Content-Length: 116
+Content-Type: application/json;charset=UTF-8
+Date: Tue, 22 Dec 2026 22:48:19 GMT
+
+{"type":"about:blank","title":"Error","status":422,"detail":"Invalid email or password","instance":null,"errors":[]}

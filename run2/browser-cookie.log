@@ -1,0 +1,29 @@
+
+== chrome: Chrome/160.0.8195.45
+POST /api/v1/auth/refresh 401
+console error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+POST /api/v1/auth/login 200
+cookie: {"domain":"office.localhost","path":"/api/v1/auth","secure":true,"httpOnly":true,"sameSite":"Strict"}
+-- reload
+POST /api/v1/auth/refresh 200
+refresh after reload: 200
+path after reload: /students
+
+== edge: Edg/159.0.4402.72
+POST /api/v1/auth/refresh 401
+console error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+POST /api/v1/auth/login 200
+cookie: {"domain":"office.localhost","path":"/api/v1/auth","secure":true,"httpOnly":true,"sameSite":"Strict"}
+-- reload
+POST /api/v1/auth/refresh 200
+refresh after reload: 200
+path after reload: /students
+
+== firefox: firefox/162.0.2
+POST /api/v1/auth/refresh 401
+POST /api/v1/auth/login 200
+cookie: {"domain":"office.localhost","path":"/api/v1/auth","secure":true,"httpOnly":true,"sameSite":"Strict"}
+-- reload
+POST /api/v1/auth/refresh 200
+refresh after reload: 200
+path after reload: /students
