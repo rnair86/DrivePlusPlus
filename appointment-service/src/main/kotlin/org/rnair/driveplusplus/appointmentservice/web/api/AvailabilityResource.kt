@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.appointmentservice.web.api
 
 import com.rnair.drivingplusplus.commons.error.ProblemDetail
+import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
@@ -59,6 +60,7 @@ class AvailabilityResource(
     }
 
     @GET
+    @Authenticated
     @RunOnVirtualThread
     fun list(
         @QueryParam("instructorId") instructorId: UUID,
