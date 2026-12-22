@@ -207,9 +207,10 @@ class OutboxBrokerHardeningTest {
     }
 
     /**
-     * Observed with a 3 second confirm timeout: about 14 seconds. waitForConfirmsOrDie times out after 3 seconds
-     * and then closes the channel, which waits for the client's default channel shutdown timeout (10 seconds);
-     * retiring the connection adds up to 1 more second. The confirm timeout alone is not the bound.
+     * Observed with a 3 second confirm timeout: about 7 seconds. waitForConfirmsOrDie times out after 3 seconds
+     * and then closes the channel, which waits for the channel RPC timeout (the sender sets it to the confirm
+     * timeout, amqp-client 5.35.0); retiring the connection adds up to 1 more second. The confirm timeout alone
+     * is not the bound.
      */
     @Test
     fun brokerThatStopsAnsweringAfterConnectingHoldsTheRowForTheConfirmTimeoutPlusTheChannelAndConnectionCloseWaits() {
@@ -223,9 +224,10 @@ class OutboxBrokerHardeningTest {
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
 
         assertTrue(elapsed >= confirmTimeout, "waited for the confirmation, was $elapsed")
-        assertTrue(elapsed > confirmTimeout.plusSeconds(5), "the channel close wait comes on top of the confirm timeout, was $elapsed")
+        val confirmAndClose = confirmTimeout.multipliedBy(2)
+        assertTrue(elapsed >= confirmAndClose, "the channel close wait comes on top of the confirm timeout, was $elapsed")
         assertTrue(
-            elapsed < confirmTimeout.plusSeconds(10 + 1 + 3),
+            elapsed < confirmAndClose.plusSeconds(1 + 3),
             "but it is bounded by confirm + channel shutdown + connection close, was $elapsed",
         )
         assertEquals(false, support.row(second.eventId)[0])
