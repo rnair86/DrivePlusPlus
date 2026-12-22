@@ -2,3 +2,4 @@
 contracts/openapi/*.json text eol=lf
 gradlew text eol=lf
 .githooks/* text eol=lf
+frontend/** text=auto eol=lf

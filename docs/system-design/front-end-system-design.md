@@ -192,7 +192,7 @@ A feature with no real rules has no `model/`. Do not add repository interfaces, 
 
 Commit `pnpm-lock.yaml`. Upgrade versions in their own pull request.
 
-The examples below follow each library's current documentation but have not been compiled, since no front-end project exists yet. Phase 0 turns them into working files and corrects this section.
+The examples below follow each library's current documentation. Phase 0 compiled the client and test setup; the router, query, form and table examples are compiled by the tickets that first use them.
 
 ### Router (`app/router.tsx`)
 
@@ -334,7 +334,7 @@ import { setupServer } from 'msw/node'
 const server = setupServer(
   http.get('*/api/v1/students', () => HttpResponse.json({ items: [], page: 0, size: 20, totalElements: 0 })),
 )
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
@@ -738,13 +738,13 @@ A seed script creates a course, an instructor and a batch through the API, for d
   "build": "bun --bun tsc -b && bun --bun vite build",
   "typecheck": "bun --bun tsc -b",
   "lint": "bun --bun eslint . && bun --bun prettier --check .",
-  "test": "bun --bun vitest run",
+  "test": "vitest run",
   "e2e": "playwright test",
   "gen:api": "bun --bun scripts/gen-api.mjs"
 }
 ```
 
-**Bun is the runtime.** Every script uses `bun --bun`, because most tools' launch scripts otherwise start Node. `pnpm` only installs packages and calls scripts. Phase 0 runs each script under Bun; one that fails moves to Node, with the reason noted in `frontend/AGENTS.md`. Playwright stays on Node until phase 0 shows it passes under Bun. Production runs no JavaScript runtime: nginx serves static files.
+**Bun is the runtime.** Scripts use `bun --bun`, because most tools' launch scripts otherwise start Node. `pnpm` only installs packages and calls scripts. Phase 0 ran each script under Bun; `test` failed (jsdom needs an `undici` feature Bun lacks) and runs on Node, as noted in `frontend/AGENTS.md`. Playwright stays on Node until phase 0 shows it passes under Bun. Production runs no JavaScript runtime: nginx serves static files.
 
 ### Testing
 

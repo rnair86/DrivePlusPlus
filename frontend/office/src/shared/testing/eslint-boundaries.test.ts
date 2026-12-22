@@ -1,0 +1,53 @@
+// @vitest-environment node
+import { ESLint } from 'eslint'
+import { describe, expect, it } from 'vitest'
+
+const eslint = new ESLint()
+
+async function restricted(filePath: string, specifier: string) {
+  const [result] = await eslint.lintText(`import '${specifier}'\n`, { filePath })
+  return result.messages.some((message) => message.ruleId === 'no-restricted-imports')
+}
+
+describe('import boundaries', () => {
+  it.each([
+    ['src/features/students/model/a.ts', 'react'],
+    ['src/features/students/model/a.ts', '@tanstack/react-query'],
+    ['src/features/students/model/a.ts', 'react-router'],
+    ['src/features/students/model/a.ts', '../api/queries'],
+    ['src/features/students/model/a.ts', '../ui/page'],
+    ['src/features/students/model/a.ts', 'vitest'],
+    ['src/features/a/api/a.ts', '../ui/page'],
+    ['src/features/a/api/a.ts', '../../b/api/queries'],
+    ['src/features/a/api/a.ts', '@/features/b/api/queries'],
+    ['src/features/a/ui/a.tsx', '@/features/b/api'],
+    ['src/features/a/ui/a.tsx', '../../b/api'],
+    ['src/features/a/ui/a.tsx', '@/app/router'],
+    ['src/features/a/index.ts', '../b/api'],
+    ['src/shared/lib/a.ts', '@/features/a/ui/page'],
+    ['src/shared/lib/a.ts', '@/app/router'],
+    ['src/shared/lib/a.ts', '../../features/a/ui/page'],
+    ['src/app/a.tsx', 'react-router-dom'],
+    ['src/features/a/ui/a.tsx', 'react-router-dom'],
+    ['src/shared/lib/a.ts', 'react-router-dom'],
+  ])('%s may not import %s', async (filePath, specifier) => {
+    expect(await restricted(filePath, specifier)).toBe(true)
+  })
+
+  it.each([
+    ['src/features/students/model/a.ts', 'zod'],
+    ['src/features/students/model/a.ts', './rules'],
+    ['src/features/students/model/a.ts', '@/shared/lib/dates'],
+    ['src/features/students/model/a.test.ts', 'vitest'],
+    ['src/features/a/api/a.ts', '../model/a'],
+    ['src/features/a/api/a.ts', '@/shared/api/clients'],
+    ['src/features/a/api/a.ts', '@tanstack/react-query'],
+    ['src/features/a/ui/a.tsx', '../api/queries'],
+    ['src/features/a/ui/a.tsx', '@/shared/ui/button'],
+    ['src/features/a/ui/a.tsx', 'react'],
+    ['src/shared/ui/a.tsx', '@/shared/lib/utils'],
+    ['src/app/pages/a.tsx', '@/features/a/ui/page'],
+  ])('%s may import %s', async (filePath, specifier) => {
+    expect(await restricted(filePath, specifier)).toBe(false)
+  })
+})
