@@ -1,6 +1,8 @@
+import { http, HttpResponse } from 'msw/http'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rejected, serveAuth, signedIn, signedOut, token } from '../testing/auth'
 import { installLocks } from '../testing/locks'
+import { server } from '../testing/server'
 
 vi.mock('../lib/reload', () => ({ reload: vi.fn() }))
 
@@ -116,6 +118,20 @@ describe('refresh', () => {
     expect(session.current()).toBeNull()
   })
 
+  it.each([
+    ['the same user', 'u1', 'a@school.test'],
+    ['another user', 'u9', undefined],
+  ])('keeps the email only for %s', async (_name, userId, email) => {
+    serveAuth('login', signedIn(token('u1')))
+    serveAuth('refresh', signedIn(token(userId, 'ADMIN', 2)))
+    const { session } = await openTab()
+    await session.login('a@school.test', 'x')
+
+    await session.refresh(token('u1'))
+
+    expect(session.current()?.email).toBe(email)
+  })
+
   it('keeps the session when the server fails', async () => {
     serveAuth('login', signedIn(token('u1')))
     serveAuth('refresh', rejected(503))
@@ -147,7 +163,41 @@ describe('ensure', () => {
   })
 })
 
+describe('the session lock', () => {
+  it.each(['login', 'logout'] as const)('holds %s back until a refresh ends', async (name) => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    server.use(
+      http.post('*/api/v1/auth/refresh', async () => {
+        await held
+        return HttpResponse.json({ token: token('u1') })
+      }),
+    )
+    const calls = serveAuth(name, name === 'login' ? signedIn(token('u1')) : signedOut)
+    const { session } = await openTab()
+
+    const refreshing = session.refresh(null)
+    const next = name === 'login' ? session.login('a@school.test', 'x') : session.logout()
+    await settle()
+    expect(calls).toHaveLength(0)
+    release()
+    await Promise.all([refreshing, next])
+
+    expect(calls).toHaveLength(1)
+  })
+})
+
 describe('logout and other tabs', () => {
+  it('empties the cache of the tab that signs out', async () => {
+    serveAuth('logout', signedOut)
+    const { session, queryClient } = await openTab()
+    queryClient.setQueryData(['students'], [1])
+
+    await session.logout()
+
+    expect(queryClient.getQueryData(['students'])).toBeUndefined()
+  })
+
   it('logs out with the CSRF header, clears memory and announces it', async () => {
     serveAuth('login', signedIn(token('u1')))
     const logouts = serveAuth('logout', signedOut)

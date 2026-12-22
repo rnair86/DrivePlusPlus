@@ -58,7 +58,7 @@ export function Component() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-4 md:p-6">
-      <Card className="w-full max-w-[400px] gap-5 p-6">
+      <Card className="w-full max-w-[400px] gap-4">
         <header className="flex flex-col gap-3">
           <p className="text-base font-semibold" translate="no">
             Drive Plus Plus <span className="font-normal text-text-muted">· Office</span>

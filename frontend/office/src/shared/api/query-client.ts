@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
+import { reload } from '../lib/reload'
 import { ApiError } from './errors'
 
 export const queryClient = new QueryClient({
@@ -11,3 +12,9 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+/** Drops everything read as the previous user and starts over. */
+export function resetApp() {
+  queryClient.clear()
+  reload()
+}

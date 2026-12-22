@@ -1,5 +1,4 @@
-import { reload } from '../lib/reload'
-import { queryClient } from './query-client'
+import { resetApp } from './query-client'
 import { session } from './session'
 
 function send(request: Request, token?: string) {
@@ -16,7 +15,6 @@ export async function authFetch(request: Request): Promise<Response> {
   const now = await session.refresh(sentAs.token)
   if (now?.userId === sentAs.userId) return send(retry, now.token)
   // Signed out, or the cookie is someone else's now: never repeat the request as them.
-  queryClient.clear()
-  reload()
+  resetApp()
   return response
 }

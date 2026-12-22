@@ -266,20 +266,16 @@ export const studentListQuery = (search: { q: string; page: number }) =>
 
 ```ts
 import createClient from 'openapi-fetch'
+import { authFetch } from './auth-fetch'
 import type { paths as UserPaths } from './generated/user'
-
-let apiFetch = (request: Request) => fetch(request)
-export function setApiFetch(next: typeof apiFetch) {
-  apiFetch = next
-}
 
 export const userApi = createClient<UserPaths>({
   baseUrl: window.location.origin,
-  fetch: (request) => apiFetch(request),
+  fetch: authFetch,
 })
 ```
 
-One client per service the app calls, all sharing one transport. Sign-in passes `authFetch` ([section 9](#9-sign-in-session-and-security)) to `setApiFetch`.
+One client per service the app calls, all sharing `authFetch` ([section 9](#9-sign-in-session-and-security)).
 
 ### Rules and schema (`features/students/model/register.ts`)
 
@@ -612,11 +608,12 @@ Built on DPP-62, which defines the server side. Phase 0 cannot finish without it
 export async function authFetch(request: Request): Promise<Response> {
   const retry = request.clone()
   const sentAs = session.current() // { token, userId }
-  const response = await fetch(withBearer(request, sentAs.token))
-  if (response.status !== 401) return response
+  const response = await send(request, sentAs?.token) // adds the bearer header
+  if (response.status !== 401 || !sentAs) return response
   const now = await session.refresh(sentAs.token)
-  if (!now || now.userId !== sentAs.userId) return response
-  return fetch(withBearer(retry, now.token))
+  if (now?.userId === sentAs.userId) return send(retry, now.token)
+  resetApp() // queryClient.clear() and reload
+  return response
 }
 ```
 
@@ -624,7 +621,8 @@ export async function authFetch(request: Request): Promise<Response> {
 
 Rules:
 
-- Refresh on page load, and once after a 401. If refresh fails, show sign-in and keep the address in `next`.
+- Refresh on page load, and once after a 401. If the server refuses the refresh, show sign-in and keep the address in `next`. On page load, do the same when it cannot answer. After a 401, a network or server failure only fails that request, so a signed-in user keeps their page.
+- The token has no email claim: the session knows the email after sign-in, not after a reload.
 - Login and logout take the same lock.
 - Refresh and logout send `X-DPP-CSRF: 1` and no `Authorization` header, and do not go through `authFetch`.
 - After signing in, an app checks the role. On a wrong role it calls logout and says "This account cannot use this app."

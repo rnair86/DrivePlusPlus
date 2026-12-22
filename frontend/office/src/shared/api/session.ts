@@ -1,10 +1,9 @@
 import createClient from 'openapi-fetch'
-import { reload } from '../lib/reload'
 import type { paths } from './generated/user'
-import { queryClient } from './query-client'
+import { queryClient, resetApp } from './query-client'
 import { unwrap } from './unwrap'
 
-export type Session = { token: string; userId: string; role: string; email?: string }
+export type AuthSession = { token: string; userId: string; role: string; email?: string }
 
 type Announcement = { type: 'signed-out' } | { type: 'signed-in'; userId: string }
 
@@ -19,7 +18,7 @@ const authApi = createClient<paths>({
 // The browser sends the cookie itself; the generated type still asks for it.
 const csrf = { header: { 'X-DPP-CSRF': '1' }, cookie: { dpp_refresh: null } }
 
-let current: Session | null = null
+let current: AuthSession | null = null
 
 const channel = new BroadcastChannel('dpp-office-session')
 const announce = (message: Announcement) => channel.postMessage(message)
@@ -27,8 +26,7 @@ const announce = (message: Announcement) => channel.postMessage(message)
 channel.onmessage = ({ data }: MessageEvent<Announcement>) => {
   if (!current || (data.type === 'signed-in' && data.userId === current.userId)) return
   current = null
-  queryClient.clear()
-  reload()
+  resetApp()
 }
 
 // One cookie serves every tab, and the server ends the session if a refresh token is used twice.
@@ -36,7 +34,7 @@ const locked = async <T>(run: () => Promise<T>): Promise<T> =>
   await navigator.locks.request('dpp-session', run)
 
 /** Claims are read for display and routing only; the services verify the token. */
-function fromToken(token: string, email?: string): Session {
+function fromToken(token: string, email?: string): AuthSession {
   const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
   const { sub, groups } = JSON.parse(atob(payload)) as { sub: string; groups: string[] }
   return { token, userId: sub, role: groups[0], email }
@@ -45,11 +43,12 @@ function fromToken(token: string, email?: string): Session {
 async function endSession() {
   unwrap(await authApi.POST('/api/v1/auth/logout', { params: csrf }))
   current = null
+  queryClient.clear()
   announce({ type: 'signed-out' })
 }
 
 /** Returns null when the server refuses the cookie, and throws when it cannot answer. */
-function refresh(staleToken: string | null): Promise<Session | null> {
+function refresh(staleToken: string | null): Promise<AuthSession | null> {
   return locked(async () => {
     if ((current?.token ?? null) !== staleToken) return current
     const result = await authApi.POST('/api/v1/auth/refresh', { params: csrf })
@@ -76,6 +75,7 @@ export const session = {
         current = null
         throw new WrongRoleError()
       }
+      queryClient.clear()
       current = next
       announce({ type: 'signed-in', userId: next.userId })
     })

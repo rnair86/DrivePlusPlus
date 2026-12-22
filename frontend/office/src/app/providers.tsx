@@ -13,7 +13,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster style={toastColors} />
+      <Toaster style={toastColors} toastOptions={{ duration: 5000 }} />
     </QueryClientProvider>
   )
 }

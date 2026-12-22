@@ -40,4 +40,39 @@ describe('requireAdmin', () => {
     await open('/students')
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined()
   })
+
+  it('asks for sign-in before showing an unknown address', async () => {
+    serveAuth('refresh', rejected(401))
+    const router = await open('/nowhere')
+    await screen.findByRole('heading', { name: 'Sign in' }, { timeout: 5000 })
+    expect(router.state.location.search).toBe('?next=%2Fnowhere')
+  })
+
+  it('shows a not-found block with a way back', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    await open('/nowhere')
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Go to students' }).getAttribute('href')).toBe(
+      '/students',
+    )
+  })
+
+  it('explains a page that fails to load, with a way to retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.resetModules()
+    const { routes } = await import('./router')
+    const failing = routes.map((route) =>
+      route.path === '/sign-in'
+        ? { ...route, lazy: () => Promise.reject(new Error('chunk not found')) }
+        : route,
+    )
+    render(
+      <RouterProvider router={createMemoryRouter(failing, { initialEntries: ['/sign-in'] })} />,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
+    expect(screen.queryByText('chunk not found')).toBeNull()
+  })
 })

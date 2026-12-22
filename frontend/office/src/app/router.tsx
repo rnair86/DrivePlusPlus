@@ -5,6 +5,7 @@ import {
   type RouteObject,
 } from 'react-router'
 import { session } from '@/shared/api/session'
+import { NotFound, RouteError } from './route-states'
 
 const requireAdmin: MiddlewareFunction = async ({ request }) => {
   if (await session.ensure('ADMIN')) return
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
     path: '/sign-in',
     lazy: () => import('@/features/auth/ui/sign-in-page'),
     HydrateFallback: () => null,
+    ErrorBoundary: RouteError,
   },
   {
     path: '/',
@@ -33,9 +35,11 @@ export const routes: RouteObject[] = [
     // Middleware runs only for routes that have something to load.
     loader: () => null,
     HydrateFallback: () => null,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, loader: () => redirect('/students') },
       { path: 'students', Component: Students },
+      { path: '*', Component: NotFound },
     ],
   },
 ]
