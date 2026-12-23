@@ -36,6 +36,15 @@ describe('Shell', () => {
     expect(links[0].getAttribute('aria-current')).toBe('page')
   })
 
+  it('closes the drawer after a screen is chosen', async () => {
+    const { user } = await open()
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Students' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('switches the colour mode and remembers it', async () => {
     const { user } = await open()
 
@@ -65,7 +74,7 @@ describe('Shell', () => {
     await user.click(screen.getByRole('button', { name: 'Account' }))
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
-    expect(await screen.findByText(/You are still signed in/)).toBeDefined()
+    expect((await screen.findByRole('alert')).textContent).toContain('You are still signed in')
     expect(router.state.location.pathname).toBe('/students')
   })
 })

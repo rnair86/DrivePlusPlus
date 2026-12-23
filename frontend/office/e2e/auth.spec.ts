@@ -50,6 +50,15 @@ test('signs in, stays signed in across a reload, and signs out', async ({ page }
   await expect(root).toHaveAttribute('data-mode', 'dark')
   await expectAccessible(page)
 
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await expectAccessible(page)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await expectAccessible(page)
+  await page.getByRole('dialog').getByRole('link', { name: 'Students' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.setViewportSize({ width: 1280, height: 720 })
+
   // With the app's scripts held back, only the inline script in index.html can set the mode.
   await page.emulateMedia({ colorScheme: 'light' })
   await page.route('**/assets/*.js', (route) => route.abort())

@@ -40,7 +40,7 @@ export const routes: RouteObject[] = [
             handle: { title: 'Students' },
             lazy: () => import('@/features/students/ui/student-list-page'),
           },
-          { path: '*', Component: NotFound },
+          { path: '*', handle: { title: 'Page not found' }, Component: NotFound },
         ],
       },
     ],

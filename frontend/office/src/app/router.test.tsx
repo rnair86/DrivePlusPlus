@@ -82,7 +82,6 @@ describe('requireAdmin', () => {
     serveAuth('refresh', signedIn(token('u1')))
     vi.resetModules()
     const { routes } = await import('./router')
-    const { RouteError } = await import('./route-states')
     const Broken = () => {
       throw new Error('row 42 is broken')
     }
@@ -90,9 +89,11 @@ describe('requireAdmin', () => {
       route.path === '/'
         ? {
             ...route,
-            children: [
-              { ErrorBoundary: RouteError, children: [{ path: 'broken', Component: Broken }] },
-            ],
+            // Keeps the real inner boundary and swaps only the pages inside it.
+            children: route.children!.map((child) => ({
+              ...child,
+              children: [{ path: 'broken', Component: Broken }],
+            })),
           }
         : route,
     ) as typeof routes

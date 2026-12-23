@@ -1,8 +1,7 @@
-import { CircleUser, Menu, Monitor, Moon, Sun, Users, X } from 'lucide-react'
+import { CircleAlert, CircleUser, Menu, Monitor, Moon, Sun, Users, X } from 'lucide-react'
 import { Dialog, DropdownMenu, Tooltip } from 'radix-ui'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { NavLink, Outlet, useMatches, useNavigate } from 'react-router'
-import { toast } from 'sonner'
 import { session } from '@/shared/api/session'
 import { getMode, setMode, type Mode } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
@@ -16,7 +15,9 @@ const modes = [
   { value: 'system', label: 'System', icon: Monitor },
 ] as const
 
-const iconButton = 'w-(--control-height) px-0 text-foreground'
+// No colour transition: a mode switch is instant.
+const iconButton = 'w-(--control-height) px-0 text-foreground transition-none'
+const tooltip = 'z-50 rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-md'
 const menu =
   'z-50 min-w-40 rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0'
 const menuItem =
@@ -25,6 +26,22 @@ const navItem =
   'flex h-(--control-height) items-center gap-2 rounded-md px-3 font-medium hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground'
 // Between 768px and 1199px the sidebar is a rail of icons, named by a tooltip.
 const railItem = 'max-[1200px]:justify-center max-[1200px]:px-0'
+
+// Forwards the props a menu or dialog trigger adds.
+function IconButton({ label, ...props }: ComponentProps<typeof Button> & { label: string }) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <Button variant="ghost" className={iconButton} aria-label={label} {...props} />
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content sideOffset={4} className={tooltip}>
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}
 
 function Navigation({ rail, onSelect }: { rail?: boolean; onSelect?: () => void }) {
   return (
@@ -43,7 +60,8 @@ function Navigation({ rail, onSelect }: { rail?: boolean; onSelect?: () => void 
             <Tooltip.Portal>
               <Tooltip.Content
                 side="right"
-                className={`${menu} px-2 max-md:hidden min-[1200px]:hidden`}
+                sideOffset={4}
+                className={`${tooltip} max-md:hidden min-[1200px]:hidden`}
               >
                 {label}
               </Tooltip.Content>
@@ -60,22 +78,27 @@ function Drawer() {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button variant="ghost" className={`${iconButton} md:hidden`} aria-label="Open navigation">
+        <IconButton label="Open navigation" className={`${iconButton} md:hidden`}>
           <Menu aria-hidden />
-        </Button>
+        </IconButton>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/45 dark:bg-black/65" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-50 w-60 overscroll-contain border-r bg-sidebar data-[state=open]:animate-in data-[state=open]:motion-safe:slide-in-from-left"
+          // Not the close button: focusing it would open its tooltip over the menu.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            ;(event.target as HTMLElement).focus()
+          }}
+          className="fixed inset-y-0 left-0 z-50 w-60 overscroll-contain border-r bg-sidebar outline-none data-[state=open]:animate-in data-[state=open]:motion-safe:slide-in-from-left"
         >
           <div className="flex h-14 items-center justify-between border-b px-3">
             <Dialog.Title className="font-semibold">Navigation</Dialog.Title>
             <Dialog.Close asChild>
-              <Button variant="ghost" className={iconButton} aria-label="Close navigation">
+              <IconButton label="Close navigation">
                 <X aria-hidden />
-              </Button>
+              </IconButton>
             </Dialog.Close>
           </div>
           <Navigation onSelect={() => setOpen(false)} />
@@ -117,10 +140,10 @@ function ModeMenu() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" className={iconButton} aria-label="Colour mode">
+        <IconButton label="Colour mode">
           <Sun aria-hidden className="dark:hidden" />
           <Moon aria-hidden className="hidden dark:block" />
-        </Button>
+        </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={menu}>
@@ -131,16 +154,17 @@ function ModeMenu() {
   )
 }
 
-function AccountMenu() {
+function AccountMenu({ onSignOutFailed }: { onSignOutFailed: (failed: boolean) => void }) {
   const navigate = useNavigate()
   // Unknown after a reload: the access token carries no email.
   const email = session.current()?.email
 
   const signOut = async () => {
+    onSignOutFailed(false)
     try {
       await session.logout()
     } catch {
-      toast.error('You are still signed in. Check your connection and try again.')
+      onSignOutFailed(true)
       return
     }
     await navigate('/sign-in', { replace: true })
@@ -149,9 +173,9 @@ function AccountMenu() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" className={iconButton} aria-label="Account">
+        <IconButton label="Account">
           <CircleUser aria-hidden />
-        </Button>
+        </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={menu}>
@@ -170,6 +194,7 @@ function AccountMenu() {
 }
 
 export function Shell() {
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const title = useMatches()
     .map((match) => (match.handle as { title?: string } | undefined)?.title)
     .findLast(Boolean)
@@ -193,8 +218,18 @@ export function Shell() {
             <Drawer />
             <p className="mr-auto font-semibold">{title}</p>
             <ModeMenu />
-            <AccountMenu />
+            <AccountMenu onSignOutFailed={setSignOutFailed} />
           </header>
+          {/* A banner, not a toast: the session is still open until this is fixed. */}
+          {signOutFailed && (
+            <p
+              role="alert"
+              className="flex items-center gap-2 bg-error-bg px-4 py-2 text-error-text md:px-6"
+            >
+              <CircleAlert aria-hidden className="size-4 shrink-0" />
+              You are still signed in. Check your connection and sign out again.
+            </p>
+          )}
           <Outlet />
         </div>
       </div>
