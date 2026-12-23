@@ -29,6 +29,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorP
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
+import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterInstructorRequest
@@ -67,7 +68,7 @@ class InstructorResourceTest {
                 specialties = listOf("highway driving"),
                 vehicleAssigned = "CAR-200",
             )
-        every { registerUseCase.execute(any()) } returns profile
+        every { registerUseCase.execute(any()) } returns view(profile)
         val resource = InstructorResource(registerUseCase, getUseCase, mockk(), mockk(), identityMock(setOf("ADMIN")))
         val response =
             resource.register(
@@ -101,7 +102,7 @@ class InstructorResourceTest {
                 specialties = listOf("city driving"),
                 vehicleAssigned = "CAR-201",
             )
-        every { getUseCase.execute(UserId(userId)) } returns profile
+        every { getUseCase.execute(UserId(userId)) } returns view(profile)
         val resource = InstructorResource(mockk(), getUseCase, mockk(), mockk(), identityMock(setOf("INSTRUCTOR"), userId.toString()))
         val response = resource.get(userId)
         assertEquals(userId, response.userId)
@@ -133,7 +134,7 @@ class InstructorResourceTest {
                 specialties = listOf("highway"),
                 vehicleAssigned = "CAR-206",
             )
-        val result = PageResult<InstructorProfile>(items = listOf(profile), page = 2, size = 15, totalElements = 1)
+        val result = PageResult<InstructorView>(items = listOf(view(profile)), page = 2, size = 15, totalElements = 1)
         every { listUseCase.execute(PageRequest(2, 15)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
         val response = resource.list(2, 15)
@@ -152,7 +153,7 @@ class InstructorResourceTest {
     @Test
     fun listsInstructorsWithDefaultPageAndSizeWhenNotProvided() {
         val listUseCase = mockk<ListInstructorsUseCase>()
-        val result = PageResult<InstructorProfile>(items = emptyList(), page = 0, size = 20, totalElements = 0)
+        val result = PageResult<InstructorView>(items = emptyList(), page = 0, size = 20, totalElements = 0)
         every { listUseCase.execute(PageRequest(0, 20)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
         val response = resource.list(null, null)
@@ -171,7 +172,7 @@ class InstructorResourceTest {
         val current = InstructorProfile(UserId(userId), "Jordan", "Bennett", "555-5003", "CERT-5003", 5, listOf("basic"), "CAR-202")
         val updated = InstructorProfile(UserId(userId), "Jordan", "Brooks", "555-5004", "CERT-5003", 5, listOf("advanced"), "CAR-203")
         val request = UpdateInstructorProfileRequest("Jordan", "Brooks", "555-5004", listOf("advanced"), "CAR-203")
-        every { getUseCase.execute(UserId(userId)) } returns current
+        every { getUseCase.execute(UserId(userId)) } returns view(current)
         every { updateUseCase.execute(any()) } returns updated
         val resource = InstructorResource(mockk(), getUseCase, mockk(), updateUseCase, identityMock(setOf("INSTRUCTOR"), userId.toString()))
         val response = resource.update(userId, request)
@@ -270,6 +271,29 @@ class InstructorResourceTest {
             .then()
             .statusCode(401)
         assertEquals(instructor, fixtures.findInstructor(instructor.userId.value))
+    }
+
+    @Test
+    fun getByIdReturnsAccountAndProfileFields() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, _) =
+            fixtures
+                .createInstructor(phone = "555-8000", licenseCertNumber = "CERT-8000", yearsExperience = 9, vehicleAssigned = "CAR-800")
+                .also { createdUserIds += it.first.id.value }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
+            .`when`()
+            .get("/api/v1/instructors/${account.id.value}")
+            .then()
+            .statusCode(200)
+            .body("email", equalTo(account.email))
+            .body("status", equalTo("ACTIVE"))
+            .body("phone", equalTo("555-8000"))
+            .body("licenseCertNumber", equalTo("CERT-8000"))
+            .body("yearsExperience", equalTo(9))
+            .body("vehicleAssigned", equalTo("CAR-800"))
     }
 
     @Test
@@ -647,6 +671,8 @@ class InstructorResourceTest {
         assertNull(fixtures.findInstructor(student.id.value))
         assertEquals(studentProfile, fixtures.findStudent(student.id.value))
     }
+
+    private fun view(profile: InstructorProfile) = InstructorView(profile, "instructor@example.com", AccountStatus.ACTIVE)
 
     private fun identityMock(
         roles: Set<String>,

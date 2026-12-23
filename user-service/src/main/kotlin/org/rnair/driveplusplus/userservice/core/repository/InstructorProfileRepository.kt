@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.userservice.core.repository
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
+import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 
 interface InstructorProfileRepository {
@@ -10,5 +11,7 @@ interface InstructorProfileRepository {
 
     fun findByUserId(id: UserId): InstructorProfile?
 
-    fun findAll(page: PageRequest): PageResult<InstructorProfile>
+    fun findViewByUserId(id: UserId): InstructorView?
+
+    fun findAll(page: PageRequest): PageResult<InstructorView>
 }

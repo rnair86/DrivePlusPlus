@@ -101,7 +101,7 @@ class OutboxRelayBrokerTest {
                 RegisterInstructorCommand(instructorEmail, "pw", "Ida", "Instructor", null, null, 3, listOf("city"), null),
             )
         val user = fixtures.createUser(UserRole.STUDENT)
-        userIds += listOf(student.profile.userId.value, instructor.userId.value, user.id.value)
+        userIds += listOf(student.profile.userId.value, instructor.profile.userId.value, user.id.value)
         updateStatus.execute(user.id, AccountStatus.SUSPENDED)
 
         val studentEvent =
@@ -111,7 +111,13 @@ class OutboxRelayBrokerTest {
                     student.profile.userId.value
                         .toString(),
                 ).single()
-        val instructorEvent = support.eventIdsByPayload("instructorId", instructor.userId.value.toString()).single()
+        val instructorEvent =
+            support
+                .eventIdsByPayload(
+                    "instructorId",
+                    instructor.profile.userId.value
+                        .toString(),
+                ).single()
         val statusEvent = support.eventIdsByPayload("userId", user.id.value.toString()).single()
         eventIds += listOf(studentEvent, instructorEvent, statusEvent)
 
@@ -126,7 +132,7 @@ class OutboxRelayBrokerTest {
             Triple(
                 instructorEvent,
                 "user.instructor.registered",
-                InstructorRegisteredPayload(instructor.userId.value, instructorEmail, "Ida", "Instructor"),
+                InstructorRegisteredPayload(instructor.profile.userId.value, instructorEmail, "Ida", "Instructor"),
             ),
             Triple(statusEvent, "user.status.changed", UserStatusChangedPayload(user.id.value, "ACTIVE", "SUSPENDED")),
         ).forEach { (eventId, type, payload) ->
