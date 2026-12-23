@@ -1,0 +1,16 @@
+$ playwright test --repeat-each=10 --workers=1
+
+Running 10 tests using 1 worker
+
+  ok  1 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (6.2s)
+  ok  2 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (5.7s)
+  ok  3 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (5.8s)
+  ok  4 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (6.7s)
+  ok  5 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (7.2s)
+  ok  6 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (7.3s)
+  ok  7 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (6.4s)
+  ok  8 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (6.0s)
+  ok  9 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (7.0s)
+  ok 10 [chrome] › e2e\auth.spec.ts:25:1 › signs in, stays signed in across a reload, and signs out (6.4s)
+
+  10 passed (1.4m)

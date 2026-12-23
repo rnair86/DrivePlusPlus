@@ -1,0 +1,10 @@
+after sign-in from /: /students
+desktop-light {"overflow":false,"sidebar":240}
+keyboard chose mode: dark
+desktop-dark {"overflow":false,"sidebar":240}
+tablet-rail-tooltip {"overflow":false,"sidebar":56}
+phone {"overflow":false,"sidebar":0}
+phone-drawer {"overflow":false,"sidebar":0}
+drawer closed after choosing: true
+desktop-not-found {"overflow":false,"sidebar":240}
+console problems: []
