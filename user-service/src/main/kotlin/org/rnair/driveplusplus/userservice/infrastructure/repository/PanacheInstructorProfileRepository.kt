@@ -42,7 +42,7 @@ class PanacheInstructorProfileRepository :
     override fun findAll(page: PageRequest): PageResult<InstructorView> {
         val items =
             getEntityManager()
-                .createQuery(VIEW_SELECT, Array<Any>::class.java)
+                .createQuery("$VIEW_SELECT order by p.lastName, p.firstName, p.userId", Array<Any>::class.java)
                 .setFirstResult(page.page * page.size)
                 .setMaxResults(page.size)
                 .resultList

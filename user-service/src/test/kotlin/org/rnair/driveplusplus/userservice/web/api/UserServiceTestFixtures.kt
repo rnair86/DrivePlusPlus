@@ -66,9 +66,9 @@ class UserServiceTestFixtures(
         status: AccountStatus = AccountStatus.ACTIVE,
         passwordHash: String = "stored-hash",
         email: String? = null,
-    ): UserAccount {
-        val id = UUID.randomUUID()
-        return userAccountRepository.save(
+        id: UUID = UUID.randomUUID(),
+    ): UserAccount =
+        userAccountRepository.save(
             UserAccount(
                 id = UserId(id),
                 email = email ?: "test-$id@example.com",
@@ -78,7 +78,6 @@ class UserServiceTestFixtures(
                 createdAt = Instant.now(),
             ),
         )
-    }
 
     @Transactional
     fun countInstructors(): Long {
@@ -102,8 +101,9 @@ class UserServiceTestFixtures(
         dateOfBirth: LocalDate? = LocalDate.of(2000, 5, 10),
         guardianContact: String? = null,
         licenseStage: LicenseStage = LicenseStage.LEARNER,
+        id: UUID = UUID.randomUUID(),
     ): Pair<UserAccount, StudentProfile> {
-        val account = createUser(UserRole.STUDENT)
+        val account = createUser(UserRole.STUDENT, id = id)
         val profile =
             studentProfileRepository.save(
                 StudentProfile(
@@ -117,6 +117,16 @@ class UserServiceTestFixtures(
                 ),
             )
         return account to profile
+    }
+
+    /** A student profile on an existing account of any role. */
+    @Transactional
+    fun createStudentProfile(
+        userId: UserId,
+        firstName: String,
+        lastName: String,
+    ) {
+        studentProfileRepository.save(StudentProfile(userId, firstName, lastName, null, null, null))
     }
 
     @Transactional

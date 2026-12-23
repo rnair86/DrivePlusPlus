@@ -526,7 +526,13 @@ class StudentResourceTest {
 
         val zed = student("Amy", "${tag}Zed")
         val shahPriya = student("Priya", "${tag}Shah")
-        val twins = listOf(student("Anil", "${tag}Shah"), student("Anil", "${tag}Shah")).map { it.id.value.toString() }.sorted()
+        // inserted in descending id order, so only the userId tie-break returns them ascending
+        val twinIds = List(2) { UUID.randomUUID() }.sortedByDescending { it.toString() }
+        twinIds.forEach { id ->
+            fixtures.createStudent(firstName = "Anil", lastName = "${tag}Shah", id = id)
+            createdUserIds += id
+        }
+        val twins = twinIds.reversed().map { it.toString() }
 
         fun search(q: String) =
             given()
@@ -552,6 +558,12 @@ class StudentResourceTest {
             .body("totalElements", equalTo(1))
             .body("items[0].userId", equalTo(shahPriya.id.value.toString()))
         search("$tag%").body("totalElements", equalTo(0))
+
+        val staff = fixtures.createUser(UserRole.INSTRUCTOR).also { createdUserIds += it.id.value }
+        fixtures.createStudentProfile(staff.id, firstName = "Staff", lastName = "${tag}Staff")
+        search("${tag}staff")
+            .body("totalElements", equalTo(0))
+            .body("items.size()", equalTo(0))
 
         given()
             .auth()
@@ -632,6 +644,8 @@ class StudentResourceTest {
             .statusCode(200)
             .body("firstName", equalTo("UpdatedFirst"))
             .body("lastName", equalTo("UpdatedLast"))
+            .body("email", equalTo(regEmail))
+            .body("status", equalTo("ACTIVE"))
 
         val afterProfile = fixtures.findStudent(createdId)!!
         val afterAccount = fixtures.findAccount(createdId)!!

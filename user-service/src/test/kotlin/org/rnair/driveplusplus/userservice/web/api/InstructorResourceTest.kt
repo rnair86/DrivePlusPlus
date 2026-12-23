@@ -297,6 +297,32 @@ class InstructorResourceTest {
     }
 
     @Test
+    fun listOrdersByLastNameThenFirstName() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val tag = "zz" + UUID.randomUUID().toString().filter { it.isLetter() }
+        val ids =
+            listOf("Zed" to "Amy", "Abe" to "Zoe", "Abe" to "Amy").map { (last, first) ->
+                val account = fixtures.createInstructor(firstName = first, lastName = tag + last).first
+                createdUserIds += account.id.value
+                account.id.value.toString()
+            }
+
+        val listed =
+            given()
+                .auth()
+                .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
+                .queryParam("size", 1000)
+                .`when`()
+                .get("/api/v1/instructors")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path<List<String>>("items.userId")
+
+        assertEquals(ids.reversed(), listed.filter { it in ids })
+    }
+
+    @Test
     fun adminCanRegisterListGetAndUpdateAnyInstructor() {
         val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
         val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
@@ -335,6 +361,8 @@ class InstructorResourceTest {
                 .body("items.firstName", hasItem("Coach$uniqueTag"))
                 .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
                 .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.email", equalTo(regEmail))
+                .body("items.find { it.firstName == 'Coach$uniqueTag' }.status", equalTo("ACTIVE"))
                 .body("page", equalTo(0))
                 .extract()
                 .response()
@@ -375,6 +403,8 @@ class InstructorResourceTest {
             .body("firstName", equalTo("UpdatedCoach"))
             .body("lastName", equalTo("UpdatedLast"))
             .body("specialties", equalTo(listOf("defensive")))
+            .body("email", equalTo(regEmail))
+            .body("status", equalTo("ACTIVE"))
 
         val afterProfile = fixtures.findInstructor(createdId)!!
         val afterAccount = fixtures.findAccount(createdId)!!
