@@ -7,7 +7,7 @@ Calls to `/api/v1` need `Authorization: Bearer` from `POST /api/v1/auth/login` o
 HTTP paths:
 
 - `/api/v1/courses`
-- `/api/v1/batches` and `/api/v1/batches/{id}/sessions`
+- `/api/v1/batches`, `/api/v1/batches/{id}` and `/api/v1/batches/{id}/sessions`
 - `/api/v1/enrollments`
 
 Creating a batch publishes `class.batch.created`. Scheduling, rescheduling, or cancelling a session publishes `class.session.scheduled`, `class.session.rescheduled`, or `class.session.cancelled`. Enrolling a student publishes `course.enrollment.created`. Withdrawing that enrollment publishes `course.enrollment.withdrawn`.

@@ -13,6 +13,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
@@ -109,6 +110,26 @@ class BatchUseCasesTest {
 
         assertEquals(listOf(BatchAvailability(empty, 8), BatchAvailability(overbooked, 0)), result.items)
         assertEquals(2, result.totalElements)
+    }
+
+    @Test
+    fun getsABatchWithItsSeatsLeft() {
+        val batch = batch(CourseId(UUID.randomUUID()), capacity = 10)
+        val repo = mockk<ClassBatchRepository>()
+        val enrollments = mockk<EnrollmentRepository>()
+        every { repo.findByBatchId(batch.id) } returns batch
+        every { enrollments.countActiveForBatch(batch.id) } returns 3
+
+        assertEquals(BatchAvailability(batch, 7), GetBatchUseCase(repo, enrollments).execute(batch.id))
+    }
+
+    @Test
+    fun throwsWhenGettingAMissingBatch() {
+        val batchId = BatchId(UUID.randomUUID())
+        val repo = mockk<ClassBatchRepository>()
+        every { repo.findByBatchId(batchId) } returns null
+
+        assertThrows<BatchNotFoundException> { GetBatchUseCase(repo, mockk()).execute(batchId) }
     }
 
     private fun batch(

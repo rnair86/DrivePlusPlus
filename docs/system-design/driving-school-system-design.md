@@ -623,6 +623,7 @@ interface ClassSessionRepository {
 interface EnrollmentRepository {
     fun save(enrollment: Enrollment): Enrollment
     fun countActiveForBatch(batchId: BatchId): Long
+    fun countActiveByBatchIds(batchIds: Collection<BatchId>): Map<BatchId, Int>
     fun existsActive(studentId: UUID, batchId: BatchId): Boolean
     fun findById(id: EnrollmentId): Enrollment?
     fun listByStudent(studentId: UUID): List<Enrollment>
@@ -632,12 +633,16 @@ interface EnrollmentRepository {
 
 **Domain — exceptions**
 ```kotlin
-class CourseNotFoundException(id: CourseId) : NotFoundException("Course not found: ${id.value}")
-class BatchNotFoundException(id: BatchId) : NotFoundException("Batch not found: ${id.value}")
-class BatchAtCapacityException(id: BatchId) : ConflictException("Batch at capacity: ${id.value}")
+class CourseNotFoundException(id: CourseId) :
+    NotFoundException("Course not found: ${id.value}", "urn:dpp:course-not-found")
+class BatchNotFoundException(id: BatchId) :
+    NotFoundException("Batch not found: ${id.value}", "urn:dpp:batch-not-found")
+class BatchAtCapacityException(id: BatchId) :
+    ConflictException("Batch at capacity: ${id.value}", "urn:dpp:batch-full")
 class AlreadyEnrolledException(studentId: UUID, batchId: BatchId) :
-    ConflictException("Student $studentId already enrolled in batch ${batchId.value}")
-class EnrollmentNotFoundException(id: EnrollmentId) : NotFoundException("Enrollment not found: ${id.value}")
+    ConflictException("Student $studentId already enrolled in batch ${batchId.value}", "urn:dpp:already-enrolled")
+class EnrollmentNotFoundException(id: EnrollmentId) :
+    NotFoundException("Enrollment not found: ${id.value}", "urn:dpp:enrollment-not-found")
 ```
 
 **Application — use cases**
@@ -674,9 +679,22 @@ class CreateClassBatchUseCase(
         return batch
     }
 }
-class ListBatchesUseCase(private val repo: ClassBatchRepository) {
-    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest) =
-        repo.list(courseId, instructorId, status, page)
+data class BatchAvailability(val batch: ClassBatch, val seatsLeft: Int)
+fun ClassBatch.availability(activeEnrollments: Int) = BatchAvailability(this, (capacity - activeEnrollments).coerceAtLeast(0))
+
+class GetBatchUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
+    fun execute(batchId: BatchId): BatchAvailability {
+        val batch = repo.findById(batchId) ?: throw BatchNotFoundException(batchId)
+        return batch.availability(enrollmentRepository.countActiveForBatch(batchId).toInt())
+    }
+}
+class ListBatchesUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
+    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest): PageResult<BatchAvailability> {
+        val batches = repo.list(courseId, instructorId, status, page)
+        val active = enrollmentRepository.countActiveByBatchIds(batches.items.map { it.id })
+        val items = batches.items.map { it.availability(active[it.id] ?: 0) }
+        return PageResult(items, batches.page, batches.size, batches.totalElements)
+    }
 }
 
 data class SessionScheduledPayload(val sessionId: UUID, val batchId: UUID, val sessionDate: LocalDate, val startTime: LocalTime, val endTime: LocalTime)
