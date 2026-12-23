@@ -2,8 +2,8 @@ package org.rnair.driveplusplus.courseservice.infrastructure.adapter
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.inject.Produces
+import org.rnair.driveplusplus.courseservice.application.usecase.GetBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
-import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
@@ -23,10 +23,16 @@ class UseCaseProducers {
     fun listCoursesUseCase(repo: CourseRepository) = ListCoursesUseCase(repo)
 
     @Produces
-    fun listBatchesUseCase(repo: ClassBatchRepository) = ListBatchesUseCase(repo)
+    fun getBatchUseCase(
+        repo: ClassBatchRepository,
+        enrollmentRepository: EnrollmentRepository,
+    ) = GetBatchUseCase(repo, enrollmentRepository)
 
     @Produces
-    fun getEnrollmentUseCase(repo: EnrollmentRepository) = GetEnrollmentUseCase(repo)
+    fun listBatchesUseCase(
+        repo: ClassBatchRepository,
+        enrollmentRepository: EnrollmentRepository,
+    ) = ListBatchesUseCase(repo, enrollmentRepository)
 
     @Produces
     fun listEnrollmentsForStudentUseCase(repo: EnrollmentRepository) = ListEnrollmentsForStudentUseCase(repo)

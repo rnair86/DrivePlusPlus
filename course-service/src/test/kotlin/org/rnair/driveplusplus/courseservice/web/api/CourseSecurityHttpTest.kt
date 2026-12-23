@@ -8,6 +8,7 @@ import io.restassured.http.ContentType
 import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -285,10 +286,21 @@ class CourseSecurityHttpTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-0000000d183a")
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000d183b")
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d183"), studentId = otherId)
+        val openBatchId = createBatch(fixture.courseId, fixture.instructorId)
         val publishedBefore = count("SELECT COUNT(*) FROM outbox_events")
         val student = token(studentId.toString(), "STUDENT")
         val instructor = token(fixture.instructorId.toString(), "INSTRUCTOR")
         val enrollBody = """{"studentId":"$otherId","batchId":"${fixture.batchId}"}"""
+
+        val owner = token(otherId.toString(), "STUDENT")
+        enroll(owner, otherId, openBatchId).statusCode(403)
+        given()
+            .auth()
+            .oauth2(owner)
+            .`when`()
+            .delete("/api/v1/enrollments/${fixture.enrollmentId}")
+            .then()
+            .statusCode(403)
 
         given()
             .auth()
@@ -369,7 +381,7 @@ class CourseSecurityHttpTest {
             UUID.fromString(
                 given()
                     .auth()
-                    .oauth2(token(studentId.toString(), "STUDENT"))
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
                     .contentType(ContentType.JSON)
                     .body("""{"studentId":"$studentId","batchId":"$batchId"}""")
                     .`when`()
@@ -451,7 +463,7 @@ class CourseSecurityHttpTest {
 
         given()
             .auth()
-            .oauth2(student)
+            .oauth2(admin)
             .`when`()
             .delete("/api/v1/enrollments/$enrollmentId")
             .then()
@@ -712,6 +724,97 @@ class CourseSecurityHttpTest {
         )
     }
 
+    @Test
+    fun rejectedEnrollmentsReturnTheirProblemType() {
+        val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d186"))
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val fullBatchId = createBatch(fixture.courseId, fixture.instructorId, capacity = 1)
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(201).let { enrollmentIds += UUID.fromString(it.extract().path("id")) }
+
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(409).body("type", equalTo("urn:dpp:batch-full"))
+        enroll(admin, fixture.studentId, fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:already-enrolled"))
+
+        execute("UPDATE class_batches SET status = 'CANCELLED' WHERE id = ?1", fullBatchId)
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(409).body("type", equalTo("urn:dpp:batch-not-scheduled"))
+        execute("UPDATE courses SET active = false WHERE id = ?1", fixture.courseId)
+        enroll(admin, UUID.randomUUID(), fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:inactive-course"))
+    }
+
+    @Test
+    fun batchListReportsSeatsLeftFromActiveEnrollmentsOnly() {
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val courseId = createCourse()
+        val batchId = createBatch(courseId, UUID.randomUUID(), capacity = 10)
+        val emptyBatchId = createBatch(courseId, UUID.randomUUID(), capacity = 5)
+        val otherBatchId = createBatch(courseId, UUID.randomUUID(), capacity = 6)
+        val otherIds =
+            List(2) {
+                UUID.fromString(enroll(admin, UUID.randomUUID(), otherBatchId).statusCode(201).extract().path<String>("id"))
+            }
+        enrollmentIds += otherIds
+        execute("UPDATE enrollments SET status = 'COMPLETED' WHERE id = ?1", otherIds.first())
+        val ids =
+            List(4) {
+                UUID.fromString(enroll(admin, UUID.randomUUID(), batchId).statusCode(201).extract().path<String>("id"))
+            }
+        enrollmentIds += ids
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/enrollments/${ids.first()}")
+            .then()
+            .statusCode(204)
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/batches?courseId=$courseId")
+            .then()
+            .statusCode(200)
+            .body("items.find { it.id == '$batchId' }.seatsLeft", equalTo(7))
+            .body("items.find { it.id == '$emptyBatchId' }.seatsLeft", equalTo(5))
+            .body("items.find { it.id == '$otherBatchId' }.seatsLeft", equalTo(5))
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/batches/$batchId")
+            .then()
+            .statusCode(200)
+            .body("seatsLeft", equalTo(7))
+        given()
+            .auth()
+            .oauth2(token(UUID.randomUUID().toString(), "STUDENT"))
+            .`when`()
+            .get("/api/v1/batches/${UUID.randomUUID()}")
+            .then()
+            .statusCode(404)
+            .body("type", equalTo("urn:dpp:batch-not-found"))
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/batches?courseId=${UUID.randomUUID()}")
+            .then()
+            .statusCode(200)
+            .body("totalElements", equalTo(0))
+    }
+
+    private fun enroll(
+        bearer: String,
+        studentId: UUID,
+        batchId: UUID,
+    ) = given()
+        .auth()
+        .oauth2(bearer)
+        .contentType(ContentType.JSON)
+        .body("""{"studentId":"$studentId","batchId":"$batchId"}""")
+        .`when`()
+        .post("/api/v1/enrollments")
+        .then()
+
     private inner class Fixture(
         seed: UUID,
         val studentId: UUID = UUID.fromString("00000000-0000-0000-0000-${seed.toString().takeLast(12)}"),
@@ -766,6 +869,7 @@ class CourseSecurityHttpTest {
     private fun createBatch(
         courseId: UUID,
         instructorId: UUID,
+        capacity: Int = 8,
     ): UUID {
         val id =
             UUID.fromString(
@@ -773,7 +877,7 @@ class CourseSecurityHttpTest {
                     .auth()
                     .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
                     .contentType(ContentType.JSON)
-                    .body(batchBody(courseId, instructorId))
+                    .body(batchBody(courseId, instructorId, capacity))
                     .`when`()
                     .post("/api/v1/batches")
                     .then()
@@ -810,12 +914,20 @@ class CourseSecurityHttpTest {
     private fun batchBody(
         courseId: UUID,
         instructorId: UUID,
-    ) = """{"courseId":"$courseId","instructorId":"$instructorId","startDate":"2026-11-02","endDate":"2026-12-11","capacity":8}"""
+        capacity: Int = 8,
+    ) = """{"courseId":"$courseId","instructorId":"$instructorId","startDate":"2026-11-02","endDate":"2026-12-11","capacity":$capacity}"""
 
     private fun tamper(jwt: String): String {
         val signatureStart = jwt.lastIndexOf('.') + 1
         val flipped = if (jwt[signatureStart] == 'A') 'B' else 'A'
         return jwt.replaceRange(signatureStart, signatureStart + 1, flipped.toString())
+    }
+
+    private fun execute(
+        sql: String,
+        id: UUID,
+    ) = QuarkusTransaction.requiringNew().run {
+        entityManager.createNativeQuery(sql).setParameter(1, id).executeUpdate()
     }
 
     private fun storedText(

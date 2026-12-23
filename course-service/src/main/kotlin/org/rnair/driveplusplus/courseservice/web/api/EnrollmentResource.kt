@@ -19,10 +19,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
-import org.rnair.driveplusplus.courseservice.application.usecase.GetEnrollmentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListEnrollmentsForStudentUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.WithdrawEnrollment
-import org.rnair.driveplusplus.courseservice.core.exceptions.EnrollmentNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentId
@@ -34,12 +32,11 @@ import java.util.UUID
 class EnrollmentResource(
     private val enrollStudentUseCase: EnrollStudent,
     private val listEnrollmentsForStudentUseCase: ListEnrollmentsForStudentUseCase,
-    private val getEnrollmentUseCase: GetEnrollmentUseCase,
     private val withdrawEnrollmentUseCase: WithdrawEnrollment,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST
-    @RolesAllowed("ADMIN", "STUDENT")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     @APIResponses(
         value = [
@@ -61,7 +58,7 @@ class EnrollmentResource(
         ],
     )
     fun enroll(request: EnrollRequest): Response {
-        requireSelfOrAdmin(request.studentId)
+        requireAdmin()
         val enrollment = enrollStudentUseCase.execute(request.studentId, BatchId(request.batchId))
         return Response.status(201).entity(toResponse(enrollment)).build()
     }
@@ -78,7 +75,7 @@ class EnrollmentResource(
 
     @DELETE
     @Path("/{id}")
-    @RolesAllowed("ADMIN", "STUDENT")
+    @RolesAllowed("ADMIN")
     @RunOnVirtualThread
     @APIResponses(
         value = [
@@ -93,17 +90,13 @@ class EnrollmentResource(
     fun withdraw(
         @PathParam("id") id: UUID,
     ): Response {
-        // Non-admins get 403 for a missing enrollment too, so the response cannot reveal whether an ID exists.
-        val enrollment =
-            try {
-                getEnrollmentUseCase.execute(EnrollmentId(id))
-            } catch (missing: EnrollmentNotFoundException) {
-                if ("ADMIN" in securityIdentity.roles) throw missing
-                throw ForbiddenException()
-            }
-        requireSelfOrAdmin(enrollment.studentId)
+        requireAdmin()
         withdrawEnrollmentUseCase.execute(EnrollmentId(id))
         return Response.noContent().build()
+    }
+
+    private fun requireAdmin() {
+        if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
     // Match the raw subject to UUID.toString(). Parsing would also accept uppercase and short groups.

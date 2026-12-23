@@ -106,6 +106,10 @@ abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
 }
 ```
 
+**What `urn:dpp:*` means.** A URN (Uniform Resource Name) is an identifier that names something without saying where to find it: unlike a URL, it is not a web address and cannot be opened. Ours have the shape `urn:dpp:<code>`, where `dpp` stands for Drive Plus Plus (a private namespace, not one registered with IANA).
+
+`ProblemDetail.type` carries the code, so clients can tell apart errors that share a status. For example, a 409 on enrolment can be `urn:dpp:batch-full` or `urn:dpp:already-enrolled`. Clients should branch on `type`, never on the `detail` text, and treat a published code as part of the API. `about:blank` means the error has no specific code.
+
 ```kotlin
 // package com.drivingschool.commons.paging
 data class PageRequest(val page: Int = 0, val size: Int = 20)
@@ -623,6 +627,7 @@ interface ClassSessionRepository {
 interface EnrollmentRepository {
     fun save(enrollment: Enrollment): Enrollment
     fun countActiveForBatch(batchId: BatchId): Long
+    fun countActiveByBatchIds(batchIds: Collection<BatchId>): Map<BatchId, Int>
     fun existsActive(studentId: UUID, batchId: BatchId): Boolean
     fun findById(id: EnrollmentId): Enrollment?
     fun listByStudent(studentId: UUID): List<Enrollment>
@@ -632,12 +637,16 @@ interface EnrollmentRepository {
 
 **Domain — exceptions**
 ```kotlin
-class CourseNotFoundException(id: CourseId) : NotFoundException("Course not found: ${id.value}")
-class BatchNotFoundException(id: BatchId) : NotFoundException("Batch not found: ${id.value}")
-class BatchAtCapacityException(id: BatchId) : ConflictException("Batch at capacity: ${id.value}")
+class CourseNotFoundException(id: CourseId) :
+    NotFoundException("Course not found: ${id.value}", "urn:dpp:course-not-found")
+class BatchNotFoundException(id: BatchId) :
+    NotFoundException("Batch not found: ${id.value}", "urn:dpp:batch-not-found")
+class BatchAtCapacityException(id: BatchId) :
+    ConflictException("Batch at capacity: ${id.value}", "urn:dpp:batch-full")
 class AlreadyEnrolledException(studentId: UUID, batchId: BatchId) :
-    ConflictException("Student $studentId already enrolled in batch ${batchId.value}")
-class EnrollmentNotFoundException(id: EnrollmentId) : NotFoundException("Enrollment not found: ${id.value}")
+    ConflictException("Student $studentId already enrolled in batch ${batchId.value}", "urn:dpp:already-enrolled")
+class EnrollmentNotFoundException(id: EnrollmentId) :
+    NotFoundException("Enrollment not found: ${id.value}", "urn:dpp:enrollment-not-found")
 ```
 
 **Application — use cases**
@@ -674,9 +683,22 @@ class CreateClassBatchUseCase(
         return batch
     }
 }
-class ListBatchesUseCase(private val repo: ClassBatchRepository) {
-    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest) =
-        repo.list(courseId, instructorId, status, page)
+data class BatchSeats(val batch: ClassBatch, val seatsLeft: Int)
+fun ClassBatch.seats(activeEnrollments: Int) = BatchSeats(this, (capacity - activeEnrollments).coerceAtLeast(0))
+
+class GetBatchUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
+    fun execute(batchId: BatchId): BatchSeats {
+        val batch = repo.findById(batchId) ?: throw BatchNotFoundException(batchId)
+        return batch.seats(enrollmentRepository.countActiveForBatch(batchId).toInt())
+    }
+}
+class ListBatchesUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
+    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest): PageResult<BatchSeats> {
+        val batches = repo.list(courseId, instructorId, status, page)
+        val active = enrollmentRepository.countActiveByBatchIds(batches.items.map { it.id })
+        val items = batches.items.map { it.seats(active[it.id] ?: 0) }
+        return PageResult(items, batches.page, batches.size, batches.totalElements)
+    }
 }
 
 data class SessionScheduledPayload(val sessionId: UUID, val batchId: UUID, val sessionDate: LocalDate, val startTime: LocalTime, val endTime: LocalTime)
@@ -709,7 +731,8 @@ class RescheduleSessionUseCase(
         return updated
     }
 }
-class SessionNotFoundException(id: SessionId) : NotFoundException("Session not found: ${id.value}")
+class SessionNotFoundException(id: SessionId) :
+    NotFoundException("Session not found: ${id.value}", "urn:dpp:session-not-found")
 
 class CancelSessionUseCase(
     private val sessionRepository: ClassSessionRepository,
@@ -865,6 +888,7 @@ class PanacheClassSessionRepository : ClassSessionRepository, PanacheRepositoryB
 class PanacheEnrollmentRepository : EnrollmentRepository, PanacheRepositoryBase<EnrollmentJpaEntity, UUID> {
     override fun save(enrollment: Enrollment): Enrollment { val e = EnrollmentMapper.toEntity(enrollment); persist(e); return EnrollmentMapper.toDomain(e) }
     override fun countActiveForBatch(batchId: BatchId) = count("batchId = ?1 and status = ?2", batchId.value, EnrollmentStatus.ACTIVE)
+    override fun countActiveByBatchIds(batchIds: Collection<BatchId>): Map<BatchId, Int> = TODO("one grouped count over batch_id")
     override fun existsActive(studentId: UUID, batchId: BatchId) =
         count("studentId = ?1 and batchId = ?2 and status = ?3", studentId, batchId.value, EnrollmentStatus.ACTIVE) > 0
     override fun findById(id: EnrollmentId) = findByIdOptional(id.value).map(EnrollmentMapper::toDomain).orElse(null)
@@ -877,7 +901,7 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
     AbstractRabbitMqEventPublisher(emitter)
 ```
 
-**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. REST paths/roles unchanged from earlier revisions.
+**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. `GET /api/v1/batches/{id}` returns one batch with `seatsLeft`. Only `ADMIN` may enrol or withdraw.
 
 **Tables:** `courses`, `class_batches`, `class_sessions`, `enrollments` in `course_schema` (DDL §7).
 

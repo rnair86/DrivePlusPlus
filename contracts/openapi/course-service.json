@@ -15,7 +15,7 @@
     },
     "schemas" : {
       "BatchResponse" : {
-        "required" : [ "id", "courseId", "instructorId", "startDate", "endDate", "capacity", "status" ],
+        "required" : [ "id", "courseId", "instructorId", "startDate", "endDate", "capacity", "status", "seatsLeft" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -39,6 +39,10 @@
           },
           "status" : {
             "type" : "string"
+          },
+          "seatsLeft" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         }
       },
@@ -453,6 +457,51 @@
         "tags" : [ "Batch Resource" ],
         "security" : [ {
           "SecurityScheme" : [ "ADMIN" ]
+        } ]
+      }
+    },
+    "/api/v1/batches/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Batch with its seats left",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Batch not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "summary" : "Get",
+        "tags" : [ "Batch Resource" ],
+        "security" : [ {
+          "SecurityScheme" : [ ]
         } ]
       }
     },
@@ -989,7 +1038,7 @@
         "summary" : "Enroll",
         "tags" : [ "Enrollment Resource" ],
         "security" : [ {
-          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+          "SecurityScheme" : [ "ADMIN" ]
         } ]
       }
     },
@@ -1027,7 +1076,7 @@
         "summary" : "Withdraw",
         "tags" : [ "Enrollment Resource" ],
         "security" : [ {
-          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+          "SecurityScheme" : [ "ADMIN" ]
         } ]
       }
     }

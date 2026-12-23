@@ -28,6 +28,7 @@ class CourseAnonymousReadTest {
             "/api/v1/courses" to 200,
             "/api/v1/courses/$unknown" to 404,
             "/api/v1/batches" to 200,
+            "/api/v1/batches/$unknown" to 404,
             "/api/v1/batches/$unknown/sessions" to 200,
         )
 

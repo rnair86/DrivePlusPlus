@@ -21,15 +21,17 @@ import org.eclipse.microprofile.openapi.annotations.media.Content
 import org.eclipse.microprofile.openapi.annotations.media.Schema
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
+import org.rnair.driveplusplus.courseservice.application.usecase.BatchSeats
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
+import org.rnair.driveplusplus.courseservice.application.usecase.GetBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.seats
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
-import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
@@ -44,6 +46,7 @@ import java.util.UUID
 class BatchResource(
     private val createClassBatchUseCase: CreateClassBatch,
     private val listBatchesUseCase: ListBatchesUseCase,
+    private val getBatchUseCase: GetBatchUseCase,
     private val listSessionsForBatchUseCase: ListSessionsForBatchUseCase,
     private val scheduleSessionUseCase: ScheduleSession,
     private val rescheduleSessionUseCase: RescheduleSession,
@@ -77,7 +80,7 @@ class BatchResource(
                 request.endDate,
                 request.capacity,
             )
-        return Response.status(201).entity(toResponse(batch)).build()
+        return Response.status(201).entity(toResponse(batch.seats(0))).build()
     }
 
     @GET
@@ -99,6 +102,28 @@ class BatchResource(
             )
         return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
     }
+
+    @GET
+    @Authenticated
+    @Path("/{id}")
+    @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Batch with its seats left",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = BatchResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Batch not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
+    fun get(
+        @PathParam("id") id: UUID,
+    ): BatchResponse = toResponse(getBatchUseCase.execute(BatchId(id)))
 
     @GET
     @Authenticated
@@ -224,16 +249,19 @@ class BatchResource(
         if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
-    private fun toResponse(batch: ClassBatch) =
-        BatchResponse(
-            batch.id.value,
-            batch.courseId.value,
-            batch.instructorId,
-            batch.startDate,
-            batch.endDate,
-            batch.capacity,
-            batch.status.name,
-        )
+    private fun toResponse(seats: BatchSeats) =
+        with(seats.batch) {
+            BatchResponse(
+                id.value,
+                courseId.value,
+                instructorId,
+                startDate,
+                endDate,
+                capacity,
+                status.name,
+                seats.seatsLeft,
+            )
+        }
 
     private fun toSession(session: ClassSession) =
         SessionResponse(

@@ -3,6 +3,8 @@ package org.rnair.driveplusplus.courseservice.application.usecase
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
+import com.rnair.drivingplusplus.commons.paging.PageResult
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
@@ -10,6 +12,7 @@ import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.core.repository.CourseRepository
+import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
 import java.time.LocalDate
 import java.util.UUID
 
@@ -66,13 +69,36 @@ class CreateClassBatchUseCase(
     }
 }
 
+data class BatchSeats(
+    val batch: ClassBatch,
+    val seatsLeft: Int,
+)
+
+fun ClassBatch.seats(activeEnrollments: Int) = BatchSeats(this, (capacity - activeEnrollments).coerceAtLeast(0))
+
+class GetBatchUseCase(
+    private val repo: ClassBatchRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+) {
+    fun execute(batchId: BatchId): BatchSeats {
+        val batch = repo.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
+        return batch.seats(enrollmentRepository.countActiveForBatch(batchId).toInt())
+    }
+}
+
 class ListBatchesUseCase(
     private val repo: ClassBatchRepository,
+    private val enrollmentRepository: EnrollmentRepository,
 ) {
     fun execute(
         courseId: CourseId?,
         instructorId: UUID?,
         status: BatchStatus?,
         page: PageRequest,
-    ) = repo.list(courseId, instructorId, status, page)
+    ): PageResult<BatchSeats> {
+        val batches = repo.list(courseId, instructorId, status, page)
+        val active = enrollmentRepository.countActiveByBatchIds(batches.items.map { it.id })
+        val items = batches.items.map { it.seats(active[it.id] ?: 0) }
+        return PageResult(items, batches.page, batches.size, batches.totalElements)
+    }
 }
