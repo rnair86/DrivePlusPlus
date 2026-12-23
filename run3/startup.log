@@ -1,0 +1,17 @@
+2026-12-23 22:35:06,892 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 12 migrations (execution time 00:00.048s)
+2026-12-23 22:35:07,082 INFO  [org.flywaydb.core.internal.callback.SqlScriptCallbackFactory] (main) Executing SQL callback: beforeMigrate - 
+2026-12-23 22:35:07,119 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": << Empty Schema >>
+2026-12-23 22:35:07,146 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.0 - Create tables"
+2026-12-23 22:35:07,216 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.1 - Enrollment invoice link"
+2026-12-23 22:35:07,266 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.2 - Unique enrollment invoice"
+2026-12-23 22:35:07,302 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.3 - Create outbox events"
+2026-12-23 22:35:07,345 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.4 - Audit any enrollment link change"
+2026-12-23 22:35:07,385 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.5 - Cascade enrollment link on invoice delete"
+2026-12-23 22:35:07,419 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.6 - Keep enrollment link after invoice delete"
+2026-12-23 22:35:07,465 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.7 - Pin enrollment audit trigger schema"
+2026-12-23 22:35:07,513 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.8 - Reject nonpositive billing amounts"
+2026-12-23 22:35:07,547 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.9 - Report and reject non finite billing amounts"
+2026-12-23 22:35:07,574 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.10 - Reject non finite billing amounts"
+2026-12-23 22:35:07,595 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.11 - Add payment idempotency key"
+2026-12-23 22:35:07,616 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Successfully applied 12 migrations to schema "public", now at version v1.0.11 (execution time 00:00.177s)
+2026-12-23 22:35:08,944 INFO  [io.quarkus] (main) payment-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 7.717s. Listening on: http://0.0.0.0:8084

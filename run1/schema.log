@@ -1,0 +1,17 @@
+                           Table "public.payments"
+     Column      |           Type           | Collation | Nullable | Default 
+-----------------+--------------------------+-----------+----------+---------
+ id              | uuid                     |           | not null | 
+ invoice_id      | uuid                     |           | not null | 
+ amount          | numeric(10,2)            |           | not null | 
+ paid_at         | timestamp with time zone |           | not null | 
+ method          | character varying(20)    |           | not null | 
+ idempotency_key | uuid                     |           |          | 
+Indexes:
+    "payments_pkey" PRIMARY KEY, btree (id)
+    "idx_payments_idempotency_key" UNIQUE, btree (idempotency_key) WHERE idempotency_key IS NOT NULL
+Foreign-key constraints:
+    "payments_invoice_id_fkey" FOREIGN KEY (invoice_id) REFERENCES invoices(id)
+Triggers:
+    payments_reject_nonpositive_amount BEFORE INSERT OR UPDATE OF amount ON payments FOR EACH ROW EXECUTE FUNCTION reject_nonpositive_billing_amount()
+

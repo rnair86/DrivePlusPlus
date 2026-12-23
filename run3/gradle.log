@@ -1,0 +1,11 @@
+> Task :payment-service:spotlessKotlinGradle UP-TO-DATE
+> Task :payment-service:spotlessKotlinGradleCheck UP-TO-DATE
+> Task :payment-service:spotlessKotlin UP-TO-DATE
+> Task :payment-service:spotlessKotlinCheck UP-TO-DATE
+> Task :payment-service:spotlessCheck UP-TO-DATE
+> Task :payment-service:quarkusBuildAppModel UP-TO-DATE
+> Task :payment-service:testClasses UP-TO-DATE
+> Task :payment-service:quarkusBuild
+> Task :payment-service:test
+BUILD SUCCESSFUL in 1m 25s
+payment-service tests: 98, failures: 0

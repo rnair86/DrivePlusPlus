@@ -1,0 +1,7 @@
+ Container dpp_local_services-payment-service-1 Recreate 
+ Container dpp_local_services-payment-service-1 Recreated 
+ Container dpp_local_services-payment-service-1 Starting 
+ Container dpp_local_services-payment-service-1 Started 
+2026-12-23 22:45:11,251 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 13 migrations (execution time 00:00.065s)
+2026-12-23 22:45:11,396 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 1.0.12
+2026-12-23 22:45:13,972 INFO  [io.quarkus] (main) payment-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 9.298s. Listening on: http://0.0.0.0:8084

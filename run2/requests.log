@@ -1,0 +1,125 @@
+== AC1 balances
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"35f852b5-35da-4db8-bd2a-71e0541dd361","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+PASS: create returns amountPaid 0 and balance = amount
+
+> POST /api/v1/invoices/35f852b5-35da-4db8-bd2a-71e0541dd361/payments  {"amount": 100.0, "method": "CASH"}
+< 201 {"id":"ce759e86-3703-47b9-8aa1-4617048135b7","invoiceId":"35f852b5-35da-4db8-bd2a-71e0541dd361","amount":100.00,"paidAt":"2026-12-23T22:22:25.745963Z","method":"CASH"}
+> GET /api/v1/invoices?studentId=ce5ea97d-eb88-4e6e-a485-715e3817af10
+< 200 [{"id":"35f852b5-35da-4db8-bd2a-71e0541dd361","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":100.00,"balance":150.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}]
+PASS: AC1 amountPaid 100.00 and balance 150.00
+
+== AC2 replay
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"81aef5d6-e8bb-49fa-9d30-6f418eb38ba6","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices/81aef5d6-e8bb-49fa-9d30-6f418eb38ba6/payments  Idempotency-Key: fc579fc4-e882-420e-892d-c786a3a0c091  {"amount": 100.0, "method": "CASH"}
+< 201 {"id":"07dab284-fea3-40a8-9e78-4d875dac1cab","invoiceId":"81aef5d6-e8bb-49fa-9d30-6f418eb38ba6","amount":100.00,"paidAt":"2026-12-23T22:22:26.228594Z","method":"CASH"}
+> POST /api/v1/invoices/81aef5d6-e8bb-49fa-9d30-6f418eb38ba6/payments  Idempotency-Key: fc579fc4-e882-420e-892d-c786a3a0c091  {"amount": 100.0, "method": "CASH"}
+< 201 {"id":"07dab284-fea3-40a8-9e78-4d875dac1cab","invoiceId":"81aef5d6-e8bb-49fa-9d30-6f418eb38ba6","amount":100.00,"paidAt":"2026-12-23T22:22:26.228594Z","method":"CASH"}
+PASS: AC2 both calls return the first payment
+
+sql> SELECT count(*) FROM payments WHERE invoice_id = '81aef5d6-e8bb-49fa-9d30-6f418eb38ba6'
+1
+PASS: AC2 one payments row
+
+sql> SELECT count(*) FROM outbox_events WHERE event_type = 'payment.received' AND payload->>'invoiceId' = '81aef5d6-e8bb-49fa-9d30-6f418eb38ba6'
+1
+PASS: replay publishes payment.received once
+
+== AC3 conflicts
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices/81aef5d6-e8bb-49fa-9d30-6f418eb38ba6/payments  Idempotency-Key: fc579fc4-e882-420e-892d-c786a3a0c091  {"amount": 50.0, "method": "CASH"}
+< 409 {"type":"urn:dpp:idempotency-conflict","title":"Error","status":409,"detail":"Idempotency key fc579fc4-e882-420e-892d-c786a3a0c091 was already used for a different payment","instance":null,"errors":[]}
+> POST /api/v1/invoices/81aef5d6-e8bb-49fa-9d30-6f418eb38ba6/payments  Idempotency-Key: fc579fc4-e882-420e-892d-c786a3a0c091  {"amount": 100.0, "method": "CARD"}
+< 409 {"type":"urn:dpp:idempotency-conflict","title":"Error","status":409,"detail":"Idempotency key fc579fc4-e882-420e-892d-c786a3a0c091 was already used for a different payment","instance":null,"errors":[]}
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  Idempotency-Key: fc579fc4-e882-420e-892d-c786a3a0c091  {"amount": 100.0, "method": "CASH"}
+< 409 {"type":"urn:dpp:idempotency-conflict","title":"Error","status":409,"detail":"Idempotency key fc579fc4-e882-420e-892d-c786a3a0c091 was already used for a different payment","instance":null,"errors":[]}
+PASS: AC3 different amount is 409 idempotency-conflict
+
+PASS: AC3 different method is 409 idempotency-conflict
+
+PASS: AC3 different invoice is 409 idempotency-conflict
+
+sql> SELECT count(*) FROM payments WHERE invoice_id = '81aef5d6-e8bb-49fa-9d30-6f418eb38ba6'
+1
+sql> SELECT count(*) FROM payments WHERE invoice_id = 'c0e13cbf-b3a3-4153-ad93-8360f5d4fe60'
+0
+PASS: AC3 nothing extra stored
+
+== AC4 no header
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  {"amount": 100.0, "method": "CASH"}
+< 201 {"id":"7634ccc8-0edf-4ca8-84ec-7fb773a625fc","invoiceId":"c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","amount":100.00,"paidAt":"2026-12-23T22:22:28.178040Z","method":"CASH"}
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  {"amount": 100.0, "method": "CASH"}
+< 201 {"id":"a577fe1b-8a0d-4b16-8a64-103d35f86e04","invoiceId":"c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","amount":100.00,"paidAt":"2026-12-23T22:22:28.221017Z","method":"CASH"}
+sql> SELECT count(*) FROM payments WHERE invoice_id = 'c0e13cbf-b3a3-4153-ad93-8360f5d4fe60'
+2
+PASS: AC4 records normally, no dedup without a key
+
+== AC5 error codes
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  {"amount": 100.0, "method": "CASH"}
+< 422 {"type":"urn:dpp:overpayment","title":"Error","status":422,"detail":"Payment exceeds remaining balance for invoice c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","instance":null,"errors":[]}
+PASS: AC5 overpayment 422
+
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  Idempotency-Key: 61d6b11e-410a-445a-a3c1-6c491862ce1d  {"amount": 50.0, "method": "CASH"}
+< 201 {"id":"7359316c-b939-4204-a1b3-3f66a02741e3","invoiceId":"c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","amount":50.00,"paidAt":"2026-12-23T22:22:28.748136Z","method":"CASH"}
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  {"amount": 1.0, "method": "CASH"}
+< 409 {"type":"urn:dpp:invoice-already-paid","title":"Error","status":409,"detail":"Invoice already paid: c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","instance":null,"errors":[]}
+PASS: AC5 paid invoice 409
+
+> POST /api/v1/invoices/c0e13cbf-b3a3-4153-ad93-8360f5d4fe60/payments  Idempotency-Key: 61d6b11e-410a-445a-a3c1-6c491862ce1d  {"amount": 50.0, "method": "CASH"}
+< 201 {"id":"7359316c-b939-4204-a1b3-3f66a02741e3","invoiceId":"c0e13cbf-b3a3-4153-ad93-8360f5d4fe60","amount":50.00,"paidAt":"2026-12-23T22:22:28.748136Z","method":"CASH"}
+PASS: replay of the settling payment still returns it
+
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"5224b052-5604-4cd2-bcd7-82a3caee0a7f","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> DELETE /api/v1/invoices/5224b052-5604-4cd2-bcd7-82a3caee0a7f
+< 204 
+> POST /api/v1/invoices/5224b052-5604-4cd2-bcd7-82a3caee0a7f/payments  {"amount": 1.0, "method": "CASH"}
+< 409 {"type":"urn:dpp:invoice-cancelled","title":"Error","status":409,"detail":"Invoice is cancelled: 5224b052-5604-4cd2-bcd7-82a3caee0a7f","instance":null,"errors":[]}
+PASS: AC5 cancelled invoice 409
+
+== edge cases
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"cadab7f4-ae27-4568-8b11-34d3abaae726","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices/cadab7f4-ae27-4568-8b11-34d3abaae726/payments  Idempotency-Key: retry-1  {"amount": 10.0, "method": "CASH"}
+< 400 
+sql> SELECT count(*) FROM payments WHERE invoice_id = 'cadab7f4-ae27-4568-8b11-34d3abaae726'
+0
+PASS: non-UUID key is 400 and stores nothing
+
+12 concurrent retries, same invoice: statuses [201, 201, 201, 201, 201, 201, 201, 201, 201, 201, 201, 201], distinct payment ids 1
+sql> SELECT count(*) FROM payments WHERE invoice_id = 'cadab7f4-ae27-4568-8b11-34d3abaae726'
+1
+PASS: concurrent retries record one payment
+
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"e406ab17-da7f-4e37-859f-ae13bd1a5fc5","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"2693bfdd-d5f2-486f-b5f6-39527d762ba4","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"adc8bd9a-80b7-42b5-94f8-b3b6699789a9","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"205e0669-d788-49fb-9b3e-b347b92763e2","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"24242825-e145-4d53-8a8c-0fcd8cb7b730","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"a3ccea7c-c485-4921-83e7-efd0bc899421","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"ec20b769-f68f-4d6f-9e48-d6c0706df667","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"28076c43-b056-4816-ae08-ed27adabae77","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"a18761e5-a2db-4ff3-bcdc-61bed086f051","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"bcefa80d-5c6d-4681-b636-490f62ccc6c0","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"4b17e8c5-ba05-4cd8-b20e-76b561a8b173","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+> POST /api/v1/invoices  {"studentId": "ce5ea97d-eb88-4e6e-a485-715e3817af10", "enrollmentId": null, "amount": 250.0, "dueDate": "2027-01-31"}
+< 201 {"id":"819fa85f-b0f4-4507-a0b5-bd1e74928c31","studentId":"ce5ea97d-eb88-4e6e-a485-715e3817af10","enrollmentId":null,"amount":250.00,"amountPaid":0.00,"balance":250.00,"dueDate":"2027-01-31","status":"PENDING","reminderSentAt":null}
+12 concurrent requests, same key, 12 invoices: statuses [201, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409]
+sql> SELECT count(*) FROM payments WHERE idempotency_key = '6af84498-1828-43c5-b7f8-c12335e88b48'
+1
+PASS: one key across invoices records one payment
+
+TOTAL: 17 passed, 0 failed

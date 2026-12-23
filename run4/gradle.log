@@ -1,0 +1,7 @@
+> Task :payment-service:spotlessCheck UP-TO-DATE
+> Task :payment-service:quarkusBuildAppModel UP-TO-DATE
+> Task :payment-service:testClasses UP-TO-DATE
+> Task :payment-service:quarkusBuild
+> Task :payment-service:test
+BUILD SUCCESSFUL in 1m 29s
+payment-service tests: 99, failures: 0
