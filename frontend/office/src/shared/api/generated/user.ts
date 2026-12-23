@@ -788,7 +788,7 @@ export interface components {
         InstructorResponse: {
             userId: components["schemas"]["UUID"];
             email: string;
-            status: string;
+            status: components["schemas"]["AccountStatus"];
             firstName: string;
             lastName: string;
             phone: string | null;
@@ -866,7 +866,7 @@ export interface components {
         StudentResponse: {
             userId: components["schemas"]["UUID"];
             email: string;
-            status: string;
+            status: components["schemas"]["AccountStatus"];
             firstName: string;
             lastName: string;
             phone: string | null;

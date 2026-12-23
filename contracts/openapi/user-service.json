@@ -41,7 +41,7 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/AccountStatus"
           },
           "firstName" : {
             "type" : "string"
@@ -273,7 +273,7 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/AccountStatus"
           },
           "firstName" : {
             "type" : "string"

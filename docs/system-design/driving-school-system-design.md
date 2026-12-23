@@ -481,8 +481,8 @@ data class RegisterInstructorRequest(val email: String, val password: String, va
     val phone: String?, val licenseCertNumber: String?, val yearsExperience: Int, val specialties: List<String>, val vehicleAssigned: String?)
 data class LoginRequest(val email: String, val password: String)
 data class LoginResponse(val token: String)
-data class StudentResponse(val userId: UUID, val email: String, val firstName: String, val lastName: String, val licenseStage: String)
-data class InstructorResponse(val userId: UUID, val firstName: String, val lastName: String, val specialties: List<String>)
+data class StudentResponse(val userId: UUID, val email: String, val status: AccountStatus, val firstName: String, val lastName: String, val phone: String?, val dateOfBirth: LocalDate?, val guardianContact: String?, val licenseStage: LicenseStage)
+data class InstructorResponse(val userId: UUID, val email: String, val status: AccountStatus, val firstName: String, val lastName: String, val phone: String?, val licenseCertNumber: String?, val yearsExperience: Int, val specialties: List<String>, val vehicleAssigned: String?)
 data class UpdateStatusRequest(val status: AccountStatus)
 
 @Path("/api/v1/students")
@@ -510,7 +510,9 @@ class StudentResource(
             firstName = request.firstName, lastName = request.lastName, phone = request.phone,
             guardianContact = request.guardianContact)))
     }
-    private fun toResponse(p: StudentProfile) = StudentResponse(p.userId.value, "", p.firstName, p.lastName, p.licenseStage.name)
+    private fun toResponse(v: StudentView) = with(v.profile) {
+        StudentResponse(userId.value, v.email, v.status, firstName, lastName, phone, dateOfBirth, guardianContact, licenseStage)
+    }
 }
 
 @Path("/api/v1/instructors")
@@ -539,7 +541,9 @@ class InstructorResource(
             firstName = request.firstName, lastName = request.lastName, phone = request.phone,
             specialties = request.specialties, vehicleAssigned = request.vehicleAssigned)))
     }
-    private fun toResponse(p: InstructorProfile) = InstructorResponse(p.userId.value, p.firstName, p.lastName, p.specialties)
+    private fun toResponse(v: InstructorView) = with(v.profile) {
+        InstructorResponse(userId.value, v.email, v.status, firstName, lastName, phone, licenseCertNumber, yearsExperience, specialties, vehicleAssigned)
+    }
 }
 
 @Path("/api/v1/auth")

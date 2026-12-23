@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.userservice.web.dtos
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
 import java.time.LocalDate
 import java.util.UUID
@@ -9,7 +10,7 @@ import java.util.UUID
 data class StudentResponse(
     val userId: UUID,
     val email: String,
-    val status: String,
+    val status: AccountStatus,
     val firstName: String,
     val lastName: String,
     val phone: String?,

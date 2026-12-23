@@ -171,7 +171,7 @@ class InstructorResource(
             InstructorResponse(
                 userId.value,
                 view.email,
-                view.status.name,
+                view.status,
                 firstName,
                 lastName,
                 phone,

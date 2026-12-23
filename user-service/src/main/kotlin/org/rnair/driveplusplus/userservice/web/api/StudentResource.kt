@@ -171,7 +171,7 @@ class StudentResource(
             StudentResponse(
                 userId.value,
                 view.email,
-                view.status.name,
+                view.status,
                 firstName,
                 lastName,
                 phone,
