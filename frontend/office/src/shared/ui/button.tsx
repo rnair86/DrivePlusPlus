@@ -20,6 +20,9 @@ const buttonVariants = cva(
   },
 )
 
+/** The button look for a link: merged, so a variant's border beats the base one. */
+const buttonClass = (props?: Parameters<typeof buttonVariants>[0]) => cn(buttonVariants(props))
+
 function Button({
   className,
   variant,
@@ -30,4 +33,4 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, buttonClass }

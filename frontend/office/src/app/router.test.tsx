@@ -10,8 +10,13 @@ beforeEach(installLocks)
 async function open(path: string) {
   vi.resetModules()
   const { routes } = await import('./router')
+  const { Providers } = await import('./providers')
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  render(
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>,
+  )
   return router
 }
 

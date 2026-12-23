@@ -1,0 +1,55 @@
+import { CircleAlert } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Button } from './button'
+
+const block = 'flex flex-col items-start gap-3 rounded-lg border bg-surface p-(--card-padding)'
+
+/** Skeleton rows, held back for 300ms so a quick answer does not flash them. */
+export function LoadingRows({ label, rows = 5 }: { label: string; rows?: number }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), 300)
+    return () => clearTimeout(timer)
+  }, [])
+
+  return (
+    <div role="status">
+      {shown && (
+        <div className="flex flex-col gap-px overflow-hidden rounded-lg border bg-surface">
+          <span className="sr-only">{label}</span>
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} aria-hidden className="flex h-(--row-height) items-center px-4">
+              <div className="h-4 w-full rounded-sm bg-surface-muted motion-safe:animate-pulse" />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Nothing to show: says so and offers the next action as `children`. */
+export function EmptyState({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className={block}>
+      <p role="status" className="wrap-anywhere">
+        {message}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className={block}>
+      <p role="alert" className="flex items-center gap-2 text-error-text">
+        <CircleAlert aria-hidden className="size-4 shrink-0" />
+        {message}
+      </p>
+      <Button variant="secondary" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  )
+}
