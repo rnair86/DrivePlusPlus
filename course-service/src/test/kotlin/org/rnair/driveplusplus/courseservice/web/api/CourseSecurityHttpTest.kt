@@ -8,6 +8,7 @@ import io.restassured.http.ContentType
 import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -712,6 +713,30 @@ class CourseSecurityHttpTest {
         )
     }
 
+    @Test
+    fun rejectedEnrollmentsReturnTheirProblemType() {
+        val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d186"))
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val fullBatchId = createBatch(fixture.courseId, fixture.instructorId, capacity = 1)
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(201).let { enrollmentIds += UUID.fromString(it.extract().path("id")) }
+
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(409).body("type", equalTo("urn:dpp:batch-full"))
+        enroll(admin, fixture.studentId, fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:already-enrolled"))
+    }
+
+    private fun enroll(
+        bearer: String,
+        studentId: UUID,
+        batchId: UUID,
+    ) = given()
+        .auth()
+        .oauth2(bearer)
+        .contentType(ContentType.JSON)
+        .body("""{"studentId":"$studentId","batchId":"$batchId"}""")
+        .`when`()
+        .post("/api/v1/enrollments")
+        .then()
+
     private inner class Fixture(
         seed: UUID,
         val studentId: UUID = UUID.fromString("00000000-0000-0000-0000-${seed.toString().takeLast(12)}"),
@@ -766,6 +791,7 @@ class CourseSecurityHttpTest {
     private fun createBatch(
         courseId: UUID,
         instructorId: UUID,
+        capacity: Int = 8,
     ): UUID {
         val id =
             UUID.fromString(
@@ -773,7 +799,7 @@ class CourseSecurityHttpTest {
                     .auth()
                     .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
                     .contentType(ContentType.JSON)
-                    .body(batchBody(courseId, instructorId))
+                    .body(batchBody(courseId, instructorId, capacity))
                     .`when`()
                     .post("/api/v1/batches")
                     .then()
@@ -810,7 +836,8 @@ class CourseSecurityHttpTest {
     private fun batchBody(
         courseId: UUID,
         instructorId: UUID,
-    ) = """{"courseId":"$courseId","instructorId":"$instructorId","startDate":"2026-11-02","endDate":"2026-12-11","capacity":8}"""
+        capacity: Int = 8,
+    ) = """{"courseId":"$courseId","instructorId":"$instructorId","startDate":"2026-11-02","endDate":"2026-12-11","capacity":$capacity}"""
 
     private fun tamper(jwt: String): String {
         val signatureStart = jwt.lastIndexOf('.') + 1
