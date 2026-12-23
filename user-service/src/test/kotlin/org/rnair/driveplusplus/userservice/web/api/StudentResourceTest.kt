@@ -522,10 +522,14 @@ class StudentResourceTest {
         fun student(
             first: String,
             last: String,
-        ) = fixtures.createStudent(firstName = first, lastName = last).first.also { createdUserIds += it.id.value }
+            guardian: String? = null,
+        ) = fixtures
+            .createStudent(firstName = first, lastName = last, guardianContact = guardian)
+            .first
+            .also { createdUserIds += it.id.value }
 
         val zed = student("Amy", "${tag}Zed")
-        val shahPriya = student("Priya", "${tag}Shah")
+        val shahPriya = student("Priya", "${tag}Shah", guardian = "guardian@example.com")
         // inserted in descending id order, so only the userId tie-break returns them ascending
         val twinIds = List(2) { UUID.randomUUID() }.sortedByDescending { it.toString() }
         twinIds.forEach { id ->
@@ -554,6 +558,7 @@ class StudentResourceTest {
             .body("items[0].status", equalTo("ACTIVE"))
             .body("items[0].phone", equalTo("555-1000"))
             .body("items[0].dateOfBirth", equalTo("2000-05-10"))
+            .body("items[0].guardianContact", equalTo("guardian@example.com"))
         search(shahPriya.email.uppercase())
             .body("totalElements", equalTo(1))
             .body("items[0].userId", equalTo(shahPriya.id.value.toString()))
