@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.paymentservice.core.repository
 
 import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentReport
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
 import org.rnair.driveplusplus.paymentservice.core.models.NonpositiveBillingRecord
@@ -20,6 +21,9 @@ interface InvoiceRepository {
     fun findByInvoiceId(id: InvoiceId): Invoice?
 
     fun findByIdForUpdate(id: InvoiceId): Invoice?
+
+    /** Reads invoices and their paid totals in one statement, so status and balance always agree. */
+    fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>
 
     fun listByStudent(studentId: UUID): List<Invoice>
 

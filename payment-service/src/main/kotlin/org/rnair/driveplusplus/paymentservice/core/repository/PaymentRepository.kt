@@ -15,8 +15,5 @@ interface PaymentRepository {
 
     fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal
 
-    /** Invoices with no payments are absent from the result. */
-    fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal>
-
     fun existsForInvoice(invoiceId: InvoiceId): Boolean
 }

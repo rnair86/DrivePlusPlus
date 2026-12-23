@@ -204,13 +204,8 @@ class CancelInvoiceUseCase(
 
 class ListInvoicesForStudentUseCase(
     private val repo: InvoiceRepository,
-    private val payments: PaymentRepository,
 ) {
-    fun execute(studentId: UUID): List<InvoiceBalance> {
-        val invoices = repo.listByStudent(studentId)
-        val paid = payments.sumPaidByInvoiceIds(invoices.map { it.id })
-        return invoices.map { invoice -> paid[invoice.id]?.let { InvoiceBalance(invoice, it) } ?: InvoiceBalance(invoice) }
-    }
+    fun execute(studentId: UUID): List<InvoiceBalance> = repo.listBalancesByStudent(studentId)
 }
 
 class FindDueReminderInvoicesUseCase(

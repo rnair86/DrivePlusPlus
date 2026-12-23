@@ -1320,6 +1320,7 @@ interface InvoiceRepository {
     fun findById(id: InvoiceId): Invoice?
     fun findByIdForUpdate(id: InvoiceId): Invoice?
     fun listByStudent(studentId: UUID): List<Invoice>
+    fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>   // one statement
     fun findDueReminders(withinDays: Long): List<Invoice>
     fun markReminderSent(id: InvoiceId)
     fun markOverdue(asOf: LocalDate): List<Invoice>
@@ -1330,7 +1331,6 @@ interface PaymentRepository {
     fun insertIfAbsent(payment: Payment): Boolean   // false when the idempotency key is taken
     fun findByIdempotencyKey(key: UUID): Payment?
     fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal
-    fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal>
 }
 
 // The second constructor argument becomes ProblemDetail.type
@@ -1406,13 +1406,9 @@ class CancelInvoiceUseCase(private val repo: InvoiceRepository) {
         repo.updateStatus(id, InvoiceStatus.CANCELLED)
     }
 }
-class ListInvoicesForStudentUseCase(private val repo: InvoiceRepository, private val payments: PaymentRepository) {
+class ListInvoicesForStudentUseCase(private val repo: InvoiceRepository) {
     // InvoiceBalance adds amountPaid and balance, so clients never do money arithmetic
-    fun execute(studentId: UUID): List<InvoiceBalance> {
-        val invoices = repo.listByStudent(studentId)
-        val paid = payments.sumPaidByInvoiceIds(invoices.map { it.id })
-        return invoices.map { InvoiceBalance(it, paid[it.id] ?: BigDecimal("0.00")) }
-    }
+    fun execute(studentId: UUID): List<InvoiceBalance> = repo.listBalancesByStudent(studentId)
 }
 
 data class PaymentReminderDuePayload(val invoiceId: UUID, val studentId: UUID, val amount: BigDecimal, val dueDate: LocalDate)
@@ -1486,6 +1482,8 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
         find("id", id.value).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional<InvoiceJpaEntity>()
             .map(InvoiceMapper::toDomain).orElse(null)
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
+    override fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance> =
+        TODO("one SELECT i, SUM(p.amount) FROM invoices i LEFT JOIN payments p ... GROUP BY i")
     override fun findDueReminders(withinDays: Long): List<Invoice> {
         val cutoff = LocalDate.now().plusDays(withinDays)
         return find("dueDate <= ?1 and reminderSentAt is null and status = ?2", cutoff, InvoiceStatus.PENDING)
@@ -1508,8 +1506,6 @@ class PanachePaymentRepository : PaymentRepository, PanacheRepositoryBase<Paymen
     override fun findByIdempotencyKey(key: UUID) = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal =
         find("invoiceId", invoiceId.value).list().sumOf { it.amount }
-    override fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal> =
-        TODO("one SELECT invoiceId, SUM(amount) ... GROUP BY invoiceId")
 }
 
 @ApplicationScoped

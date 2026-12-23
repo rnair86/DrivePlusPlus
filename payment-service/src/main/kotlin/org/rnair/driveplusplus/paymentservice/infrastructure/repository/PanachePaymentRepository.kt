@@ -41,14 +41,5 @@ class PanachePaymentRepository :
 
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal = find("invoiceId", invoiceId.value).list().sumOf { it.amount }
 
-    override fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal> =
-        getEntityManager()
-            .createQuery(
-                "SELECT p.invoiceId, SUM(p.amount) FROM PaymentJpaEntity p WHERE p.invoiceId IN :ids GROUP BY p.invoiceId",
-                Array<Any>::class.java,
-            ).setParameter("ids", invoiceIds.map { it.value })
-            .resultList
-            .associate { InvoiceId(it[0] as UUID) to it[1] as BigDecimal }
-
     override fun existsForInvoice(invoiceId: InvoiceId): Boolean = count("invoiceId", invoiceId.value) > 0
 }

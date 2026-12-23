@@ -12,6 +12,8 @@ import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import io.restassured.path.json.JsonPath
+import io.restassured.path.json.config.JsonPathConfig
+import io.restassured.path.json.config.JsonPathConfig.NumberReturnType
 import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
@@ -667,8 +669,8 @@ class InvoiceResourceHttpTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c361")
         val partlyPaid = createAsAdmin(studentId)
         val unpaid = createAsAdmin(studentId)
-        pay(partlyPaid, "60.00").statusCode(201)
-        pay(partlyPaid, "40.00").statusCode(201)
+        pay(partlyPaid, "60.45").statusCode(201)
+        pay(partlyPaid, "39.82").statusCode(201)
 
         val body =
             admin()
@@ -678,12 +680,17 @@ class InvoiceResourceHttpTest {
                 .statusCode(200)
                 .extract()
                 .asString()
-        val rows = JsonPath(body).getList<Map<String, Any>>("").associateBy { it["id"] }
+        val money = JsonPath.from(body).using(JsonPathConfig(NumberReturnType.BIG_DECIMAL))
+        val rows = money.getList<Map<String, Any>>("").associateBy { it["id"] }
 
-        assertEquals(100.0f, rows.getValue(partlyPaid.toString())["amountPaid"])
-        assertEquals(50.0f, rows.getValue(partlyPaid.toString())["balance"])
-        assertEquals(0.0f, rows.getValue(unpaid.toString())["amountPaid"])
-        assertEquals(150.0f, rows.getValue(unpaid.toString())["balance"])
+        fun field(
+            id: UUID,
+            name: String,
+        ) = rows.getValue(id.toString())[name].toString()
+        assertEquals("100.27", field(partlyPaid, "amountPaid"))
+        assertEquals("49.73", field(partlyPaid, "balance"))
+        assertEquals("0.00", field(unpaid, "amountPaid"))
+        assertEquals("150.00", field(unpaid, "balance"))
 
         postInvoice(invoiceBody(studentId))
             .statusCode(201)
@@ -706,6 +713,18 @@ class InvoiceResourceHttpTest {
         assertEquals(JsonPath(first).getMap<String, Any>(""), JsonPath(replay).getMap<String, Any>(""))
         assertEquals(1, countPayments(invoiceId))
         assertEquals(1, countReceivedEvents(invoiceId))
+        assertEquals("PAID", invoiceStatus(invoiceId))
+    }
+
+    @Test
+    fun identicalPaymentsUnderDifferentKeysAreBothRecorded() {
+        val invoiceId = createAsAdmin(UUID.fromString("00000000-0000-0000-0000-00000000c377"))
+
+        pay(invoiceId, "10.00", key = UUID.randomUUID().toString()).statusCode(201)
+        pay(invoiceId, "10.00", key = UUID.randomUUID().toString()).statusCode(201)
+
+        assertEquals(2, countPayments(invoiceId))
+        assertEquals(2, countReceivedEvents(invoiceId))
     }
 
     @Test

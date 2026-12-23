@@ -7,6 +7,7 @@ import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentInv
 import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentPayment
 import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentReport
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
 import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
@@ -117,6 +118,23 @@ class PanacheInvoiceRepository :
             .withLock(LockModeType.PESSIMISTIC_WRITE)
             .firstResult()
             ?.let(InvoiceMapper::toDomain)
+
+    override fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance> =
+        getEntityManager()
+            .createQuery(
+                """
+                SELECT i, SUM(p.amount) FROM InvoiceJpaEntity i
+                LEFT JOIN PaymentJpaEntity p ON p.invoiceId = i.id
+                WHERE i.studentId = :studentId
+                GROUP BY i
+                """.trimIndent(),
+                Array<Any?>::class.java,
+            ).setParameter("studentId", studentId)
+            .resultList
+            .map { row ->
+                val invoice = InvoiceMapper.toDomain(row[0] as InvoiceJpaEntity)
+                (row[1] as BigDecimal?)?.let { InvoiceBalance(invoice, it) } ?: InvoiceBalance(invoice)
+            }
 
     override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
 
