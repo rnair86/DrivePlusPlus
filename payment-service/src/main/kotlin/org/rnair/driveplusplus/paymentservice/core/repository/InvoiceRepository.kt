@@ -25,8 +25,6 @@ interface InvoiceRepository {
     /** Reads invoices and their paid totals in one statement, so status and balance always agree. */
     fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>
 
-    fun listByStudent(studentId: UUID): List<Invoice>
-
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinDays: Long): List<Invoice>
 

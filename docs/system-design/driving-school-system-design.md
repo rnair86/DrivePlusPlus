@@ -1319,7 +1319,6 @@ interface InvoiceRepository {
     fun save(invoice: Invoice): Invoice
     fun findById(id: InvoiceId): Invoice?
     fun findByIdForUpdate(id: InvoiceId): Invoice?
-    fun listByStudent(studentId: UUID): List<Invoice>
     fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>   // one statement
     fun findDueReminders(withinDays: Long): List<Invoice>
     fun markReminderSent(id: InvoiceId)
@@ -1481,7 +1480,6 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
     override fun findByIdForUpdate(id: InvoiceId) =
         find("id", id.value).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional<InvoiceJpaEntity>()
             .map(InvoiceMapper::toDomain).orElse(null)
-    override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
     override fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance> =
         TODO("one SELECT i, SUM(p.amount) FROM invoices i LEFT JOIN payments p ... GROUP BY i")
     override fun findDueReminders(withinDays: Long): List<Invoice> {
@@ -2234,6 +2232,7 @@ CREATE TABLE payments (
 );
 
 CREATE UNIQUE INDEX idx_payments_idempotency_key ON payments (idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX idx_payments_invoice_id ON payments (invoice_id);
 CREATE INDEX idx_invoices_student ON invoices (student_id);
 CREATE INDEX idx_invoices_due ON invoices (due_date) WHERE status IN ('PENDING','OVERDUE');
 ```

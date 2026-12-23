@@ -788,6 +788,26 @@ class InvoiceResourceHttpTest {
         assertEquals(1L, ids.sumOf(::countPayments))
     }
 
+    @Test
+    fun listReturnsOnlyTheRequestedStudentsInvoices() {
+        val first = UUID.fromString("00000000-0000-0000-0000-00000000c362")
+        val second = UUID.fromString("00000000-0000-0000-0000-00000000c363")
+        val firstInvoice = createAsAdmin(first)
+        val secondInvoice = createAsAdmin(second)
+
+        listOf(first to firstInvoice, second to secondInvoice).forEach { (student, invoice) ->
+            val ids =
+                admin()
+                    .`when`()
+                    .get("/api/v1/invoices?studentId=$student")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .path<List<String>>("id")
+            assertEquals(listOf(invoice.toString()), ids)
+        }
+    }
+
     private fun <T> concurrently(
         ids: List<UUID>,
         call: (UUID) -> T,

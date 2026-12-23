@@ -136,8 +136,6 @@ class PanacheInvoiceRepository :
                 (row[1] as BigDecimal?)?.let { InvoiceBalance(invoice, it) } ?: InvoiceBalance(invoice)
             }
 
-    override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
-
     override fun claimDueReminders(withinDays: Long): List<Invoice> =
         claim(
             """
