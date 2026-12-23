@@ -1038,7 +1038,7 @@
         "summary" : "Enroll",
         "tags" : [ "Enrollment Resource" ],
         "security" : [ {
-          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+          "SecurityScheme" : [ "ADMIN" ]
         } ]
       }
     },
@@ -1076,7 +1076,7 @@
         "summary" : "Withdraw",
         "tags" : [ "Enrollment Resource" ],
         "security" : [ {
-          "SecurityScheme" : [ "ADMIN", "STUDENT" ]
+          "SecurityScheme" : [ "ADMIN" ]
         } ]
       }
     }

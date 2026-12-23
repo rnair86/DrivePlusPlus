@@ -98,13 +98,6 @@ class WithdrawEnrollmentUseCase(
     }
 }
 
-class GetEnrollmentUseCase(
-    private val enrollmentRepository: EnrollmentRepository,
-) {
-    fun execute(enrollmentId: EnrollmentId): Enrollment =
-        enrollmentRepository.findByEnrollmentId(enrollmentId) ?: throw EnrollmentNotFoundException(enrollmentId)
-}
-
 class ListEnrollmentsForStudentUseCase(
     private val repo: EnrollmentRepository,
 ) {

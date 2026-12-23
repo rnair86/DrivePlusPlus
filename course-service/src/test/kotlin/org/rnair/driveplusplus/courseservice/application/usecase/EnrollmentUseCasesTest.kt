@@ -41,7 +41,6 @@ class EnrollmentUseCasesTest {
         assertNoFrameworkAnnotations(
             EnrollStudentUseCase::class.java,
             WithdrawEnrollmentUseCase::class.java,
-            GetEnrollmentUseCase::class.java,
             ListEnrollmentsForStudentUseCase::class.java,
         )
     }
@@ -252,25 +251,6 @@ class EnrollmentUseCasesTest {
         every { repo.listByStudent(studentId) } returns expected
 
         assertEquals(expected, ListEnrollmentsForStudentUseCase(repo).execute(studentId))
-    }
-
-    @Test
-    fun getsEnrollmentById() {
-        val expected =
-            Enrollment(EnrollmentId(UUID.randomUUID()), UUID.randomUUID(), BatchId(UUID.randomUUID()), Instant.now())
-        val repo = mockk<EnrollmentRepository>()
-        every { repo.findByEnrollmentId(expected.id) } returns expected
-
-        assertEquals(expected, GetEnrollmentUseCase(repo).execute(expected.id))
-    }
-
-    @Test
-    fun throwsWhenGettingMissingEnrollment() {
-        val enrollmentId = EnrollmentId(UUID.randomUUID())
-        val repo = mockk<EnrollmentRepository>()
-        every { repo.findByEnrollmentId(enrollmentId) } returns null
-
-        assertThrows<EnrollmentNotFoundException> { GetEnrollmentUseCase(repo).execute(enrollmentId) }
     }
 
     private fun repos() =

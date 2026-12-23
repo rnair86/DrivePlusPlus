@@ -286,10 +286,21 @@ class CourseSecurityHttpTest {
         val studentId = UUID.fromString("00000000-0000-0000-0000-0000000d183a")
         val otherId = UUID.fromString("00000000-0000-0000-0000-0000000d183b")
         val fixture = Fixture(UUID.fromString("00000000-0000-0000-0000-00000000d183"), studentId = otherId)
+        val openBatchId = createBatch(fixture.courseId, fixture.instructorId)
         val publishedBefore = count("SELECT COUNT(*) FROM outbox_events")
         val student = token(studentId.toString(), "STUDENT")
         val instructor = token(fixture.instructorId.toString(), "INSTRUCTOR")
         val enrollBody = """{"studentId":"$otherId","batchId":"${fixture.batchId}"}"""
+
+        val owner = token(otherId.toString(), "STUDENT")
+        enroll(owner, otherId, openBatchId).statusCode(403)
+        given()
+            .auth()
+            .oauth2(owner)
+            .`when`()
+            .delete("/api/v1/enrollments/${fixture.enrollmentId}")
+            .then()
+            .statusCode(403)
 
         given()
             .auth()
@@ -370,7 +381,7 @@ class CourseSecurityHttpTest {
             UUID.fromString(
                 given()
                     .auth()
-                    .oauth2(token(studentId.toString(), "STUDENT"))
+                    .oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
                     .contentType(ContentType.JSON)
                     .body("""{"studentId":"$studentId","batchId":"$batchId"}""")
                     .`when`()
@@ -452,7 +463,7 @@ class CourseSecurityHttpTest {
 
         given()
             .auth()
-            .oauth2(student)
+            .oauth2(admin)
             .`when`()
             .delete("/api/v1/enrollments/$enrollmentId")
             .then()
