@@ -20,7 +20,7 @@ const buttonVariants = cva(
   },
 )
 
-/** The button look for a link: merged, so a variant's border beats the base one. */
+/** The button look, also for links: merged, so a variant's border beats the base one. */
 const buttonClass = (props?: Parameters<typeof buttonVariants>[0]) => cn(buttonVariants(props))
 
 function Button({
@@ -28,9 +28,7 @@ function Button({
   variant,
   ...props
 }: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {
-  return (
-    <button data-slot="button" className={cn(buttonVariants({ variant }), className)} {...props} />
-  )
+  return <button data-slot="button" className={buttonClass({ variant, className })} {...props} />
 }
 
 export { Button, buttonClass }

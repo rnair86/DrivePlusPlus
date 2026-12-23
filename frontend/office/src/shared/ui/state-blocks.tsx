@@ -5,7 +5,7 @@ import { Button } from './button'
 const block = 'flex flex-col items-start gap-3 rounded-lg border bg-surface p-(--card-padding)'
 
 /** Skeleton rows, held back for 300ms so a quick answer does not flash them. */
-export function LoadingRows({ label, rows = 5 }: { label: string; rows?: number }) {
+export function LoadingRows({ label }: { label: string }) {
   const [shown, setShown] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), 300)
@@ -17,7 +17,7 @@ export function LoadingRows({ label, rows = 5 }: { label: string; rows?: number 
       {shown && (
         <div className="flex flex-col gap-px overflow-hidden rounded-lg border bg-surface">
           <span className="sr-only">{label}</span>
-          {Array.from({ length: rows }, (_, i) => (
+          {Array.from({ length: 5 }, (_, i) => (
             <div key={i} aria-hidden className="flex h-(--row-height) items-center px-4">
               <div className="h-4 w-full rounded-sm bg-surface-muted motion-safe:animate-pulse" />
             </div>

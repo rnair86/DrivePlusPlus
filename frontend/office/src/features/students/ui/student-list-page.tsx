@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import type { components } from '@/shared/api/generated/user'
 import { ApiError } from '@/shared/api/errors'
@@ -15,7 +15,7 @@ import { studentListSearch, type StudentListSearch } from '../model/search'
 
 type Student = components['schemas']['StudentResponse']
 
-const path = (student: Student) => `/students/${student.userId}`
+const recordPath = (student: Student) => `/students/${student.userId}`
 
 const column = columnHelper<Student>()
 const columns = column.columns([
@@ -23,7 +23,7 @@ const columns = column.columns([
     id: 'name',
     header: 'Name',
     cell: ({ row: { original } }) => (
-      <Link to={path(original)} className="font-medium hover:underline md:whitespace-nowrap">
+      <Link to={recordPath(original)} className="font-medium hover:underline md:whitespace-nowrap">
         {original.firstName} {original.lastName}
       </Link>
     ),
@@ -49,15 +49,14 @@ const listHref = (q: string, page: number) => `?${new URLSearchParams({ q, page:
 
 // Uncontrolled: the address updates a moment after typing and would undo keystrokes.
 // Typing replaces the history entry, so any other navigation sets the box from the address.
-function SearchBox({ q }: { q: string }) {
-  const input = useRef<HTMLInputElement>(null)
+function SearchBox({ q, input }: { q: string; input: RefObject<HTMLInputElement | null> }) {
   const [, setParams] = useSearchParams()
   const { key } = useLocation()
   const navigation = useNavigationType()
 
   useEffect(() => {
     if (navigation !== 'REPLACE' && input.current) input.current.value = q
-  }, [key, navigation, q])
+  }, [input, key, navigation, q])
 
   return (
     <div className="relative w-full max-w-80">
@@ -81,16 +80,16 @@ function SearchBox({ q }: { q: string }) {
   )
 }
 
-function RegisterLink() {
+function RegisterLink({ variant }: { variant?: 'secondary' }) {
   return (
-    <Link to="/students/new" className={buttonClass()}>
+    <Link to="/students/new" className={buttonClass({ variant })}>
       <Plus aria-hidden />
       Register student
     </Link>
   )
 }
 
-function Results({ search }: { search: StudentListSearch }) {
+function Results({ search, onClear }: { search: StudentListSearch; onClear: () => void }) {
   const navigate = useNavigate()
   const { data, error, isPlaceholderData, refetch } = useQuery(studentListQuery(search))
   const loading = <LoadingRows label="Loading students…" />
@@ -119,13 +118,7 @@ function Results({ search }: { search: StudentListSearch }) {
     if (search.q) {
       return (
         <EmptyState message={`No students match "${search.q}".`}>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void navigate(listHref('', 1))
-              document.querySelector<HTMLInputElement>('input[name="q"]')?.focus()
-            }}
-          >
+          <Button variant="secondary" onClick={onClear}>
             Clear search
           </Button>
         </EmptyState>
@@ -133,7 +126,7 @@ function Results({ search }: { search: StudentListSearch }) {
     }
     return (
       <EmptyState message="No students yet. Register the first one.">
-        <RegisterLink />
+        <RegisterLink variant="secondary" />
       </EmptyState>
     )
   }
@@ -144,7 +137,7 @@ function Results({ search }: { search: StudentListSearch }) {
       columns={columns}
       rows={data.items}
       getRowId={(student) => student.userId}
-      onRowClick={(student) => void navigate(path(student))}
+      onRowClick={(student) => void navigate(recordPath(student))}
       pagination={{
         page: data.page,
         size: data.size,
@@ -159,6 +152,13 @@ function Results({ search }: { search: StudentListSearch }) {
 export function Component() {
   const [params] = useSearchParams()
   const search = parseSearch(studentListSearch, params)
+  const navigate = useNavigate()
+  const searchInput = useRef<HTMLInputElement>(null)
+
+  const clearSearch = () => {
+    void navigate(listHref('', 1))
+    searchInput.current?.focus()
+  }
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-6">
@@ -166,8 +166,8 @@ export function Component() {
         <h1 className="text-2xl font-semibold">Students</h1>
         <RegisterLink />
       </div>
-      <SearchBox q={search.q} />
-      <Results search={search} />
+      <SearchBox q={search.q} input={searchInput} />
+      <Results search={search} onClear={clearSearch} />
     </main>
   )
 }

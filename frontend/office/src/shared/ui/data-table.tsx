@@ -74,8 +74,9 @@ function Pages({ page, size, totalElements, noun, pageHref }: Pagination) {
                   aria-label={`Page ${number}`}
                   aria-current={number === current ? 'page' : undefined}
                   className={buttonClass({
-                    variant: number === current ? 'default' : 'secondary',
-                    className: 'min-w-(--control-height) tabular-nums',
+                    variant: 'secondary',
+                    className:
+                      'min-w-(--control-height) tabular-nums aria-[current=page]:bg-primary-subtle aria-[current=page]:text-on-primary-subtle',
                   })}
                 >
                   {number}
@@ -119,6 +120,8 @@ export function DataTable<Row extends RowData>({
   // A click on a link acts on its own, and selecting text is not opening.
   const open = (event: MouseEvent, row: Row) => {
     if ((event.target as Element).closest('a, button')) return
+    // Meant for a new tab or a range: the name link does that, the row must not navigate here.
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return
     if (window.getSelection()?.toString()) return
     onRowClick(row)
   }

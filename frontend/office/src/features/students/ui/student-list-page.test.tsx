@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
@@ -227,5 +227,60 @@ describe('student list page', () => {
 
     await rowOf('Student Number1')
     expect(calls).toHaveLength(2)
+  })
+
+  it('stops at the last page', async () => {
+    serveStudents(() => page([student(1)], 95, 4))
+    open('/students?page=5')
+
+    await screen.findByText('Showing 81–95 of 95 students')
+
+    const pages = within(screen.getByRole('navigation', { name: 'Pagination' }))
+    expect(pages.getByRole('button', { name: 'Next' })).toHaveProperty('disabled', true)
+    expect(pages.getByRole('link', { name: 'Previous' })).toHaveProperty('search', '?q=&page=4')
+  })
+
+  it('keeps the typed text when a replaced address is behind it', async () => {
+    serveStudents(() => page([student(1)]))
+    const { router, user } = open()
+    const search = await screen.findByRole('searchbox')
+    await user.type(search, 'priya')
+
+    await act(() => router.navigate('/students?q=pri&page=1', { replace: true }))
+
+    expect(search).toHaveProperty('value', 'priya')
+  })
+
+  it('opens the record once when the name is clicked', async () => {
+    serveStudents(() => page([student(1)]))
+    const { router, address, user } = open()
+    await user.click(await screen.findByRole('link', { name: 'Student Number1' }))
+    await screen.findByRole('heading', { name: 'Record' })
+
+    await act(() => router.navigate(-1))
+
+    expect(address()).toBe('/students')
+  })
+
+  it('stays on the list while text is selected', async () => {
+    serveStudents(() => page([student(1)]))
+    const { address } = open()
+    const email = within(await rowOf('Student Number1')).getByText('student1@school.test')
+    window.getSelection()!.selectAllChildren(email)
+
+    fireEvent.click(email)
+
+    expect(address()).toBe('/students')
+    window.getSelection()!.removeAllRanges()
+  })
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey'])('leaves a row click with %s alone', async (key) => {
+    serveStudents(() => page([student(1)]))
+    const { address } = open()
+    const email = within(await rowOf('Student Number1')).getByText('student1@school.test')
+
+    fireEvent.click(email, { [key]: true })
+
+    expect(address()).toBe('/students')
   })
 })
