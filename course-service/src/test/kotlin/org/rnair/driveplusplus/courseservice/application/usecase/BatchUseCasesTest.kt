@@ -97,20 +97,20 @@ class BatchUseCasesTest {
     fun listsBatchesWithTheirSeatsLeft() {
         val courseId = CourseId(UUID.randomUUID())
         val instructorId = UUID.randomUUID()
-        val page = PageRequest(1, 2)
+        val page = PageRequest(1, 3)
         val empty = batch(courseId, capacity = 8)
         val overbooked = batch(courseId, capacity = 2)
         val repo = mockk<ClassBatchRepository>()
         val enrollments = mockk<EnrollmentRepository>()
         every { repo.list(courseId, instructorId, BatchStatus.SCHEDULED, page) } returns
-            PageResult(listOf(empty, overbooked), 1, 2, 5)
+            PageResult(listOf(empty, overbooked), 1, 3, 5)
         every { enrollments.countActiveByBatchIds(listOf(empty.id, overbooked.id)) } returns mapOf(overbooked.id to 3)
 
         val result = ListBatchesUseCase(repo, enrollments).execute(courseId, instructorId, BatchStatus.SCHEDULED, page)
 
         assertEquals(listOf(BatchSeats(empty, 8), BatchSeats(overbooked, 0)), result.items)
         assertEquals(1, result.page)
-        assertEquals(2, result.size)
+        assertEquals(3, result.size)
         assertEquals(5, result.totalElements)
     }
 
