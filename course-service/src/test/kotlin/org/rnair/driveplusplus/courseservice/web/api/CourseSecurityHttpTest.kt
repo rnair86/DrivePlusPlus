@@ -733,6 +733,11 @@ class CourseSecurityHttpTest {
 
         enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(409).body("type", equalTo("urn:dpp:batch-full"))
         enroll(admin, fixture.studentId, fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:already-enrolled"))
+
+        execute("UPDATE class_batches SET status = 'CANCELLED' WHERE id = ?1", fullBatchId)
+        enroll(admin, UUID.randomUUID(), fullBatchId).statusCode(409).body("type", equalTo("urn:dpp:batch-not-scheduled"))
+        execute("UPDATE courses SET active = false WHERE id = ?1", fixture.courseId)
+        enroll(admin, UUID.randomUUID(), fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:inactive-course"))
     }
 
     @Test
@@ -741,6 +746,13 @@ class CourseSecurityHttpTest {
         val courseId = createCourse()
         val batchId = createBatch(courseId, UUID.randomUUID(), capacity = 10)
         val emptyBatchId = createBatch(courseId, UUID.randomUUID(), capacity = 5)
+        val otherBatchId = createBatch(courseId, UUID.randomUUID(), capacity = 6)
+        val otherIds =
+            List(2) {
+                UUID.fromString(enroll(admin, UUID.randomUUID(), otherBatchId).statusCode(201).extract().path<String>("id"))
+            }
+        enrollmentIds += otherIds
+        execute("UPDATE enrollments SET status = 'COMPLETED' WHERE id = ?1", otherIds.first())
         val ids =
             List(4) {
                 UUID.fromString(enroll(admin, UUID.randomUUID(), batchId).statusCode(201).extract().path<String>("id"))
@@ -763,6 +775,7 @@ class CourseSecurityHttpTest {
             .statusCode(200)
             .body("items.find { it.id == '$batchId' }.seatsLeft", equalTo(7))
             .body("items.find { it.id == '$emptyBatchId' }.seatsLeft", equalTo(5))
+            .body("items.find { it.id == '$otherBatchId' }.seatsLeft", equalTo(5))
         given()
             .auth()
             .oauth2(admin)
@@ -908,6 +921,13 @@ class CourseSecurityHttpTest {
         val signatureStart = jwt.lastIndexOf('.') + 1
         val flipped = if (jwt[signatureStart] == 'A') 'B' else 'A'
         return jwt.replaceRange(signatureStart, signatureStart + 1, flipped.toString())
+    }
+
+    private fun execute(
+        sql: String,
+        id: UUID,
+    ) = QuarkusTransaction.requiringNew().run {
+        entityManager.createNativeQuery(sql).setParameter(1, id).executeUpdate()
     }
 
     private fun storedText(

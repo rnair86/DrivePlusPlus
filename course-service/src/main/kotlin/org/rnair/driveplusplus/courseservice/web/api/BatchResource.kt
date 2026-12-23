@@ -21,7 +21,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Content
 import org.eclipse.microprofile.openapi.annotations.media.Schema
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
-import org.rnair.driveplusplus.courseservice.application.usecase.BatchAvailability
+import org.rnair.driveplusplus.courseservice.application.usecase.BatchSeats
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.GetBatchUseCase
@@ -29,7 +29,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseC
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
-import org.rnair.driveplusplus.courseservice.application.usecase.availability
+import org.rnair.driveplusplus.courseservice.application.usecase.seats
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
@@ -80,7 +80,7 @@ class BatchResource(
                 request.endDate,
                 request.capacity,
             )
-        return Response.status(201).entity(toResponse(batch.availability(0))).build()
+        return Response.status(201).entity(toResponse(batch.seats(0))).build()
     }
 
     @GET
@@ -249,8 +249,8 @@ class BatchResource(
         if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
-    private fun toResponse(availability: BatchAvailability) =
-        with(availability.batch) {
+    private fun toResponse(seats: BatchSeats) =
+        with(seats.batch) {
             BatchResponse(
                 id.value,
                 courseId.value,
@@ -259,7 +259,7 @@ class BatchResource(
                 endDate,
                 capacity,
                 status.name,
-                availability.seatsLeft,
+                seats.seatsLeft,
             )
         }
 

@@ -679,20 +679,20 @@ class CreateClassBatchUseCase(
         return batch
     }
 }
-data class BatchAvailability(val batch: ClassBatch, val seatsLeft: Int)
-fun ClassBatch.availability(activeEnrollments: Int) = BatchAvailability(this, (capacity - activeEnrollments).coerceAtLeast(0))
+data class BatchSeats(val batch: ClassBatch, val seatsLeft: Int)
+fun ClassBatch.seats(activeEnrollments: Int) = BatchSeats(this, (capacity - activeEnrollments).coerceAtLeast(0))
 
 class GetBatchUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
-    fun execute(batchId: BatchId): BatchAvailability {
+    fun execute(batchId: BatchId): BatchSeats {
         val batch = repo.findById(batchId) ?: throw BatchNotFoundException(batchId)
-        return batch.availability(enrollmentRepository.countActiveForBatch(batchId).toInt())
+        return batch.seats(enrollmentRepository.countActiveForBatch(batchId).toInt())
     }
 }
 class ListBatchesUseCase(private val repo: ClassBatchRepository, private val enrollmentRepository: EnrollmentRepository) {
-    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest): PageResult<BatchAvailability> {
+    fun execute(courseId: CourseId?, instructorId: UUID?, status: BatchStatus?, page: PageRequest): PageResult<BatchSeats> {
         val batches = repo.list(courseId, instructorId, status, page)
         val active = enrollmentRepository.countActiveByBatchIds(batches.items.map { it.id })
-        val items = batches.items.map { it.availability(active[it.id] ?: 0) }
+        val items = batches.items.map { it.seats(active[it.id] ?: 0) }
         return PageResult(items, batches.page, batches.size, batches.totalElements)
     }
 }
@@ -727,7 +727,8 @@ class RescheduleSessionUseCase(
         return updated
     }
 }
-class SessionNotFoundException(id: SessionId) : NotFoundException("Session not found: ${id.value}")
+class SessionNotFoundException(id: SessionId) :
+    NotFoundException("Session not found: ${id.value}", "urn:dpp:session-not-found")
 
 class CancelSessionUseCase(
     private val sessionRepository: ClassSessionRepository,
@@ -883,6 +884,7 @@ class PanacheClassSessionRepository : ClassSessionRepository, PanacheRepositoryB
 class PanacheEnrollmentRepository : EnrollmentRepository, PanacheRepositoryBase<EnrollmentJpaEntity, UUID> {
     override fun save(enrollment: Enrollment): Enrollment { val e = EnrollmentMapper.toEntity(enrollment); persist(e); return EnrollmentMapper.toDomain(e) }
     override fun countActiveForBatch(batchId: BatchId) = count("batchId = ?1 and status = ?2", batchId.value, EnrollmentStatus.ACTIVE)
+    override fun countActiveByBatchIds(batchIds: Collection<BatchId>): Map<BatchId, Int> = TODO("one grouped count over batch_id")
     override fun existsActive(studentId: UUID, batchId: BatchId) =
         count("studentId = ?1 and batchId = ?2 and status = ?3", studentId, batchId.value, EnrollmentStatus.ACTIVE) > 0
     override fun findById(id: EnrollmentId) = findByIdOptional(id.value).map(EnrollmentMapper::toDomain).orElse(null)
@@ -895,7 +897,7 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
     AbstractRabbitMqEventPublisher(emitter)
 ```
 
-**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. REST paths/roles unchanged from earlier revisions.
+**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. `GET /api/v1/batches/{id}` returns one batch with `seatsLeft`. Only `ADMIN` may enrol or withdraw.
 
 **Tables:** `courses`, `class_batches`, `class_sessions`, `enrollments` in `course_schema` (DDL §7).
 

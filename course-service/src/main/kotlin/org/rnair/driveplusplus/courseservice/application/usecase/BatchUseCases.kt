@@ -69,20 +69,20 @@ class CreateClassBatchUseCase(
     }
 }
 
-data class BatchAvailability(
+data class BatchSeats(
     val batch: ClassBatch,
     val seatsLeft: Int,
 )
 
-fun ClassBatch.availability(activeEnrollments: Int) = BatchAvailability(this, (capacity - activeEnrollments).coerceAtLeast(0))
+fun ClassBatch.seats(activeEnrollments: Int) = BatchSeats(this, (capacity - activeEnrollments).coerceAtLeast(0))
 
 class GetBatchUseCase(
     private val repo: ClassBatchRepository,
     private val enrollmentRepository: EnrollmentRepository,
 ) {
-    fun execute(batchId: BatchId): BatchAvailability {
+    fun execute(batchId: BatchId): BatchSeats {
         val batch = repo.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
-        return batch.availability(enrollmentRepository.countActiveForBatch(batchId).toInt())
+        return batch.seats(enrollmentRepository.countActiveForBatch(batchId).toInt())
     }
 }
 
@@ -95,10 +95,10 @@ class ListBatchesUseCase(
         instructorId: UUID?,
         status: BatchStatus?,
         page: PageRequest,
-    ): PageResult<BatchAvailability> {
+    ): PageResult<BatchSeats> {
         val batches = repo.list(courseId, instructorId, status, page)
         val active = enrollmentRepository.countActiveByBatchIds(batches.items.map { it.id })
-        val items = batches.items.map { it.availability(active[it.id] ?: 0) }
+        val items = batches.items.map { it.seats(active[it.id] ?: 0) }
         return PageResult(items, batches.page, batches.size, batches.totalElements)
     }
 }

@@ -20,7 +20,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseC
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
-import org.rnair.driveplusplus.courseservice.application.usecase.availability
+import org.rnair.driveplusplus.courseservice.application.usecase.seats
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -28,6 +28,7 @@ import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
+import org.rnair.driveplusplus.courseservice.web.dtos.BatchResponse
 import org.rnair.driveplusplus.courseservice.web.dtos.CreateBatchRequest
 import org.rnair.driveplusplus.courseservice.web.dtos.RescheduleSessionRequest
 import org.rnair.driveplusplus.courseservice.web.dtos.ScheduleSessionRequest
@@ -48,6 +49,7 @@ class BatchResourceTest {
         val response = resource(create = create).create(request)
 
         assertEquals(201, response.status)
+        assertEquals(8, (response.entity as BatchResponse).seatsLeft)
         verify(exactly = 1) {
             create.execute(CourseId(courseId), instructorId, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 11), 8)
         }
@@ -71,7 +73,7 @@ class BatchResourceTest {
         val instructorId = UUID.randomUUID()
         val stored = batch(CourseId(courseId), instructorId)
         every { list.execute(CourseId(courseId), instructorId, BatchStatus.IN_PROGRESS, PageRequest(1, 10)) } returns
-            PageResult(listOf(stored.availability(0)), 1, 10, 1)
+            PageResult(listOf(stored.seats(0)), 1, 10, 1)
 
         val result = resource(list = list).list(courseId, instructorId, BatchStatus.IN_PROGRESS, 1, 10)
 
