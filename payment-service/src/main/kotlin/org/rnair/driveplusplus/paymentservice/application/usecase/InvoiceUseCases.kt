@@ -157,8 +157,7 @@ class RecordPaymentUseCase(
         // Looked up under the invoice lock and before the status checks: a replay of the settling payment must succeed.
         val replayed = idempotencyKey?.let(paymentRepository::findByIdempotencyKey)
         if (replayed != null) {
-            val sameRequest = replayed.invoiceId == invoiceId && replayed.amount.compareTo(cents) == 0 && replayed.method == method
-            if (!sameRequest) throw IdempotencyConflictException(idempotencyKey)
+            if (!replayed.matches(invoiceId, cents, method)) throw IdempotencyConflictException(idempotencyKey)
             return replayed
         }
         if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(invoiceId)

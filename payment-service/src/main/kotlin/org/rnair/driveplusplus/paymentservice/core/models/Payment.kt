@@ -11,4 +11,11 @@ data class Payment(
     val paidAt: Instant,
     val method: String,
     val idempotencyKey: UUID? = null,
-)
+) {
+    /** Whether a retry asks for the same payment as this one. */
+    fun matches(
+        invoiceId: InvoiceId,
+        amount: BigDecimal,
+        method: String,
+    ): Boolean = this.invoiceId == invoiceId && this.amount.compareTo(amount) == 0 && this.method == method
+}

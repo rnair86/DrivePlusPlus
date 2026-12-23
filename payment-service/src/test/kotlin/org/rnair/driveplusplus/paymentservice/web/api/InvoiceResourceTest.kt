@@ -718,6 +718,7 @@ class InvoiceResourceHttpTest {
 
         listOf(
             pay(invoiceId, "50.00", key = key),
+            pay(invoiceId, "120.00", key = key),
             pay(invoiceId, "100.00", "CARD", key),
             pay(otherId, "100.00", key = key),
         ).forEach { it.statusCode(409).body("type", equalTo("urn:dpp:idempotency-conflict")) }

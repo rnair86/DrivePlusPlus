@@ -1305,7 +1305,15 @@ enum class InvoiceStatus { PENDING, PAID, OVERDUE, CANCELLED }
 data class Invoice(val id: InvoiceId, val studentId: UUID, val enrollmentId: UUID?, val amount: BigDecimal,
     val dueDate: LocalDate, val status: InvoiceStatus = InvoiceStatus.PENDING, val reminderSentAt: Instant? = null)
 
-data class Payment(val id: PaymentId, val invoiceId: InvoiceId, val amount: BigDecimal, val paidAt: Instant, val method: String)
+data class Payment(val id: PaymentId, val invoiceId: InvoiceId, val amount: BigDecimal, val paidAt: Instant, val method: String,
+    val idempotencyKey: UUID? = null) {
+    // Whether a retry asks for the same payment as this one
+    fun matches(invoiceId: InvoiceId, amount: BigDecimal, method: String) =
+        this.invoiceId == invoiceId && this.amount.compareTo(amount) == 0 && this.method == method
+}
+data class InvoiceBalance(val invoice: Invoice, val amountPaid: BigDecimal = BigDecimal("0.00")) {
+    val balance: BigDecimal get() = invoice.amount - amountPaid
+}
 
 interface InvoiceRepository {
     fun save(invoice: Invoice): Invoice
@@ -1319,13 +1327,20 @@ interface InvoiceRepository {
 }
 interface PaymentRepository {
     fun save(payment: Payment): Payment
+    fun insertIfAbsent(payment: Payment): Boolean   // false when the idempotency key is taken
+    fun findByIdempotencyKey(key: UUID): Payment?
     fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal
+    fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal>
 }
 
-class InvoiceNotFoundException(id: InvoiceId) : NotFoundException("Invoice not found: ${id.value}")
-class InvoiceAlreadyPaidException(id: InvoiceId) : ConflictException("Invoice already paid: ${id.value}")
-class InvoiceCancelledException(id: InvoiceId) : ConflictException("Invoice is cancelled: ${id.value}")
-class OverpaymentException(id: InvoiceId) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}")
+// The second constructor argument becomes ProblemDetail.type
+class InvoiceNotFoundException(id: InvoiceId) : NotFoundException("Invoice not found: ${id.value}", "urn:dpp:invoice-not-found")
+class InvoiceAlreadyPaidException(id: InvoiceId) : ConflictException("Invoice already paid: ${id.value}", "urn:dpp:invoice-already-paid")
+class InvoiceCancelledException(id: InvoiceId) : ConflictException("Invoice is cancelled: ${id.value}", "urn:dpp:invoice-cancelled")
+class OverpaymentException(id: InvoiceId) :
+    ValidationException("Payment exceeds remaining balance for invoice ${id.value}", "urn:dpp:overpayment")
+class IdempotencyConflictException(key: UUID) :
+    ConflictException("Idempotency key $key was already used for a different payment", "urn:dpp:idempotency-conflict")
 ```
 
 **Application**
@@ -1446,6 +1461,7 @@ class PaymentJpaEntity : BaseJpaEntity() {
     var amount: BigDecimal = BigDecimal.ZERO
     lateinit var paidAt: Instant
     lateinit var method: String
+    var idempotencyKey: UUID? = null
 }
 
 object InvoiceMapper {
@@ -1456,9 +1472,9 @@ object InvoiceMapper {
     }
 }
 object PaymentMapper {
-    fun toDomain(e: PaymentJpaEntity) = Payment(PaymentId(e.id), InvoiceId(e.invoiceId), e.amount, e.paidAt, e.method)
+    fun toDomain(e: PaymentJpaEntity) = Payment(PaymentId(e.id), InvoiceId(e.invoiceId), e.amount, e.paidAt, e.method, e.idempotencyKey)
     fun toEntity(p: Payment) = PaymentJpaEntity().apply {
-        id = p.id.value; invoiceId = p.invoiceId.value; amount = p.amount; paidAt = p.paidAt; method = p.method
+        id = p.id.value; invoiceId = p.invoiceId.value; amount = p.amount; paidAt = p.paidAt; method = p.method; idempotencyKey = p.idempotencyKey
     }
 }
 
@@ -1487,8 +1503,13 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
 @ApplicationScoped
 class PanachePaymentRepository : PaymentRepository, PanacheRepositoryBase<PaymentJpaEntity, UUID> {
     override fun save(payment: Payment): Payment { val e = PaymentMapper.toEntity(payment); persist(e); return PaymentMapper.toDomain(e) }
+    // Native INSERT ... ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+    override fun insertIfAbsent(payment: Payment): Boolean = insertOnConflictDoNothing(payment) == 1
+    override fun findByIdempotencyKey(key: UUID) = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal =
         find("invoiceId", invoiceId.value).list().sumOf { it.amount }
+    override fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal> =
+        groupedSum(invoiceIds)   // one SELECT invoiceId, SUM(amount) ... GROUP BY invoiceId
 }
 
 @ApplicationScoped
