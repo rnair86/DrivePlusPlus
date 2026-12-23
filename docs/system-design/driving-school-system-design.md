@@ -1504,12 +1504,12 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
 class PanachePaymentRepository : PaymentRepository, PanacheRepositoryBase<PaymentJpaEntity, UUID> {
     override fun save(payment: Payment): Payment { val e = PaymentMapper.toEntity(payment); persist(e); return PaymentMapper.toDomain(e) }
     // Native INSERT ... ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-    override fun insertIfAbsent(payment: Payment): Boolean = insertOnConflictDoNothing(payment) == 1
+    override fun insertIfAbsent(payment: Payment): Boolean = TODO("native insert above; true when one row was written")
     override fun findByIdempotencyKey(key: UUID) = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal =
         find("invoiceId", invoiceId.value).list().sumOf { it.amount }
     override fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal> =
-        groupedSum(invoiceIds)   // one SELECT invoiceId, SUM(amount) ... GROUP BY invoiceId
+        TODO("one SELECT invoiceId, SUM(amount) ... GROUP BY invoiceId")
 }
 
 @ApplicationScoped
