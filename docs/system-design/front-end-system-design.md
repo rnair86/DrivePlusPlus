@@ -443,7 +443,7 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | Action | Office staff | Student | Instructor |
 |---|---|---|---|
 | Register people, manage courses, batches, sessions | yes | no | no |
-| Enrol and withdraw | yes | **no** (service allows it today; must change in phase 1) | no |
+| Enrol and withdraw | yes | no | no |
 | Book, move, cancel an appointment | yes | own | no |
 | Mark an appointment complete | yes | no | own |
 | Set availability | yes | no | own |
@@ -482,16 +482,16 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/courses/{id}` | any signed in | | course | 1 | Exists |
 | POST | `/api/v1/courses` | ADMIN | `title, description, courseType, durationHours, price` | 201 course | 2 | Exists |
 | PUT | `/api/v1/courses/{id}` | ADMIN | same as create | course | 2 | Change: cannot activate or deactivate |
-| GET | `/api/v1/batches` | any signed in | `courseId, instructorId, status, page, size` | `PageResult` | 1 | Change: add seats left |
-| GET | `/api/v1/batches/{id}` | any signed in | | batch | 1 | New |
+| GET | `/api/v1/batches` | any signed in | `courseId, instructorId, status, page, size` | `PageResult` of batches with `seatsLeft` | 1 | Exists |
+| GET | `/api/v1/batches/{id}` | any signed in | | batch with `seatsLeft` | 1 | Exists |
 | POST | `/api/v1/batches` | ADMIN | `courseId, instructorId, startDate, endDate, capacity` | 201 batch | 2 | Exists |
 | GET | `/api/v1/batches/{id}/sessions` | any signed in | | array | 2 | Exists |
 | POST | `/api/v1/batches/{id}/sessions` | ADMIN | `sessionDate, startTime, endTime, location?` | 201 session | 2 | Exists |
 | PUT | `/api/v1/batches/{id}/sessions/{sessionId}` | ADMIN | `sessionDate, startTime, endTime` | session | 2 | Exists |
 | DELETE | `/api/v1/batches/{id}/sessions/{sessionId}` | ADMIN | | 204 | 2 | Exists |
 | GET | `/api/v1/enrollments` | ADMIN; STUDENT own | `studentId` (required) | array | 1 | Exists |
-| POST | `/api/v1/enrollments` | ADMIN; STUDENT own | `studentId, batchId` | 201; 409 full, duplicate, inactive or not scheduled | 1 | Change (phase 1): refuse STUDENT |
-| DELETE | `/api/v1/enrollments/{id}` | ADMIN; STUDENT own | | 204 | 2 | Change (phase 1): refuse STUDENT |
+| POST | `/api/v1/enrollments` | ADMIN | `studentId, batchId` | 201; 409 full, duplicate, inactive or not scheduled | 1 | Exists |
+| DELETE | `/api/v1/enrollments/{id}` | ADMIN | | 204 | 2 | Exists |
 
 No endpoint changes a batch's status or marks an enrolment completed. Phase 2 shows status read only and offers no batch edit or cancel.
 
