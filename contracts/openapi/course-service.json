@@ -15,7 +15,7 @@
     },
     "schemas" : {
       "BatchResponse" : {
-        "required" : [ "id", "courseId", "instructorId", "startDate", "endDate", "capacity", "status" ],
+        "required" : [ "id", "courseId", "instructorId", "startDate", "endDate", "capacity", "status", "seatsLeft" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -39,6 +39,10 @@
           },
           "status" : {
             "type" : "string"
+          },
+          "seatsLeft" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         }
       },

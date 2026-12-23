@@ -724,6 +724,44 @@ class CourseSecurityHttpTest {
         enroll(admin, fixture.studentId, fixture.batchId).statusCode(409).body("type", equalTo("urn:dpp:already-enrolled"))
     }
 
+    @Test
+    fun batchListReportsSeatsLeftFromActiveEnrollmentsOnly() {
+        val admin = token(UUID.randomUUID().toString(), "ADMIN")
+        val courseId = createCourse()
+        val batchId = createBatch(courseId, UUID.randomUUID(), capacity = 10)
+        val emptyBatchId = createBatch(courseId, UUID.randomUUID(), capacity = 5)
+        val ids =
+            List(4) {
+                UUID.fromString(enroll(admin, UUID.randomUUID(), batchId).statusCode(201).extract().path<String>("id"))
+            }
+        enrollmentIds += ids
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .delete("/api/v1/enrollments/${ids.first()}")
+            .then()
+            .statusCode(204)
+
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/batches?courseId=$courseId")
+            .then()
+            .statusCode(200)
+            .body("items.find { it.id == '$batchId' }.seatsLeft", equalTo(7))
+            .body("items.find { it.id == '$emptyBatchId' }.seatsLeft", equalTo(5))
+        given()
+            .auth()
+            .oauth2(admin)
+            .`when`()
+            .get("/api/v1/batches?courseId=${UUID.randomUUID()}")
+            .then()
+            .statusCode(200)
+            .body("totalElements", equalTo(0))
+    }
+
     private fun enroll(
         bearer: String,
         studentId: UUID,

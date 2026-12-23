@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
+import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.Course
@@ -21,6 +22,7 @@ import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.repository.ClassBatchRepository
 import org.rnair.driveplusplus.courseservice.core.repository.CourseRepository
+import org.rnair.driveplusplus.courseservice.core.repository.EnrollmentRepository
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
@@ -90,18 +92,35 @@ class BatchUseCasesTest {
     }
 
     @Test
-    fun listsBatchesWithTheProvidedFilters() {
+    fun listsBatchesWithTheirSeatsLeft() {
         val courseId = CourseId(UUID.randomUUID())
         val instructorId = UUID.randomUUID()
         val page = PageRequest(0, 20)
-        val expected = PageResult(items = emptyList<ClassBatch>(), page = 0, size = 20, totalElements = 0)
+        val empty = batch(courseId, capacity = 8)
+        val overbooked = batch(courseId, capacity = 2)
         val repo = mockk<ClassBatchRepository>()
-        every { repo.list(courseId, instructorId, BatchStatus.SCHEDULED, page) } returns expected
+        val enrollments = mockk<EnrollmentRepository>()
+        every { repo.list(courseId, instructorId, BatchStatus.SCHEDULED, page) } returns
+            PageResult(listOf(empty, overbooked), 0, 20, 2)
+        every { enrollments.countActiveByBatchIds(listOf(empty.id, overbooked.id)) } returns mapOf(overbooked.id to 3)
 
-        val result = ListBatchesUseCase(repo).execute(courseId, instructorId, BatchStatus.SCHEDULED, page)
+        val result = ListBatchesUseCase(repo, enrollments).execute(courseId, instructorId, BatchStatus.SCHEDULED, page)
 
-        assertEquals(expected, result)
+        assertEquals(listOf(BatchAvailability(empty, 8), BatchAvailability(overbooked, 0)), result.items)
+        assertEquals(2, result.totalElements)
     }
+
+    private fun batch(
+        courseId: CourseId,
+        capacity: Int,
+    ) = ClassBatch(
+        BatchId(UUID.randomUUID()),
+        courseId,
+        UUID.randomUUID(),
+        LocalDate.of(2026, 11, 2),
+        LocalDate.of(2026, 12, 11),
+        capacity,
+    )
 
     private fun course(id: CourseId) = Course(id, "Theory", "Classroom theory", CourseType.THEORY, 12, BigDecimal("150.00"))
 }

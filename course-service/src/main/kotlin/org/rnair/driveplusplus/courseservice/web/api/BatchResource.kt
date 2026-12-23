@@ -21,15 +21,16 @@ import org.eclipse.microprofile.openapi.annotations.media.Content
 import org.eclipse.microprofile.openapi.annotations.media.Schema
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
+import org.rnair.driveplusplus.courseservice.application.usecase.BatchAvailability
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.availability
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
-import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
 import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.SessionId
@@ -77,7 +78,7 @@ class BatchResource(
                 request.endDate,
                 request.capacity,
             )
-        return Response.status(201).entity(toResponse(batch)).build()
+        return Response.status(201).entity(toResponse(batch.availability(0))).build()
     }
 
     @GET
@@ -224,16 +225,19 @@ class BatchResource(
         if ("ADMIN" !in securityIdentity.roles) throw ForbiddenException()
     }
 
-    private fun toResponse(batch: ClassBatch) =
-        BatchResponse(
-            batch.id.value,
-            batch.courseId.value,
-            batch.instructorId,
-            batch.startDate,
-            batch.endDate,
-            batch.capacity,
-            batch.status.name,
-        )
+    private fun toResponse(availability: BatchAvailability) =
+        with(availability.batch) {
+            BatchResponse(
+                id.value,
+                courseId.value,
+                instructorId,
+                startDate,
+                endDate,
+                capacity,
+                status.name,
+                availability.seatsLeft,
+            )
+        }
 
     private fun toSession(session: ClassSession) =
         SessionResponse(

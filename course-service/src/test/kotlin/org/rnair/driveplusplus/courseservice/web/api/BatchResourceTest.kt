@@ -19,6 +19,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseC
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
+import org.rnair.driveplusplus.courseservice.application.usecase.availability
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -69,7 +70,7 @@ class BatchResourceTest {
         val instructorId = UUID.randomUUID()
         val stored = batch(CourseId(courseId), instructorId)
         every { list.execute(CourseId(courseId), instructorId, BatchStatus.IN_PROGRESS, PageRequest(1, 10)) } returns
-            PageResult(listOf(stored), 1, 10, 1)
+            PageResult(listOf(stored.availability(0)), 1, 10, 1)
 
         val result = resource(list = list).list(courseId, instructorId, BatchStatus.IN_PROGRESS, 1, 10)
 

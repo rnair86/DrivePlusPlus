@@ -23,7 +23,10 @@ class UseCaseProducers {
     fun listCoursesUseCase(repo: CourseRepository) = ListCoursesUseCase(repo)
 
     @Produces
-    fun listBatchesUseCase(repo: ClassBatchRepository) = ListBatchesUseCase(repo)
+    fun listBatchesUseCase(
+        repo: ClassBatchRepository,
+        enrollmentRepository: EnrollmentRepository,
+    ) = ListBatchesUseCase(repo, enrollmentRepository)
 
     @Produces
     fun getEnrollmentUseCase(repo: EnrollmentRepository) = GetEnrollmentUseCase(repo)
