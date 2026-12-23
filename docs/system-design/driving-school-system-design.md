@@ -87,21 +87,22 @@ data class ProblemDetail(
 data class FieldError(val field: String, val message: String)
 
 // Every service-specific exception extends one of these three, never plain RuntimeException
-abstract class DomainException(message: String) : RuntimeException(message)
-abstract class NotFoundException(message: String) : DomainException(message)
-abstract class ConflictException(message: String) : DomainException(message)
-abstract class ValidationException(message: String) : DomainException(message)
+// errorType becomes ProblemDetail.type; each service owns its own urn:dpp:* codes
+abstract class DomainException(message: String, val errorType: String = "about:blank") : RuntimeException(message)
+abstract class NotFoundException(message: String, errorType: String = "about:blank") : DomainException(message, errorType)
+abstract class ConflictException(message: String, errorType: String = "about:blank") : DomainException(message, errorType)
+abstract class ValidationException(message: String, errorType: String = "about:blank") : DomainException(message, errorType)
 
 // Shared JAX-RS mapper base — every service registers a 3-line subclass as its @Provider
 abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
     override fun toResponse(e: RuntimeException): Response = when (e) {
-        is NotFoundException -> problem(404, e.message)
-        is ConflictException -> problem(409, e.message)
-        is ValidationException -> problem(422, e.message)
+        is NotFoundException -> problem(404, e.message, e.errorType)
+        is ConflictException -> problem(409, e.message, e.errorType)
+        is ValidationException -> problem(422, e.message, e.errorType)
         else -> problem(500, "Unexpected error")
     }
-    private fun problem(status: Int, detail: String?): Response =
-        Response.status(status).entity(ProblemDetail(title = "Error", status = status, detail = detail)).build()
+    private fun problem(status: Int, detail: String?, type: String = "about:blank"): Response =
+        Response.status(status).entity(ProblemDetail(type = type, title = "Error", status = status, detail = detail)).build()
 }
 ```
 
