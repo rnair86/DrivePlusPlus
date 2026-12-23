@@ -1,0 +1,3 @@
+2026-12-23 14:37:17,938 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://localhost:5432/course?currentSchema=dpp_proof_73 (PostgreSQL 18.7)
+2026-12-23 14:37:18,270 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Successfully applied 2 migrations to schema "dpp_proof_73", now at version v1.0.1 (execution time 00:00.048s)
+2026-12-23 14:37:19,537 INFO  [io.quarkus] (main) course-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 5.239s. Listening on: http://0.0.0.0:18081

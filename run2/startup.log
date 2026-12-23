@@ -1,0 +1,2 @@
+2026-12-23 15:17:28,646 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Successfully applied 2 migrations to schema "dpp_proof_73b", now at version v1.0.1 (execution time 00:00.047s)
+2026-12-23 15:17:30,035 INFO  [io.quarkus] (main) course-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 5.110s. Listening on: http://0.0.0.0:18081

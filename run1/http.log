@@ -1,0 +1,53 @@
+> POST /api/v1/batches as ADMIN
+< 201 {"id": "9df5d7eb-1169-422b-b930-1402006537cd", "courseId": "ebea9eb9-dee8-47ed-959e-97c06730b1b9", "instructorId": "1d5e1828-0824-4d69-983d-9d8a6ca93ea2", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 10, "status": "SCHEDULED", "seatsLeft": 10}
+PASS create returns seatsLeft: expected=(201, 10) actual=(201, 10)
+> POST /api/v1/enrollments as ADMIN
+< 201 {"id": "68ab57e8-5004-4174-83e4-8a81f293a1b7", "studentId": "24478ca5-ad41-488e-8f3d-f40eeffa3c92", "batchId": "9df5d7eb-1169-422b-b930-1402006537cd", "enrolledAt": "2026-12-23T19:37:22.044499900Z", "status": "ACTIVE"}
+> POST /api/v1/enrollments as ADMIN
+< 201 {"id": "b89091fd-30ce-4c47-bcb1-dcefc6d3c118", "studentId": "3538d448-e038-48ba-a626-5c89474ff276", "batchId": "9df5d7eb-1169-422b-b930-1402006537cd", "enrolledAt": "2026-12-23T19:37:22.096554900Z", "status": "ACTIVE"}
+> POST /api/v1/enrollments as ADMIN
+< 201 {"id": "1e4e15c6-f676-48f4-89c3-e2bbfcd716d7", "studentId": "a13f6d7e-3df1-4fa6-841b-5ac42ff225f1", "batchId": "9df5d7eb-1169-422b-b930-1402006537cd", "enrolledAt": "2026-12-23T19:37:22.145598200Z", "status": "ACTIVE"}
+> POST /api/v1/enrollments as ADMIN
+< 201 {"id": "1d1862d2-5819-47be-b41b-c7ba80120895", "studentId": "d1bc0fa1-0062-416a-9028-902c57f3f599", "batchId": "9df5d7eb-1169-422b-b930-1402006537cd", "enrolledAt": "2026-12-23T19:37:22.183281400Z", "status": "ACTIVE"}
+> DELETE /api/v1/enrollments/b89091fd-30ce-4c47-bcb1-dcefc6d3c118 as ADMIN
+< 204 null
+PASS admin withdraw: expected=204 actual=204
+> GET /api/v1/batches?courseId=ebea9eb9-dee8-47ed-959e-97c06730b1b9 as STUDENT
+< 200 {"items": [{"id": "9df5d7eb-1169-422b-b930-1402006537cd", "courseId": "ebea9eb9-dee8-47ed-959e-97c06730b1b9", "instructorId": "1d5e1828-0824-4d69-983d-9d8a6ca93ea2", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 10, "status": "SCHEDULED", "seatsLeft": 7}], "page": 0, "size": 20, "totalElements": 1}
+PASS AC1 list seatsLeft (3 active, 1 withdrawn): expected=(200, [7]) actual=(200, [7])
+> GET /api/v1/batches/9df5d7eb-1169-422b-b930-1402006537cd as STUDENT
+< 200 {"id": "9df5d7eb-1169-422b-b930-1402006537cd", "courseId": "ebea9eb9-dee8-47ed-959e-97c06730b1b9", "instructorId": "1d5e1828-0824-4d69-983d-9d8a6ca93ea2", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 10, "status": "SCHEDULED", "seatsLeft": 7}
+PASS AC1 get seatsLeft: expected=(200, 7) actual=(200, 7)
+> GET /api/v1/batches/5cd5be55-0c72-4565-a43f-86809432f4d7 as ADMIN
+< 404 {"type": "urn:dpp:batch-not-found", "title": "Error", "status": 404, "detail": "Batch not found: 5cd5be55-0c72-4565-a43f-86809432f4d7", "instance": null, "errors": []}
+PASS AC2 unknown batch: expected=(404, 'urn:dpp:batch-not-found') actual=(404, 'urn:dpp:batch-not-found')
+PASS anonymous get batch: expected=401 actual=401
+> POST /api/v1/batches as ADMIN
+< 201 {"id": "f8630615-9630-48ca-b665-3bd62795f811", "courseId": "ebea9eb9-dee8-47ed-959e-97c06730b1b9", "instructorId": "5ebc2584-6423-4470-8a79-22e02b4453ea", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 5, "status": "SCHEDULED", "seatsLeft": 5}
+> POST /api/v1/enrollments as STUDENT (own id)
+< 403 null
+PASS AC3 student enrols self: expected=403 actual=403
+> DELETE /api/v1/enrollments/68ab57e8-5004-4174-83e4-8a81f293a1b7 as STUDENT (own enrolment)
+< 403 null
+PASS AC3 student withdraws self: expected=403 actual=403
+> POST /api/v1/enrollments as INSTRUCTOR
+< 403 null
+PASS instructor enrol: expected=403 actual=403
+PASS instructor withdraw: expected=403 actual=403
+> GET /api/v1/enrollments?studentId=24478ca5-ad41-488e-8f3d-f40eeffa3c92 as STUDENT
+< 200 [{"id": "68ab57e8-5004-4174-83e4-8a81f293a1b7", "studentId": "24478ca5-ad41-488e-8f3d-f40eeffa3c92", "batchId": "9df5d7eb-1169-422b-b930-1402006537cd", "enrolledAt": "2026-12-23T19:37:22.044500Z", "status": "ACTIVE"}]
+PASS student still reads own, unchanged: expected=(200, ['ACTIVE']) actual=(200, ['ACTIVE'])
+PASS refused calls took no seat: expected=5 actual=5
+> POST /api/v1/batches as ADMIN
+< 201 {"id": "9c5cfdfb-d9be-4e18-a852-d0abc0dae18b", "courseId": "ebea9eb9-dee8-47ed-959e-97c06730b1b9", "instructorId": "1c13332c-1976-4a96-ad8d-bbe3d171a986", "startDate": "2027-03-01", "endDate": "2027-04-01", "capacity": 1, "status": "SCHEDULED", "seatsLeft": 1}
+> POST /api/v1/enrollments as ADMIN
+< 201 {"id": "f7ca229f-0d82-4b0d-b9a7-ee82b126a3b8", "studentId": "14bc1bbc-70dd-4aa2-aafd-fc8b3ee67ded", "batchId": "9c5cfdfb-d9be-4e18-a852-d0abc0dae18b", "enrolledAt": "2026-12-23T19:37:22.799992100Z", "status": "ACTIVE"}
+> POST /api/v1/enrollments as ADMIN
+< 409 {"type": "urn:dpp:batch-full", "title": "Error", "status": 409, "detail": "Batch at capacity: 9c5cfdfb-d9be-4e18-a852-d0abc0dae18b", "instance": null, "errors": []}
+PASS AC4 full batch: expected=(409, 'urn:dpp:batch-full') actual=(409, 'urn:dpp:batch-full')
+> POST /api/v1/enrollments as ADMIN
+< 409 {"type": "urn:dpp:already-enrolled", "title": "Error", "status": 409, "detail": "Student 24478ca5-ad41-488e-8f3d-f40eeffa3c92 already enrolled in batch 9df5d7eb-1169-422b-b930-1402006537cd", "instance": null, "errors": []}
+PASS AC4 duplicate: expected=(409, 'urn:dpp:already-enrolled') actual=(409, 'urn:dpp:already-enrolled')
+PASS full batch seatsLeft: expected=0 actual=0
+
+failures=0 []
