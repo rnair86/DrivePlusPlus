@@ -1,0 +1,12 @@
+__  ____  __  _____   ___  __ ____  ______ 
+ --/ __ \/ / / / _ | / _ \/ //_/ / / / __/ 
+ -/ /_/ / /_/ / __ |/ , _/ ,< / /_/ /\ \   
+--\___\_\____/_/ |_/_/|_/_/|_|\____/___/   
+2026-12-23 08:56:22,923 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://localhost:5432/identity (PostgreSQL 18.7)
+2026-12-23 08:56:23,056 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 5 migrations (execution time 00:00.052s)
+2026-12-23 08:56:23,128 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": 1.4.0
+2026-12-23 08:56:23,135 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Schema "public" is up to date. No migration necessary.
+2026-12-23 08:56:24,384 WARNING [io.opentelemetry.usage] (main) OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+2026-12-23 08:56:25,188 INFO  [io.quarkus] (main) user-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 6.602s. Listening on: http://0.0.0.0:18081
+2026-12-23 08:56:25,188 INFO  [io.quarkus] (main) Profile prod activated. 
+2026-12-23 08:56:25,188 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]

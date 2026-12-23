@@ -1,0 +1,6 @@
+$ POST http://localhost:18081/api/v1/auth/login  {"email":"nobody@example.com","password":"x"}
+HTTP/1.1 422 Unprocessable Entity
+Content-Type: application/json;charset=UTF-8
+content-length: 116
+
+{"type":"about:blank","title":"Error","status":422,"detail":"Invalid email or password","instance":null,"errors":[]}
