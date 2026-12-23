@@ -53,7 +53,7 @@
         "example" : "2022-03-10T16:15:50Z"
       },
       "InvoiceResponse" : {
-        "required" : [ "id", "studentId", "enrollmentId", "amount", "dueDate", "status", "reminderSentAt" ],
+        "required" : [ "id", "studentId", "enrollmentId", "amount", "amountPaid", "balance", "dueDate", "status", "reminderSentAt" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -69,6 +69,12 @@
             "nullable" : true
           },
           "amount" : {
+            "type" : "number"
+          },
+          "amountPaid" : {
+            "type" : "number"
+          },
+          "balance" : {
             "type" : "number"
           },
           "dueDate" : {
@@ -317,6 +323,16 @@
           "schema" : {
             "$ref" : "#/components/schemas/UUID"
           }
+        }, {
+          "required" : false,
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/UUID"
+            } ],
+            "nullable" : true
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -350,7 +366,7 @@
             }
           },
           "409" : {
-            "description" : "Invoice is cancelled or already paid",
+            "description" : "Invoice is cancelled or already paid, or the idempotency key was used for a different payment",
             "content" : {
               "application/json" : {
                 "schema" : {

@@ -7,6 +7,7 @@ import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
+import jakarta.ws.rs.HeaderParam
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
@@ -16,13 +17,14 @@ import jakarta.ws.rs.core.Response
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.eclipse.microprofile.openapi.annotations.media.Content
 import org.eclipse.microprofile.openapi.annotations.media.Schema
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.paymentservice.application.usecase.CancelInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.CreateInvoice
 import org.rnair.driveplusplus.paymentservice.application.usecase.ListInvoicesForStudentUseCase
 import org.rnair.driveplusplus.paymentservice.application.usecase.RecordPayment
-import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.Payment
 import org.rnair.driveplusplus.paymentservice.web.dtos.CreateInvoiceRequest
@@ -70,7 +72,7 @@ class InvoiceResource(
                 request.positiveCents(),
                 request.dueDate,
             )
-        return Response.status(201).entity(toResponse(invoice)).build()
+        return Response.status(201).entity(toResponse(InvoiceBalance(invoice))).build()
     }
 
     @GET
@@ -128,7 +130,7 @@ class InvoiceResource(
             ),
             APIResponse(
                 responseCode = "409",
-                description = "Invoice is cancelled or already paid",
+                description = "Invoice is cancelled or already paid, or the idempotency key was used for a different payment",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
             APIResponse(
@@ -141,9 +143,11 @@ class InvoiceResource(
     fun recordPayment(
         @PathParam("id") id: UUID,
         request: RecordPaymentRequest,
+        @Parameter(required = false)
+        @HeaderParam("Idempotency-Key") idempotencyKey: UUID?,
     ): Response {
         requireAdmin()
-        val payment = recordPaymentUseCase.execute(InvoiceId(id), request.positiveCents(), request.method)
+        val payment = recordPaymentUseCase.execute(InvoiceId(id), request.positiveCents(), request.method, idempotencyKey)
         return Response.status(201).entity(toResponse(payment)).build()
     }
 
@@ -160,16 +164,20 @@ class InvoiceResource(
         }
     }
 
-    private fun toResponse(invoice: Invoice) =
-        InvoiceResponse(
-            invoice.id.value,
-            invoice.studentId,
-            invoice.enrollmentId,
-            invoice.amount,
-            invoice.dueDate,
-            invoice.status.name,
-            invoice.reminderSentAt,
-        )
+    private fun toResponse(balance: InvoiceBalance) =
+        with(balance.invoice) {
+            InvoiceResponse(
+                id.value,
+                studentId,
+                enrollmentId,
+                amount,
+                balance.amountPaid,
+                balance.balance,
+                dueDate,
+                status.name,
+                reminderSentAt,
+            )
+        }
 
     private fun toResponse(payment: Payment) =
         PaymentResponse(payment.id.value, payment.invoiceId.value, payment.amount, payment.paidAt, payment.method)

@@ -20,4 +20,7 @@ class PaymentJpaEntity : BaseJpaEntity() {
     lateinit var paidAt: Instant
 
     lateinit var method: String
+
+    @Column(name = "idempotency_key")
+    var idempotencyKey: UUID? = null
 }

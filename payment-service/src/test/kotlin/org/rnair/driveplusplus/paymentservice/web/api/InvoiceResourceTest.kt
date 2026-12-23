@@ -11,11 +11,13 @@ import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
+import io.restassured.path.json.JsonPath
 import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
 import jakarta.ws.rs.ForbiddenException
 import org.eclipse.microprofile.jwt.JsonWebToken
+import org.hamcrest.CoreMatchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -28,6 +30,7 @@ import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmo
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.Payment
 import org.rnair.driveplusplus.paymentservice.core.models.PaymentId
@@ -39,6 +42,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 
 class InvoiceResourceTest {
     @Test
@@ -60,7 +66,7 @@ class InvoiceResourceTest {
     fun listsInvoicesForStudent() {
         val list = mockk<ListInvoicesForStudentUseCase>()
         val studentId = UUID.randomUUID()
-        every { list.execute(studentId) } returns listOf(invoice(studentId, null, LocalDate.of(2026, 11, 5)))
+        every { list.execute(studentId) } returns listOf(InvoiceBalance(invoice(studentId, null, LocalDate.of(2026, 11, 5))))
 
         val result = resource(list = list).list(studentId)
 
@@ -83,20 +89,20 @@ class InvoiceResourceTest {
     fun recordsPaymentAndReturnsCreatedStatus() {
         val record = mockk<RecordPayment>()
         val id = UUID.fromString("00000000-0000-0000-0000-00000000b210")
-        every { record.execute(any(), any(), any()) } returns
+        every { record.execute(any(), any(), any(), any()) } returns
             Payment(PaymentId(UUID.randomUUID()), InvoiceId(id), BigDecimal("25.00"), Instant.parse("2026-10-22T12:00:00Z"), "CARD")
 
-        val response = resource(record = record).recordPayment(id, RecordPaymentRequest(BigDecimal("25.00"), "CARD"))
+        val response = resource(record = record).recordPayment(id, RecordPaymentRequest(BigDecimal("25.00"), "CARD"), null)
 
         assertEquals(201, response.status)
-        verify(exactly = 1) { record.execute(InvoiceId(id), BigDecimal("25.00"), "CARD") }
+        verify(exactly = 1) { record.execute(InvoiceId(id), BigDecimal("25.00"), "CARD", null) }
     }
 
     @Test
     fun studentListsOnlyTheirOwnInvoices() {
         val list = mockk<ListInvoicesForStudentUseCase>()
         val studentId = UUID.fromString("00000000-0000-0000-0000-00000000b220")
-        every { list.execute(studentId) } returns listOf(invoice(studentId, null, LocalDate.of(2026, 11, 5)))
+        every { list.execute(studentId) } returns listOf(InvoiceBalance(invoice(studentId, null, LocalDate.of(2026, 11, 5))))
 
         val result = resource(list = list, identity = identity(setOf("STUDENT"), studentId.toString())).list(studentId)
 
@@ -162,7 +168,7 @@ class InvoiceResourceTest {
             val record = mockk<RecordPayment>()
             every { create.execute(any(), any(), any(), any()) } returns invoice(studentId, null, dueDate)
             every { cancel.execute(any()) } just runs
-            every { record.execute(any(), any(), any()) } returns
+            every { record.execute(any(), any(), any(), any()) } returns
                 Payment(
                     PaymentId(UUID.randomUUID()),
                     InvoiceId(invoiceId),
@@ -174,10 +180,10 @@ class InvoiceResourceTest {
 
             assertThrows<ForbiddenException> { api.create(createRequest) }
             assertThrows<ForbiddenException> { api.cancel(invoiceId) }
-            assertThrows<ForbiddenException> { api.recordPayment(invoiceId, paymentRequest) }
+            assertThrows<ForbiddenException> { api.recordPayment(invoiceId, paymentRequest, null) }
             verify(exactly = 0) { create.execute(any(), any(), any(), any()) }
             verify(exactly = 0) { cancel.execute(any()) }
-            verify(exactly = 0) { record.execute(any(), any(), any()) }
+            verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
         }
     }
 
@@ -186,11 +192,11 @@ class InvoiceResourceTest {
         val record = mockk<RecordPayment>()
         val cancel = mockk<CancelInvoice>()
         val id = UUID.randomUUID()
-        every { record.execute(any(), any(), any()) } throws OverpaymentException(InvoiceId(id))
+        every { record.execute(any(), any(), any(), any()) } throws OverpaymentException(InvoiceId(id))
         every { cancel.execute(any()) } throws InvoiceAlreadyPaidException(InvoiceId(id))
 
         val resource = resource(cancel = cancel, record = record)
-        assertThrows<OverpaymentException> { resource.recordPayment(id, RecordPaymentRequest(BigDecimal.TEN, "CASH")) }
+        assertThrows<OverpaymentException> { resource.recordPayment(id, RecordPaymentRequest(BigDecimal.TEN, "CASH"), null) }
         assertThrows<InvoiceAlreadyPaidException> { resource.cancel(id) }
     }
 
@@ -206,10 +212,10 @@ class InvoiceResourceTest {
                 api.create(CreateInvoiceRequest(studentId, null, BigDecimal(raw), dueDate))
             }
             assertThrows<InvalidMonetaryAmountException> {
-                api.recordPayment(UUID.randomUUID(), RecordPaymentRequest(BigDecimal(raw), "CASH"))
+                api.recordPayment(UUID.randomUUID(), RecordPaymentRequest(BigDecimal(raw), "CASH"), null)
             }
             verify(exactly = 0) { create.execute(any(), any(), any(), any()) }
-            verify(exactly = 0) { record.execute(any(), any(), any()) }
+            verify(exactly = 0) { record.execute(any(), any(), any(), any()) }
         }
     }
 
@@ -266,7 +272,19 @@ class InvoiceResourceHttpTest {
                     .setParameter(1, id)
                     .executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM payments WHERE invoice_id = ?1").setParameter(1, id).executeUpdate()
+                // The database refuses to delete an enrollment invoice that has no audit link.
+                entityManager
+                    .createNativeQuery(
+                        "INSERT INTO enrollment_invoice_link (invoice_id, enrollment_id, recorded_at) " +
+                            "SELECT id, enrollment_id, now() FROM invoices WHERE id = ?1 AND enrollment_id IS NOT NULL " +
+                            "ON CONFLICT DO NOTHING",
+                    ).setParameter(1, id)
+                    .executeUpdate()
                 entityManager.createNativeQuery("DELETE FROM invoices WHERE id = ?1").setParameter(1, id).executeUpdate()
+                entityManager
+                    .createNativeQuery("DELETE FROM enrollment_invoice_link WHERE invoice_id = ?1")
+                    .setParameter(1, id)
+                    .executeUpdate()
             }
         }
         invoiceIds.clear()
@@ -619,6 +637,186 @@ class InvoiceResourceHttpTest {
         assertEquals("PAID", invoiceStatus(invoiceId))
         assertEquals(2, countPayments(invoiceId))
     }
+
+    @Test
+    fun billingErrorsCarryDppErrorTypes() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c351")
+        val invoiceId = createAsAdmin(studentId)
+
+        pay(invoiceId, "150.01").statusCode(422).body("type", equalTo("urn:dpp:overpayment"))
+        pay(invoiceId, "10.001").statusCode(422).body("type", equalTo("urn:dpp:invalid-monetary-amount"))
+        pay(UUID.randomUUID(), "10.00").statusCode(404).body("type", equalTo("urn:dpp:invoice-not-found"))
+
+        pay(invoiceId, "10.00").statusCode(201)
+        cancel(invoiceId).statusCode(409).body("type", equalTo("urn:dpp:invoice-has-payments"))
+        pay(invoiceId, "140.00").statusCode(201)
+        pay(invoiceId, "1.00").statusCode(409).body("type", equalTo("urn:dpp:invoice-already-paid"))
+
+        val cancelledId = createAsAdmin(studentId)
+        cancel(cancelledId).statusCode(204)
+        pay(cancelledId, "1.00").statusCode(409).body("type", equalTo("urn:dpp:invoice-cancelled"))
+
+        val enrolled =
+            """{"studentId":"$studentId","enrollmentId":"${UUID.randomUUID()}","amount":150.00,"dueDate":"2026-12-20"}"""
+        invoiceIds += UUID.fromString(postInvoice(enrolled).statusCode(201).extract().path<String>("id"))
+        postInvoice(enrolled).statusCode(409).body("type", equalTo("urn:dpp:duplicate-enrollment-invoice"))
+    }
+
+    @Test
+    fun listReportsAmountPaidAndBalancePerInvoice() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c361")
+        val partlyPaid = createAsAdmin(studentId)
+        val unpaid = createAsAdmin(studentId)
+        pay(partlyPaid, "60.00").statusCode(201)
+        pay(partlyPaid, "40.00").statusCode(201)
+
+        val body =
+            admin()
+                .`when`()
+                .get("/api/v1/invoices?studentId=$studentId")
+                .then()
+                .statusCode(200)
+                .extract()
+                .asString()
+        val rows = JsonPath(body).getList<Map<String, Any>>("").associateBy { it["id"] }
+
+        assertEquals(100.0f, rows.getValue(partlyPaid.toString())["amountPaid"])
+        assertEquals(50.0f, rows.getValue(partlyPaid.toString())["balance"])
+        assertEquals(0.0f, rows.getValue(unpaid.toString())["amountPaid"])
+        assertEquals(150.0f, rows.getValue(unpaid.toString())["balance"])
+
+        postInvoice(invoiceBody(studentId))
+            .statusCode(201)
+            .body("amountPaid", equalTo(0.0f))
+            .body("balance", equalTo(150.0f))
+            .extract()
+            .path<String>("id")
+            .let { invoiceIds += UUID.fromString(it) }
+    }
+
+    @Test
+    fun replayingAKeyReturnsTheFirstPaymentAndRecordsItOnce() {
+        val invoiceId = createAsAdmin(UUID.fromString("00000000-0000-0000-0000-00000000c371"))
+        val key = UUID.randomUUID().toString()
+
+        // 150.00 settles the invoice, so the replay must win over the already-paid check.
+        val first = pay(invoiceId, "150.00", key = key).statusCode(201).extract().asString()
+        val replay = pay(invoiceId, "150.0", key = key).statusCode(201).extract().asString()
+
+        assertEquals(JsonPath(first).getMap<String, Any>(""), JsonPath(replay).getMap<String, Any>(""))
+        assertEquals(1, countPayments(invoiceId))
+        assertEquals(1, countReceivedEvents(invoiceId))
+    }
+
+    @Test
+    fun reusingAKeyForADifferentPaymentReturns409() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c372")
+        val invoiceId = createAsAdmin(studentId)
+        val otherId = createAsAdmin(studentId)
+        val key = UUID.randomUUID().toString()
+        pay(invoiceId, "100.00", key = key).statusCode(201)
+
+        listOf(
+            pay(invoiceId, "50.00", key = key),
+            pay(invoiceId, "100.00", "CARD", key),
+            pay(otherId, "100.00", key = key),
+        ).forEach { it.statusCode(409).body("type", equalTo("urn:dpp:idempotency-conflict")) }
+
+        assertEquals(1, countPayments(invoiceId))
+        assertEquals(0, countPayments(otherId))
+    }
+
+    @Test
+    fun paymentsWithoutAKeyAreNeverDeduplicated() {
+        val invoiceId = createAsAdmin(UUID.fromString("00000000-0000-0000-0000-00000000c373"))
+
+        pay(invoiceId, "10.00").statusCode(201)
+        pay(invoiceId, "10.00").statusCode(201)
+
+        assertEquals(2, countPayments(invoiceId))
+    }
+
+    @Test
+    fun aKeyThatIsNotAUuidIsRejected() {
+        val invoiceId = createAsAdmin(UUID.fromString("00000000-0000-0000-0000-00000000c374"))
+
+        pay(invoiceId, "10.00", key = "retry-1").statusCode(400)
+
+        assertEquals(0, countPayments(invoiceId))
+    }
+
+    @Test
+    fun concurrentRetriesOfOneKeyRecordOnePayment() {
+        val invoiceId = createAsAdmin(UUID.fromString("00000000-0000-0000-0000-00000000c375"))
+        val key = UUID.randomUUID().toString()
+
+        val statuses = concurrently(List(8) { invoiceId }) { pay(it, "10.00", key = key).extract().statusCode() }
+
+        assertEquals(List(8) { 201 }, statuses)
+        assertEquals(1, countPayments(invoiceId))
+    }
+
+    @Test
+    fun oneKeyRacedAcrossInvoicesRecordsOnePayment() {
+        val studentId = UUID.fromString("00000000-0000-0000-0000-00000000c376")
+        val ids = List(8) { createAsAdmin(studentId) }
+        val key = UUID.randomUUID().toString()
+
+        val statuses = concurrently(ids) { pay(it, "10.00", key = key).extract().statusCode() }
+
+        assertEquals(listOf(201) + List(7) { 409 }, statuses.sorted())
+        assertEquals(1L, ids.sumOf(::countPayments))
+    }
+
+    private fun <T> concurrently(
+        ids: List<UUID>,
+        call: (UUID) -> T,
+    ): List<T> =
+        Executors.newFixedThreadPool(ids.size).use { pool ->
+            val start = CountDownLatch(1)
+            val results =
+                ids.map { id ->
+                    pool.submit(
+                        Callable {
+                            start.await()
+                            call(id)
+                        },
+                    )
+                }
+            start.countDown()
+            results.map { it.get() }
+        }
+
+    private fun countReceivedEvents(invoiceId: UUID): Long =
+        count(
+            "SELECT COUNT(*) FROM outbox_events WHERE event_type = 'payment.received' AND payload->>'invoiceId' = CAST(?1 AS text)",
+            invoiceId,
+        )
+
+    private fun admin() = given().auth().oauth2(token(UUID.randomUUID().toString(), "ADMIN"))
+
+    private fun postInvoice(body: String) =
+        admin()
+            .contentType(ContentType.JSON)
+            .body(body)
+            .`when`()
+            .post("/api/v1/invoices")
+            .then()
+
+    private fun cancel(invoiceId: UUID) = admin().`when`().delete("/api/v1/invoices/$invoiceId").then()
+
+    private fun pay(
+        invoiceId: UUID,
+        amount: String,
+        method: String = "CASH",
+        key: String? = null,
+    ) = admin()
+        .contentType(ContentType.JSON)
+        .body("""{"amount":"$amount","method":"$method"}""")
+        .apply { if (key != null) header("Idempotency-Key", key) }
+        .`when`()
+        .post("/api/v1/invoices/$invoiceId/payments")
+        .then()
 
     private fun createAsAdmin(studentId: UUID): UUID {
         val id =

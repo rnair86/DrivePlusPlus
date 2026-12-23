@@ -21,7 +21,34 @@ class PanachePaymentRepository :
         return PaymentMapper.toDomain(entity)
     }
 
+    override fun insertIfAbsent(payment: Payment): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO payments (id, invoice_id, amount, paid_at, method, idempotency_key)
+                VALUES (:id, :invoiceId, :amount, :paidAt, :method, :idempotencyKey)
+                ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+                """.trimIndent(),
+            ).setParameter("id", payment.id.value)
+            .setParameter("invoiceId", payment.invoiceId.value)
+            .setParameter("amount", MonetaryAmount.requirePositiveCents(payment.amount))
+            .setParameter("paidAt", payment.paidAt)
+            .setParameter("method", payment.method)
+            .setParameter("idempotencyKey", payment.idempotencyKey)
+            .executeUpdate() == 1
+
+    override fun findByIdempotencyKey(key: UUID): Payment? = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
+
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal = find("invoiceId", invoiceId.value).list().sumOf { it.amount }
+
+    override fun sumPaidByInvoiceIds(invoiceIds: List<InvoiceId>): Map<InvoiceId, BigDecimal> =
+        getEntityManager()
+            .createQuery(
+                "SELECT p.invoiceId, SUM(p.amount) FROM PaymentJpaEntity p WHERE p.invoiceId IN :ids GROUP BY p.invoiceId",
+                Array<Any>::class.java,
+            ).setParameter("ids", invoiceIds.map { it.value })
+            .resultList
+            .associate { InvoiceId(it[0] as UUID) to it[1] as BigDecimal }
 
     override fun existsForInvoice(invoiceId: InvoiceId): Boolean = count("invoiceId", invoiceId.value) > 0
 }

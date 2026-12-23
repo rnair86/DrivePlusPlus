@@ -65,7 +65,8 @@ class RecordPaymentAdapter(
         invoiceId: InvoiceId,
         amount: BigDecimal,
         method: String,
-    ): Payment = delegate.execute(invoiceId, amount, method)
+        idempotencyKey: UUID?,
+    ): Payment = delegate.execute(invoiceId, amount, method, idempotencyKey)
 }
 
 @ApplicationScoped

@@ -3,12 +3,14 @@ package org.rnair.driveplusplus.paymentservice.application.usecase
 import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.IdempotencyConflictException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceHasPaymentsException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceNotFoundException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.OverpaymentException
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
 import org.rnair.driveplusplus.paymentservice.core.models.MonetaryAmount
@@ -19,6 +21,7 @@ import org.rnair.driveplusplus.paymentservice.core.repository.PaymentRepository
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class InvoiceCreatedPayload(
@@ -68,6 +71,7 @@ interface RecordPayment {
         invoiceId: InvoiceId,
         amount: BigDecimal,
         method: String,
+        idempotencyKey: UUID? = null,
     ): Payment
 }
 
@@ -146,9 +150,17 @@ class RecordPaymentUseCase(
         invoiceId: InvoiceId,
         amount: BigDecimal,
         method: String,
+        idempotencyKey: UUID?,
     ): Payment {
         val cents = MonetaryAmount.requirePositiveCents(amount)
         val invoice = invoiceRepository.findByIdForUpdate(invoiceId) ?: throw InvoiceNotFoundException(invoiceId)
+        // Looked up under the invoice lock and before the status checks: a replay of the settling payment must succeed.
+        val replayed = idempotencyKey?.let(paymentRepository::findByIdempotencyKey)
+        if (replayed != null) {
+            val sameRequest = replayed.invoiceId == invoiceId && replayed.amount.compareTo(cents) == 0 && replayed.method == method
+            if (!sameRequest) throw IdempotencyConflictException(idempotencyKey)
+            return replayed
+        }
         if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(invoiceId)
         if (invoice.status == InvoiceStatus.PAID) throw InvoiceAlreadyPaidException(invoiceId)
 
@@ -156,7 +168,15 @@ class RecordPaymentUseCase(
         val newTotal = alreadyPaid.add(cents)
         if (newTotal.compareTo(invoice.amount) > 0) throw OverpaymentException(invoiceId)
 
-        val payment = paymentRepository.save(Payment(PaymentId(UUID.randomUUID()), invoiceId, cents, Instant.now(), method))
+        // The column keeps microseconds; truncating makes a replay return the same paidAt.
+        val paidAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        val payment = Payment(PaymentId(UUID.randomUUID()), invoiceId, cents, paidAt, method, idempotencyKey)
+        if (idempotencyKey == null) {
+            paymentRepository.save(payment)
+        } else if (!paymentRepository.insertIfAbsent(payment)) {
+            // Only a request for another invoice can get here; this invoice's lock serialises its own retries.
+            throw IdempotencyConflictException(idempotencyKey)
+        }
         if (newTotal.compareTo(invoice.amount) == 0) invoiceRepository.updateStatus(invoiceId, InvoiceStatus.PAID)
 
         eventPublisher.publish(
@@ -185,8 +205,13 @@ class CancelInvoiceUseCase(
 
 class ListInvoicesForStudentUseCase(
     private val repo: InvoiceRepository,
+    private val payments: PaymentRepository,
 ) {
-    fun execute(studentId: UUID): List<Invoice> = repo.listByStudent(studentId)
+    fun execute(studentId: UUID): List<InvoiceBalance> {
+        val invoices = repo.listByStudent(studentId)
+        val paid = payments.sumPaidByInvoiceIds(invoices.map { it.id })
+        return invoices.map { invoice -> paid[invoice.id]?.let { InvoiceBalance(invoice, it) } ?: InvoiceBalance(invoice) }
+    }
 }
 
 class FindDueReminderInvoicesUseCase(
