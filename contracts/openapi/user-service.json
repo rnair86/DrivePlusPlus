@@ -31,11 +31,17 @@
         }
       },
       "InstructorResponse" : {
-        "required" : [ "userId", "firstName", "lastName", "specialties" ],
+        "required" : [ "userId", "email", "status", "firstName", "lastName", "yearsExperience", "specialties", "phone", "licenseCertNumber", "vehicleAssigned" ],
         "type" : "object",
         "properties" : {
           "userId" : {
             "$ref" : "#/components/schemas/UUID"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/AccountStatus"
           },
           "firstName" : {
             "type" : "string"
@@ -43,11 +49,27 @@
           "lastName" : {
             "type" : "string"
           },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "licenseCertNumber" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "yearsExperience" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "specialties" : {
             "type" : "array",
             "items" : {
               "type" : "string"
             }
+          },
+          "vehicleAssigned" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
@@ -241,7 +263,7 @@
         }
       },
       "StudentResponse" : {
-        "required" : [ "userId", "email", "firstName", "lastName", "licenseStage" ],
+        "required" : [ "userId", "email", "status", "firstName", "lastName", "licenseStage", "phone", "dateOfBirth", "guardianContact" ],
         "type" : "object",
         "properties" : {
           "userId" : {
@@ -250,11 +272,28 @@
           "email" : {
             "type" : "string"
           },
+          "status" : {
+            "$ref" : "#/components/schemas/AccountStatus"
+          },
           "firstName" : {
             "type" : "string"
           },
           "lastName" : {
             "type" : "string"
+          },
+          "phone" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "dateOfBirth" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            } ],
+            "nullable" : true
+          },
+          "guardianContact" : {
+            "type" : "string",
+            "nullable" : true
           },
           "licenseStage" : {
             "$ref" : "#/components/schemas/LicenseStage"

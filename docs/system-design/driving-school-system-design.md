@@ -174,6 +174,9 @@ data class InstructorProfile(
     val licenseCertNumber: String?, val yearsExperience: Int = 0,
     val specialties: List<String> = emptyList(), val vehicleAssigned: String?
 )
+// profile plus the account fields that reads expose
+data class StudentView(val profile: StudentProfile, val email: String, val status: AccountStatus)
+data class InstructorView(val profile: InstructorProfile, val email: String, val status: AccountStatus)
 ```
 
 **Domain — repository ports**
@@ -188,12 +191,14 @@ interface UserAccountRepository {
 interface StudentProfileRepository {
     fun save(profile: StudentProfile): StudentProfile
     fun findByUserId(id: UserId): StudentProfile?
-    fun search(query: String?, page: PageRequest): PageResult<StudentProfile>
+    fun findViewByUserId(id: UserId): StudentView?
+    fun search(query: String?, page: PageRequest): PageResult<StudentView>
 }
 interface InstructorProfileRepository {
     fun save(profile: InstructorProfile): InstructorProfile
     fun findByUserId(id: UserId): InstructorProfile?
-    fun findAll(page: PageRequest): PageResult<InstructorProfile>
+    fun findViewByUserId(id: UserId): InstructorView?
+    fun findAll(page: PageRequest): PageResult<InstructorView>
 }
 interface PasswordHasher {
     fun hash(rawPassword: String): String
@@ -227,7 +232,7 @@ class RegisterStudentUseCase(
     private val eventPublisher: DomainEventPublisher
 ) {
     @Transactional
-    fun execute(command: RegisterStudentCommand): StudentProfile {
+    fun execute(command: RegisterStudentCommand): StudentView {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
         val account = userAccountRepository.save(
@@ -243,7 +248,7 @@ class RegisterStudentUseCase(
             eventType = "user.student.registered", source = "identity-service",
             payload = StudentRegisteredPayload(account.id.value, account.email, saved.firstName, saved.lastName)
         ))
-        return saved
+        return StudentView(saved, account.email, account.status)
     }
 }
 
@@ -260,7 +265,7 @@ class RegisterInstructorUseCase(
     private val eventPublisher: DomainEventPublisher
 ) {
     @Transactional
-    fun execute(command: RegisterInstructorCommand): InstructorProfile {
+    fun execute(command: RegisterInstructorCommand): InstructorView {
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account = userAccountRepository.save(
             UserAccount(UserId(UUID.randomUUID()), command.email, passwordHasher.hash(command.password),
@@ -274,24 +279,24 @@ class RegisterInstructorUseCase(
             eventType = "user.instructor.registered", source = "identity-service",
             payload = InstructorRegisteredPayload(account.id.value, account.email, saved.firstName, saved.lastName)
         ))
-        return saved
+        return InstructorView(saved, account.email, account.status)
     }
 }
 
 class GetStudentUseCase(private val repo: StudentProfileRepository) {
-    fun execute(id: UserId): StudentProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
+    fun execute(id: UserId): StudentView = repo.findViewByUserId(id) ?: throw UserNotFoundException(id)
 }
 class SearchStudentsUseCase(private val repo: StudentProfileRepository) {
-    fun execute(query: String?, page: PageRequest): PageResult<StudentProfile> = repo.search(query, page)
+    fun execute(query: String?, page: PageRequest): PageResult<StudentView> = repo.search(query, page)
 }
 class UpdateStudentProfileUseCase(private val repo: StudentProfileRepository) {
     fun execute(profile: StudentProfile): StudentProfile = repo.save(profile)
 }
 class GetInstructorUseCase(private val repo: InstructorProfileRepository) {
-    fun execute(id: UserId): InstructorProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
+    fun execute(id: UserId): InstructorView = repo.findViewByUserId(id) ?: throw UserNotFoundException(id)
 }
 class ListInstructorsUseCase(private val repo: InstructorProfileRepository) {
-    fun execute(page: PageRequest): PageResult<InstructorProfile> = repo.findAll(page)
+    fun execute(page: PageRequest): PageResult<InstructorView> = repo.findAll(page)
 }
 class UpdateInstructorProfileUseCase(private val repo: InstructorProfileRepository) {
     fun execute(profile: InstructorProfile): InstructorProfile = repo.save(profile)
@@ -406,13 +411,9 @@ class PanacheStudentProfileRepository : StudentProfileRepository, PanacheReposit
         val e = StudentProfileMapper.toEntity(profile); persist(e); return StudentProfileMapper.toDomain(e)
     }
     override fun findByUserId(id: UserId) = findByIdOptional(id.value).map(StudentProfileMapper::toDomain).orElse(null)
-    override fun search(query: String?, page: PageRequest): PageResult<StudentProfile> {
-        val q = if (query == null) findAll() else find(
-            "lower(firstName) like ?1 or lower(lastName) like ?1", "%${query.lowercase()}%"
-        )
-        val items = q.page(page.page, page.size).list().map(StudentProfileMapper::toDomain)
-        return PageResult(items, page.page, page.size, q.count())
-    }
+    // one join with user_accounts; matches q against email and names, ordered by lastName, firstName, userId
+    override fun findViewByUserId(id: UserId): StudentView? = TODO()
+    override fun search(query: String?, page: PageRequest): PageResult<StudentView> = TODO()
 }
 
 @ApplicationScoped
@@ -421,11 +422,9 @@ class PanacheInstructorProfileRepository : InstructorProfileRepository, PanacheR
         val e = InstructorProfileMapper.toEntity(profile); persist(e); return InstructorProfileMapper.toDomain(e)
     }
     override fun findByUserId(id: UserId) = findByIdOptional(id.value).map(InstructorProfileMapper::toDomain).orElse(null)
-    override fun findAll(page: PageRequest): PageResult<InstructorProfile> {
-        val q = findAll()
-        val items = q.page(page.page, page.size).list().map(InstructorProfileMapper::toDomain)
-        return PageResult(items, page.page, page.size, q.count())
-    }
+    // one join with user_accounts, ordered by lastName, firstName, userId
+    override fun findViewByUserId(id: UserId): InstructorView? = TODO()
+    override fun findAll(page: PageRequest): PageResult<InstructorView> = TODO()
 }
 ```
 
@@ -481,8 +480,8 @@ data class RegisterInstructorRequest(val email: String, val password: String, va
     val phone: String?, val licenseCertNumber: String?, val yearsExperience: Int, val specialties: List<String>, val vehicleAssigned: String?)
 data class LoginRequest(val email: String, val password: String)
 data class LoginResponse(val token: String)
-data class StudentResponse(val userId: UUID, val email: String, val firstName: String, val lastName: String, val licenseStage: String)
-data class InstructorResponse(val userId: UUID, val firstName: String, val lastName: String, val specialties: List<String>)
+data class StudentResponse(val userId: UUID, val email: String, val status: AccountStatus, val firstName: String, val lastName: String, val phone: String?, val dateOfBirth: LocalDate?, val guardianContact: String?, val licenseStage: LicenseStage)
+data class InstructorResponse(val userId: UUID, val email: String, val status: AccountStatus, val firstName: String, val lastName: String, val phone: String?, val licenseCertNumber: String?, val yearsExperience: Int, val specialties: List<String>, val vehicleAssigned: String?)
 data class UpdateStatusRequest(val status: AccountStatus)
 
 @Path("/api/v1/students")
@@ -502,15 +501,18 @@ class StudentResource(
     fun get(@PathParam("id") id: UUID): StudentResponse = toResponse(getStudentUseCase.execute(UserId(id)))
     @GET @RunOnVirtualThread
     fun search(@QueryParam("q") q: String?, @QueryParam("page") page: Int?, @QueryParam("size") size: Int?) =
-        searchStudentsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20))
+        searchStudentsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20)).let { PageResult(it.items.map(::toResponse), it.page, it.size, it.totalElements) }
     @PUT @Path("/{id}") @RunOnVirtualThread
     fun update(@PathParam("id") id: UUID, request: RegisterStudentRequest): StudentResponse {
         val current = getStudentUseCase.execute(UserId(id))
-        return toResponse(updateStudentProfileUseCase.execute(current.copy(
+        val updated = updateStudentProfileUseCase.execute(current.profile.copy(
             firstName = request.firstName, lastName = request.lastName, phone = request.phone,
-            guardianContact = request.guardianContact)))
+            guardianContact = request.guardianContact))
+        return toResponse(current.copy(profile = updated))
     }
-    private fun toResponse(p: StudentProfile) = StudentResponse(p.userId.value, "", p.firstName, p.lastName, p.licenseStage.name)
+    private fun toResponse(v: StudentView) = with(v.profile) {
+        StudentResponse(userId.value, v.email, v.status, firstName, lastName, phone, dateOfBirth, guardianContact, licenseStage)
+    }
 }
 
 @Path("/api/v1/instructors")
@@ -531,15 +533,18 @@ class InstructorResource(
     fun get(@PathParam("id") id: UUID) = toResponse(getInstructorUseCase.execute(UserId(id)))
     @GET @RunOnVirtualThread
     fun list(@QueryParam("page") page: Int?, @QueryParam("size") size: Int?) =
-        listInstructorsUseCase.execute(PageRequest(page ?: 0, size ?: 20))
+        listInstructorsUseCase.execute(PageRequest(page ?: 0, size ?: 20)).let { PageResult(it.items.map(::toResponse), it.page, it.size, it.totalElements) }
     @PUT @Path("/{id}") @RunOnVirtualThread
     fun update(@PathParam("id") id: UUID, request: RegisterInstructorRequest): InstructorResponse {
         val current = getInstructorUseCase.execute(UserId(id))
-        return toResponse(updateInstructorProfileUseCase.execute(current.copy(
+        val updated = updateInstructorProfileUseCase.execute(current.profile.copy(
             firstName = request.firstName, lastName = request.lastName, phone = request.phone,
-            specialties = request.specialties, vehicleAssigned = request.vehicleAssigned)))
+            specialties = request.specialties, vehicleAssigned = request.vehicleAssigned))
+        return toResponse(current.copy(profile = updated))
     }
-    private fun toResponse(p: InstructorProfile) = InstructorResponse(p.userId.value, p.firstName, p.lastName, p.specialties)
+    private fun toResponse(v: InstructorView) = with(v.profile) {
+        InstructorResponse(userId.value, v.email, v.status, firstName, lastName, phone, licenseCertNumber, yearsExperience, specialties, vehicleAssigned)
+    }
 }
 
 @Path("/api/v1/auth")

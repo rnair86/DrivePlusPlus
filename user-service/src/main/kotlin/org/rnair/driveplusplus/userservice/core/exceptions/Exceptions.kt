@@ -7,15 +7,16 @@ import org.rnair.driveplusplus.userservice.core.model.UserId
 
 class EmailAlreadyRegisteredException(
     email: String,
-) : ConflictException("Email already registered: $email")
+) : ConflictException("Email already registered: $email", "urn:dpp:email-already-registered")
 
-class MinorMissingGuardianContactException : ValidationException("Guardian contact is required for students under 18")
+class MinorMissingGuardianContactException :
+    ValidationException("Guardian contact is required for students under 18", "urn:dpp:minor-missing-guardian")
 
 class UserNotFoundException(
     id: UserId,
-) : NotFoundException("User not found: ${id.value}")
+) : NotFoundException("User not found: ${id.value}", "urn:dpp:user-not-found")
 
-class InvalidCredentialsException : ValidationException("Invalid email or password")
+class InvalidCredentialsException : ValidationException("Invalid email or password", "urn:dpp:invalid-credentials")
 
 const val MAX_PASSWORD_LENGTH = 128
 

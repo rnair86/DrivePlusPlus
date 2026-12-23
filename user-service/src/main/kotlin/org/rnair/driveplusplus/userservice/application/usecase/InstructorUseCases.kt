@@ -10,6 +10,7 @@ import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongExcept
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
+import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -39,7 +40,7 @@ data class InstructorRegisteredPayload(
 )
 
 interface RegisterInstructor {
-    fun execute(command: RegisterInstructorCommand): InstructorProfile
+    fun execute(command: RegisterInstructorCommand): InstructorView
 }
 
 class RegisterInstructorUseCase(
@@ -48,7 +49,7 @@ class RegisterInstructorUseCase(
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    fun execute(command: RegisterInstructorCommand): InstructorProfile {
+    fun execute(command: RegisterInstructorCommand): InstructorView {
         if (command.password.length > MAX_PASSWORD_LENGTH) throw PasswordTooLongException()
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account =
@@ -82,20 +83,20 @@ class RegisterInstructorUseCase(
                 payload = InstructorRegisteredPayload(account.id.value, account.email, saved.firstName, saved.lastName),
             ),
         )
-        return saved
+        return InstructorView(saved, account.email, account.status)
     }
 }
 
 class GetInstructorUseCase(
     private val repo: InstructorProfileRepository,
 ) {
-    fun execute(id: UserId): InstructorProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
+    fun execute(id: UserId): InstructorView = repo.findViewByUserId(id) ?: throw UserNotFoundException(id)
 }
 
 class ListInstructorsUseCase(
     private val repo: InstructorProfileRepository,
 ) {
-    fun execute(page: PageRequest): PageResult<InstructorProfile> = repo.findAll(page)
+    fun execute(page: PageRequest): PageResult<InstructorView> = repo.findAll(page)
 }
 
 class UpdateInstructorProfileUseCase(

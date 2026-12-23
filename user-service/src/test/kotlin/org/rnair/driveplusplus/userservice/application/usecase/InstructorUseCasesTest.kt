@@ -18,6 +18,7 @@ import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongExcept
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
+import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -67,7 +68,9 @@ class InstructorUseCasesTest {
 
         val result = useCase.execute(command)
 
-        assertEquals(savedProfile, result)
+        assertEquals(savedProfile, result.profile)
+        assertEquals(command.email, result.email)
+        assertEquals(AccountStatus.ACTIVE, result.status)
         assertEquals(command.email, savedAccount!!.email)
         assertEquals("hashed-password", savedAccount!!.passwordHash)
         assertEquals(UserRole.INSTRUCTOR, savedAccount!!.role)
@@ -195,7 +198,7 @@ class InstructorUseCasesTest {
     @Test
     fun returnsInstructorProfileWhenInstructorExists() {
         val id = UserId(UUID.fromString("00000000-0000-0000-0000-000000002001"))
-        val expected =
+        val profile =
             InstructorProfile(
                 userId = id,
                 firstName = "Ava",
@@ -206,16 +209,17 @@ class InstructorUseCasesTest {
                 specialties = listOf("night driving"),
                 vehicleAssigned = "CAR-7",
             )
+        val expected = InstructorView(profile, "ava@example.com", AccountStatus.ACTIVE)
         val repo = mockk<InstructorProfileRepository>()
 
-        every { repo.findByUserId(id) } returns expected
+        every { repo.findViewByUserId(id) } returns expected
 
         val useCase = GetInstructorUseCase(repo)
 
         val result = useCase.execute(id)
 
         assertEquals(expected, result)
-        verify(exactly = 1) { repo.findByUserId(id) }
+        verify(exactly = 1) { repo.findViewByUserId(id) }
     }
 
     @Test
@@ -223,7 +227,7 @@ class InstructorUseCasesTest {
         val id = UserId(UUID.fromString("00000000-0000-0000-0000-000000002002"))
         val repo = mockk<InstructorProfileRepository>()
 
-        every { repo.findByUserId(id) } returns null
+        every { repo.findViewByUserId(id) } returns null
 
         val useCase = GetInstructorUseCase(repo)
 
@@ -231,7 +235,7 @@ class InstructorUseCasesTest {
             useCase.execute(id)
         }
 
-        verify(exactly = 1) { repo.findByUserId(id) }
+        verify(exactly = 1) { repo.findViewByUserId(id) }
     }
 
     @Test
@@ -241,10 +245,10 @@ class InstructorUseCasesTest {
             PageResult(
                 items =
                     listOf(
-                        instructorProfile(
-                            UserId(UUID.fromString("00000000-0000-0000-0000-000000002003")),
-                            "Liam",
-                            "Reed",
+                        InstructorView(
+                            instructorProfile(UserId(UUID.fromString("00000000-0000-0000-0000-000000002003")), "Liam", "Reed"),
+                            "liam@example.com",
+                            AccountStatus.ACTIVE,
                         ),
                     ),
                 page = page.page,

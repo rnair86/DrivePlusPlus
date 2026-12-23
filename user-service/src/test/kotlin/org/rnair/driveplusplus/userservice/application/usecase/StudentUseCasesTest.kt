@@ -22,6 +22,7 @@ import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.StudentView
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -62,7 +63,7 @@ class StudentUseCasesTest {
 
         val saved = useCase.execute(command)
 
-        assertEquals(profileSlot.captured, saved)
+        assertEquals(profileSlot.captured, saved.profile)
         assertEquals(command.email, accountSlot.captured.email)
         assertEquals("hashed-password", accountSlot.captured.passwordHash)
         assertEquals(UserRole.STUDENT, accountSlot.captured.role)
@@ -114,12 +115,14 @@ class StudentUseCasesTest {
 
         val saved = useCase.execute(command)
 
-        assertEquals(command.firstName, saved.firstName)
-        assertEquals(command.lastName, saved.lastName)
-        assertEquals(command.phone, saved.phone)
-        assertEquals(command.dateOfBirth, saved.dateOfBirth)
-        assertEquals(command.guardianContact, saved.guardianContact)
-        assertTrue(saved.isMinor().not())
+        assertEquals(command.firstName, saved.profile.firstName)
+        assertEquals(command.lastName, saved.profile.lastName)
+        assertEquals(command.phone, saved.profile.phone)
+        assertEquals(command.dateOfBirth, saved.profile.dateOfBirth)
+        assertEquals(command.guardianContact, saved.profile.guardianContact)
+        assertTrue(saved.profile.isMinor().not())
+        assertEquals(command.email, saved.email)
+        assertEquals(AccountStatus.ACTIVE, saved.status)
 
         verify(exactly = 1) { accountRepository.existsByEmail(command.email) }
         verify(exactly = 1) { passwordHasher.hash(command.password) }
@@ -257,17 +260,22 @@ class StudentUseCasesTest {
     @Test
     fun returnsStudentProfileWhenStudentExists() {
         val id = UserId(UUID.fromString("00000000-0000-0000-0000-000000001001"))
-        val expected = studentProfile(id, "Sophia", "Ng", "555-0303", LocalDate.now().minusYears(18), "guardian@example.com")
+        val expected =
+            StudentView(
+                studentProfile(id, "Sophia", "Ng", "555-0303", LocalDate.now().minusYears(18), "guardian@example.com"),
+                "sophia@example.com",
+                AccountStatus.ACTIVE,
+            )
         val repo = mockk<StudentProfileRepository>()
 
-        every { repo.findByUserId(id) } returns expected
+        every { repo.findViewByUserId(id) } returns expected
 
         val useCase = GetStudentUseCase(repo)
 
         val result = useCase.execute(id)
 
         assertEquals(expected, result)
-        verify(exactly = 1) { repo.findByUserId(id) }
+        verify(exactly = 1) { repo.findViewByUserId(id) }
     }
 
     @Test
@@ -275,7 +283,7 @@ class StudentUseCasesTest {
         val id = UserId(UUID.fromString("00000000-0000-0000-0000-000000001002"))
         val repo = mockk<StudentProfileRepository>()
 
-        every { repo.findByUserId(id) } returns null
+        every { repo.findViewByUserId(id) } returns null
 
         val useCase = GetStudentUseCase(repo)
 
@@ -283,7 +291,7 @@ class StudentUseCasesTest {
             useCase.execute(id)
         }
 
-        verify(exactly = 1) { repo.findByUserId(id) }
+        verify(exactly = 1) { repo.findViewByUserId(id) }
     }
 
     @Test
@@ -294,7 +302,18 @@ class StudentUseCasesTest {
             PageResult(
                 items =
                     listOf(
-                        studentProfile(UserId(UUID.fromString("00000000-0000-0000-0000-000000001003")), "Sophia", "Ng", null, null, null),
+                        StudentView(
+                            studentProfile(
+                                UserId(UUID.fromString("00000000-0000-0000-0000-000000001003")),
+                                "Sophia",
+                                "Ng",
+                                null,
+                                null,
+                                null,
+                            ),
+                            "sophia@example.com",
+                            AccountStatus.ACTIVE,
+                        ),
                     ),
                 page = page.page,
                 size = page.size,

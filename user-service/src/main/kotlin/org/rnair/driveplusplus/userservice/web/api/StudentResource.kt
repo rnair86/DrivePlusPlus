@@ -25,7 +25,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
 import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
-import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.StudentView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterStudentRequest
@@ -145,16 +145,16 @@ class StudentResource(
     ): StudentResponse {
         requireAdminOrOwner(id)
         val current = getStudentUseCase.execute(UserId(id))
-        return toResponse(
+        val updated =
             updateStudentProfile.execute(
-                current.copy(
+                current.profile.copy(
                     firstName = request.firstName,
                     lastName = request.lastName,
                     phone = request.phone,
                     guardianContact = request.guardianContact,
                 ),
-            ),
-        )
+            )
+        return toResponse(current.copy(profile = updated))
     }
 
     private fun requireAdminOrOwner(targetId: UUID) {
@@ -166,5 +166,18 @@ class StudentResource(
         }
     }
 
-    private fun toResponse(p: StudentProfile) = StudentResponse(p.userId.value, "", p.firstName, p.lastName, p.licenseStage)
+    private fun toResponse(view: StudentView) =
+        with(view.profile) {
+            StudentResponse(
+                userId.value,
+                view.email,
+                view.status,
+                firstName,
+                lastName,
+                phone,
+                dateOfBirth,
+                guardianContact,
+                licenseStage,
+            )
+        }
 }
