@@ -106,6 +106,10 @@ abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
 }
 ```
 
+**What `urn:dpp:*` means.** A URN (Uniform Resource Name) is an identifier that names something without saying where to find it: unlike a URL, it is not a web address and cannot be opened. Ours have the shape `urn:dpp:<code>`, where `dpp` stands for Drive Plus Plus (a private namespace, not one registered with IANA).
+
+`ProblemDetail.type` carries the code, so clients can tell apart errors that share a status. For example, a 409 on enrolment can be `urn:dpp:batch-full` or `urn:dpp:already-enrolled`. Clients should branch on `type`, never on the `detail` text, and treat a published code as part of the API. `about:blank` means the error has no specific code.
+
 ```kotlin
 // package com.drivingschool.commons.paging
 data class PageRequest(val page: Int = 0, val size: Int = 20)
