@@ -74,8 +74,10 @@ class UserOutboxAtomicityTest {
 
         val profile = registerStudent.execute(studentCommand(email))
 
-        createdUserIds += profile.userId.value
-        val id = profile.userId.value.toString()
+        createdUserIds += profile.profile.userId.value
+        val id =
+            profile.profile.userId.value
+                .toString()
         createdEventIds += support.eventIdsByPayload("studentId", id)
         assertEquals(1, support.accountCount(email))
         assertEquals(1, support.outboxCount("user.student.registered", "studentId", id))

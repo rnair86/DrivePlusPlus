@@ -32,6 +32,7 @@ import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.StudentView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterStudentRequest
@@ -84,7 +85,7 @@ class StudentResourceTest {
                 licenseStage = LicenseStage.LEARNER,
             )
 
-        every { registerUseCase.execute(any()) } returns profile
+        every { registerUseCase.execute(any()) } returns view(profile)
 
         val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
@@ -120,7 +121,7 @@ class StudentResourceTest {
                 guardianContact = null,
             )
 
-        every { registerUseCase.execute(any()) } returns profile
+        every { registerUseCase.execute(any()) } returns view(profile)
 
         val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
@@ -187,7 +188,7 @@ class StudentResourceTest {
                 licenseStage = LicenseStage.LEARNER,
             )
 
-        every { getUseCase.execute(UserId(userId)) } returns profile
+        every { getUseCase.execute(UserId(userId)) } returns view(profile)
 
         val resource =
             StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("STUDENT"), userId.toString()))
@@ -237,8 +238,8 @@ class StudentResourceTest {
                 licenseStage = LicenseStage.PROVISIONAL,
             )
         val expectedResult =
-            PageResult<StudentProfile>(
-                items = listOf(profile),
+            PageResult<StudentView>(
+                items = listOf(view(profile)),
                 page = 1,
                 size = 10,
                 totalElements = 1,
@@ -269,7 +270,7 @@ class StudentResourceTest {
         val searchUseCase = mockk<SearchStudentsUseCase>()
         val updateUseCase = mockk<UpdateStudentProfile>()
         val expectedResult =
-            PageResult<StudentProfile>(
+            PageResult<StudentView>(
                 items = emptyList(),
                 page = 0,
                 size = 20,
@@ -319,7 +320,7 @@ class StudentResourceTest {
                 guardianContact = "new@example.com",
             )
 
-        every { getUseCase.execute(UserId(userId)) } returns currentProfile
+        every { getUseCase.execute(UserId(userId)) } returns view(currentProfile)
         every { updateUseCase.execute(any()) } returns updatedProfile
 
         val resource =
@@ -486,6 +487,84 @@ class StudentResourceTest {
             .then()
             .statusCode(422)
             .body("type", equalTo("urn:dpp:minor-missing-guardian"))
+    }
+
+    @Test
+    fun getByIdReturnsAccountAndProfileFields() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, _) =
+            fixtures
+                .createStudent(phone = "555-7000", dateOfBirth = LocalDate.of(2001, 2, 3), guardianContact = "g@example.com")
+                .also { createdUserIds += it.first.id.value }
+        fixtures.setStatus(account.id.value, AccountStatus.SUSPENDED)
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
+            .`when`()
+            .get("/api/v1/students/${account.id.value}")
+            .then()
+            .statusCode(200)
+            .body("email", equalTo(account.email))
+            .body("status", equalTo("SUSPENDED"))
+            .body("phone", equalTo("555-7000"))
+            .body("dateOfBirth", equalTo("2001-02-03"))
+            .body("guardianContact", equalTo("g@example.com"))
+    }
+
+    @Test
+    fun searchMatchesEmailAndNamesAndOrdersByLastFirstAndId() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+        // letters only, so the tag cannot collide with other test data
+        val tag = "zz" + UUID.randomUUID().toString().filter { it.isLetter() }
+
+        fun student(
+            first: String,
+            last: String,
+        ) = fixtures.createStudent(firstName = first, lastName = last).first.also { createdUserIds += it.id.value }
+
+        val zed = student("Amy", "${tag}Zed")
+        val shahPriya = student("Priya", "${tag}Shah")
+        val twins = listOf(student("Anil", "${tag}Shah"), student("Anil", "${tag}Shah")).map { it.id.value.toString() }.sorted()
+
+        fun search(q: String) =
+            given()
+                .auth()
+                .oauth2(adminToken)
+                .queryParam("q", q)
+                .`when`()
+                .get("/api/v1/students")
+                .then()
+                .statusCode(200)
+
+        search(tag.uppercase())
+            .body("totalElements", equalTo(4))
+            .body("items.userId", equalTo(twins + shahPriya.id.value.toString() + zed.id.value.toString()))
+        search("  priya ${tag}sh ")
+            .body("totalElements", equalTo(1))
+            .body("items[0].userId", equalTo(shahPriya.id.value.toString()))
+            .body("items[0].email", equalTo(shahPriya.email))
+            .body("items[0].status", equalTo("ACTIVE"))
+            .body("items[0].phone", equalTo("555-1000"))
+            .body("items[0].dateOfBirth", equalTo("2000-05-10"))
+        search(shahPriya.email.uppercase())
+            .body("totalElements", equalTo(1))
+            .body("items[0].userId", equalTo(shahPriya.id.value.toString()))
+        search("$tag%").body("totalElements", equalTo(0))
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .queryParam("q", tag)
+            .queryParam("page", 1)
+            .queryParam("size", 3)
+            .`when`()
+            .get("/api/v1/students")
+            .then()
+            .statusCode(200)
+            .body("totalElements", equalTo(4))
+            .body("items.userId", equalTo(listOf(zed.id.value.toString())))
     }
 
     @Test
@@ -866,6 +945,8 @@ class StudentResourceTest {
         assertEquals("YoungUpdated", afterProfile.firstName)
         assertEquals("parent@example.com", afterProfile.guardianContact)
     }
+
+    private fun view(profile: StudentProfile) = StudentView(profile, "student@example.com", AccountStatus.ACTIVE)
 
     private fun identityMock(
         roles: Set<String>,

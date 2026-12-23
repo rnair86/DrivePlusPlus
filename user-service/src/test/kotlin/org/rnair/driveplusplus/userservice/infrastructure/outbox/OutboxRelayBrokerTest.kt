@@ -83,7 +83,7 @@ class OutboxRelayBrokerTest {
             registerStudent
                 .execute(
                     RegisterStudentCommand(email, "pw", "Sam", "Student", null, LocalDate.of(1999, 1, 1), null),
-                ).userId.value
+                ).profile.userId.value
         userIds += id
         return support.eventIdsByPayload("studentId", id.toString()).single().also { eventIds += it }
     }
@@ -101,10 +101,16 @@ class OutboxRelayBrokerTest {
                 RegisterInstructorCommand(instructorEmail, "pw", "Ida", "Instructor", null, null, 3, listOf("city"), null),
             )
         val user = fixtures.createUser(UserRole.STUDENT)
-        userIds += listOf(student.userId.value, instructor.userId.value, user.id.value)
+        userIds += listOf(student.profile.userId.value, instructor.userId.value, user.id.value)
         updateStatus.execute(user.id, AccountStatus.SUSPENDED)
 
-        val studentEvent = support.eventIdsByPayload("studentId", student.userId.value.toString()).single()
+        val studentEvent =
+            support
+                .eventIdsByPayload(
+                    "studentId",
+                    student.profile.userId.value
+                        .toString(),
+                ).single()
         val instructorEvent = support.eventIdsByPayload("instructorId", instructor.userId.value.toString()).single()
         val statusEvent = support.eventIdsByPayload("userId", user.id.value.toString()).single()
         eventIds += listOf(studentEvent, instructorEvent, statusEvent)
@@ -112,7 +118,11 @@ class OutboxRelayBrokerTest {
         assertTrue(relay.drain() >= 3)
 
         listOf(
-            Triple(studentEvent, "user.student.registered", StudentRegisteredPayload(student.userId.value, studentEmail, "Sam", "Student")),
+            Triple(
+                studentEvent,
+                "user.student.registered",
+                StudentRegisteredPayload(student.profile.userId.value, studentEmail, "Sam", "Student"),
+            ),
             Triple(
                 instructorEvent,
                 "user.instructor.registered",

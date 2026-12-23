@@ -10,6 +10,7 @@ import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongExcept
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.StudentView
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -38,7 +39,7 @@ data class StudentRegisteredPayload(
 )
 
 interface RegisterStudent {
-    fun execute(command: RegisterStudentCommand): StudentProfile
+    fun execute(command: RegisterStudentCommand): StudentView
 }
 
 class RegisterStudentUseCase(
@@ -47,7 +48,7 @@ class RegisterStudentUseCase(
     private val passwordHasher: PasswordHasher,
     private val eventPublisher: DomainEventPublisher,
 ) {
-    fun execute(command: RegisterStudentCommand): StudentProfile {
+    fun execute(command: RegisterStudentCommand): StudentView {
         if (command.password.length > MAX_PASSWORD_LENGTH) throw PasswordTooLongException()
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
 
@@ -81,14 +82,14 @@ class RegisterStudentUseCase(
                 payload = StudentRegisteredPayload(account.id.value, account.email, saved.firstName, saved.lastName),
             ),
         )
-        return saved
+        return StudentView(saved, account.email, account.status)
     }
 }
 
 class GetStudentUseCase(
     private val repo: StudentProfileRepository,
 ) {
-    fun execute(id: UserId): StudentProfile = repo.findByUserId(id) ?: throw UserNotFoundException(id)
+    fun execute(id: UserId): StudentView = repo.findViewByUserId(id) ?: throw UserNotFoundException(id)
 }
 
 class SearchStudentsUseCase(
@@ -97,7 +98,7 @@ class SearchStudentsUseCase(
     fun execute(
         query: String?,
         page: PageRequest,
-    ): PageResult<StudentProfile> = repo.search(query, page)
+    ): PageResult<StudentView> = repo.search(query, page)
 }
 
 interface UpdateStudentProfile {
