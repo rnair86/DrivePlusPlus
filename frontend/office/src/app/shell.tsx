@@ -30,7 +30,13 @@ const railItem = 'max-[1200px]:justify-center max-[1200px]:px-0'
 function IconButton({ label, ...props }: ComponentProps<typeof Button> & { label: string }) {
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger asChild>
+      <Tooltip.Trigger
+        asChild
+        // A closing menu hands focus back: only keyboard focus should show the name.
+        onFocus={(event) => {
+          if (!event.currentTarget.matches(':focus-visible')) event.preventDefault()
+        }}
+      >
         <Button variant="ghost" className={iconButton} aria-label={label} {...props} />
       </Tooltip.Trigger>
       <Tooltip.Portal>
@@ -226,7 +232,7 @@ export function Shell() {
               className="flex items-center gap-2 bg-error-bg px-4 py-2 text-error-text md:px-6"
             >
               <CircleAlert aria-hidden className="size-4 shrink-0" />
-              You are still signed in. Check your connection and sign out again.
+              You are still signed in; check your connection and sign out again.
             </p>
           )}
           <Outlet />
