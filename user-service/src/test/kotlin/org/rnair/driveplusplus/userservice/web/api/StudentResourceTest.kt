@@ -455,6 +455,40 @@ class StudentResourceTest {
     }
 
     @Test
+    fun registrationConflictsAndMissingGuardianCarryStableErrorTypes() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+        val (existing, _) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
+        val minorEmail = "minor-${UUID.randomUUID()}@example.com".also { createdEmails += it }
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """{"email":"${existing.email}","password":"password1","firstName":"Dup","lastName":"Licate",""" +
+                    """"phone":null,"dateOfBirth":null,"guardianContact":null}""",
+            ).`when`()
+            .post("/api/v1/students")
+            .then()
+            .statusCode(409)
+            .body("type", equalTo("urn:dpp:email-already-registered"))
+
+        given()
+            .auth()
+            .oauth2(adminToken)
+            .contentType(ContentType.JSON)
+            .body(
+                """{"email":"$minorEmail","password":"password1","firstName":"Min","lastName":"Or",""" +
+                    """"phone":null,"dateOfBirth":"${LocalDate.now().minusYears(16)}","guardianContact":null}""",
+            ).`when`()
+            .post("/api/v1/students")
+            .then()
+            .statusCode(422)
+            .body("type", equalTo("urn:dpp:minor-missing-guardian"))
+    }
+
+    @Test
     fun adminCanRegisterSearchGetAndUpdateAnyStudent() {
         val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
         val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)

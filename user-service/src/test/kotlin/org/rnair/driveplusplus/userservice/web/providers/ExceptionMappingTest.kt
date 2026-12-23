@@ -33,7 +33,7 @@ class ExceptionMappingTest {
             .post("/api/v1/auth/login")
             .then()
             .statusCode(422)
-            .body("type", equalTo("about:blank"))
+            .body("type", equalTo("urn:dpp:invalid-credentials"))
             .body("title", equalTo("Error"))
             .body("status", equalTo(422))
             .body("detail", equalTo("Invalid email or password"))
@@ -68,19 +68,27 @@ class ExceptionMappingTest {
 
         val notFound = mapper.toResponse(UserNotFoundException(UserId(id)))
         assertEquals(404, notFound.status)
-        assertEquals(ProblemDetail(title = "Error", status = 404, detail = "User not found: $id"), notFound.entity)
+        assertEquals(
+            ProblemDetail(type = "urn:dpp:user-not-found", title = "Error", status = 404, detail = "User not found: $id"),
+            notFound.entity,
+        )
 
         val conflict = mapper.toResponse(EmailAlreadyRegisteredException("dup@example.com"))
         assertEquals(409, conflict.status)
         assertEquals(
-            ProblemDetail(title = "Error", status = 409, detail = "Email already registered: dup@example.com"),
+            ProblemDetail(
+                type = "urn:dpp:email-already-registered",
+                title = "Error",
+                status = 409,
+                detail = "Email already registered: dup@example.com",
+            ),
             conflict.entity,
         )
 
         val validation = mapper.toResponse(InvalidCredentialsException())
         assertEquals(422, validation.status)
         assertEquals(
-            ProblemDetail(title = "Error", status = 422, detail = "Invalid email or password"),
+            ProblemDetail(type = "urn:dpp:invalid-credentials", title = "Error", status = 422, detail = "Invalid email or password"),
             validation.entity,
         )
 
