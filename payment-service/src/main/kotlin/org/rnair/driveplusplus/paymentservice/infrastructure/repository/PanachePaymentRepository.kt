@@ -21,6 +21,24 @@ class PanachePaymentRepository :
         return PaymentMapper.toDomain(entity)
     }
 
+    override fun insertIfAbsent(payment: Payment): Boolean =
+        getEntityManager()
+            .createNativeQuery(
+                """
+                INSERT INTO payments (id, invoice_id, amount, paid_at, method, idempotency_key)
+                VALUES (:id, :invoiceId, :amount, :paidAt, :method, :idempotencyKey)
+                ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+                """.trimIndent(),
+            ).setParameter("id", payment.id.value)
+            .setParameter("invoiceId", payment.invoiceId.value)
+            .setParameter("amount", MonetaryAmount.requirePositiveCents(payment.amount))
+            .setParameter("paidAt", payment.paidAt)
+            .setParameter("method", payment.method)
+            .setParameter("idempotencyKey", payment.idempotencyKey)
+            .executeUpdate() == 1
+
+    override fun findByIdempotencyKey(key: UUID): Payment? = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
+
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal = find("invoiceId", invoiceId.value).list().sumOf { it.amount }
 
     override fun existsForInvoice(invoiceId: InvoiceId): Boolean = count("invoiceId", invoiceId.value) > 0

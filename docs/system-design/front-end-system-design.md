@@ -520,10 +520,10 @@ No endpoint changes a batch's status or marks an enrolment completed. Phase 2 sh
 
 | Method | Path | Roles and ownership | Input | Returns | Phase | Status |
 |---|---|---|---|---|---|---|
-| GET | `/api/v1/invoices` | ADMIN; STUDENT own | `studentId` (required today) | array | 1 | Change: add amount paid and balance (array; `PageResult` from phase 4) |
+| GET | `/api/v1/invoices` | ADMIN; STUDENT own | `studentId` (required today) | array | 1 | Exists with amount paid and balance (array; `PageResult` from phase 4) |
 | GET | `/api/v1/invoices` | ADMIN | `status, page, size` | `PageResult` | 4 | Change: optional `studentId` |
 | GET | `/api/v1/invoices/{id}` | ADMIN | | invoice with amount paid and balance | 4 | New |
-| POST | `/api/v1/invoices/{id}/payments` | ADMIN | `amount, method` (20 characters) | 201; 409 paid or cancelled; 422 overpayment | 1 | Change: accept an idempotency key |
+| POST | `/api/v1/invoices/{id}/payments` | ADMIN | `amount, method` (20 characters), optional `Idempotency-Key` header | 201; 409 paid, cancelled or key reused; 422 overpayment | 1 | Exists |
 | GET | `/api/v1/invoices/{id}/payments` | ADMIN; STUDENT own | | array | 4 | New |
 | POST | `/api/v1/invoices` | ADMIN | `studentId, enrollmentId?, amount, dueDate` | 201 invoice | 4 | Exists |
 | DELETE | `/api/v1/invoices/{id}` | ADMIN | | 204; 409 has payments | 4 | Exists |
@@ -656,7 +656,7 @@ The services never fill `errors[]`, so the browser validates each field and a se
 
 To tell conflicts apart, services should set `ProblemDetail.type` to a stable code such as `urn:dpp:batch-full` (phase 1 backend work). The app then maps codes to sentences.
 
-**Payments** are not safe to repeat today, so the phase 1 backend work includes this contract:
+**Payments** are safe to repeat through this contract:
 
 - The app sends `Idempotency-Key: <UUID>` with `POST /invoices/{id}/payments`. It creates the key when the dialog opens and reuses it for every retry of that payment; a new key is made only after success or when the amount or method changes.
 - payment-service stores the key with the payment under a unique constraint, in the same transaction.

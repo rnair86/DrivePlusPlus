@@ -2,6 +2,7 @@ package org.rnair.driveplusplus.paymentservice.core.repository
 
 import org.rnair.driveplusplus.paymentservice.core.models.DuplicateEnrollmentReport
 import org.rnair.driveplusplus.paymentservice.core.models.Invoice
+import org.rnair.driveplusplus.paymentservice.core.models.InvoiceBalance
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceId
 import org.rnair.driveplusplus.paymentservice.core.models.InvoiceStatus
 import org.rnair.driveplusplus.paymentservice.core.models.NonpositiveBillingRecord
@@ -21,7 +22,8 @@ interface InvoiceRepository {
 
     fun findByIdForUpdate(id: InvoiceId): Invoice?
 
-    fun listByStudent(studentId: UUID): List<Invoice>
+    /** Reads invoices and their paid totals in one statement, so status and balance always agree. */
+    fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>
 
     /** Marks the reminders this transaction claimed. A concurrent claim skips locked rows. */
     fun claimDueReminders(withinDays: Long): List<Invoice>

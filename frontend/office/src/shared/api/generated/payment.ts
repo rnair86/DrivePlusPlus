@@ -197,7 +197,9 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    "Idempotency-Key"?: components["schemas"]["UUID"] | null;
+                };
                 path: {
                     id: components["schemas"]["UUID"];
                 };
@@ -248,7 +250,7 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetail"];
                     };
                 };
-                /** @description Invoice is cancelled or already paid */
+                /** @description Invoice is cancelled or already paid, or the idempotency key was used for a different payment */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -298,6 +300,8 @@ export interface components {
             studentId: components["schemas"]["UUID"];
             enrollmentId: components["schemas"]["UUID"] | null;
             amount: number;
+            amountPaid: number;
+            balance: number;
             dueDate: components["schemas"]["LocalDate"];
             status: string;
             reminderSentAt: components["schemas"]["Instant"] | null;

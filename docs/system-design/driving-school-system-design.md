@@ -1305,13 +1305,21 @@ enum class InvoiceStatus { PENDING, PAID, OVERDUE, CANCELLED }
 data class Invoice(val id: InvoiceId, val studentId: UUID, val enrollmentId: UUID?, val amount: BigDecimal,
     val dueDate: LocalDate, val status: InvoiceStatus = InvoiceStatus.PENDING, val reminderSentAt: Instant? = null)
 
-data class Payment(val id: PaymentId, val invoiceId: InvoiceId, val amount: BigDecimal, val paidAt: Instant, val method: String)
+data class Payment(val id: PaymentId, val invoiceId: InvoiceId, val amount: BigDecimal, val paidAt: Instant, val method: String,
+    val idempotencyKey: UUID? = null) {
+    // Whether a retry asks for the same payment as this one
+    fun matches(invoiceId: InvoiceId, amount: BigDecimal, method: String) =
+        this.invoiceId == invoiceId && this.amount.compareTo(amount) == 0 && this.method == method
+}
+data class InvoiceBalance(val invoice: Invoice, val amountPaid: BigDecimal = BigDecimal("0.00")) {
+    val balance: BigDecimal get() = invoice.amount - amountPaid
+}
 
 interface InvoiceRepository {
     fun save(invoice: Invoice): Invoice
     fun findById(id: InvoiceId): Invoice?
     fun findByIdForUpdate(id: InvoiceId): Invoice?
-    fun listByStudent(studentId: UUID): List<Invoice>
+    fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance>   // one statement
     fun findDueReminders(withinDays: Long): List<Invoice>
     fun markReminderSent(id: InvoiceId)
     fun markOverdue(asOf: LocalDate): List<Invoice>
@@ -1319,13 +1327,19 @@ interface InvoiceRepository {
 }
 interface PaymentRepository {
     fun save(payment: Payment): Payment
+    fun insertIfAbsent(payment: Payment): Boolean   // false when the idempotency key is taken
+    fun findByIdempotencyKey(key: UUID): Payment?
     fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal
 }
 
-class InvoiceNotFoundException(id: InvoiceId) : NotFoundException("Invoice not found: ${id.value}")
-class InvoiceAlreadyPaidException(id: InvoiceId) : ConflictException("Invoice already paid: ${id.value}")
-class InvoiceCancelledException(id: InvoiceId) : ConflictException("Invoice is cancelled: ${id.value}")
-class OverpaymentException(id: InvoiceId) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}")
+// The second constructor argument becomes ProblemDetail.type
+class InvoiceNotFoundException(id: InvoiceId) : NotFoundException("Invoice not found: ${id.value}", "urn:dpp:invoice-not-found")
+class InvoiceAlreadyPaidException(id: InvoiceId) : ConflictException("Invoice already paid: ${id.value}", "urn:dpp:invoice-already-paid")
+class InvoiceCancelledException(id: InvoiceId) : ConflictException("Invoice is cancelled: ${id.value}", "urn:dpp:invoice-cancelled")
+class OverpaymentException(id: InvoiceId) :
+    ValidationException("Payment exceeds remaining balance for invoice ${id.value}", "urn:dpp:overpayment")
+class IdempotencyConflictException(key: UUID) :
+    ConflictException("Idempotency key $key was already used for a different payment", "urn:dpp:idempotency-conflict")
 ```
 
 **Application**
@@ -1359,15 +1373,24 @@ class RecordPaymentUseCase(
     private val paymentRepository: PaymentRepository,
     private val eventPublisher: DomainEventPublisher
 ) {
-    fun execute(invoiceId: InvoiceId, amount: BigDecimal, method: String): Payment {
+    fun execute(invoiceId: InvoiceId, amount: BigDecimal, method: String, idempotencyKey: UUID? = null): Payment {
         val invoice = invoiceRepository.findByIdForUpdate(invoiceId) ?: throw InvoiceNotFoundException(invoiceId)
+        // Before the status checks, so a replay of the settling payment still succeeds
+        val replayed = idempotencyKey?.let(paymentRepository::findByIdempotencyKey)
+        if (replayed != null) {
+            if (!replayed.matches(invoiceId, amount, method)) throw IdempotencyConflictException(idempotencyKey)
+            return replayed
+        }
         if (invoice.status == InvoiceStatus.CANCELLED) throw InvoiceCancelledException(invoiceId)
         if (invoice.status == InvoiceStatus.PAID) throw InvoiceAlreadyPaidException(invoiceId)
 
         val alreadyPaid = paymentRepository.sumPaidForInvoice(invoiceId)
         if (alreadyPaid.add(amount) > invoice.amount) throw OverpaymentException(invoiceId)
 
-        val payment = paymentRepository.save(Payment(PaymentId(UUID.randomUUID()), invoiceId, amount, Instant.now(), method))
+        val payment = Payment(PaymentId(UUID.randomUUID()), invoiceId, amount, Instant.now(), method, idempotencyKey)
+        // insertIfAbsent is false when another invoice took the same key concurrently
+        if (idempotencyKey == null) paymentRepository.save(payment)
+        else if (!paymentRepository.insertIfAbsent(payment)) throw IdempotencyConflictException(idempotencyKey)
         if (alreadyPaid.add(amount) == invoice.amount) invoiceRepository.updateStatus(invoiceId, InvoiceStatus.PAID)
 
         eventPublisher.publish(EventEnvelope(eventType = "payment.received", source = "payment-service",
@@ -1383,7 +1406,8 @@ class CancelInvoiceUseCase(private val repo: InvoiceRepository) {
     }
 }
 class ListInvoicesForStudentUseCase(private val repo: InvoiceRepository) {
-    fun execute(studentId: UUID): List<Invoice> = repo.listByStudent(studentId)
+    // InvoiceBalance adds amountPaid and balance, so clients never do money arithmetic
+    fun execute(studentId: UUID): List<InvoiceBalance> = repo.listBalancesByStudent(studentId)
 }
 
 data class PaymentReminderDuePayload(val invoiceId: UUID, val studentId: UUID, val amount: BigDecimal, val dueDate: LocalDate)
@@ -1432,6 +1456,7 @@ class PaymentJpaEntity : BaseJpaEntity() {
     var amount: BigDecimal = BigDecimal.ZERO
     lateinit var paidAt: Instant
     lateinit var method: String
+    var idempotencyKey: UUID? = null
 }
 
 object InvoiceMapper {
@@ -1442,9 +1467,9 @@ object InvoiceMapper {
     }
 }
 object PaymentMapper {
-    fun toDomain(e: PaymentJpaEntity) = Payment(PaymentId(e.id), InvoiceId(e.invoiceId), e.amount, e.paidAt, e.method)
+    fun toDomain(e: PaymentJpaEntity) = Payment(PaymentId(e.id), InvoiceId(e.invoiceId), e.amount, e.paidAt, e.method, e.idempotencyKey)
     fun toEntity(p: Payment) = PaymentJpaEntity().apply {
-        id = p.id.value; invoiceId = p.invoiceId.value; amount = p.amount; paidAt = p.paidAt; method = p.method
+        id = p.id.value; invoiceId = p.invoiceId.value; amount = p.amount; paidAt = p.paidAt; method = p.method; idempotencyKey = p.idempotencyKey
     }
 }
 
@@ -1455,7 +1480,8 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
     override fun findByIdForUpdate(id: InvoiceId) =
         find("id", id.value).withLock(LockModeType.PESSIMISTIC_WRITE).firstResultOptional<InvoiceJpaEntity>()
             .map(InvoiceMapper::toDomain).orElse(null)
-    override fun listByStudent(studentId: UUID) = find("studentId", studentId).list().map(InvoiceMapper::toDomain)
+    override fun listBalancesByStudent(studentId: UUID): List<InvoiceBalance> =
+        TODO("one SELECT i, SUM(p.amount) FROM invoices i LEFT JOIN payments p ... GROUP BY i")
     override fun findDueReminders(withinDays: Long): List<Invoice> {
         val cutoff = LocalDate.now().plusDays(withinDays)
         return find("dueDate <= ?1 and reminderSentAt is null and status = ?2", cutoff, InvoiceStatus.PENDING)
@@ -1473,6 +1499,9 @@ class PanacheInvoiceRepository : InvoiceRepository, PanacheRepositoryBase<Invoic
 @ApplicationScoped
 class PanachePaymentRepository : PaymentRepository, PanacheRepositoryBase<PaymentJpaEntity, UUID> {
     override fun save(payment: Payment): Payment { val e = PaymentMapper.toEntity(payment); persist(e); return PaymentMapper.toDomain(e) }
+    // Native INSERT ... ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+    override fun insertIfAbsent(payment: Payment): Boolean = TODO("native insert above; true when one row was written")
+    override fun findByIdempotencyKey(key: UUID) = find("idempotencyKey", key).firstResult()?.let(PaymentMapper::toDomain)
     override fun sumPaidForInvoice(invoiceId: InvoiceId): BigDecimal =
         find("invoiceId", invoiceId.value).list().sumOf { it.amount }
 }
@@ -2198,9 +2227,12 @@ CREATE TABLE payments (
     invoice_id UUID NOT NULL REFERENCES invoices(id),
     amount NUMERIC(10,2) NOT NULL,
     paid_at TIMESTAMPTZ NOT NULL,
-    method VARCHAR(20) NOT NULL
+    method VARCHAR(20) NOT NULL,
+    idempotency_key UUID
 );
 
+CREATE UNIQUE INDEX idx_payments_idempotency_key ON payments (idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX idx_payments_invoice_id ON payments (invoice_id);
 CREATE INDEX idx_invoices_student ON invoices (student_id);
 CREATE INDEX idx_invoices_due ON invoices (due_date) WHERE status IN ('PENDING','OVERDUE');
 ```

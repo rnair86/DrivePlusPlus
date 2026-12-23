@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.paymentservice.core.exceptions.DuplicateEnrollmentInvoiceException
+import org.rnair.driveplusplus.paymentservice.core.exceptions.IdempotencyConflictException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvalidMonetaryAmountException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceAlreadyPaidException
 import org.rnair.driveplusplus.paymentservice.core.exceptions.InvoiceCancelledException
@@ -480,6 +481,26 @@ class InvoiceUseCasesTest {
         assertEquals(existing.id.value, payload["invoiceId"])
         assertEquals(existing.studentId, payload["studentId"])
         assertEquals(existing.dueDate, payload["dueDate"])
+    }
+
+    @Test
+    fun aKeyTakenByAnotherInvoiceMidRequestIsAConflict() {
+        val existing = invoice(amount = BigDecimal("100.00"))
+        val invoices = mockk<InvoiceRepository>()
+        val payments = mockk<PaymentRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val key = UUID.randomUUID()
+        every { invoices.findByIdForUpdate(existing.id) } returns existing
+        every { payments.findByIdempotencyKey(key) } returns null
+        every { payments.sumPaidForInvoice(existing.id) } returns BigDecimal.ZERO
+        every { payments.insertIfAbsent(any()) } returns false
+
+        assertThrows<IdempotencyConflictException> {
+            RecordPaymentUseCase(invoices, payments, publisher).execute(existing.id, BigDecimal("100.00"), "CASH", key)
+        }
+
+        verify(exactly = 0) { invoices.updateStatus(any(), any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
     }
 
     @Test

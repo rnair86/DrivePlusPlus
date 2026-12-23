@@ -8,28 +8,32 @@ import java.util.UUID
 
 class InvoiceNotFoundException(
     id: InvoiceId,
-) : NotFoundException("Invoice not found: ${id.value}")
+) : NotFoundException("Invoice not found: ${id.value}", "urn:dpp:invoice-not-found")
 
 class InvoiceAlreadyPaidException(
     id: InvoiceId,
-) : ConflictException("Invoice already paid: ${id.value}")
+) : ConflictException("Invoice already paid: ${id.value}", "urn:dpp:invoice-already-paid")
 
 class InvoiceCancelledException(
     id: InvoiceId,
-) : ConflictException("Invoice is cancelled: ${id.value}")
+) : ConflictException("Invoice is cancelled: ${id.value}", "urn:dpp:invoice-cancelled")
 
 class InvoiceHasPaymentsException(
     id: InvoiceId,
-) : ConflictException("Invoice has recorded payments: ${id.value}")
+) : ConflictException("Invoice has recorded payments: ${id.value}", "urn:dpp:invoice-has-payments")
 
 class OverpaymentException(
     id: InvoiceId,
-) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}")
+) : ValidationException("Payment exceeds remaining balance for invoice ${id.value}", "urn:dpp:overpayment")
 
 class DuplicateEnrollmentInvoiceException(
     enrollmentId: UUID,
-) : ConflictException("Invoice already exists for enrollment $enrollmentId")
+) : ConflictException("Invoice already exists for enrollment $enrollmentId", "urn:dpp:duplicate-enrollment-invoice")
+
+class IdempotencyConflictException(
+    key: UUID,
+) : ConflictException("Idempotency key $key was already used for a different payment", "urn:dpp:idempotency-conflict")
 
 class InvalidMonetaryAmountException(
     message: String,
-) : ValidationException(message)
+) : ValidationException(message, "urn:dpp:invalid-monetary-amount")
