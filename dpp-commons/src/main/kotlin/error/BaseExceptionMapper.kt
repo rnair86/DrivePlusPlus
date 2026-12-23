@@ -10,15 +10,15 @@ abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
     override fun toResponse(e: RuntimeException): Response =
         when (e) {
             is NotFoundException -> {
-                problem(404, e.message)
+                problem(404, e.message, e.errorType)
             }
 
             is ConflictException -> {
-                problem(409, e.message)
+                problem(409, e.message, e.errorType)
             }
 
             is ValidationException -> {
-                problem(422, e.message)
+                problem(422, e.message, e.errorType)
             }
 
             is WebApplicationException -> {
@@ -34,7 +34,12 @@ abstract class BaseExceptionMapper : ExceptionMapper<RuntimeException> {
     private fun problem(
         status: Int,
         detail: String?,
-    ): Response = Response.status(status).entity(ProblemDetail(title = "Error", status = status, detail = detail)).build()
+        type: String = "about:blank",
+    ): Response =
+        Response
+            .status(status)
+            .entity(ProblemDetail(type = type, title = "Error", status = status, detail = detail))
+            .build()
 
     companion object {
         private val log: Logger = Logger.getLogger(BaseExceptionMapper::class.java)

@@ -12,4 +12,6 @@ dependencies {
     api("io.quarkus:quarkus-hibernate-orm-panache-kotlin")
     api("org.eclipse.microprofile.openapi:microprofile-openapi-api")
     api("org.mindrot:jbcrypt:0.4")
+    // JAX-RS implementation so mapper tests can build a Response
+    testImplementation("io.quarkus:quarkus-rest")
 }
