@@ -354,6 +354,7 @@ class InstructorResourceTest {
             given()
                 .auth()
                 .oauth2(adminToken)
+                .queryParam("size", 1000)
                 .`when`()
                 .get("/api/v1/instructors")
                 .then()
