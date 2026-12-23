@@ -1,0 +1,12 @@
+# Instructor list query capture, revision a8aea9b5a920e70d773e563b649523079c1ec3e4
+# user-service with quarkus.hibernate-orm.log.sql=true; background outbox and token statements are filtered out
+
+## GET /api/v1/instructors?size=50 with 3 instructors: 3 SELECTs
+select ipje1_0.user_id, ipje1_0.first_name, ipje1_0.last_name, ipje1_0.license_cert_number, ipje1_0.phone, ipje1_0.vehicle_assigned, ipje1_0.years_experience, uaje1_0.email, uaje1_0.status from instructor_profiles ipje1_0 join user_accounts uaje1_0 on uaje1_0.id=ipje1_0.user_id order by ipje1_0.last_name, ipje1_0.first_name, ipje1_0.user_id offset ? rows fetch first ? rows only
+select s1_0.user_id, s1_0.specialty from instructor_specialties s1_0 where s1_0.user_id = any (?)
+select count(*) from instructor_profiles ipje1_0
+
+## GET /api/v1/instructors?size=50 with 12 instructors: 3 SELECTs
+select ipje1_0.user_id, ipje1_0.first_name, ipje1_0.last_name, ipje1_0.license_cert_number, ipje1_0.phone, ipje1_0.vehicle_assigned, ipje1_0.years_experience, uaje1_0.email, uaje1_0.status from instructor_profiles ipje1_0 join user_accounts uaje1_0 on uaje1_0.id=ipje1_0.user_id order by ipje1_0.last_name, ipje1_0.first_name, ipje1_0.user_id offset ? rows fetch first ? rows only
+select s1_0.user_id, s1_0.specialty from instructor_specialties s1_0 where s1_0.user_id = any (?)
+select count(*) from instructor_profiles ipje1_0

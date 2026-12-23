@@ -1,0 +1,22 @@
+__  ____  __  _____   ___  __ ____  ______ 
+ --/ __ \/ / / / _ | / _ \/ //_/ / / / __/ 
+ -/ /_/ / /_/ / __ |/ , _/ ,< / /_/ /\ \   
+--\___\_\____/_/ |_/_/|_/_/|_|\____/___/   
+2026-12-23 12:11:29,345 INFO  [org.flywaydb.core.FlywayExecutor] (main) Database: jdbc:postgresql://localhost:5432/dpp72_proof (PostgreSQL 18.7)
+2026-12-23 12:11:29,422 INFO  [org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory] (main) Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-23 12:11:29,429 INFO  [org.flywaydb.core.internal.command.DbValidate] (main) Successfully validated 5 migrations (execution time 00:00.031s)
+2026-12-23 12:11:29,452 INFO  [org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory] (main) Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-23 12:11:29,538 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Current version of schema "public": << Empty Schema >>
+2026-12-23 12:11:29,559 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.0.0 - Create tables"
+2026-12-23 12:11:29,620 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.1.0 - Create outbox events"
+2026-12-23 12:11:29,660 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.2.0 - Add outbox backoff and cleanup indexes"
+2026-12-23 12:11:29,700 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.3.0 - Create refresh tokens"
+2026-12-23 12:11:29,739 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Migrating schema "public" to version "1.4.0 - Add refresh tokens expires at index"
+2026-12-23 12:11:29,768 INFO  [org.flywaydb.core.internal.command.DbMigrate] (main) Successfully applied 5 migrations to schema "public", now at version v1.4.0 (execution time 00:00.079s)
+2026-12-23 12:11:30,818 WARNING [io.opentelemetry.usage] (main) OpenTelemetry API usage issue detected. To see more details, enable FINEST logging for io.opentelemetry.usage. Stacktraces are includes to identify the offending call site.
+2026-12-23 12:11:31,483 INFO  [org.rnair.driveplusplus.userservice.infrastructure.adapter.UserBootstrapAdapter] (main) Bootstrap admin created
+2026-12-23 12:11:31,593 INFO  [io.quarkus] (main) user-service unspecified on JVM (powered by Quarkus 3.40.2.1) started in 5.969s. Listening on: http://0.0.0.0:18081
+2026-12-23 12:11:31,594 INFO  [io.quarkus] (main) Profile prod activated. 
+2026-12-23 12:11:31,594 INFO  [io.quarkus] (main) Installed features: [agroal, cdi, flyway, hibernate-orm, hibernate-orm-panache-kotlin, jdbc-postgresql, kotlin, messaging, messaging-rabbitmq, micrometer, narayana-jta, oidc, opentelemetry, rest, rest-jackson, security, security-jdbc, smallrye-context-propagation, smallrye-health, smallrye-jwt, smallrye-openapi, swagger-ui, vertx]
+2026-12-23 12:11:34,694 WARNING [io.quarkus.opentelemetry.runtime.exporter.otlp.sender.VertxGrpcSender] (vert.x-eventloop-thread-2) Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+2026-12-23 12:11:35,027 WARN  [com.rnair.drivingplusplus.outbox.OutboxRelay] (outbox-relay) Outbox event b8ed9d69-aa42-4b81-96f0-df86d8c4d43a (user.student.registered) not confirmed: ConnectException

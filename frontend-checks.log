@@ -1,0 +1,25 @@
+$ pnpm -r typecheck | lint | test | build   (a8aea9b5a920e70d773e563b649523079c1ec3e4)
+== typecheck
+$ bun --bun tsc -b
+exit 0
+== lint
+$ bun --bun eslint . && bun --bun prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+exit 0
+== test
+
+ Test Files  14 passed (14)
+      Tests  168 passed (168)
+   Start at  12:11:05
+   Duration  10.71s (environment 63%, tests 17%, setup 11%, import 8%)
+
+exit 0
+== build
+dist/assets/dist-aaGxSyOn.js                                         7.33 kB │ gzip:   3.19 kB
+dist/assets/shell-Bc0fMWqr.js                                      111.01 kB │ gzip:  36.83 kB
+dist/assets/sign-in-page-X4qwPzlr.js                               121.86 kB │ gzip:  37.57 kB
+dist/assets/index-DVAdcYsc.js                                      417.85 kB │ gzip: 129.97 kB
+
+✓ built in 1.27s
+exit 0

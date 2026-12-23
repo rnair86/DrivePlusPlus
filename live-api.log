@@ -1,0 +1,65 @@
+
+## AC2 register returns account fields
+$ POST /api/v1/students
+{"email": "priya@example.com", "password": "<redacted>", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null}
+HTTP 201
+{"userId": "6d429b02-1b3d-474c-a95e-e51dbeb0578d", "email": "priya@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}
+
+## AC1 search by full name
+$ GET /api/v1/students?q=priya+shah
+HTTP 200
+{"items": [{"userId": "6d429b02-1b3d-474c-a95e-e51dbeb0578d", "email": "priya@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}], "page": 0, "size": 20, "totalElements": 1}
+PASS AC1 full name
+
+## AC1 search by email
+$ GET /api/v1/students?q=priya@example.com
+HTTP 200
+{"items": [{"userId": "6d429b02-1b3d-474c-a95e-e51dbeb0578d", "email": "priya@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}], "page": 0, "size": 20, "totalElements": 1}
+PASS AC1 email
+
+## AC1 ordering by last name, first name
+$ GET /api/v1/students?q=
+HTTP 200
+{"items": [{"userId": "028ecce1-d0c0-4a62-a17a-af9ef2ffd869", "email": "priya.anand@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Anand", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}, {"userId": "6d429b02-1b3d-474c-a95e-e51dbeb0578d", "email": "priya@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}, {"userId": "ce6b83e1-0cb4-43a3-922b-1ef33c9532ae", "email": "zara.shah@example.com", "status": "ACTIVE", "firstName": "Zara", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}], "page": 0, "size": 20, "totalElements": 3}
+PASS AC1 order
+
+## AC2 student by id
+$ GET /api/v1/students/6d429b02-1b3d-474c-a95e-e51dbeb0578d
+HTTP 200
+{"userId": "6d429b02-1b3d-474c-a95e-e51dbeb0578d", "email": "priya@example.com", "status": "ACTIVE", "firstName": "Priya", "lastName": "Shah", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null, "licenseStage": "LEARNER"}
+PASS AC2 get
+
+## AC3 instructor by id
+$ GET /api/v1/instructors/46712a0f-bbb7-45dd-b7b8-ece362ba38b2
+HTTP 200
+{"userId": "46712a0f-bbb7-45dd-b7b8-ece362ba38b2", "email": "ira@example.com", "status": "ACTIVE", "firstName": "Ira", "lastName": "Cole", "phone": "555-0200", "licenseCertNumber": "CERT-1", "yearsExperience": 6, "specialties": ["highway"], "vehicleAssigned": "CAR-1"}
+PASS AC3 get
+
+## AC4 duplicate email
+$ POST /api/v1/students
+{"email": "priya@example.com", "password": "<redacted>", "firstName": "Priya", "lastName": "Again", "phone": "555-0100", "dateOfBirth": "2000-05-10", "guardianContact": null}
+HTTP 409
+{"type": "urn:dpp:email-already-registered", "title": "Error", "status": 409, "detail": "Email already registered: priya@example.com", "instance": null, "errors": []}
+PASS AC4
+
+## AC5 minor without guardian
+$ POST /api/v1/students
+{"email": "minor@example.com", "password": "<redacted>", "firstName": "Min", "lastName": "Or", "phone": "555-0100", "dateOfBirth": "2012-01-01", "guardianContact": null}
+HTTP 422
+{"type": "urn:dpp:minor-missing-guardian", "title": "Error", "status": 422, "detail": "Guardian contact is required for students under 18", "instance": null, "errors": []}
+PASS AC5
+
+## unknown student
+$ GET /api/v1/students/00000000-0000-0000-0000-000000000000
+HTTP 404
+{"type": "urn:dpp:user-not-found", "title": "Error", "status": 404, "detail": "User not found: 00000000-0000-0000-0000-000000000000", "instance": null, "errors": []}
+PASS user-not-found
+
+## bad credentials
+$ POST /api/v1/auth/login
+{"email": "priya@example.com", "password": "<redacted>"}
+HTTP 422
+{"type": "urn:dpp:invalid-credentials", "title": "Error", "status": 422, "detail": "Invalid email or password", "instance": null, "errors": []}
+PASS invalid-credentials
+
+failures: 0

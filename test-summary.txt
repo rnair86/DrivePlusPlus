@@ -1,0 +1,1 @@
+user-service tests=219 skipped=0 failures=0 errors=0
