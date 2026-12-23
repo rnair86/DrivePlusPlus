@@ -13,15 +13,6 @@ const requireAdmin: MiddlewareFunction = async ({ request }) => {
   throw redirect(`/sign-in?next=${encodeURIComponent(pathname + search)}`)
 }
 
-// The shell and the real Students screen replace this in later tickets.
-function Students() {
-  return (
-    <main className="p-4 md:p-6">
-      <h1 className="text-2xl font-semibold">Students</h1>
-    </main>
-  )
-}
-
 export const routes: RouteObject[] = [
   {
     path: '/sign-in',
@@ -34,12 +25,24 @@ export const routes: RouteObject[] = [
     middleware: [requireAdmin],
     // Middleware runs only for routes that have something to load.
     loader: () => null,
+    // Loaded after sign-in, so the sign-in page stays small.
+    lazy: async () => ({ Component: (await import('./shell')).Shell }),
     HydrateFallback: () => null,
     ErrorBoundary: RouteError,
     children: [
-      { index: true, loader: () => redirect('/students') },
-      { path: 'students', Component: Students },
-      { path: '*', Component: NotFound },
+      {
+        // A failing page keeps the shell around it.
+        ErrorBoundary: RouteError,
+        children: [
+          { index: true, loader: () => redirect('/students') },
+          {
+            path: 'students',
+            handle: { title: 'Students' },
+            lazy: () => import('@/features/students/ui/student-list-page'),
+          },
+          { path: '*', Component: NotFound },
+        ],
+      },
     ],
   },
 ]

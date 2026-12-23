@@ -113,6 +113,12 @@ COURSE_OUTBOX_RELAY_ENABLED=true docker compose -f local/docker-compose.services
 
 `:e2e-tests:build` does not run these tests.
 
+The office app has its own browser test. It needs the gateway below, the `office` and `user-service` containers, an installed Chrome and an admin account:
+
+```shell
+E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... pnpm --dir frontend --filter office e2e
+```
+
 Put Traefik in front of those containers:
 
 ```shell

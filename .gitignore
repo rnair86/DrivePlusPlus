@@ -50,3 +50,5 @@ plans/
 node_modules/
 frontend/*/dist/
 *.tsbuildinfo
+test-results/
+playwright-report/
