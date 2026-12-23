@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.event.DomainEventPublisher
 import com.rnair.drivingplusplus.commons.event.EventEnvelope
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
+import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
@@ -74,6 +75,16 @@ data class BatchAvailability(
 )
 
 fun ClassBatch.availability(activeEnrollments: Int) = BatchAvailability(this, (capacity - activeEnrollments).coerceAtLeast(0))
+
+class GetBatchUseCase(
+    private val repo: ClassBatchRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+) {
+    fun execute(batchId: BatchId): BatchAvailability {
+        val batch = repo.findByBatchId(batchId) ?: throw BatchNotFoundException(batchId)
+        return batch.availability(enrollmentRepository.countActiveForBatch(batchId).toInt())
+    }
+}
 
 class ListBatchesUseCase(
     private val repo: ClassBatchRepository,

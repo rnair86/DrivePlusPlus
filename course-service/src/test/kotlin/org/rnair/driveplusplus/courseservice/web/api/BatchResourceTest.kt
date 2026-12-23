@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
+import org.rnair.driveplusplus.courseservice.application.usecase.GetBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
@@ -187,12 +188,13 @@ class BatchResourceTest {
     private fun resource(
         create: CreateClassBatch = mockk(),
         list: ListBatchesUseCase = mockk(),
+        get: GetBatchUseCase = mockk(),
         listSessions: ListSessionsForBatchUseCase = mockk(),
         schedule: ScheduleSession = mockk(),
         reschedule: RescheduleSession = mockk(),
         cancel: CancelSession = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN")),
-    ) = BatchResource(create, list, listSessions, schedule, reschedule, cancel, identity)
+    ) = BatchResource(create, list, get, listSessions, schedule, reschedule, cancel, identity)
 
     private fun identity(roles: Set<String>): SecurityIdentity {
         val principalJwt =

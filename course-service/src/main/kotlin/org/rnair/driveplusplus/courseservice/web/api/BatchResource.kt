@@ -24,6 +24,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponses
 import org.rnair.driveplusplus.courseservice.application.usecase.BatchAvailability
 import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateClassBatch
+import org.rnair.driveplusplus.courseservice.application.usecase.GetBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListBatchesUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListSessionsForBatchUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
@@ -45,6 +46,7 @@ import java.util.UUID
 class BatchResource(
     private val createClassBatchUseCase: CreateClassBatch,
     private val listBatchesUseCase: ListBatchesUseCase,
+    private val getBatchUseCase: GetBatchUseCase,
     private val listSessionsForBatchUseCase: ListSessionsForBatchUseCase,
     private val scheduleSessionUseCase: ScheduleSession,
     private val rescheduleSessionUseCase: RescheduleSession,
@@ -100,6 +102,28 @@ class BatchResource(
             )
         return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
     }
+
+    @GET
+    @Authenticated
+    @Path("/{id}")
+    @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Batch with its seats left",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = BatchResponse::class))],
+            ),
+            APIResponse(
+                responseCode = "404",
+                description = "Batch not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
+    fun get(
+        @PathParam("id") id: UUID,
+    ): BatchResponse = toResponse(getBatchUseCase.execute(BatchId(id)))
 
     @GET
     @Authenticated

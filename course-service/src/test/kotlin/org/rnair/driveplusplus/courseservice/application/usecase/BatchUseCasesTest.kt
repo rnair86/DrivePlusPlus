@@ -33,6 +33,7 @@ class BatchUseCasesTest {
         assertNoFrameworkAnnotations(
             CreateClassBatchUseCase::class.java,
             ListBatchesUseCase::class.java,
+            GetBatchUseCase::class.java,
         )
     }
 
