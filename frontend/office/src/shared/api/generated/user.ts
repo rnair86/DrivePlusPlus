@@ -787,9 +787,16 @@ export interface components {
         };
         InstructorResponse: {
             userId: components["schemas"]["UUID"];
+            email: string;
+            status: string;
             firstName: string;
             lastName: string;
+            phone: string | null;
+            licenseCertNumber: string | null;
+            /** Format: int32 */
+            yearsExperience: number;
             specialties: string[];
+            vehicleAssigned: string | null;
         };
         /** @enum {string} */
         LicenseStage: "LEARNER" | "PROVISIONAL" | "FULL";
@@ -859,8 +866,12 @@ export interface components {
         StudentResponse: {
             userId: components["schemas"]["UUID"];
             email: string;
+            status: string;
             firstName: string;
             lastName: string;
+            phone: string | null;
+            dateOfBirth: components["schemas"]["LocalDate"] | null;
+            guardianContact: string | null;
             licenseStage: components["schemas"]["LicenseStage"];
         };
         /** Format: uuid */
