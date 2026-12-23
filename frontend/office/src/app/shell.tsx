@@ -15,8 +15,7 @@ const modes = [
   { value: 'system', label: 'System', icon: Monitor },
 ] as const
 
-// No colour transition: a mode switch is instant.
-const iconButton = 'w-(--control-height) px-0 text-foreground transition-none'
+const iconButton = 'w-(--control-height) px-0 text-foreground'
 const tooltip = 'z-50 rounded-md border bg-popover px-2 py-1 text-popover-foreground shadow-md'
 const menu =
   'z-50 min-w-40 rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0'
