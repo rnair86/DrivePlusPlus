@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -17,6 +17,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // e2e/ belongs to Playwright.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     setupFiles: ['./src/shared/testing/setup.ts'],
     env: { TZ: 'Pacific/Auckland' },
   },

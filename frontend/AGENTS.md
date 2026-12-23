@@ -37,3 +37,4 @@ Scripts run under Bun (`bun --bun`). These run on Node instead:
 | Script | Reason |
 |---|---|
 | `test` | jsdom 31 calls `undici.interceptors.decompress`, which Bun 1.4.5's built-in `undici` does not have |
+| `e2e` | Playwright has not been verified under Bun |

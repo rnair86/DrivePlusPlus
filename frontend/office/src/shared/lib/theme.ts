@@ -19,7 +19,12 @@ export function getMode(): Mode {
 
 function apply(mode: Mode) {
   const dark = mode === 'dark' || (mode === 'system' && systemDark().matches)
-  document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+  const root = document.documentElement
+  // The switch is instant: colour transitions stay off until the new colours are in place.
+  root.dataset.switching = ''
+  root.dataset.mode = dark ? 'dark' : 'light'
+  void document.body.offsetHeight
+  delete root.dataset.switching
 }
 
 export function setMode(mode: Mode) {

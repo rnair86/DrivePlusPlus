@@ -86,11 +86,21 @@ describe('requireAdmin', () => {
       throw new Error('row 42 is broken')
     }
     const failing = routes.map((route) =>
-      route.path === '/' ? { ...route, children: [{ path: 'broken', Component: Broken }] } : route,
+      route.path === '/'
+        ? {
+            ...route,
+            // Keeps the real inner boundary and swaps only the pages inside it.
+            children: route.children!.map((child) => ({
+              ...child,
+              children: [{ path: 'broken', Component: Broken }],
+            })),
+          }
+        : route,
     ) as typeof routes
     render(<RouterProvider router={createMemoryRouter(failing, { initialEntries: ['/broken'] })} />)
 
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeDefined()
     expect(screen.queryByText(/row 42/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Account' })).toBeDefined()
   })
 })
