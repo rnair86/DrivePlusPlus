@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
@@ -101,7 +101,8 @@ describe('RecordPaymentDialog', () => {
 
   it.each<[string, Answer]>([
     ['a lost answer', 'lost'],
-    ['a server failure', { status: 503 }],
+    ['a server error', { status: 500 }],
+    ['an unavailable service', { status: 503 }],
   ])('retries after %s with the same key', async (_name, failure) => {
     const sent = servePayments(failure, 'saved')
     const { user, onClose } = open()
@@ -148,10 +149,11 @@ describe('RecordPaymentDialog', () => {
 
     await user.click(button('Record payment'))
     await screen.findByRole('alert')
-    expect(invalidated).not.toHaveBeenCalled()
+    expect(invalidated).toHaveBeenCalledTimes(1)
     await user.click(button('Close'))
 
-    expect(invalidated).toHaveBeenCalledWith(invoices)
+    expect(invalidated).toHaveBeenCalledTimes(2)
+    expect(invalidated).toHaveBeenLastCalledWith(invoices)
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -202,8 +204,10 @@ describe('RecordPaymentDialog', () => {
 
   it('cannot be left while the payment is on its way', async () => {
     let answer = () => {}
+    let requests = 0
     server.use(
       http.post('*/api/v1/invoices/:id/payments', async () => {
+        requests += 1
         await new Promise<void>((resolve) => (answer = resolve))
         return HttpResponse.json({ id: 'payment' }, { status: 201 })
       }),
@@ -214,8 +218,24 @@ describe('RecordPaymentDialog', () => {
     await waitFor(() => expect((button('Cancel') as HTMLButtonElement).disabled).toBe(true))
     await user.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
+    expect((button('Record payment') as HTMLButtonElement).disabled).toBe(true)
+    await user.click(button('Record payment'))
 
     answer()
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(requests).toBe(1)
+  })
+
+  it('reports an offline payment at once instead of sending it later', async () => {
+    servePayments('lost')
+    onlineManager.setOnline(false)
+    try {
+      const { user } = open()
+      await user.click(button('Record payment'))
+
+      expect(await alert()).toBe(UNCERTAIN)
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 })

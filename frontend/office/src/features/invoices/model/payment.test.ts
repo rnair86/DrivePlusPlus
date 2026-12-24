@@ -16,6 +16,9 @@ describe('recordPaymentSchema', () => {
     ['0', 'Enter an amount greater than 0.'],
     ['-1', 'Enter an amount greater than 0.'],
     ['abc', 'Enter an amount greater than 0.'],
+    ['1e2', 'Enter an amount greater than 0.'],
+    ['0x10', 'Enter an amount greater than 0.'],
+    ['1,000', 'Enter an amount greater than 0.'],
     ['1.001', 'Use at most two decimal places.'],
     ['350.01', 'Amount cannot exceed the remaining balance.'],
   ])('refuses "%s"', (amount, message) => {

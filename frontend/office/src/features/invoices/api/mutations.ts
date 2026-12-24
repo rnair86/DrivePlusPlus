@@ -15,6 +15,7 @@ export function useRecordPayment() {
           body,
         }),
       ),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ['invoices'] }),
+    // After a failure too: a lost answer may have been saved, and the page can be left without Close.
+    onSettled: () => void client.invalidateQueries({ queryKey: ['invoices'] }),
   })
 }

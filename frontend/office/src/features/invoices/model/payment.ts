@@ -10,11 +10,19 @@ const positive = 'Enter an amount greater than 0.'
 
 export const recordPaymentSchema = (balance: number) =>
   z.object({
-    amount: z.coerce
-      .number<string>(positive)
-      .positive(positive)
-      .multipleOf(0.01, 'Use at most two decimal places.')
-      .max(balance, 'Amount cannot exceed the remaining balance.'),
+    amount: z
+      .string()
+      .trim()
+      // Number() alone would read "1e2" as 100 and "0x10" as 16.
+      .regex(/^-?(\d+\.?\d*|\.\d+)$/, positive)
+      .transform(Number)
+      .pipe(
+        z
+          .number()
+          .positive(positive)
+          .multipleOf(0.01, 'Use at most two decimal places.')
+          .max(balance, 'Amount cannot exceed the remaining balance.'),
+      ),
     method: z.enum(
       PAYMENT_METHODS.map((method) => method.value),
       'Choose a payment method.',

@@ -142,9 +142,9 @@ export function RecordPaymentDialog({
             event.preventDefault()
             opener?.focus()
           }}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-lg bg-popover p-6 text-popover-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:motion-safe:zoom-in-95 dark:border dark:shadow-none"
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-lg bg-popover p-6 text-popover-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)] data-[state=open]:animate-in data-[state=open]:duration-180 data-[state=open]:fade-in-0 data-[state=open]:motion-safe:zoom-in-95 dark:border dark:shadow-none"
         >
-          <Dialog.Title className="text-lg font-semibold">Record payment</Dialog.Title>
+          <Dialog.Title className="text-xl font-semibold">Record payment</Dialog.Title>
           <dl className="flex flex-col gap-2 rounded-md border bg-surface-muted p-4">
             <Summary label="Invoice amount">{formatMoney(invoice.amount)}</Summary>
             <Summary label="Paid">{formatMoney(invoice.amountPaid)}</Summary>
@@ -164,7 +164,7 @@ export function RecordPaymentDialog({
             <Field id="method" label="Method" error={errors.method}>
               <select
                 {...describedBy('method', errors.method)}
-                className="h-(--control-height) w-full rounded-md border border-input bg-surface px-2 text-base text-foreground md:text-sm"
+                className="h-(--control-height) w-full rounded-md border border-input bg-surface px-2 text-base text-foreground aria-invalid:border-error-text md:text-sm"
                 {...register('method')}
               >
                 {PAYMENT_METHODS.map(({ value, label }) => (
