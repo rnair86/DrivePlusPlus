@@ -1,9 +1,9 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, type UseInfiniteQueryResult } from '@tanstack/react-query'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { batchListQuery, courseListQuery } from '@/features/courses/api/queries'
+import { batchInfiniteQuery, courseInfiniteQuery } from '@/features/courses/api/queries'
 import { useEnrollStudent } from '@/features/enrolment/api/mutations'
 import { studentDetailQuery } from '@/features/students/api/queries'
 import { ApiError } from '@/shared/api/errors'
@@ -41,18 +41,46 @@ function failureMessage(error: Error) {
 
 /** One step's list: loading, failed, empty or shown. A failed refetch keeps what is on screen. */
 function Choices<T>({
-  query: { data, error, refetch },
+  query: { data, error, refetch, hasNextPage, isFetching, isFetchingNextPage, fetchNextPage },
   what,
   empty,
+  more,
+  busy,
   children,
 }: {
-  query: UseQueryResult<{ items: T[] }>
+  query: UseInfiniteQueryResult<{ items: T[] }>
   /** Starts the failure sentence, such as "The batches were". */
   what: string
   empty: string
+  /** The label of the button that loads the next page. */
+  more: string
+  /** An enrolment is being sent. */
+  busy: boolean
   children: (items: T[]) => ReactNode
 }) {
-  if (data) return data.items.length === 0 ? <p role="status">{empty}</p> : children(data.items)
+  if (data) {
+    if (data.items.length === 0) return <p role="status">{empty}</p>
+    return (
+      <div className="flex flex-col gap-3">
+        {children(data.items)}
+        {hasNextPage && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="relative self-start"
+            // Asking again while anything is loading would cancel that request.
+            disabled={busy || isFetching}
+            onClick={() => void fetchNextPage()}
+          >
+            <span className={cn(isFetchingNextPage && 'opacity-0')}>{more}</span>
+            {isFetchingNextPage && (
+              <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+            )}
+          </Button>
+        )}
+      </div>
+    )
+  }
   if (!error) return <LoadingRows label="Loading…" />
   return <ErrorState message={loadError(error, what)} onRetry={() => void refetch()} />
 }
@@ -78,9 +106,9 @@ function Enrol({ student }: { student: Student }) {
 
   const [courseId, setCourseId] = useState<string | null>(null)
   const [batchId, setBatchId] = useState<string | null>(null)
-  const courses = useQuery(courseListQuery({ activeOnly: true, page: 0, size: 50 }))
-  const batches = useQuery({
-    ...batchListQuery({ courseId: courseId ?? '', status: 'SCHEDULED', page: 0, size: 50 }),
+  const courses = useInfiniteQuery(courseInfiniteQuery({ activeOnly: true }))
+  const batches = useInfiniteQuery({
+    ...batchInfiniteQuery({ courseId: courseId ?? '', status: 'SCHEDULED' }),
     enabled: courseId !== null,
   })
   const course = courses.data?.items.find((item) => item.id === courseId)
@@ -132,7 +160,13 @@ function Enrol({ student }: { student: Student }) {
         }}
       >
         <Step title="Choose a course" hint="Select one course to view available batches">
-          <Choices query={courses} what="The courses were" empty="There are no active courses.">
+          <Choices
+            query={courses}
+            what="The courses were"
+            empty="There are no active courses."
+            more="Show more courses"
+            busy={busy}
+          >
             {(items) => (
               <CourseOptions courses={items} selected={courseId} onSelect={selectCourse} />
             )}
@@ -147,6 +181,8 @@ function Enrol({ student }: { student: Student }) {
               query={batches}
               what="The batches were"
               empty="No scheduled batches for this course."
+              more="Show more batches"
+              busy={busy}
             >
               {(items) => (
                 <BatchOptions batches={items} selected={batchId} onSelect={selectBatch} />
