@@ -137,6 +137,20 @@ describe('RecordPaymentDialog', () => {
     expect(sent[1]?.body).toEqual({ amount: 350, method: 'CASH' })
   })
 
+  it.each([401, 403, 429])('stays locked when a retry answers %i', async (status) => {
+    const sent = servePayments('lost', { status })
+    const { user } = open()
+
+    await user.click(button('Record payment'))
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    await screen.findByRole('alert')
+
+    expect((amount() as HTMLInputElement).readOnly).toBe(true)
+    expect((method() as HTMLSelectElement).disabled).toBe(true)
+    expect(button('Retry')).toBeTruthy()
+  })
+
   it('unlocks after a refusal and takes a new key only for changed details', async () => {
     const refusal = { status: 422, type: 'urn:dpp:overpayment' }
     const sent = servePayments('lost', refusal)
@@ -244,6 +258,8 @@ describe('RecordPaymentDialog', () => {
     expect(onClose).not.toHaveBeenCalled()
     expect((button('Record payment') as HTMLButtonElement).disabled).toBe(true)
     await user.click(button('Record payment'))
+    expect((amount() as HTMLInputElement).readOnly).toBe(true)
+    expect((method() as HTMLSelectElement).disabled).toBe(true)
 
     answer()
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))

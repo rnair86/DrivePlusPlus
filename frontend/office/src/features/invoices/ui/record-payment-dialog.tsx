@@ -36,6 +36,17 @@ const refusals: Record<string, string> = {
 // No answer, or a server failure: the payment may or may not have been saved.
 const isUncertain = (error: Error) => !(error instanceof ApiError) || error.status >= 500
 
+// The service looks for the key before these, so they also mean an earlier attempt saved nothing.
+// A 401, 403 or 429 on a retry says nothing about the first one.
+const settling = new Set([
+  'urn:dpp:overpayment',
+  'urn:dpp:invoice-already-paid',
+  'urn:dpp:invoice-cancelled',
+])
+
+const settlesOutcome = (error: Error) =>
+  error instanceof ApiError && settling.has(error.problem?.type ?? '')
+
 function failureMessage(error: Error) {
   if (isUncertain(error)) {
     return 'Could not confirm the payment. Retry with the same details or close to refresh the invoice.'
@@ -127,7 +138,8 @@ export function RecordPaymentDialog({
     payment.mutate(
       { ...values, invoiceId: invoice.id, key: last.current.key },
       {
-        onError: (error) => setUnconfirmed(isUncertain(error)),
+        onError: (error) =>
+          setUnconfirmed((before) => isUncertain(error) || (before && !settlesOutcome(error))),
         onSuccess: () => {
           toast.success(`Payment of ${formatMoney(values.amount)} recorded.`)
           onClose()
