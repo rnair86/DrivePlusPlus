@@ -1,0 +1,3 @@
+dpp-commons: tests 6, skipped 0, failures 0, errors 0
+course-service: tests 97, skipped 0, failures 0, errors 0
+user-service: tests 221, skipped 0, failures 0, errors 0

@@ -1,0 +1,20 @@
+GET /api/v1/courses -> 200 {"page": 0, "size": 20, "totalElements": 25}
+GET /api/v1/courses?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 25}
+GET /api/v1/courses?size=101 -> 200 {"page": 0, "size": 101, "totalElements": 25}
+GET /api/v1/courses?size=0 -> 500 {"type": "about:blank", "detail": "Unexpected error"}
+GET /api/v1/courses?page=-1 -> 500 {"type": "about:blank", "detail": "Unexpected error"}
+GET /api/v1/batches -> 200 {"page": 0, "size": 20, "totalElements": 31}
+GET /api/v1/batches?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 31}
+GET /api/v1/batches?size=101 -> 200 {"page": 0, "size": 101, "totalElements": 31}
+GET /api/v1/batches?size=0 -> 500 {"type": "about:blank", "detail": "Unexpected error"}
+GET /api/v1/batches?page=-1 -> 500 {"type": "about:blank", "detail": "Unexpected error"}
+GET /api/v1/students -> 200 {"page": 0, "size": 20, "totalElements": 56}
+GET /api/v1/students?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 56}
+GET /api/v1/students?size=101 -> 200 {"page": 0, "size": 101, "totalElements": 56}
+GET /api/v1/students?size=0 -> 200 {"page": 0, "size": 0, "totalElements": 56}
+GET /api/v1/students?page=-1 -> 500 {"type": "about:blank", "detail": "Unexpected error"}
+GET /api/v1/instructors -> 200 {"page": 0, "size": 20, "totalElements": 20}
+GET /api/v1/instructors?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 20}
+GET /api/v1/instructors?size=101 -> 200 {"page": 0, "size": 101, "totalElements": 20}
+GET /api/v1/instructors?size=0 -> 200 {"page": 0, "size": 0, "totalElements": 20}
+GET /api/v1/instructors?page=-1 -> 500 {"type": "about:blank", "detail": "Unexpected error"}

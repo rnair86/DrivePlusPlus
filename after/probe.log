@@ -1,0 +1,23 @@
+GET /api/v1/courses -> 200 {"page": 0, "size": 20, "totalElements": 25}
+GET /api/v1/courses?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 25}
+GET /api/v1/courses?size=101 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=101"}
+GET /api/v1/courses?size=0 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=0"}
+GET /api/v1/courses?page=-1 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=-1 size=20"}
+GET /api/v1/batches -> 200 {"page": 0, "size": 20, "totalElements": 31}
+GET /api/v1/batches?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 31}
+GET /api/v1/batches?size=101 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=101"}
+GET /api/v1/batches?size=0 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=0"}
+GET /api/v1/batches?page=-1 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=-1 size=20"}
+GET /api/v1/students -> 200 {"page": 0, "size": 20, "totalElements": 56}
+GET /api/v1/students?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 56}
+GET /api/v1/students?size=101 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=101"}
+GET /api/v1/students?size=0 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=0"}
+GET /api/v1/students?page=-1 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=-1 size=20"}
+GET /api/v1/instructors -> 200 {"page": 0, "size": 20, "totalElements": 20}
+GET /api/v1/instructors?size=100 -> 200 {"page": 0, "size": 100, "totalElements": 20}
+GET /api/v1/instructors?size=101 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=101"}
+GET /api/v1/instructors?size=0 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=0 size=0"}
+GET /api/v1/instructors?page=-1 -> 422 {"type": "urn:dpp:invalid-page-request", "detail": "page must be 0 or more and size between 1 and 100, got page=-1 size=20"}
+anonymous GET /api/v1/batches?size=101 -> 401
+GET /api/v1/students?page=2147483647&size=100 -> {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]} 500
+GET /api/v1/courses?page=2147483647&size=100 -> {"type":"about:blank","title":"Error","status":500,"detail":"Unexpected error","instance":null,"errors":[]} 500
