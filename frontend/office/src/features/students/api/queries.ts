@@ -15,3 +15,10 @@ export const studentListQuery = (search: StudentListSearch) =>
       ),
     placeholderData: keepPreviousData,
   })
+
+export const studentDetailQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['students', 'detail', id],
+    queryFn: async ({ signal }) =>
+      unwrap(await userApi.GET('/api/v1/students/{id}', { params: { path: { id } }, signal })),
+  })
