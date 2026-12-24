@@ -47,7 +47,10 @@ const page = <T,>(items: T[]) => ({ items, page: 0, size: 50, totalElements: ite
 
 /** The student, two courses and the first course's batches, one of them full. */
 function serveEnrolment({
-  courses = [course(), course({ id: OTHER_COURSE, title: 'Road Theory', courseType: 'THEORY' })],
+  courses = [
+    course(),
+    course({ id: OTHER_COURSE, title: 'Road Theory', courseType: 'THEORY', durationHours: 1 }),
+  ],
   batches = () => [batch(), batch({ id: FULL_BATCH, startDate: '2026-04-01', seatsLeft: 0 })],
 } = {}) {
   serve(`students/${STUDENT}`, () => student)
@@ -161,6 +164,8 @@ describe('enrol student page', () => {
     const group = screen.getByRole('group', { name: 'Choose a course' })
     expect(group.textContent).toContain('Combo')
     expect(group.textContent).toContain('30 hours')
+    expect(group.textContent).toContain('1 hour')
+    expect(group.textContent).not.toContain('1 hours')
     expect(group.textContent).toContain('$1,250.00')
     expect(Object.fromEntries(calls.courses[0]!.searchParams)).toEqual({
       activeOnly: 'true',
@@ -265,6 +270,41 @@ describe('enrol student page', () => {
     expect(bodies).toHaveLength(1)
   })
 
+  it('keeps the chosen batch while the enrolment is saving', async () => {
+    serveEnrolment({ batches: () => [batch(), batch({ id: FULL_BATCH, startDate: '2026-07-01' })] })
+    let answer = () => {}
+    const bodies = serveEnrol(
+      () => new Promise<Response>((resolve) => (answer = () => resolve(created()))),
+    )
+    const { user } = open()
+
+    await choose(user)
+    await user.click(enrolButton())
+    await waitFor(() => expect(enrolButton().disabled).toBe(true))
+    await user.click(await batchRadio('1 Jul 2026'))
+    expect(enrolButton().disabled).toBe(true)
+    answer()
+
+    expect(await screen.findByRole('heading', { name: 'Record' })).toBeTruthy()
+    expect(bodies).toHaveLength(1)
+  })
+
+  it('keeps the list when the refresh after a refusal fails', async () => {
+    serveEnrolment()
+    serveEnrol(refused(409, 'urn:dpp:batch-full'))
+    const { user } = open()
+    await choose(user)
+    const calls = serve('batches', () => 500)
+
+    await user.click(enrolButton())
+
+    await screen.findByRole('alert')
+    await waitFor(() => expect(calls).toHaveLength(1))
+    await waitFor(() => expect(enrolButton().disabled).toBe(false))
+    expect(screen.getByRole('radio', { name: /12 May 2026/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it.each([
     [refused(409, 'urn:dpp:batch-full'), 'This batch is full. Choose another batch.'],
     [refused(409, 'urn:dpp:already-enrolled'), 'This student is already enrolled in this batch.'],
@@ -282,7 +322,7 @@ describe('enrol student page', () => {
   ])('explains a failed enrolment without the server detail', async (respond, message) => {
     serveEnrolment()
     serveEnrol(respond)
-    const { router, user } = open()
+    const { router, invalidate, user } = open()
 
     await choose(user)
     await user.click(enrolButton())
@@ -290,6 +330,8 @@ describe('enrol student page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(message)
     expect(screen.queryByText(/secret/)).toBeNull()
     expect(router.state.location.pathname).toBe(`/students/${STUDENT}/enrol`)
+    // The server may have saved it even though the answer was lost.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['enrolments', 'byStudent', STUDENT] })
   })
 
   it('reloads the batches after a refusal and clears the message on a new choice', async () => {

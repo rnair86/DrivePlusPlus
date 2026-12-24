@@ -40,7 +40,9 @@ export function CourseOptions({
               <span className="text-xs">{course.description}</span>
             </span>
             <span className="flex items-center gap-6 tabular-nums">
-              <span className="text-xs">{course.durationHours} hours</span>
+              <span className="text-xs">
+                {course.durationHours} {course.durationHours === 1 ? 'hour' : 'hours'}
+              </span>
               <span className="min-w-20 text-right font-semibold">{formatMoney(course.price)}</span>
             </span>
           </span>

@@ -45,7 +45,7 @@ function Row({
           checked={selected && !full}
           disabled={full}
           onChange={() => onSelect(batch.id)}
-          aria-labelledby={`${id}-start ${id}-instructor`}
+          aria-labelledby={`${id}-start ${id}-end ${id}-instructor`}
           className="block size-4 accent-primary"
         />
       </td>
@@ -53,7 +53,7 @@ function Row({
         <span id={`${id}-start`}>{formatDate(batch.startDate)}</span>
       </td>
       <td role="cell" data-label="End date" className={`${cell} tabular-nums`}>
-        {formatDate(batch.endDate)}
+        <span id={`${id}-end`}>{formatDate(batch.endDate)}</span>
       </td>
       <td role="cell" data-label="Instructor" className={cell}>
         <span id={`${id}-instructor`} className="wrap-anywhere">

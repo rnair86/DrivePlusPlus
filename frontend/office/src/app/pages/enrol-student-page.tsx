@@ -124,7 +124,7 @@ function Enrol({ student }: { student: Student }) {
         />
       )}
       <form
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-8"
         onSubmit={(event) => {
           event.preventDefault()
           submit()
