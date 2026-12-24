@@ -1,0 +1,5 @@
+             email              | first_name | last_name | phone_null | dob_null | guardian_null 
+--------------------------------+------------+-----------+------------+----------+---------------
+ proof.dpp76.adult@example.test | Proof      | Adult     | t          | t        | t
+(1 row)
+

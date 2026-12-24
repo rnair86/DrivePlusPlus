@@ -1,0 +1,5 @@
+Playwright run against http://localhost:5176
+axe WCAG 2.2 AA violations, light: none
+axe WCAG 2.2 AA violations, dark with field errors shown: none
+POST /api/v1/students sent during minor blur and Enter submit: 0
+focus after Enter submit: firstName

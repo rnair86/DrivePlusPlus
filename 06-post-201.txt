@@ -1,0 +1,5 @@
+POST /api/v1/students -> 201
+request  {"email":"proof.dpp76.adult@example.test","password":"<redacted>","firstName":"Proof","lastName":"Adult","phone":null,"dateOfBirth":null,"guardianContact":null}
+response {"userId":"21d62f2c-8db9-4cc1-8494-9b9c569ebb81","email":"proof.dpp76.adult@example.test","status":"ACTIVE","firstName":"Proof","lastName":"Adult","phone":null,"dateOfBirth":null,"guardianContact":null,"licenseStage":"LEARNER"}
+
+POST /api/v1/students requests after a double click: 1

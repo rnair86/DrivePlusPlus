@@ -1,0 +1,5 @@
+After a successful registration (DevTools MCP):
+location.pathname  /students/3a97b2db-14ce-4153-a17e-26c4e7ef91a0/enrol
+history.state.usr  {"fromRegister":true,"studentName":"Proof Retry"}
+
+Offline: error shown at once; 4 s after reconnecting, still on /students/new with 1 (failed) request.
