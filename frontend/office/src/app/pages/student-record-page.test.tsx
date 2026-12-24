@@ -206,6 +206,34 @@ describe('student record page', () => {
     ).toEqual(['Record payment for the invoice due 1 Aug 2026'])
   })
 
+  it('records a payment from a row and reads the invoice again', async () => {
+    let paid = false
+    serveRecord({
+      invoices: () => [invoice(paid ? { amountPaid: 1250, balance: 0, status: 'PAID' } : {})],
+    })
+    server.use(
+      http.post('*/api/v1/invoices/:id/payments', () => {
+        paid = true
+        return HttpResponse.json({ id: 'payment' }, { status: 201 })
+      }),
+    )
+    open()
+    const user = userEvent.setup()
+    const row = await screen.findByRole('button', { name: /^Record payment for/ })
+
+    await user.click(row)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(document.activeElement).toBe(row))
+
+    await user.click(row)
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Record payment' }))
+
+    await screen.findByText('Paid', { selector: 'span' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Record payment/ })).toBeNull()
+  })
+
   it('lists appointments and tests in school time, with names and outcomes', async () => {
     serveRecord({
       tests: [
