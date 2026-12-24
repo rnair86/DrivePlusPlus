@@ -1,0 +1,90 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { expect, test } from '@playwright/test'
+import { expectAccessibleInBothModes } from './accessibility'
+
+const email = process.env.E2E_ADMIN_EMAIL
+const password = process.env.E2E_ADMIN_PASSWORD
+
+let seeded: { courseTitle: string; instructorName: string }
+
+test.beforeAll(() => {
+  if (!email || !password) throw new Error('Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.')
+  const script = fileURLToPath(new URL('../scripts/seed.mjs', import.meta.url))
+  // Bun, as `pnpm seed` uses: Node's fetch on Windows does not resolve *.localhost names.
+  const output = execFileSync('bun', [script], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BASE_URL: test.info().project.use.baseURL,
+      DPP_BOOTSTRAP_ADMIN_EMAIL: email,
+      DPP_BOOTSTRAP_ADMIN_PASSWORD: password,
+    },
+  })
+  seeded = JSON.parse(output)
+})
+
+test('registers a student, enrols them and records their payment', async ({ page }) => {
+  // The invoice is made from a message, so it can take a while.
+  test.setTimeout(90_000)
+  const run = Date.now()
+  const student = { name: `Phase One${run}`, email: `phase1.student.${run}@example.test` }
+
+  await page.goto('/sign-in')
+  await page.getByLabel('Email').fill(email!)
+  await page.getByLabel('Password').fill(password!)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Students' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Loading students…' })).toBeHidden()
+  await expectAccessibleInBothModes(page)
+  await page.getByRole('link', { name: 'Register student' }).first().click()
+
+  await expect(page.getByRole('heading', { name: 'Register student' })).toBeVisible()
+  await expectAccessibleInBothModes(page)
+  await page.getByLabel('First name').fill('Phase')
+  await page.getByLabel('Last name').fill(`One${run}`)
+  await page.getByLabel('Email').fill(student.email)
+  await page.getByLabel('Temporary password').fill(`Temporary-${run}`)
+  await page.getByRole('button', { name: 'Register student' }).click()
+
+  await expect(page).toHaveURL(/\/students\/[0-9a-f-]+\/enrol$/)
+  await page.getByRole('radio', { name: new RegExp(seeded.courseTitle) }).check()
+  const batch = page
+    .getByRole('radio', { name: new RegExp(seeded.instructorName), disabled: false })
+    .first()
+  const batchRow = page.getByRole('row').filter({ has: batch })
+  await expect(batchRow).toContainText(seeded.instructorName)
+  // Seats left is the only cell that holds a bare number.
+  await expect(batchRow.getByRole('cell', { name: /^[1-9]\d*$/ })).toBeVisible()
+  await batch.check()
+  await expectAccessibleInBothModes(page)
+  await page.getByRole('button', { name: 'Enrol student' }).click()
+
+  await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/)
+  const invoice = page
+    .getByRole('region', { name: 'Invoice table' })
+    .getByRole('row')
+    .filter({ hasText: '$450.00' })
+  await expect(invoice).toContainText('Pending', { timeout: 30_000 })
+  await expect(page.getByText('Invoice is being created')).toBeHidden()
+  await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+  await expectAccessibleInBothModes(page)
+
+  await invoice.getByRole('button', { name: /^Record payment/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Record payment' })
+  await dialog.getByLabel('Amount').fill('450.00')
+  await dialog.getByLabel('Method').selectOption({ label: 'Cash' })
+  await expectAccessibleInBothModes(page)
+  await dialog.getByRole('button', { name: 'Record payment' }).click()
+
+  await expect(dialog).toBeHidden()
+  // Amount, paid, balance, due date, status.
+  await expect(invoice.getByRole('cell').nth(2)).toHaveText('$0.00')
+  await expect(invoice.getByRole('cell').nth(4)).toHaveText('Paid')
+
+  await page.getByRole('link', { name: 'Students' }).click()
+  await page.getByRole('searchbox', { name: 'Search by name or email' }).fill(student.email)
+  const found = page.getByRole('row').filter({ hasText: student.email })
+  await expect(found.getByRole('link', { name: student.name })).toBeVisible()
+})
