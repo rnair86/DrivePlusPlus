@@ -1,0 +1,9 @@
+axe-core 4.14.1, tags wcag2a wcag2aa wcag21a wcag21aa wcag22aa, violations per state
+empty light: 0
+empty dark: 0
+error dark: 0
+list light: 0
+list dark: 0
+list phone dark: 0
+list phone light: 0
+Lighthouse snapshot (Chrome DevTools MCP, run1 code): accessibility 100, best practices 100

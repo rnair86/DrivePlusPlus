@@ -1,0 +1,6 @@
+Retry (mocked API, browser route handler):
+500 ?page=0&size=20
+500 ?page=0&size=20
+500 ?page=0&size=20
+click Try again
+200 ?page=0&size=20
