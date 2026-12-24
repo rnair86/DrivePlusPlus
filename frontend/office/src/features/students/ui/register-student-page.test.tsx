@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
@@ -125,12 +125,24 @@ describe('register student page', () => {
     expect(screen.queryByText(guardianMessage)).toBeNull()
   })
 
-  it('refuses a date of birth after today', async () => {
+  it('drops a guardian error that submit raised once the date is an adult one', async () => {
+    const { user } = open()
+
+    await user.type(field('Date of birth'), '2020-01-01')
+    await user.click(submitButton())
+    expect(await screen.findByText(guardianMessage)).toBeTruthy()
+    await user.clear(field('Date of birth'))
+    await user.type(field('Date of birth'), '1990-01-01')
+
+    expect(screen.queryByText(guardianMessage)).toBeNull()
+  })
+
+  it.each(['2999-01-01', '0012-03-04'])('refuses %s as a date of birth', async (dateOfBirth) => {
     const bodies = serveRegistration()
     const { user } = open()
 
     await fillRequired(user)
-    await user.type(field('Date of birth'), '2999-01-01')
+    await user.type(field('Date of birth'), dateOfBirth)
     await user.type(field('Guardian contact'), 'Mum')
     await user.click(submitButton())
 
@@ -168,6 +180,23 @@ describe('register student page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The student was not saved. Check your connection and try again.',
     )
+  })
+
+  it('reports the failure at once when the browser is offline', async () => {
+    serveRegistration(() => HttpResponse.error())
+    const { user } = open()
+    await fillRequired(user)
+    onlineManager.setOnline(false)
+
+    try {
+      await user.click(submitButton())
+
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The student was not saved. Check your connection and try again.',
+      )
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('ignores repeat clicks while saving', async () => {

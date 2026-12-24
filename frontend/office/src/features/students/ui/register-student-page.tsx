@@ -117,7 +117,8 @@ export function Component() {
   const registerDate = () => {
     const { ref, ...dateField } = register('dateOfBirth', {
       onChange: () => {
-        if (getFieldState('guardianContact').isTouched) void trigger('guardianContact')
+        const { isTouched, error } = getFieldState('guardianContact')
+        if (isTouched || error) void trigger('guardianContact')
       },
     })
     return {
@@ -191,6 +192,8 @@ export function Component() {
               label="Date of birth"
               optional
               type="date"
+              // A two-digit year arrives as 0012, which would pass as an adult.
+              min="1900-01-01"
               max={date}
               error={errors.dateOfBirth}
               {...registerDate()}
