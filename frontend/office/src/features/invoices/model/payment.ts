@@ -32,13 +32,13 @@ export const recordPaymentSchema = (balance: number) =>
 export type RecordPaymentValues = z.input<ReturnType<typeof recordPaymentSchema>>
 export type Payment = z.output<ReturnType<typeof recordPaymentSchema>>
 
+export type Attempt = { details: string; key: string }
+
 /**
- * The Idempotency-Key for a payment: the same amount and method always get the same key, so a
- * resend after a lost answer cannot charge twice, even if the fields were edited and put back.
+ * The payment to send and its Idempotency-Key. Sending the same amount and method again keeps the
+ * key, so a resend after a lost answer cannot charge twice; changed details are a new payment.
  */
-export function idempotencyKey(keys: Map<string, string>, { amount, method }: Payment): string {
+export function attemptFor(last: Attempt | undefined, { amount, method }: Payment): Attempt {
   const details = `${amount} ${method}`
-  const key = keys.get(details) ?? crypto.randomUUID()
-  keys.set(details, key)
-  return key
+  return last?.details === details ? last : { details, key: crypto.randomUUID() }
 }

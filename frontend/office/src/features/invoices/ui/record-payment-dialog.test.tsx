@@ -118,29 +118,53 @@ describe('RecordPaymentDialog', () => {
     expect(sent[1]?.body).toEqual(sent[0]?.body)
   })
 
-  it('takes a new key for a new amount or method, and the old one for the old details', async () => {
+  it('locks the fields until the outcome is known, also while retrying', async () => {
     const sent = servePayments('lost')
     const { user } = open()
-    const send = async (count: number) => {
-      await user.click(button(count === 1 ? 'Record payment' : 'Retry'))
+    const locked = () =>
+      (amount() as HTMLInputElement).readOnly && (method() as HTMLSelectElement).disabled
+
+    await user.click(button('Record payment'))
+    await screen.findByRole('alert')
+    expect(locked()).toBe(true)
+    await user.type(amount(), '9')
+    await user.click(button('Retry'))
+    await waitFor(() => expect(sent).toHaveLength(2))
+    await screen.findByRole('alert')
+
+    expect(locked()).toBe(true)
+    expect(sent[1]?.key).toBe(sent[0]?.key)
+    expect(sent[1]?.body).toEqual({ amount: 350, method: 'CASH' })
+  })
+
+  it('unlocks after a refusal and takes a new key only for changed details', async () => {
+    const refusal = { status: 422, type: 'urn:dpp:overpayment' }
+    const sent = servePayments('lost', refusal)
+    const { user } = open()
+    const send = async (name: string, count: number) => {
+      await user.click(button(name))
       await waitFor(() => expect(sent).toHaveLength(count))
-      await screen.findByRole('button', { name: 'Retry' })
-      await waitFor(() => expect((button('Retry') as HTMLButtonElement).disabled).toBe(false))
+      await waitFor(() => expect(screen.getByRole('alert').textContent).not.toBe(''))
     }
 
-    await send(1)
-    await enter(user, '200')
-    await send(2)
-    await user.selectOptions(method(), 'Bank transfer')
-    await send(3)
-    await enter(user, '350')
-    await user.selectOptions(method(), 'Cash')
-    await send(4)
+    await send('Record payment', 1)
+    await screen.findByRole('button', { name: 'Retry' })
+    await send('Retry', 2)
+    await screen.findByRole('button', { name: 'Record payment' })
+    expect((amount() as HTMLInputElement).readOnly).toBe(false)
 
-    const [first, newAmount, newMethod, again] = sent.map((request) => request.key)
+    await send('Record payment', 3)
+    await screen.findByRole('alert')
+    await enter(user, '200')
+    await send('Record payment', 4)
+    await screen.findByRole('alert')
+    await user.selectOptions(method(), 'Bank transfer')
+    await send('Record payment', 5)
+
+    const [first, retried, unchanged, newAmount, newMethod] = sent.map((request) => request.key)
+    expect([retried, unchanged]).toEqual([first, first])
     expect(new Set([first, newAmount, newMethod]).size).toBe(3)
-    expect(sent[2]?.body).toEqual({ amount: 200, method: 'BANK_TRANSFER' })
-    expect(again).toBe(first)
+    expect(sent[4]?.body).toEqual({ amount: 200, method: 'BANK_TRANSFER' })
   })
 
   it('refreshes invoices when closed after a failure', async () => {

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useForm, type FieldError } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ApiError } from '@/shared/api/errors'
@@ -15,9 +15,10 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { useRecordPayment } from '../api/mutations'
 import {
-  idempotencyKey,
+  attemptFor,
   PAYMENT_METHODS,
   recordPaymentSchema,
+  type Attempt,
   type Payment,
   type RecordPaymentValues,
 } from '../model/payment'
@@ -96,7 +97,9 @@ export function RecordPaymentDialog({
 }) {
   const client = useQueryClient()
   const payment = useRecordPayment()
-  const [keys] = useState(() => new Map<string, string>())
+  const last = useRef<Attempt>(undefined)
+  // Outlives the mutation's error, which a retry clears before the answer is in.
+  const [unconfirmed, setUnconfirmed] = useState(false)
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
   const {
     register,
@@ -108,7 +111,8 @@ export function RecordPaymentDialog({
     defaultValues: { amount: invoice.balance.toFixed(2), method: 'CASH' },
   })
   const busy = isSubmitting || payment.isPending
-  const uncertain = payment.error !== null && isUncertain(payment.error)
+  // Until the outcome is known, the only choices are the same payment again or leaving.
+  const locked = payment.isPending || unconfirmed
 
   function close() {
     // Leaving now would lose the key of a payment whose outcome is not known yet.
@@ -119,9 +123,11 @@ export function RecordPaymentDialog({
   }
 
   const submit = handleSubmit((values) => {
+    last.current = attemptFor(last.current, values)
     payment.mutate(
-      { ...values, invoiceId: invoice.id, key: idempotencyKey(keys, values) },
+      { ...values, invoiceId: invoice.id, key: last.current.key },
       {
+        onError: (error) => setUnconfirmed(isUncertain(error)),
         onSuccess: () => {
           toast.success(`Payment of ${formatMoney(values.amount)} recorded.`)
           onClose()
@@ -157,15 +163,17 @@ export function RecordPaymentDialog({
                 {...describedBy('amount', errors.amount)}
                 inputMode="decimal"
                 autoComplete="off"
-                className="tabular-nums"
+                className="tabular-nums read-only:bg-surface-muted"
+                readOnly={locked}
                 {...register('amount')}
               />
             </Field>
             <Field id="method" label="Method" error={errors.method}>
               <select
                 {...describedBy('method', errors.method)}
-                className="h-(--control-height) w-full rounded-md border border-input bg-surface px-2 text-base text-foreground aria-invalid:border-error-text md:text-sm"
+                className="h-(--control-height) w-full rounded-md border border-input bg-surface px-2 text-base text-foreground aria-invalid:border-error-text disabled:bg-surface-muted disabled:opacity-50 md:text-sm"
                 {...register('method')}
+                disabled={locked}
               >
                 {PAYMENT_METHODS.map(({ value, label }) => (
                   <option key={value} value={value}>
@@ -194,12 +202,12 @@ export function RecordPaymentDialog({
                 onClick={close}
                 disabled={payment.isPending}
               >
-                {uncertain ? 'Close' : 'Cancel'}
+                {unconfirmed ? 'Close' : 'Cancel'}
               </Button>
               <Button type="submit" disabled={busy} className="relative">
                 {/* The label stays in place, unseen, so the button keeps its width. */}
                 <span className={cn(busy && 'opacity-0')}>
-                  {uncertain ? 'Retry' : 'Record payment'}
+                  {unconfirmed ? 'Retry' : 'Record payment'}
                 </span>
                 {busy && <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />}
               </Button>

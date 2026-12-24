@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { idempotencyKey, recordPaymentSchema } from './payment'
+import { attemptFor, recordPaymentSchema } from './payment'
 
 const schema = recordPaymentSchema(350)
 
@@ -37,16 +37,18 @@ describe('recordPaymentSchema', () => {
   })
 })
 
-describe('idempotencyKey', () => {
-  it('keeps one key per amount and method', () => {
-    const keys = new Map<string, string>()
-    const first = idempotencyKey(keys, { amount: 100, method: 'CASH' })
+describe('attemptFor', () => {
+  const first = attemptFor(undefined, { amount: 100, method: 'CASH' })
 
-    expect(first).toMatch(/^[0-9a-f-]{36}$/)
-    expect(idempotencyKey(keys, { amount: 100, method: 'CASH' })).toBe(first)
-    expect(idempotencyKey(keys, { amount: 101, method: 'CASH' })).not.toBe(first)
-    expect(idempotencyKey(keys, { amount: 100, method: 'CARD' })).not.toBe(first)
-    // Back to the first details: the service must see it as the same payment.
-    expect(idempotencyKey(keys, { amount: 100, method: 'CASH' })).toBe(first)
+  it('keeps the key while the amount and method stay the same', () => {
+    expect(first.key).toMatch(/^[0-9a-f-]{36}$/)
+    expect(attemptFor(first, { amount: 100, method: 'CASH' })).toBe(first)
+  })
+
+  it.each([
+    { amount: 101, method: 'CASH' },
+    { amount: 100, method: 'CARD' },
+  ] as const)('takes a new key for $amount by $method', (changed) => {
+    expect(attemptFor(first, changed).key).not.toBe(first.key)
   })
 })
