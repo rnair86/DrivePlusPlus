@@ -1,0 +1,11 @@
+$ playwright test register-and-bill --repeat-each 5 --workers 1
+
+Running 5 tests using 1 worker
+
+  ok 1 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (13.1s)
+  ok 2 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (12.8s)
+  ok 3 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (12.1s)
+  ok 4 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (12.4s)
+  ok 5 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (12.3s)
+
+  5 passed (1.2m)

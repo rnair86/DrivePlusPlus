@@ -1,0 +1,100 @@
+$ playwright test register-and-bill
+
+Running 1 test using 1 worker
+
+  x  1 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (3.8s)
+
+
+  1) [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 58
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+    +     "help": "Elements must meet minimum color contrast ratio thresholds",
+    +     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+    +     "id": "color-contrast",
+    +     "impact": "serious",
+    +     "nodes": Array [
+    +       Object {
+    +         "all": Array [],
+    +         "any": Array [
+    +           Object {
+    +             "data": Object {
+    +               "bgColor": "#111417",
+    +               "contrastRatio": 1.16,
+    +               "expectedContrastRatio": "3:1",
+    +               "fgColor": "#222222",
+    +               "fontSize": "18.0pt (24px)",
+    +               "fontWeight": "normal",
+    +               "messageKey": null,
+    +             },
+    +             "id": "color-contrast",
+    +             "impact": "serious",
+    +             "message": "Element has insufficient color contrast of 1.16 (foreground color: #222222, background color: #111417, font size: 18.0pt (24px), font weight: normal). Expected contrast ratio of 3:1",
+    +             "relatedNodes": Array [
+    +               Object {
+    +                 "html": "<body>",
+    +                 "target": Array [
+    +                   "body",
+    +                 ],
+    +               },
+    +             ],
+    +           },
+    +         ],
+    +         "failureSummary": "Fix any of the following:
+    +   Element has insufficient color contrast of 1.16 (foreground color: #222222, background color: #111417, font size: 18.0pt (24px), font weight: normal). Expected contrast ratio of 3:1",
+    +         "html": "<h1 class=\"text-2xl font-semibold\">Students</h1>",
+    +         "impact": "serious",
+    +         "none": Array [],
+    +         "target": Array [
+    +           "h1",
+    +         ],
+    +       },
+    +     ],
+    +     "tags": Array [
+    +       "cat.color",
+    +       "wcag2aa",
+    +       "wcag143",
+    +       "TTv5",
+    +       "TT13.c",
+    +       "EN-301-549",
+    +       "EN-9.1.4.3",
+    +       "ACT",
+    +       "RGAAv4",
+    +       "RGAA-3.2.1",
+    +     ],
+    +   },
+    + ]
+
+       at accessibility.ts:18
+
+      16 |     .analyze()
+      17 |   const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')
+    > 18 |   expect(serious).toEqual([])
+         |                   ^
+      19 | }
+      20 |
+      21 | /** Only for a page that follows the system colour scheme, which is the default. */
+        at expectAccessible (D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\e2e\accessibility.ts:18:19)
+        at expectAccessibleInBothModes (D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\e2e\accessibility.ts:26:5)
+        at D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\e2e\register-and-bill.spec.ts:41:3
+
+    Error Context: test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment 
+[ELIFECYCLE] Command failed with exit code 1.

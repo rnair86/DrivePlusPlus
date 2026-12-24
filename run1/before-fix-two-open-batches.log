@@ -1,0 +1,44 @@
+$ playwright test register-and-bill
+
+Running 1 test using 1 worker
+
+  x  1 [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment (6.4s)
+
+
+  1) [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('row').filter({ has: getByRole('radio', { name: /Sample Instructor/, disabled: false }).first() })
+    Expected substring: "Sample Instructor"
+    Error: strict mode violation: getByRole('row').filter({ has: getByRole('radio', { name: /Sample Instructor/, disabled: false }).first() }) resolved to 2 elements:
+        1) <tr role="row" class="h-(--row-height) border-b last:border-b-0 max-md:block max-md:h-auto max-md:py-2 cursor-pointer hover:bg-surface-muted">…</tr> aka getByRole('row', { name: 'Jan 2027 6 Feb 2027 Sample Instructor 8 Scheduled' })
+        2) <tr role="row" class="h-(--row-height) border-b last:border-b-0 max-md:block max-md:h-auto max-md:py-2 cursor-pointer hover:bg-surface-muted">…</tr> aka getByRole('row', { name: '3 Jan 2027 2 Feb 2027 Sample' })
+
+    Call log:
+      - Expect "toContainText" getByRole('row').filter({ has: getByRole('radio', { name: /Sample Instructor/, disabled: false }).first() }) with timeout 5000ms
+      - waiting for getByRole('row').filter({ has: getByRole('radio', { name: /Sample Instructor/, disabled: false }).first() })
+
+
+      55 |     .first()
+      56 |   const batchRow = page.getByRole('row').filter({ has: batch })
+    > 57 |   await expect(batchRow).toContainText(seeded.instructorName)
+         |                          ^
+      58 |   // Seats left is the only cell that holds a bare number.
+      59 |   await expect(batchRow.getByRole('cell', { name: /^[1-9]\d*$/ })).toBeVisible()
+      60 |   await batch.check()
+        at D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\e2e\register-and-bill.spec.ts:57:26
+
+    Error Context: test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results\register-and-bill-register-788d5-m-and-records-their-payment-chrome\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chrome] › e2e\register-and-bill.spec.ts:27:1 › registers a student, enrols them and records their payment 
+[ELIFECYCLE] Command failed with exit code 1.

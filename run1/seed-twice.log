@@ -1,0 +1,4 @@
+$ bun scripts/seed.mjs
+{"courseId":"0839d1f3-8200-45c6-8fc5-799e971d0d77","courseTitle":"Phase 1 sample course","instructorId":"89bfd6c8-0d6b-49ec-a57a-5234d35656bd","instructorName":"Sample Instructor","batchId":"bdacc7b1-ed67-4d6f-9e0b-29df61fe9ce7","batchStartDate":"2027-01-07"}
+$ bun scripts/seed.mjs
+{"courseId":"0839d1f3-8200-45c6-8fc5-799e971d0d77","courseTitle":"Phase 1 sample course","instructorId":"89bfd6c8-0d6b-49ec-a57a-5234d35656bd","instructorName":"Sample Instructor","batchId":"bdacc7b1-ed67-4d6f-9e0b-29df61fe9ce7","batchStartDate":"2027-01-07"}

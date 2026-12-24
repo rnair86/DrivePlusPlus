@@ -1,0 +1,8 @@
+$ playwright test
+
+Running 2 tests using 2 workers
+
+  ok 1 [chrome] › e2e\auth.spec.ts:17:1 › signs in, stays signed in across a reload, and signs out (8.8s)
+  ok 2 [chrome] › e2e\register-and-bill.spec.ts:28:1 › registers a student, enrols them and records their payment (13.8s)
+
+  2 passed (20.2s)

@@ -1,0 +1,24 @@
+ 8 |   DPP_BOOTSTRAP_ADMIN_EMAIL: email,
+ 9 |   DPP_BOOTSTRAP_ADMIN_PASSWORD: password,
+10 | } = process.env
+11 | 
+12 | if (!email || !password) {
+13 |   throw new Error('Set DPP_BOOTSTRAP_ADMIN_EMAIL and DPP_BOOTSTRAP_ADMIN_PASSWORD.')
+                 ^
+error: Set DPP_BOOTSTRAP_ADMIN_EMAIL and DPP_BOOTSTRAP_ADMIN_PASSWORD.
+      at D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\scripts\seed.mjs:13:13
+
+Bun v1.4.5 (Windows x64)
+exit 1
+30 |       ...(token && { Authorization: `Bearer ${token}` }),
+31 |     },
+32 |     body: body && JSON.stringify(body),
+33 |   })
+34 |   if (!response.ok) {
+35 |     throw new Error(`${path} answered ${response.status}: ${await response.text()}`)
+                   ^
+error: /auth/login answered 422: {"type":"urn:dpp:invalid-credentials","title":"Error","status":422,"detail":"Invalid email or password","instance":null,"errors":[]}
+      at call (D:\Projects\DrivePlusPlus\.worktrees\DPP-80-seed-register-to-payment\frontend\office\scripts\seed.mjs:35:15)
+
+Bun v1.4.5 (Windows x64)
+exit 1
