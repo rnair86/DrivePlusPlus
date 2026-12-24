@@ -29,7 +29,7 @@ function Row({
       role="row"
       // The whole row picks the batch; the radio is what the keyboard and screen readers use.
       onClick={() => !full && onSelect(batch.id)}
-      className={`border-b last:border-b-0 max-md:block max-md:py-2 ${
+      className={`h-(--row-height) border-b last:border-b-0 max-md:block max-md:h-auto max-md:py-2 ${
         full
           ? 'text-text-muted'
           : selected

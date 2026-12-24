@@ -311,6 +311,7 @@ describe('enrol student page', () => {
     [refused(409, 'urn:dpp:batch-not-scheduled'), 'This batch is no longer open for enrolment.'],
     [refused(409, 'urn:dpp:inactive-course'), 'This course is no longer active.'],
     [refused(409), 'This batch is full or the student is already in it.'],
+    [refused(409, 'toString'), 'This batch is full or the student is already in it.'],
     [refused(404, 'urn:dpp:batch-not-found'), 'This batch is no longer open for enrolment.'],
     [refused(400), 'Something went wrong. Try again.'],
     [refused(403), 'You do not have access to this.'],

@@ -20,16 +20,17 @@ type Student = components['schemas']['StudentResponse']
 
 const closed = 'This batch is no longer open for enrolment.'
 
-const refusals: Record<string, string> = {
-  'urn:dpp:batch-full': 'This batch is full. Choose another batch.',
-  'urn:dpp:already-enrolled': 'This student is already enrolled in this batch.',
-  'urn:dpp:batch-not-scheduled': closed,
-  'urn:dpp:inactive-course': 'This course is no longer active.',
-}
+// A Map, so a type such as "toString" finds nothing.
+const refusals = new Map([
+  ['urn:dpp:batch-full', 'This batch is full. Choose another batch.'],
+  ['urn:dpp:already-enrolled', 'This student is already enrolled in this batch.'],
+  ['urn:dpp:batch-not-scheduled', closed],
+  ['urn:dpp:inactive-course', 'This course is no longer active.'],
+])
 
 function failureMessage(error: Error) {
   const { status, problem } = error instanceof ApiError ? error : {}
-  const refusal = refusals[problem?.type ?? '']
+  const refusal = refusals.get(problem?.type ?? '')
   if (refusal) return refusal
   if (status === 409) return 'This batch is full or the student is already in it.'
   if (status === 404) return closed
