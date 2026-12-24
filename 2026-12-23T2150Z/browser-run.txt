@@ -1,0 +1,22 @@
+axe violations: none at 390px, 768px, 1280px light and 1280px dark
+document width vs viewport: 390 -> 375/390, 768 -> 753/768, 1280 -> 1280/1280
+raw ID matches in page text: 0
+console errors before the forced failure: two 404s, from the unknown and malformed ID pages
+banner hidden 1.9s after the invoice was created; 0 invoice requests in the following 6s
+0 invoice requests in the 6s after giving up; 1 after Refresh
+
+invoice request log (paired lines are the page load followed by the reload that sets route state)
++0.0s open record awaiting the enrolment
++0.4s GET invoices (x2)
++1.0s GET invoices (x2)
++3.0s 5.1 7.1 GET invoices
++7.7s invoice created through the API
++9.2s GET invoices
++9.6s banner hidden
++15.7s open record awaiting an invoice that never comes
++16.0s GET invoices (x2)
++16.6s GET invoices (x2)
++18.7s then every 2.0 to 2.1s: 20.7 22.8 24.8 26.8 28.9 30.9 33.0 35.0 37.0 39.1 41.1 43.1 45.2
++46.7s banner gave up
++52.8s Refresh clicked
++52.8s GET invoices
