@@ -1,0 +1,46 @@
+revision ed488eda9e90879c5de5362a3bceb9579036675a
+
+$ gradlew :course-service:test --rerun :course-service:spotlessCheck
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+Failed to export . The request could not be executed. Full error message: Connection refused: getsockopt: localhost/127.0.0.1:4317
+BUILD SUCCESSFUL in 1m 16s
+29 actionable tasks: 1 executed, 28 up-to-date
+
+$ pnpm lint
+$ pnpm --filter office lint
+$ bun --bun eslint . && bun --bun prettier --check .
+All matched files use Prettier code style!
+exit 0
+
+$ pnpm typecheck
+$ pnpm --filter office typecheck
+$ bun --bun tsc -b
+exit 0
+
+$ pnpm test
+$ pnpm --filter office test
+$ vitest run
+ Test Files  23 passed (23)
+      Tests  325 passed (325)
+   Duration  19.34s (environment 39%, tests 30%, import 17%, setup 12%)
+exit 0
+
+$ pnpm build
+$ pnpm --filter office build
+$ bun --bun tsc -b && bun --bun vite build
+✓ built in 1.63s
+exit 0

@@ -1,0 +1,10 @@
+50 courses: 50 listed, no "Show more courses" button
+51 courses: 50 then 51 in title order, button removed, first course still selected
+1 batch: no "Show more batches" button
+second page failed: 50 kept with retry; retry asked only /api/v1/batches?courseId=596cfd06-6a30-4d37-bc72-940174d65ab5&status=SCHEDULED&page=1&size=50; first batch still selected
+course 02 deactivated before "Show more": pages asked 1,0, 51st listed
+reload after a removal answered 500: retry shown, then 51st listed
+enrolled: POST 201, batch starts 2027-03-23 (the 51st), seatsLeft 9
+courses: 2 pages, 52 items, no repeats, sorted by title: Proof course 00 theory .. Proof course 49 | Proof course 50, Proof course 51
+courses by type: 2 pages, 51 items, no repeats, sorted by title: Proof course 01 .. Proof course 50 | Proof course 51
+batches: 2 pages, 51 items, no repeats, sorted by startDate: 2027-02-01 .. 2027-03-22 | 2027-03-23
