@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
+import { RecordPaymentDialog } from '@/features/invoices/ui/record-payment-dialog'
 import { studentDetailQuery } from '@/features/students/api/queries'
 import { ApiError } from '@/shared/api/errors'
+import type { components as payments } from '@/shared/api/generated/payment'
 import type { components } from '@/shared/api/generated/user'
 import { formatDate } from '@/shared/lib/dates'
 import { buttonClass } from '@/shared/ui/button'
@@ -15,6 +18,7 @@ import { Field, loadError, Section } from './student-record/section'
 import { TestsCard } from './student-record/tests-card'
 
 type Student = components['schemas']['StudentResponse']
+type Invoice = payments['schemas']['InvoiceResponse']
 
 function Profile({ student }: { student: Student }) {
   return (
@@ -35,6 +39,8 @@ function Record({ student }: { student: Student }) {
   // Set by the page that enrols the student, so it is history state and not ours to trust.
   const state = useLocation().state as { awaitingInvoiceForEnrollmentId?: unknown } | null
   const awaited = state?.awaitingInvoiceForEnrollmentId
+  // The invoice as it was when the dialog opened: a refetch must not change what a retry sends.
+  const [paying, setPaying] = useState<Invoice>()
 
   return (
     <>
@@ -58,11 +64,12 @@ function Record({ student }: { student: Student }) {
         <Profile student={student} />
         <EnrolmentsCard studentId={student.userId} />
         <div className="min-w-0 lg:col-span-2">
-          <InvoicesCard studentId={student.userId} />
+          <InvoicesCard studentId={student.userId} onRecordPayment={setPaying} />
         </div>
         <AppointmentsCard studentId={student.userId} />
         <TestsCard studentId={student.userId} />
       </div>
+      {paying && <RecordPaymentDialog invoice={paying} onClose={() => setPaying(undefined)} />}
     </>
   )
 }

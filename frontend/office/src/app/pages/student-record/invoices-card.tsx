@@ -28,7 +28,7 @@ export function InvoicesCard({
   onRecordPayment,
 }: {
   studentId: string
-  onRecordPayment?: (invoice: Invoice) => void
+  onRecordPayment: (invoice: Invoice) => void
 }) {
   const query = useQuery(studentInvoicesQuery(studentId))
 
@@ -86,7 +86,7 @@ export function InvoicesCard({
                           <Button
                             variant="ghost"
                             aria-label={`Record payment for the invoice due ${formatDate(invoice.dueDate)}`}
-                            onClick={() => onRecordPayment?.(invoice)}
+                            onClick={() => onRecordPayment(invoice)}
                           >
                             Record payment
                           </Button>
