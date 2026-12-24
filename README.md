@@ -113,11 +113,13 @@ COURSE_OUTBOX_RELAY_ENABLED=true docker compose -f local/docker-compose.services
 
 `:e2e-tests:build` does not run these tests.
 
-The office app has its own browser test. It needs the gateway below, the `office` and `user-service` containers, an installed Chrome and an admin account:
+The office app has its own browser tests. They need the gateway below, the `office` container, the services above with the course relay on, Bun, an installed Chrome and an admin account:
 
 ```shell
 E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... pnpm --dir frontend --filter office e2e
 ```
+
+`DPP_BOOTSTRAP_ADMIN_EMAIL=... DPP_BOOTSTRAP_ADMIN_PASSWORD=... pnpm --dir frontend --filter office seed` creates a sample course, instructor and batch. The enrol page lists only the first 50 active courses, so the tests need the sample course among them.
 
 Put Traefik in front of those containers:
 
