@@ -242,14 +242,51 @@ describe('student record page', () => {
     expect(await (await section('Tests')).findByText('No tests scheduled yet.')).toBeDefined()
   })
 
+  it('orders enrolments newest first, and invoices and appointments by date', async () => {
+    serveRecord({
+      enrolments: [
+        { ...enrolment, id: 'old', status: 'COMPLETED', enrolledAt: '2025-01-01T12:00:00Z' },
+        { ...enrolment, id: 'new', enrolledAt: '2026-06-01T12:00:00Z' },
+      ],
+      invoices: () => [
+        invoice({ id: 'later', dueDate: '2026-09-01' }),
+        invoice({ id: 'sooner', dueDate: '2026-07-01' }),
+      ],
+      appointments: [
+        { ...appointment, id: 'later', startAt: '2026-08-01T13:30:00Z' },
+        { ...appointment, id: 'sooner', startAt: '2026-07-01T13:30:00Z' },
+      ],
+    })
+    open()
+
+    const rows = async (name: string, role: string) =>
+      (await (await section(name)).findAllByRole(role)).map((row) => row.textContent)
+    expect(await rows('Enrolments', 'listitem')).toEqual([
+      expect.stringContaining('Active'),
+      expect.stringContaining('Completed'),
+    ])
+    expect((await rows('Invoices', 'row')).slice(1)).toEqual([
+      expect.stringContaining('1 Jul 2026'),
+      expect.stringContaining('1 Sep 2026'),
+    ])
+    expect(await rows('Appointments', 'listitem')).toEqual([
+      expect.stringContaining('1 Jul 2026'),
+      expect.stringContaining('1 Aug 2026'),
+    ])
+  })
+
   it('keeps the other sections when one fails', async () => {
     serveRecord()
-    serve('tests', () => 403)
-    open()
+    let answer: JsonBodyType | number = 403
+    serve('tests', () => answer)
+    const { user } = open()
 
     const tests = await section('Tests')
     expect((await tests.findByRole('alert')).textContent).toBe('You do not have access to this.')
     expect(await (await section('Enrolments')).findByText('Beginner Package')).toBeDefined()
+    answer = [test()]
+    await user.click(tests.getByRole('button', { name: 'Try again' }))
+    expect(await tests.findByText('Mock theory')).toBeDefined()
   })
 
   describe('after an enrolment', () => {
@@ -299,6 +336,34 @@ describe('student record page', () => {
       await user.click(screen.getByRole('button', { name: 'Refresh' }))
       await waitFor(() => expect(screen.queryByText(GAVE_UP)).toBeNull())
       expect(invoiceCalls.length).toBe(stopped + 1)
+    })
+
+    it('keeps waiting while only other invoices exist', async () => {
+      clock()
+      const { invoiceCalls } = serveRecord({
+        invoices: () => [invoice({ enrollmentId: 'another' })],
+      })
+      open(awaiting)
+
+      await (await section('Invoices')).findByText('Pending')
+      const before = invoiceCalls.length
+      await wait(4_100)
+      expect(screen.getByText(BANNER)).toBeDefined()
+      expect(invoiceCalls.length).toBeGreaterThan(before)
+    })
+
+    it('does not call the course free when the invoices could not be asked for', async () => {
+      clock()
+      serveRecord()
+      serve('invoices', () => 500)
+      open(awaiting)
+
+      await screen.findByText(BANNER)
+      await wait(30_100)
+      expect(screen.queryByText(GAVE_UP)).toBeNull()
+      expect(
+        screen.getByText('The invoice could not be checked. Check your connection and refresh.'),
+      ).toBeDefined()
     })
 
     it('shows no banner on an ordinary visit', async () => {

@@ -24,12 +24,22 @@ export function LateInvoiceBanner({
   const invoices = studentInvoicesQuery(studentId)
   const arrived = (data?: { enrollmentId: string | null }[]) =>
     !!data?.some((invoice) => invoice.enrollmentId === enrollmentId)
-  const { data, refetch } = useQuery({
+  const { data, isError, refetch } = useQuery({
     ...invoices,
     refetchInterval: (query) => (timedOut || arrived(query.state.data) ? false : EVERY),
+    // The 30 seconds run in a hidden tab too, so the asking has to.
+    refetchIntervalInBackground: true,
   })
 
   if (arrived(data)) return null
+
+  let message = 'Invoice is being created'
+  // A failed request says nothing about whether there is an invoice.
+  if (timedOut) {
+    message = isError
+      ? 'The invoice could not be checked. Check your connection and refresh.'
+      : 'No invoice yet. Free courses have none.'
+  }
 
   return (
     <div
@@ -37,7 +47,7 @@ export function LateInvoiceBanner({
       className="flex flex-wrap items-center gap-2 rounded-md bg-info-bg px-4 py-3 text-info-text"
     >
       <Info aria-hidden className="size-4 shrink-0" />
-      <p>{timedOut ? 'No invoice yet. Free courses have none.' : 'Invoice is being created'}</p>
+      <p>{message}</p>
       {timedOut && (
         <Button variant="secondary" className="ml-auto" onClick={() => void refetch()}>
           Refresh

@@ -11,7 +11,7 @@ type Invoice = components['schemas']['InvoiceResponse']
 
 // Under 768px each row stacks, and every value carries its column name.
 const cell =
-  'px-3 py-2 whitespace-nowrap first:pl-0 last:pr-0 max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:text-text-muted max-md:before:content-[attr(data-label)]'
+  'px-3 py-2 whitespace-nowrap max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:before:text-text-muted max-md:before:content-[attr(data-label)]'
 const money = `${cell} text-right tabular-nums`
 
 const columns = [
@@ -42,11 +42,16 @@ export function InvoicesCard({
             <table role="table" className="w-full text-left max-md:block">
               <thead
                 role="rowgroup"
-                className="text-(length:--font-size-label) text-text-muted max-md:sr-only"
+                className="bg-surface-muted text-(length:--font-size-label) text-text-muted max-md:sr-only"
               >
                 <tr role="row" className="border-b">
                   {columns.map(([name, align]) => (
-                    <th key={name} role="columnheader" scope="col" className={align}>
+                    <th
+                      key={name}
+                      role="columnheader"
+                      scope="col"
+                      className={`${align} font-medium`}
+                    >
                       {name}
                     </th>
                   ))}

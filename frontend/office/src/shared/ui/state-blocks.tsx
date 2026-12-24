@@ -1,5 +1,6 @@
 import { CircleAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { cn } from '@/shared/lib/utils'
 import { Button } from './button'
 
 const block = 'flex flex-col items-start gap-3 rounded-lg border bg-surface p-(--card-padding)'
@@ -40,9 +41,17 @@ export function EmptyState({ message, children }: { message: string; children: R
   )
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function ErrorState({
+  message,
+  onRetry,
+  className,
+}: {
+  message: string
+  onRetry: () => void
+  className?: string
+}) {
   return (
-    <div className={block}>
+    <div className={cn(block, className)}>
       <p role="alert" className="flex items-center gap-2 text-error-text">
         <CircleAlert aria-hidden className="size-4 shrink-0" />
         {message}
