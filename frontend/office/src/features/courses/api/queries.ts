@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { courseApi } from '@/shared/api/clients'
 import type { paths } from '@/shared/api/generated/course'
 import { unwrap } from '@/shared/api/unwrap'
@@ -20,16 +20,50 @@ export const batchDetailQuery = (id: string) =>
       unwrap(await courseApi.GET('/api/v1/batches/{id}', { params: { path: { id } }, signal })),
   })
 
-export const courseListQuery = (params: CourseListParams) =>
-  queryOptions({
-    queryKey: ['courses', 'list', params],
-    queryFn: async ({ signal }) =>
-      unwrap(await courseApi.GET('/api/v1/courses', { params: { query: params }, signal })),
+const PAGE_SIZE = 50
+
+const nextPage = (last: { totalElements: number }, _pages: unknown, page: number) =>
+  (page + 1) * PAGE_SIZE < last.totalElements ? page + 1 : undefined
+
+/**
+ * A row added between two requests can push an item onto the next page too: list it once.
+ * `moved` says the totals of the pages differ, so a row may also have been skipped.
+ */
+const joinPages = <T extends { id: string }>({
+  pages,
+}: {
+  pages: { items: T[]; totalElements: number }[]
+}) => ({
+  items: [...new Map(pages.flatMap((page) => page.items).map((item) => [item.id, item])).values()],
+  moved: pages.some((page) => page.totalElements !== pages[0]?.totalElements),
+})
+
+export const courseInfiniteQuery = (params: Omit<CourseListParams, 'page' | 'size'>) =>
+  infiniteQueryOptions({
+    queryKey: ['courses', 'infinite', params],
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await courseApi.GET('/api/v1/courses', {
+          params: { query: { ...params, page: pageParam, size: PAGE_SIZE } },
+          signal,
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    select: joinPages,
   })
 
-export const batchListQuery = (params: BatchListParams) =>
-  queryOptions({
-    queryKey: ['batches', 'list', params],
-    queryFn: async ({ signal }) =>
-      unwrap(await courseApi.GET('/api/v1/batches', { params: { query: params }, signal })),
+export const batchInfiniteQuery = (params: Omit<BatchListParams, 'page' | 'size'>) =>
+  infiniteQueryOptions({
+    queryKey: ['batches', 'infinite', params],
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await courseApi.GET('/api/v1/batches', {
+          params: { query: { ...params, page: pageParam, size: PAGE_SIZE } },
+          signal,
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    select: joinPages,
   })

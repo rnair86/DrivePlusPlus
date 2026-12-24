@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.courseservice.infrastructure.repository
 
 import com.rnair.drivingplusplus.commons.paging.PageRequest
+import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.TestTransaction
 import io.quarkus.test.common.QuarkusTestResource
@@ -166,6 +167,49 @@ class PanacheCourseRepositoriesTest {
         assertEquals("Updated theory", courses.findByCourseId(saved.id)?.title)
         assertEquals(saved.id, updated.id)
         assertEquals(1, courses.list(false, null, PageRequest(0, 100)).items.count { it.id == saved.id })
+    }
+
+    @Test
+    @TestTransaction
+    fun coursesPageByTitleThenId() {
+        val courses = PanacheCourseRepository()
+        val saved =
+            listOf("Delta" to 1, "Bravo" to 3, "Charlie" to 4, "Bravo" to 2, "Alpha" to 5)
+                .map { (title, n) -> courses.save(course(title).copy(id = CourseId(UUID(0, n.toLong())))) }
+        val expected = listOf(5L, 2L, 3L, 4L, 1L).map { CourseId(UUID(0, it)) }
+        val ids = saved.map { it.id }.toSet()
+
+        for (type in listOf(null, CourseType.THEORY)) {
+            for (activeOnly in listOf(false, true)) {
+                val paged = everyPage { courses.list(activeOnly, type, it) }.map { it.id }.filter { it in ids }
+                assertEquals(expected, paged, "activeOnly=$activeOnly type=$type")
+            }
+        }
+    }
+
+    @Test
+    @TestTransaction
+    fun batchesPageByStartDateThenId() {
+        val batches = PanacheClassBatchRepository()
+        val course = PanacheCourseRepository().save(course("Ordering"))
+        val instructorId = UUID.randomUUID()
+        listOf(20 to 1, 5 to 3, 9 to 4, 5 to 2, 1 to 5).forEach { (day, n) ->
+            val start = LocalDate.of(2026, 11, day)
+            batches.save(ClassBatch(BatchId(UUID(0, n.toLong())), course.id, instructorId, start, start.plusDays(30)))
+        }
+        val expected = listOf(5L, 2L, 3L, 4L, 1L).map { BatchId(UUID(0, it)) }
+
+        val byCourse = everyPage { batches.list(course.id, null, BatchStatus.SCHEDULED, it) }
+        val unfiltered = everyPage { batches.list(null, null, null, it) }.filter { it.courseId == course.id }
+
+        assertEquals(expected, byCourse.map { it.id })
+        assertEquals(expected, unfiltered.map { it.id })
+    }
+
+    private fun <T> everyPage(list: (PageRequest) -> PageResult<T>): List<T> {
+        val first = list(PageRequest(0, 2))
+        val pages = (first.totalElements + 1) / 2
+        return first.items + (1 until pages.toInt()).flatMap { list(PageRequest(it, 2)).items }
     }
 
     @Test

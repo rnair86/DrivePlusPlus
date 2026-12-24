@@ -5,8 +5,8 @@ import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { Toaster } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { toast, Toaster } from 'sonner'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as EnrolStudentPage } from './enrol-student-page'
 
@@ -43,7 +43,27 @@ const batch = (over = {}) => ({
   ...over,
 })
 
-const page = <T,>(items: T[]) => ({ items, page: 0, size: 50, totalElements: items.length })
+/** The page of `items` that `url` asks for, the first without one. */
+const page = <T,>(items: T[], url?: URL) => {
+  const number = Number(url?.searchParams.get('page') ?? 0)
+  return {
+    items: items.slice(number * 50, (number + 1) * 50),
+    page: number,
+    size: 50,
+    totalElements: items.length,
+  }
+}
+
+const id = (n: number) => `00000000-0000-0000-0001-${String(n).padStart(12, '0')}`
+const manyCourses = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    course({ id: i === 0 ? COURSE : id(i), title: `Course ${i + 1}` }),
+  )
+/** `count` batches a day apart from 1 January 2026, so the 51st starts on 20 February. */
+const manyBatches = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    batch({ id: id(i), startDate: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10) }),
+  )
 
 /** The student, two courses and the first course's batches, one of them full. */
 function serveEnrolment({
@@ -56,9 +76,9 @@ function serveEnrolment({
   serve(`students/${STUDENT}`, () => student)
   serve(`instructors/${INSTRUCTOR}`, () => ({ firstName: 'David', lastName: 'Miller' }))
   return {
-    courses: serve('courses', () => page(courses)),
+    courses: serve('courses', (url) => page(courses, url)),
     batches: serve('batches', (url) =>
-      page(url.searchParams.get('courseId') === COURSE ? batches() : []),
+      page(url.searchParams.get('courseId') === COURSE ? batches() : [], url),
     ),
   }
 }
@@ -125,9 +145,20 @@ const courseRadio = (name: string) => screen.findByRole('radio', { name: new Reg
 const batchRadio = (start: string) => screen.findByRole('radio', { name: new RegExp(start) })
 const enrolButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Enrol student' })
 
+const radios = (step: 'course' | 'batch') =>
+  within(screen.getByRole('group', { name: `Choose a ${step}` })).queryAllByRole('radio')
+const showMore = (what: 'courses' | 'batches') =>
+  screen.queryByRole<HTMLButtonElement>('button', { name: `Show more ${what}` })
+const pagesAsked = (calls: URL[]) => calls.map((url) => url.searchParams.get('page'))
+
 const title = () => screen.findByRole('heading', { level: 1, name: 'Enrol Priya Shah' })
 
 describe('enrol student page', () => {
+  // Toasts live outside the render, so the next test would see them again.
+  afterEach(() => {
+    toast.dismiss()
+  })
+
   it('names the student and cancels back to the record', async () => {
     serve(`students/${STUDENT}`, () => student)
     const { router, user } = open()
@@ -205,6 +236,224 @@ describe('enrol student page', () => {
     await user.click(await courseRadio('Road Theory'))
     expect(await screen.findByText('No scheduled batches for this course.')).toBeTruthy()
     expect(enrolButton().disabled).toBe(true)
+  })
+
+  it('lists courses past the first 50 and keeps the chosen one', async () => {
+    const calls = serveEnrolment({ courses: manyCourses(51) })
+    const { user } = open()
+
+    await user.click(await courseRadio('Course 2(?!\\d)'))
+    expect(radios('course')).toHaveLength(50)
+
+    await user.click(showMore('courses')!)
+
+    await waitFor(() => expect(radios('course')).toHaveLength(51))
+    expect(showMore('courses')).toBeNull()
+    expect((radios('course')[1] as HTMLInputElement).checked).toBe(true)
+    expect(pagesAsked(calls.courses)).toEqual(['0', '1'])
+  })
+
+  it('enrols in the 51st batch and keeps an earlier choice on the way', async () => {
+    const calls = serveEnrolment({ batches: () => manyBatches(51) })
+    const bodies = serveEnrol()
+    const { user } = open()
+
+    await user.click(await courseRadio('Beginner Package'))
+    await user.click(await batchRadio('(?<!\\d)1 Jan 2026'))
+    expect(radios('batch')).toHaveLength(50)
+
+    await user.click(showMore('batches')!)
+
+    await waitFor(() => expect(radios('batch')).toHaveLength(51))
+    expect(showMore('batches')).toBeNull()
+    expect((radios('batch')[0] as HTMLInputElement).checked).toBe(true)
+    expect(pagesAsked(calls.batches)).toEqual(['0', '1'])
+
+    await user.click(radios('batch')[50]!)
+    await user.click(enrolButton())
+
+    await screen.findByRole('heading', { name: 'Record' })
+    expect(bodies).toEqual([{ studentId: STUDENT, batchId: id(50) }])
+  })
+
+  it('offers no more when 50 courses and batches are all there is', async () => {
+    serveEnrolment({ courses: manyCourses(50), batches: () => manyBatches(50) })
+    const { user } = open()
+
+    await user.click(await courseRadio('Course 1(?!\\d)'))
+    await waitFor(() => expect(radios('batch')).toHaveLength(50))
+
+    expect(radios('course')).toHaveLength(50)
+    expect(showMore('courses')).toBeNull()
+    expect(showMore('batches')).toBeNull()
+  })
+
+  it('lists an item once when it comes on two pages', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    // A course added between the two requests pushes the last one of page 0 onto page 1.
+    serve('courses', (url) => ({
+      ...page(courses, url),
+      ...(url.searchParams.get('page') === '1' && { items: [courses[49], courses[50]] }),
+    }))
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    await user.click(showMore('courses')!)
+
+    await waitFor(() => expect(showMore('courses')).toBeNull())
+    expect(radios('course')).toHaveLength(51)
+  })
+
+  it('reloads the list when a row has left an earlier page', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    const calls = serve('courses', (url) => page(courses, url))
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    // Deactivated between the two requests, so the 51st moves onto page 0.
+    courses.splice(1, 1)
+    await user.click(showMore('courses')!)
+
+    expect(await courseRadio('Course 51')).toBeTruthy()
+    expect(radios('course')).toHaveLength(50)
+    expect(screen.queryByRole('radio', { name: /Course 2(?!\d)/ })).toBeNull()
+    expect(showMore('courses')).toBeNull()
+    expect(pagesAsked(calls)).toEqual(['0', '1', '0'])
+  })
+
+  it('offers a retry when the reload after a removal fails', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    let asked = 0
+    // The third request is the reload of page 0.
+    serve('courses', (url) => (++asked === 3 ? 500 : page(courses, url)))
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    courses.splice(1, 1)
+    await user.click(showMore('courses')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('The list changed while it was loading.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await courseRadio('Course 51')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers a retry when the list changes again during the reload', async () => {
+    const courses = manyCourses(101)
+    serveEnrolment()
+    let asked = 0
+    // One course goes before the next page, and another during the reload.
+    serve('courses', (url) => {
+      asked += 1
+      if (asked === 2 || asked === 4) courses.splice(1, 1)
+      return page(courses, url)
+    })
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    await user.click(showMore('courses')!)
+
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('radio', { name: /Course 52(?!\d)/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await courseRadio('Course 52(?!\\d)')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('waits for the next page before offering another', async () => {
+    const courses = manyCourses(101)
+    serveEnrolment({ courses })
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+    let answer = () => {}
+    server.use(
+      http.get('*/api/v1/courses', async ({ request }) => {
+        await new Promise<void>((resolve) => (answer = resolve))
+        return HttpResponse.json(page(courses, new URL(request.url)))
+      }),
+    )
+
+    await user.click(showMore('courses')!)
+
+    await waitFor(() => expect(showMore('courses')!.disabled).toBe(true))
+    answer()
+    await waitFor(() => expect(radios('course')).toHaveLength(100))
+    expect(showMore('courses')!.disabled).toBe(false)
+  })
+
+  it('offers no more while an enrolment is saving', async () => {
+    serveEnrolment({ courses: manyCourses(51), batches: () => manyBatches(51) })
+    let answer = () => {}
+    serveEnrol(() => new Promise<Response>((resolve) => (answer = () => resolve(created()))))
+    const { user } = open()
+    await user.click(await courseRadio('Course 1(?!\\d)'))
+    await user.click(await batchRadio('(?<!\\d)1 Jan 2026'))
+
+    await user.click(enrolButton())
+
+    await waitFor(() => expect(showMore('courses')!.disabled).toBe(true))
+    expect(showMore('batches')!.disabled).toBe(true)
+    answer()
+    await screen.findByRole('heading', { name: 'Record' })
+  })
+
+  it('keeps the first page when the next fails and retries only the next', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    let fails = true
+    const calls = serve('courses', (url) =>
+      url.searchParams.get('page') === '1' && fails ? 500 : page(courses, url),
+    )
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    await user.click(showMore('courses')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The courses were')
+    expect(radios('course')).toHaveLength(50)
+    expect(showMore('courses')).toBeNull()
+
+    fails = false
+    calls.length = 0
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(radios('course')).toHaveLength(51))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(pagesAsked(calls)).toEqual(['1'])
+  })
+
+  it('cannot retry a next page while an enrolment is saving', async () => {
+    serveEnrolment()
+    serve('batches', (url) =>
+      url.searchParams.get('page') === '1' ? 500 : page(manyBatches(51), url),
+    )
+    let answer = () => {}
+    const bodies = serveEnrol(
+      () => new Promise<Response>((resolve) => (answer = () => resolve(created()))),
+    )
+    const { user } = open()
+    await user.click(await courseRadio('Beginner Package'))
+    await user.click(await batchRadio('(?<!\\d)1 Jan 2026'))
+    await user.click(showMore('batches')!)
+    const retry = await screen.findByRole<HTMLButtonElement>('button', { name: 'Try again' })
+    expect(retry.disabled).toBe(false)
+    // Inside the enrolment form, yet it only asks for the page again.
+    await user.click(retry)
+    await waitFor(() => expect(retry.disabled).toBe(false))
+    expect(bodies).toEqual([])
+
+    await user.click(enrolButton())
+
+    await waitFor(() => expect(retry.disabled).toBe(true))
+    answer()
+    await screen.findByRole('heading', { name: 'Record' })
   })
 
   it('says when there is no course to enrol in', async () => {
