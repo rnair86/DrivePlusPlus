@@ -47,6 +47,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description page below 0 or size outside 1 to 100 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
             };
         };
         put?: never;
@@ -477,6 +486,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description page below 0 or size outside 1 to 100 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
                 };
             };
         };

@@ -86,6 +86,16 @@ class BatchResource(
     @GET
     @Authenticated
     @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(responseCode = "200", description = "OK"),
+            APIResponse(
+                responseCode = "422",
+                description = "page below 0 or size outside 1 to 100",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
     fun list(
         @QueryParam("courseId") courseId: UUID? = null,
         @QueryParam("instructorId") instructorId: UUID? = null,

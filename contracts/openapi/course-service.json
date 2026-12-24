@@ -398,6 +398,16 @@
               }
             }
           },
+          "422" : {
+            "description" : "page below 0 or size outside 1 to 100",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -789,6 +799,16 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PageResultCourseResponse"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "page below 0 or size outside 1 to 100",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
