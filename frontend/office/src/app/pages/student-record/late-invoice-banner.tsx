@@ -36,9 +36,11 @@ export function LateInvoiceBanner({
   let message = 'Invoice is being created'
   // A failed request says nothing about whether there is an invoice.
   if (timedOut) {
-    message = isError
-      ? 'The invoice could not be checked. Check your connection and refresh.'
-      : 'No invoice yet. Free courses have none.'
+    // Only an answer lets the page say there is none.
+    message =
+      isError || !data
+        ? 'The invoice could not be checked. Check your connection and refresh.'
+        : 'No invoice yet. Free courses have none.'
   }
 
   return (

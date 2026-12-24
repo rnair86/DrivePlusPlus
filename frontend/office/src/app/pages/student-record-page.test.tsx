@@ -366,6 +366,21 @@ describe('student record page', () => {
       ).toBeDefined()
     })
 
+    it('does not call the course free while a refresh is still unanswered', async () => {
+      clock()
+      serveRecord()
+      serve('invoices', () => 500)
+      const { user } = open(awaiting)
+      await screen.findByText(BANNER)
+      await wait(30_100)
+
+      server.use(http.get('*/api/v1/invoices', () => new Promise<never>(() => {})))
+      await user.click(screen.getByRole('button', { name: 'Refresh' }))
+      await wait(100)
+
+      expect(screen.queryByText(GAVE_UP)).toBeNull()
+    })
+
     it('shows no banner on an ordinary visit', async () => {
       serveRecord({ invoices: () => [] })
       open()

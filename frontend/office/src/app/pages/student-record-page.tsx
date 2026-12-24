@@ -54,7 +54,7 @@ function Record({ student }: { student: Student }) {
       {typeof awaited === 'string' && (
         <LateInvoiceBanner key={awaited} studentId={student.userId} enrollmentId={awaited} />
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-8 lg:grid-cols-2">
         <Profile student={student} />
         <EnrolmentsCard studentId={student.userId} />
         <div className="min-w-0 lg:col-span-2">
@@ -72,7 +72,7 @@ export function Component() {
   const { data, error, refetch } = useQuery(studentDetailQuery(id))
 
   return (
-    <main className="flex flex-col gap-6 p-4 md:p-6">
+    <main className="flex flex-col gap-8 p-4 md:p-6">
       {data ? (
         <Record key={id} student={data} />
       ) : error instanceof ApiError && error.status === 404 ? (

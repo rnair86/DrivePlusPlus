@@ -84,6 +84,7 @@ export function InvoicesCard({
                       <td role="cell" className={`${cell} text-right max-md:justify-end`}>
                         {invoice.status !== 'PAID' && invoice.status !== 'CANCELLED' && (
                           <Button
+                            variant="ghost"
                             aria-label={`Record payment for the invoice due ${formatDate(invoice.dueDate)}`}
                             onClick={() => onRecordPayment?.(invoice)}
                           >
