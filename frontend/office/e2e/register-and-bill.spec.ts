@@ -38,7 +38,9 @@ test('registers a student, enrols them and records their payment', async ({ page
 
   await expect(page.getByRole('heading', { name: 'Students' })).toBeVisible()
   const list = page.getByRole('table', { name: 'Students' })
-  await expect(list.or(page.getByText('No students yet.'))).toBeVisible()
+  await expect(
+    list.or(page.getByRole('status').filter({ hasText: 'No students yet.' })),
+  ).toBeVisible()
   await expectAccessibleInBothModes(page)
   await page.getByRole('link', { name: 'Register student' }).first().click()
 
@@ -78,11 +80,13 @@ test('registers a student, enrols them and records their payment', async ({ page
     page.getByRole('status').filter({ hasText: 'Invoice is being created' }),
   ).toBeHidden()
   // Every card has its content, so the audit does not run on skeletons.
-  await expect(page.getByRole('region', { name: 'Enrolments' })).toContainText(
-    seeded.instructorName,
+  const enrolments = page.getByRole('region', { name: 'Enrolments' })
+  await expect(enrolments).toContainText(seeded.courseTitle)
+  await expect(enrolments).toContainText(seeded.instructorName)
+  await expect(page.getByRole('region', { name: 'Appointments' })).toContainText(
+    'No appointments yet.',
   )
-  await expect(page.getByText('No appointments yet.')).toBeVisible()
-  await expect(page.getByText('No tests scheduled yet.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tests' })).toContainText('No tests scheduled yet.')
   await expectAccessibleInBothModes(page)
 
   await invoice.getByRole('button', { name: /^Record payment/ }).click()
@@ -93,8 +97,8 @@ test('registers a student, enrols them and records their payment', async ({ page
   await dialog.getByRole('button', { name: 'Record payment' }).click()
 
   await expect(dialog).toBeHidden()
-  // After a full payment only the balance reads $0.00.
-  await expect(invoice.getByRole('cell', { name: '$0.00', exact: true })).toBeVisible()
+  // The third cell is the balance. The paid cell also reads $0.00 until the row refreshes.
+  await expect(invoice.getByRole('cell').nth(2)).toHaveText('$0.00')
   await expect(invoice.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: 'Students' }).click()
