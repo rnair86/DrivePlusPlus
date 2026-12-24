@@ -1,0 +1,18 @@
+Revision 1932852. Vite dev server from the worktree, /api proxied to the local stack.
+"Reply dropped" = Playwright forwarded the POST (the server committed), then aborted the response.
+The 403 was simulated by Playwright; every other status came from payment-service.
+The browser reports a request body only for some requests; database.txt holds what was stored.
+Test invoices for this run (100.00, due 15 Jan 2027) were created with POST /api/v1/invoices.
+
+AC1  POST invoice 60968d2f key f5fd896f -> 201; row paid $40.00 balance $60.00; toast shown
+AC5  60.01 on a $60.00 balance: field error, 0 requests; after Escape focus is back on the row button
+AC2  POST invoice a3a24e33 key 8463d492 body {"amount":100,"method":"CASH"} -> 201, reply dropped; fields locked
+     Retry, same key and body -> 403 (simulated): fields still locked, "could not confirm" message kept
+     Retry, same key -> 201; row Paid
+AC3  POST invoice 03dbc761 key a7f75c19, lost before the server; fields locked
+     another tab pays 60.00 (key 57aa7d14)
+     Retry, same key -> 422 "This amount exceeds the remaining balance."; fields unlocked
+     changed to 25 / Bank transfer: new key d58deb45 -> 201; row paid $85.00
+AC4  POST invoice d38fb84e key 979579b3, saved, reply dropped; Close -> invoices GET 200, dialog gone, row paid $30.00
+409  invoice paid in another tab while open: "This invoice is already paid."
+Phone 375px: dialog from x=16 to x=359, scrollWidth 375

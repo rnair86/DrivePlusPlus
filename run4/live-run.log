@@ -1,0 +1,9 @@
+Invoice b4abdcec: request aborted before the server, then Retry answered with a simulated 409 idempotency conflict
+  POST key 49c75ece-23a5-4fc0-80cf-95630218e8f0
+  POST key 49c75ece-23a5-4fc0-80cf-95630218e8f0
+  dialog buttons after the conflict: Close
+Invoice d38fb84e: server saved (201), reply dropped, then Retry
+  POST key 86d94fe0-0ef7-4387-8046-009fb04abc61 -> 201, reply dropped
+  dialog buttons: Close, Retry
+  POST key 86d94fe0-0ef7-4387-8046-009fb04abc61 -> 201
+  row: Amount $100.00, Paid $100.00, Balance $0.00, Paid
