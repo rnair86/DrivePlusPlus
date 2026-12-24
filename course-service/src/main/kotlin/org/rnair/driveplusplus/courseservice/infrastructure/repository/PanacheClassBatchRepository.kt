@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.courseservice.infrastructure.repository
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
+import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
@@ -52,7 +53,14 @@ class PanacheClassBatchRepository :
             clauses += "status = ?${params.size + 1}"
             params += status
         }
-        val q = if (clauses.isEmpty()) findAll() else find(clauses.joinToString(" and "), *params.toTypedArray())
+        // The id breaks ties, so pages neither overlap nor skip.
+        val order = Sort.by("startDate").and("id")
+        val q =
+            if (clauses.isEmpty()) {
+                findAll(order)
+            } else {
+                find(clauses.joinToString(" and "), order, *params.toTypedArray())
+            }
         return PageResult(q.page(page.page, page.size).list().map(ClassBatchMapper::toDomain), page.page, page.size, q.count())
     }
 }
