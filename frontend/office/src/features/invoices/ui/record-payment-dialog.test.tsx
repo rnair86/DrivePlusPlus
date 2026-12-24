@@ -144,12 +144,27 @@ describe('RecordPaymentDialog', () => {
     await user.click(button('Record payment'))
     await user.click(await screen.findByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(sent).toHaveLength(2))
-    await screen.findByRole('alert')
+    expect(await alert()).toBe(UNCERTAIN)
 
     expect((amount() as HTMLInputElement).readOnly).toBe(true)
     expect((method() as HTMLSelectElement).disabled).toBe(true)
     expect(button('Retry')).toBeTruthy()
   })
+
+  it.each(['overpayment', 'invoice-already-paid', 'invoice-cancelled'])(
+    'unlocks when a retry is refused with %s, since nothing was saved',
+    async (refusal) => {
+      servePayments('lost', { status: 409, type: `urn:dpp:${refusal}` })
+      const { user } = open()
+
+      await user.click(button('Record payment'))
+      await user.click(await screen.findByRole('button', { name: 'Retry' }))
+      await screen.findByRole('button', { name: 'Record payment' })
+
+      expect((amount() as HTMLInputElement).readOnly).toBe(false)
+      expect((method() as HTMLSelectElement).disabled).toBe(false)
+    },
+  )
 
   it('unlocks after a refusal and takes a new key only for changed details', async () => {
     const refusal = { status: 422, type: 'urn:dpp:overpayment' }

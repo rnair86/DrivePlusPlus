@@ -47,13 +47,17 @@ const settling = new Set([
 const settlesOutcome = (error: Error) =>
   error instanceof ApiError && settling.has(error.problem?.type ?? '')
 
-function failureMessage(error: Error) {
-  if (isUncertain(error)) {
-    return 'Could not confirm the payment. Retry with the same details or close to refresh the invoice.'
-  }
+const couldNotConfirm =
+  'Could not confirm the payment. Retry with the same details or close to refresh the invoice.'
+
+function failureMessage(error: Error, unconfirmed: boolean) {
+  if (isUncertain(error)) return couldNotConfirm
   const { status, problem } = error as ApiError
-  if (status === 403) return 'You do not have access to this.'
-  return refusals[problem?.type ?? ''] ?? 'Something went wrong. Try again.'
+  const refusal = refusals[problem?.type ?? '']
+  if (refusal) return refusal
+  // An earlier attempt may have been saved, and this answer does not say.
+  if (unconfirmed) return couldNotConfirm
+  return status === 403 ? 'You do not have access to this.' : 'Something went wrong. Try again.'
 }
 
 function Summary({ label, children }: { label: string; children: ReactNode }) {
@@ -200,7 +204,7 @@ export function RecordPaymentDialog({
                 className="flex items-center gap-2 rounded-md bg-error-bg px-3 py-2 text-error-text"
               >
                 <CircleAlert aria-hidden className="size-4 shrink-0" />
-                {failureMessage(payment.error)}
+                {failureMessage(payment.error, unconfirmed)}
               </p>
             )}
             {/* Keeps focus in the field: an error shown on blur would move these mid-click. */}
