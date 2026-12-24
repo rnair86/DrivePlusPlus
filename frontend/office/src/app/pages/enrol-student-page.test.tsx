@@ -305,6 +305,24 @@ describe('enrol student page', () => {
     expect(radios('course')).toHaveLength(51)
   })
 
+  it('reloads the list when a row has left an earlier page', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    const calls = serve('courses', (url) => page(courses, url))
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    // Deactivated between the two requests, so the 51st moves onto page 0.
+    courses.splice(1, 1)
+    await user.click(showMore('courses')!)
+
+    expect(await courseRadio('Course 51')).toBeTruthy()
+    expect(radios('course')).toHaveLength(50)
+    expect(screen.queryByRole('radio', { name: /Course 2(?!\d)/ })).toBeNull()
+    expect(showMore('courses')).toBeNull()
+    expect(pagesAsked(calls)).toEqual(['0', '1', '0'])
+  })
+
   it('waits for the next page before offering another', async () => {
     const courses = manyCourses(101)
     serveEnrolment({ courses })

@@ -48,7 +48,7 @@ function Choices<T>({
   busy,
   children,
 }: {
-  query: UseInfiniteQueryResult<{ items: T[] }>
+  query: UseInfiniteQueryResult<{ items: T[]; moved: boolean }>
   /** Starts the failure sentence, such as "The batches were". */
   what: string
   empty: string
@@ -62,6 +62,11 @@ function Choices<T>({
   const { isFetchingNextPage, isFetchNextPageError } = query
   // Asking again while anything is loading would cancel that request.
   const waiting = busy || isFetching
+  const loadMore = async () => {
+    const next = await fetchNextPage()
+    // Reload what is shown, which picks up a row that moved to an earlier page.
+    if (next.data?.moved) await refetch()
+  }
   if (data) {
     if (data.items.length === 0) return <p role="status">{empty}</p>
     return (
@@ -71,7 +76,7 @@ function Choices<T>({
           <ErrorState
             message={loadError(error, what)}
             retryDisabled={waiting}
-            onRetry={() => void fetchNextPage()}
+            onRetry={() => void loadMore()}
           />
         ) : (
           hasNextPage && (
@@ -80,7 +85,7 @@ function Choices<T>({
               variant="secondary"
               className="relative self-start"
               disabled={waiting}
-              onClick={() => void fetchNextPage()}
+              onClick={() => void loadMore()}
             >
               <span className={cn(isFetchingNextPage && 'opacity-0')}>{more}</span>
               {isFetchingNextPage && (
