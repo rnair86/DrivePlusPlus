@@ -151,20 +151,34 @@ describe('RecordPaymentDialog', () => {
     expect(button('Retry')).toBeTruthy()
   })
 
-  it.each(['overpayment', 'invoice-already-paid', 'invoice-cancelled'])(
-    'unlocks when a retry is refused with %s, since nothing was saved',
-    async (refusal) => {
-      servePayments('lost', { status: 409, type: `urn:dpp:${refusal}` })
-      const { user } = open()
+  it.each([
+    [422, 'overpayment'],
+    [409, 'invoice-already-paid'],
+    [409, 'invoice-cancelled'],
+  ])('unlocks when a retry answers %i %s, since nothing was saved', async (status, refusal) => {
+    servePayments('lost', { status, type: `urn:dpp:${refusal}` })
+    const { user } = open()
 
-      await user.click(button('Record payment'))
-      await user.click(await screen.findByRole('button', { name: 'Retry' }))
-      await screen.findByRole('button', { name: 'Record payment' })
+    await user.click(button('Record payment'))
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+    await screen.findByRole('button', { name: 'Record payment' })
 
-      expect((amount() as HTMLInputElement).readOnly).toBe(false)
-      expect((method() as HTMLSelectElement).disabled).toBe(false)
-    },
-  )
+    expect((amount() as HTMLInputElement).readOnly).toBe(false)
+    expect((method() as HTMLSelectElement).disabled).toBe(false)
+  })
+
+  it('offers only Close after a key conflict', async () => {
+    servePayments('lost', { status: 409, type: 'urn:dpp:idempotency-conflict' })
+    const { user, onClose } = open()
+
+    await user.click(button('Record payment'))
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull())
+
+    expect(screen.queryByRole('button', { name: 'Record payment' })).toBeNull()
+    await user.click(button('Close'))
+    expect(onClose).toHaveBeenCalled()
+  })
 
   it('unlocks after a refusal and takes a new key only for changed details', async () => {
     const refusal = { status: 422, type: 'urn:dpp:overpayment' }

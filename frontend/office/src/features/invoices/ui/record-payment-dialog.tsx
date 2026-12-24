@@ -128,6 +128,10 @@ export function RecordPaymentDialog({
   const busy = isSubmitting || payment.isPending
   // Until the outcome is known, the only choices are the same payment again or leaving.
   const locked = payment.isPending || unconfirmed
+  // The key belongs to another payment, so sending it again can only be refused again.
+  const conflicted =
+    payment.error instanceof ApiError &&
+    payment.error.problem?.type === 'urn:dpp:idempotency-conflict'
 
   function close() {
     // Leaving now would lose the key of a payment whose outcome is not known yet.
@@ -218,15 +222,19 @@ export function RecordPaymentDialog({
                 onClick={close}
                 disabled={payment.isPending}
               >
-                {unconfirmed ? 'Close' : 'Cancel'}
+                {unconfirmed || conflicted ? 'Close' : 'Cancel'}
               </Button>
-              <Button type="submit" disabled={busy} className="relative">
-                {/* The label stays in place, unseen, so the button keeps its width. */}
-                <span className={cn(busy && 'opacity-0')}>
-                  {unconfirmed ? 'Retry' : 'Record payment'}
-                </span>
-                {busy && <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />}
-              </Button>
+              {!conflicted && (
+                <Button type="submit" disabled={busy} className="relative">
+                  {/* The label stays in place, unseen, so the button keeps its width. */}
+                  <span className={cn(busy && 'opacity-0')}>
+                    {unconfirmed ? 'Retry' : 'Record payment'}
+                  </span>
+                  {busy && (
+                    <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+                  )}
+                </Button>
+              )}
             </div>
           </form>
         </Dialog.Content>
