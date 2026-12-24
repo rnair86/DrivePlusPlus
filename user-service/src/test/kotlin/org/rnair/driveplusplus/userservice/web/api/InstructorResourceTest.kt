@@ -14,12 +14,12 @@ import jakarta.inject.Inject
 import jakarta.ws.rs.ForbiddenException
 import org.eclipse.microprofile.jwt.JsonWebToken
 import org.hamcrest.CoreMatchers.equalTo
-import org.hamcrest.CoreMatchers.hasItem
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.application.usecase.GetInstructorUseCase
@@ -296,6 +296,31 @@ class InstructorResourceTest {
             .body("vehicleAssigned", equalTo("CAR-800"))
     }
 
+    private fun listAllInstructors(token: String): List<Map<String, Any?>> {
+        val items = mutableListOf<Map<String, Any?>>()
+        var page = 0
+        var total: Long
+        do {
+            val body =
+                given()
+                    .auth()
+                    .oauth2(token)
+                    .queryParam("page", page++)
+                    .queryParam("size", 100)
+                    .`when`()
+                    .get("/api/v1/instructors")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .jsonPath()
+            val batch = body.getList<Map<String, Any?>>("items")
+            items += batch
+            total = body.getLong("totalElements")
+        } while (batch.isNotEmpty() && items.size < total)
+        assertEquals(total, items.size.toLong())
+        return items
+    }
+
     @Test
     fun listOrdersByLastNameThenFirstName() {
         val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
@@ -307,17 +332,7 @@ class InstructorResourceTest {
                 account.id.value.toString()
             }
 
-        val listed =
-            given()
-                .auth()
-                .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
-                .queryParam("size", 1000)
-                .`when`()
-                .get("/api/v1/instructors")
-                .then()
-                .statusCode(200)
-                .extract()
-                .path<List<String>>("items.userId")
+        val listed = listAllInstructors(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)).map { it["userId"] }
 
         assertEquals(ids.reversed(), listed.filter { it in ids })
     }
@@ -350,24 +365,13 @@ class InstructorResourceTest {
         assertNotNull(fixtures.findInstructor(createdId))
         val expectedTotal = fixtures.countInstructors()
 
-        val instructorsPage =
-            given()
-                .auth()
-                .oauth2(adminToken)
-                .queryParam("size", 1000)
-                .`when`()
-                .get("/api/v1/instructors")
-                .then()
-                .statusCode(200)
-                .body("items.firstName", hasItem("Coach$uniqueTag"))
-                .body("items.find { it.firstName == 'Coach$uniqueTag' }.userId", equalTo(createdId.toString()))
-                .body("items.find { it.firstName == 'Coach$uniqueTag' }.specialties", hasItem("highway"))
-                .body("items.find { it.firstName == 'Coach$uniqueTag' }.email", equalTo(regEmail))
-                .body("items.find { it.firstName == 'Coach$uniqueTag' }.status", equalTo("ACTIVE"))
-                .body("page", equalTo(0))
-                .extract()
-                .response()
-        assertEquals(expectedTotal, (instructorsPage.path<Number>("totalElements")).toLong())
+        val listed = listAllInstructors(adminToken)
+        assertEquals(expectedTotal, listed.size.toLong())
+        val coach = listed.single { it["firstName"] == "Coach$uniqueTag" }
+        assertEquals(createdId.toString(), coach["userId"])
+        assertTrue("highway" in (coach["specialties"] as List<*>))
+        assertEquals(regEmail, coach["email"])
+        assertEquals("ACTIVE", coach["status"])
 
         given()
             .auth()
