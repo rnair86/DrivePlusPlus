@@ -172,7 +172,7 @@ describe('enrol student page', () => {
       page: '0',
       size: '50',
     })
-    const radio = await batchRadio('12 May 2026')
+    const radio = await batchRadio('12 May 2026 20 Jun 2026')
     const row = radio.closest('tr')!
     expect(await within(row).findByText('David Miller')).toBeTruthy()
     expect(row.textContent).toContain('20 Jun 2026')
