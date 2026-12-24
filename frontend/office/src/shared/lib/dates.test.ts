@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatInstant, formatTime, schoolTimeZone } from './dates'
+import { formatDate, formatInstant, formatTime, schoolTimeZone, today } from './dates'
 
 const zone = process.env.TZ
 afterEach(() => {
@@ -19,6 +19,12 @@ describe('dates', () => {
       expect(formatTime('09:30:00')).toMatch(/^9:30\sAM$/)
     },
   )
+
+  it('takes today from the school zone', () => {
+    vi.useFakeTimers({ now: new Date('2026-07-12T02:00:00Z') })
+    expect(today()).toBe('2026-07-11')
+    vi.useRealTimers()
+  })
 
   it('moves the day when the school zone does', () => {
     expect(formatInstant('2026-07-12T02:00:00Z')).toMatch(/^11 Jul 2026, 10:00\sPM$/)

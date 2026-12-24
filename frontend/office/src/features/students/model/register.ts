@@ -1,0 +1,38 @@
+import { z } from 'zod'
+
+export function isMinor(dateOfBirth: string, today: string): boolean {
+  if (!dateOfBirth) return false
+  const year = Number(today.slice(0, 4)) - 18
+  return dateOfBirth > `${year}${today.slice(4)}`
+}
+
+export const registerStudentSchema = (today: string) =>
+  z
+    .object({
+      email: z.email('Enter a valid email address.'),
+      password: z.string().min(8, 'Use at least 8 characters.'),
+      firstName: z.string().trim().min(1, 'Enter a first name.'),
+      lastName: z.string().trim().min(1, 'Enter a last name.'),
+      phone: z.string(),
+      dateOfBirth: z.string(),
+      guardianContact: z.string(),
+    })
+    .refine((v) => !isMinor(v.dateOfBirth, today) || v.guardianContact.trim() !== '', {
+      path: ['guardianContact'],
+      message: 'Enter a guardian contact. Students under 18 need one.',
+      // Object rules are skipped while any field is invalid; this one must show on blur.
+      when: () => true,
+    })
+
+export type RegisterStudentValues = z.input<ReturnType<typeof registerStudentSchema>>
+
+const orNull = (value: string) => value.trim() || null
+
+export function toRegisterStudentPayload(values: RegisterStudentValues) {
+  return {
+    ...values,
+    phone: orNull(values.phone),
+    dateOfBirth: orNull(values.dateOfBirth),
+    guardianContact: orNull(values.guardianContact),
+  }
+}

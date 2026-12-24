@@ -302,6 +302,8 @@ export const registerStudentSchema = (today: string) =>
     .refine((v) => !isMinor(v.dateOfBirth, today) || v.guardianContact.trim() !== '', {
       path: ['guardianContact'],
       message: 'Enter a guardian contact. Students under 18 need one.',
+      // Object rules are skipped while any field is invalid; this one must show on blur.
+      when: () => true,
     })
 ```
 

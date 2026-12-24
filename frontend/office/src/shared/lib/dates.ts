@@ -5,6 +5,11 @@ export const schoolTimeZone = import.meta.env.VITE_SCHOOL_TIME_ZONE || 'America/
 
 const DATE = 'd MMM yyyy'
 
+/** The school's calendar date now, as YYYY-MM-DD. */
+export function today(): string {
+  return format(new TZDate(Date.now(), schoolTimeZone), 'yyyy-MM-dd')
+}
+
 /** A calendar date such as 2026-07-12. parseISO reads it as local midnight, so the day holds. */
 export function formatDate(date: string): string {
   return format(parseISO(date), DATE)
