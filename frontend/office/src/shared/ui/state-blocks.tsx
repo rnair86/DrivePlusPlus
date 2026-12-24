@@ -44,10 +44,12 @@ export function EmptyState({ message, children }: { message: string; children: R
 export function ErrorState({
   message,
   onRetry,
+  retryDisabled,
   className,
 }: {
   message: string
   onRetry: () => void
+  retryDisabled?: boolean
   className?: string
 }) {
   return (
@@ -56,7 +58,7 @@ export function ErrorState({
         <CircleAlert aria-hidden className="size-4 shrink-0" />
         {message}
       </p>
-      <Button variant="secondary" onClick={onRetry}>
+      <Button type="button" variant="secondary" disabled={retryDisabled} onClick={onRetry}>
         Try again
       </Button>
     </div>

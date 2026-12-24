@@ -342,6 +342,59 @@ describe('enrol student page', () => {
     await screen.findByRole('heading', { name: 'Record' })
   })
 
+  it('keeps the first page when the next fails and retries only the next', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    let fails = true
+    const calls = serve('courses', (url) =>
+      url.searchParams.get('page') === '1' && fails ? 500 : page(courses, url),
+    )
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    await user.click(showMore('courses')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The courses were')
+    expect(radios('course')).toHaveLength(50)
+    expect(showMore('courses')).toBeNull()
+
+    fails = false
+    calls.length = 0
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(radios('course')).toHaveLength(51))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(pagesAsked(calls)).toEqual(['1'])
+  })
+
+  it('cannot retry a next page while an enrolment is saving', async () => {
+    serveEnrolment()
+    serve('batches', (url) =>
+      url.searchParams.get('page') === '1' ? 500 : page(manyBatches(51), url),
+    )
+    let answer = () => {}
+    const bodies = serveEnrol(
+      () => new Promise<Response>((resolve) => (answer = () => resolve(created()))),
+    )
+    const { user } = open()
+    await user.click(await courseRadio('Beginner Package'))
+    await user.click(await batchRadio('(?<!\\d)1 Jan 2026'))
+    await user.click(showMore('batches')!)
+    const retry = await screen.findByRole<HTMLButtonElement>('button', { name: 'Try again' })
+    expect(retry.disabled).toBe(false)
+    // Inside the enrolment form, yet it only asks for the page again.
+    await user.click(retry)
+    await waitFor(() => expect(retry.disabled).toBe(false))
+    expect(bodies).toEqual([])
+
+    await user.click(enrolButton())
+
+    await waitFor(() => expect(retry.disabled).toBe(true))
+    answer()
+    await screen.findByRole('heading', { name: 'Record' })
+  })
+
   it('says when there is no course to enrol in', async () => {
     serveEnrolment({ courses: [] })
     open()

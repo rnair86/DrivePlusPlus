@@ -41,7 +41,7 @@ function failureMessage(error: Error) {
 
 /** One step's list: loading, failed, empty or shown. A failed refetch keeps what is on screen. */
 function Choices<T>({
-  query: { data, error, refetch, hasNextPage, isFetching, isFetchingNextPage, fetchNextPage },
+  query,
   what,
   empty,
   more,
@@ -58,25 +58,36 @@ function Choices<T>({
   busy: boolean
   children: (items: T[]) => ReactNode
 }) {
+  const { data, error, refetch, hasNextPage, isFetching, fetchNextPage } = query
+  const { isFetchingNextPage, isFetchNextPageError } = query
+  // Asking again while anything is loading would cancel that request.
+  const waiting = busy || isFetching
   if (data) {
     if (data.items.length === 0) return <p role="status">{empty}</p>
     return (
       <div className="flex flex-col gap-3">
         {children(data.items)}
-        {hasNextPage && (
-          <Button
-            type="button"
-            variant="secondary"
-            className="relative self-start"
-            // Asking again while anything is loading would cancel that request.
-            disabled={busy || isFetching}
-            onClick={() => void fetchNextPage()}
-          >
-            <span className={cn(isFetchingNextPage && 'opacity-0')}>{more}</span>
-            {isFetchingNextPage && (
-              <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
-            )}
-          </Button>
+        {isFetchNextPageError && error ? (
+          <ErrorState
+            message={loadError(error, what)}
+            retryDisabled={waiting}
+            onRetry={() => void fetchNextPage()}
+          />
+        ) : (
+          hasNextPage && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="relative self-start"
+              disabled={waiting}
+              onClick={() => void fetchNextPage()}
+            >
+              <span className={cn(isFetchingNextPage && 'opacity-0')}>{more}</span>
+              {isFetchingNextPage && (
+                <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+              )}
+            </Button>
+          )
         )}
       </div>
     )
