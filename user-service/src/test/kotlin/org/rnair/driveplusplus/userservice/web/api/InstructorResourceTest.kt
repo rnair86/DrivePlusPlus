@@ -299,6 +299,7 @@ class InstructorResourceTest {
     private fun listAllInstructors(token: String): List<Map<String, Any?>> {
         val items = mutableListOf<Map<String, Any?>>()
         var page = 0
+        var total: Long
         do {
             val body =
                 given()
@@ -314,7 +315,9 @@ class InstructorResourceTest {
                     .jsonPath()
             val batch = body.getList<Map<String, Any?>>("items")
             items += batch
-        } while (batch.isNotEmpty() && items.size < body.getLong("totalElements"))
+            total = body.getLong("totalElements")
+        } while (batch.isNotEmpty() && items.size < total)
+        assertEquals(total, items.size.toLong())
         return items
     }
 
