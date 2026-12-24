@@ -3,6 +3,7 @@ package org.rnair.driveplusplus.courseservice.infrastructure.repository
 import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
+import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.courseservice.core.models.Course
@@ -42,12 +43,14 @@ class PanacheCourseRepository :
         type: CourseType?,
         page: PageRequest,
     ): PageResult<Course> {
+        // The id breaks ties, so pages neither overlap nor skip.
+        val order = Sort.by("title").and("id")
         val q =
             when {
-                activeOnly && type != null -> find("active = true and courseType = ?1", type)
-                activeOnly -> find("active = true")
-                type != null -> find("courseType", type)
-                else -> findAll()
+                activeOnly && type != null -> find("active = true and courseType = ?1", order, type)
+                activeOnly -> find("active = true", order)
+                type != null -> find("courseType = ?1", order, type)
+                else -> findAll(order)
             }
         return PageResult(
             q.page(page.page, page.size).list().map(CourseMapper::toDomain),
