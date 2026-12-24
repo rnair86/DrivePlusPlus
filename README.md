@@ -119,7 +119,7 @@ The office app has its own browser tests. They need the gateway below, the `offi
 E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... pnpm --dir frontend --filter office e2e
 ```
 
-`DPP_BOOTSTRAP_ADMIN_EMAIL=... DPP_BOOTSTRAP_ADMIN_PASSWORD=... pnpm --dir frontend --filter office seed` creates a sample course, instructor and batch.
+`DPP_BOOTSTRAP_ADMIN_EMAIL=... DPP_BOOTSTRAP_ADMIN_PASSWORD=... pnpm --dir frontend --filter office seed` creates a sample course, instructor and batch. The enrol page lists only the first 50 active courses, so the tests need the sample course among them.
 
 Put Traefik in front of those containers:
 

@@ -91,5 +91,6 @@ console.log(
     instructorId,
     instructorName: `${instructor.firstName} ${instructor.lastName}`,
     batchId: batch.id,
+    batchStartDate: batch.startDate,
   }),
 )

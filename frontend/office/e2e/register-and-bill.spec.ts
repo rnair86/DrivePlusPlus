@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
+import { format, parseISO } from 'date-fns'
 import { expectAccessibleInBothModes } from './accessibility'
 
 const email = process.env.E2E_ADMIN_EMAIL
 const password = process.env.E2E_ADMIN_PASSWORD
 
-let seeded: { courseTitle: string; instructorName: string }
+let seeded: { courseTitle: string; instructorName: string; batchStartDate: string }
 
 test.beforeAll(() => {
   if (!email || !password) throw new Error('Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD.')
@@ -36,7 +37,8 @@ test('registers a student, enrols them and records their payment', async ({ page
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page.getByRole('heading', { name: 'Students' })).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Loading students…' })).toBeHidden()
+  const list = page.getByRole('table', { name: 'Students' })
+  await expect(list.or(page.getByText('No students yet.'))).toBeVisible()
   await expectAccessibleInBothModes(page)
   await page.getByRole('link', { name: 'Register student' }).first().click()
 
@@ -49,10 +51,15 @@ test('registers a student, enrols them and records their payment', async ({ page
   await page.getByRole('button', { name: 'Register student' }).click()
 
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+\/enrol$/)
-  await page.getByRole('radio', { name: new RegExp(seeded.courseTitle) }).check()
-  const batch = page
-    .getByRole('radio', { name: new RegExp(seeded.instructorName), disabled: false })
-    .first()
+  // The price sets the course apart from one of the same name that was edited since.
+  const course = new RegExp(`^${seeded.courseTitle} .*\\$450\\.00$`)
+  await page.getByRole('radio', { name: course }).check()
+  // The batch the seed returned: an older one with seats left may still be listed.
+  const startDate = format(parseISO(seeded.batchStartDate), 'd MMM yyyy')
+  const batch = page.getByRole('radio', {
+    name: new RegExp(`^${startDate} .* ${seeded.instructorName}$`),
+    disabled: false,
+  })
   const batchRow = page.getByRole('row').filter({ has: batch })
   await expect(batchRow).toContainText(seeded.instructorName)
   // Seats left is the only cell that holds a bare number.
@@ -67,8 +74,15 @@ test('registers a student, enrols them and records their payment', async ({ page
     .getByRole('row')
     .filter({ hasText: '$450.00' })
   await expect(invoice).toContainText('Pending', { timeout: 30_000 })
-  await expect(page.getByText('Invoice is being created')).toBeHidden()
-  await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Invoice is being created' }),
+  ).toBeHidden()
+  // Every card has its content, so the audit does not run on skeletons.
+  await expect(page.getByRole('region', { name: 'Enrolments' })).toContainText(
+    seeded.instructorName,
+  )
+  await expect(page.getByText('No appointments yet.')).toBeVisible()
+  await expect(page.getByText('No tests scheduled yet.')).toBeVisible()
   await expectAccessibleInBothModes(page)
 
   await invoice.getByRole('button', { name: /^Record payment/ }).click()
@@ -79,9 +93,9 @@ test('registers a student, enrols them and records their payment', async ({ page
   await dialog.getByRole('button', { name: 'Record payment' }).click()
 
   await expect(dialog).toBeHidden()
-  // Amount, paid, balance, due date, status.
-  await expect(invoice.getByRole('cell').nth(2)).toHaveText('$0.00')
-  await expect(invoice.getByRole('cell').nth(4)).toHaveText('Paid')
+  // After a full payment only the balance reads $0.00.
+  await expect(invoice.getByRole('cell', { name: '$0.00', exact: true })).toBeVisible()
+  await expect(invoice.getByRole('cell', { name: 'Paid', exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: 'Students' }).click()
   await page.getByRole('searchbox', { name: 'Search by name or email' }).fill(student.email)

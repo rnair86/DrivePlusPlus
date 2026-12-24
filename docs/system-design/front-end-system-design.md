@@ -750,6 +750,7 @@ A seed script creates a course, an instructor and a batch through the API, for d
   "lint": "bun --bun eslint . && bun --bun prettier --check .",
   "test": "vitest run",
   "e2e": "playwright test",
+  "seed": "bun scripts/seed.mjs",
   "gen:api": "bun --bun scripts/gen-api.mjs"
 }
 ```
