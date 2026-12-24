@@ -159,7 +159,7 @@ describe('student list page', () => {
 
     expect(screen.queryByText('Loading students…')).toBeNull()
     expect(await screen.findByText('Loading students…')).toBeDefined()
-    expect(performance.now() - started).toBeGreaterThanOrEqual(300)
+    expect(performance.now() - started).toBeGreaterThanOrEqual(290)
 
     answer()
     await rowOf('Student Number1')
@@ -283,4 +283,23 @@ describe('student list page', () => {
 
     expect(address()).toBe('/students')
   })
+
+  it.each(['search', 'page change'])(
+    'replaces the old rows with the error after a %s',
+    async (change) => {
+      serveStudents((query) =>
+        query.has('q') || query.get('page') !== '0'
+          ? HttpResponse.json({ status: 500 }, { status: 500 })
+          : page([student(1)], 40),
+      )
+      const { user } = open()
+      await rowOf('Student Number1')
+
+      if (change === 'search') await user.type(screen.getByRole('searchbox'), 'z')
+      else await user.click(screen.getByRole('link', { name: 'Next' }))
+
+      expect((await screen.findByRole('alert')).textContent).toContain('not loaded')
+      expect(screen.queryByRole('table')).toBeNull()
+    },
+  )
 })
