@@ -78,6 +78,13 @@ function Choices<T>({
             retryDisabled={waiting}
             onRetry={() => void loadMore()}
           />
+        ) : data.moved && !isFetching ? (
+          // The reload failed, or the list changed again during it.
+          <ErrorState
+            message="The list changed while it was loading."
+            retryDisabled={waiting}
+            onRetry={() => void refetch()}
+          />
         ) : (
           hasNextPage && (
             <Button

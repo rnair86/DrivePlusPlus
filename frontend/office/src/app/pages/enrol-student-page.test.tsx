@@ -323,6 +323,49 @@ describe('enrol student page', () => {
     expect(pagesAsked(calls)).toEqual(['0', '1', '0'])
   })
 
+  it('offers a retry when the reload after a removal fails', async () => {
+    const courses = manyCourses(51)
+    serveEnrolment()
+    let asked = 0
+    // The third request is the reload of page 0.
+    serve('courses', (url) => (++asked === 3 ? 500 : page(courses, url)))
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    courses.splice(1, 1)
+    await user.click(showMore('courses')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('The list changed while it was loading.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await courseRadio('Course 51')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers a retry when the list changes again during the reload', async () => {
+    const courses = manyCourses(101)
+    serveEnrolment()
+    let asked = 0
+    // One course goes before the next page, and another during the reload.
+    serve('courses', (url) => {
+      asked += 1
+      if (asked === 2 || asked === 4) courses.splice(1, 1)
+      return page(courses, url)
+    })
+    const { user } = open()
+    await courseRadio('Course 2(?!\\d)')
+
+    await user.click(showMore('courses')!)
+
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('radio', { name: /Course 52(?!\d)/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await courseRadio('Course 52(?!\\d)')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('waits for the next page before offering another', async () => {
     const courses = manyCourses(101)
     serveEnrolment({ courses })
