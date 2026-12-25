@@ -139,11 +139,60 @@ jobs:
             -Pe2e.adminEmail="$DPP_BOOTSTRAP_ADMIN_EMAIL" \
             -Pe2e.adminPassword="$DPP_BOOTSTRAP_ADMIN_PASSWORD"
 
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Build the office app
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Start the office app and gateway
+        run: |
+          set -euo pipefail
+          docker compose -f local/docker-compose.services.yml up -d --build appointment-service test-service office
+          docker compose -f local/docker-compose.gateway.yml up -d
+
+      - name: Wait until the office app is ready
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 300))
+          for url in http://127.0.0.1:8082/q/health/ready http://127.0.0.1:8083/q/health/ready http://office.localhost:8000/; do
+            until curl --fail --silent --show-error --max-time 5 "$url" > /dev/null; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "Never became ready: $url" >&2
+                exit 1
+              fi
+              sleep 5
+            done
+            echo "Ready: $url"
+          done
+
+      - name: Run office browser tests
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          E2E_ADMIN_EMAIL="$DPP_BOOTSTRAP_ADMIN_EMAIL" \
+          E2E_ADMIN_PASSWORD="$DPP_BOOTSTRAP_ADMIN_PASSWORD" \
+          pnpm --filter office e2e
+
       - name: Save compose logs
         if: failure()
         run: |
           docker compose -f local/docker-compose.infrastructure.yml logs > infra.log
           docker compose -f local/docker-compose.services.yml logs > services.log
+          docker compose -f local/docker-compose.gateway.yml logs > gateway.log
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -153,5 +202,7 @@ jobs:
           path: |
             infra.log
             services.log
+            gateway.log
+            frontend/office/test-results/**
             e2e-tests/build/reports/tests/e2eTest/**
             e2e-tests/build/test-results/e2eTest/**
