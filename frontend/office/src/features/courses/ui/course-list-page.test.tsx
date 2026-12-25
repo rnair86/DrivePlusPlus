@@ -21,7 +21,7 @@ const course = (n: number, over = {}) => ({
 })
 
 /** Serves the list from `respond` and records each query string asked for. */
-function serveCourses(respond: (query: URLSearchParams) => Response) {
+function serveCourses(respond: (query: URLSearchParams) => Response | Promise<Response>) {
   const calls: string[] = []
   server.use(
     http.get('*/api/v1/courses', ({ request }) => {
@@ -110,6 +110,18 @@ describe('course list page', () => {
     await screen.findByText('Showing 21–40 of 40 courses')
     expect(address()).toBe('/courses?page=2')
     expect(calls).toEqual(['page=0&size=20', 'page=1&size=20'])
+  })
+
+  it('shows loading, not the empty page it is leaving', async () => {
+    serveCourses((query) =>
+      query.get('page') === '0' ? new Promise<Response>(() => {}) : page([], 3, 8),
+    )
+    const { user } = open('/courses?page=9')
+
+    await user.click(await screen.findByRole('link', { name: 'Go to the first page' }))
+
+    expect(await screen.findByText('Loading courses…')).toBeDefined()
+    expect(screen.queryByText('No courses on this page.')).toBeNull()
   })
 
   it('says so when there are no courses', async () => {
