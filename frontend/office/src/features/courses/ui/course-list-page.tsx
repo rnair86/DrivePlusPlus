@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { courseListQuery } from '../api/queries'
 import { courseListSearch, type CourseListSearch } from '../model/search'
-import { typeName } from '../model/type-name'
+import { TypeChip } from './type-chip'
 
 type Course = components['schemas']['CourseResponse']
 
@@ -28,11 +28,7 @@ const columns = column.columns([
   }),
   column.accessor('courseType', {
     header: 'Type',
-    cell: (info) => (
-      <span className="rounded-sm bg-neutral-bg px-2 py-0.5 text-(length:--font-size-label) leading-4 font-medium text-neutral-text">
-        {typeName(info.getValue())}
-      </span>
-    ),
+    cell: (info) => <TypeChip type={info.getValue()} />,
   }),
   column.accessor('durationHours', { header: 'Duration (hours)', meta: { numeric: true } }),
   column.accessor('price', {

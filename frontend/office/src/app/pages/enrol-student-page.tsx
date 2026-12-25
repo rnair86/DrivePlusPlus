@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, type UseInfiniteQueryResult } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -14,6 +14,7 @@ import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StepIndicator } from '@/shared/ui/step-indicator'
 import { BatchOptions } from './enrol-student/batch-options'
 import { CourseOptions } from './enrol-student/course-options'
+import { InfiniteList } from './infinite-list'
 import { loadError } from './student-record/section'
 
 type Student = components['schemas']['StudentResponse']
@@ -37,75 +38,6 @@ function failureMessage(error: Error) {
   if (status === 400) return 'Something went wrong. Try again.'
   if (status === 403) return 'You do not have access to this.'
   return 'The enrolment was not saved. Check your connection and try again.'
-}
-
-/** One step's list: loading, failed, empty or shown. A failed refetch keeps what is on screen. */
-function Choices<T>({
-  query,
-  what,
-  empty,
-  more,
-  busy,
-  children,
-}: {
-  query: UseInfiniteQueryResult<{ items: T[]; moved: boolean }>
-  /** Starts the failure sentence, such as "The batches were". */
-  what: string
-  empty: string
-  /** The label of the button that loads the next page. */
-  more: string
-  /** An enrolment is being sent. */
-  busy: boolean
-  children: (items: T[]) => ReactNode
-}) {
-  const { data, error, refetch, hasNextPage, isFetching, fetchNextPage } = query
-  const { isFetchingNextPage, isFetchNextPageError } = query
-  // Asking again while anything is loading would cancel that request.
-  const waiting = busy || isFetching
-  const loadMore = async () => {
-    const next = await fetchNextPage()
-    // Reload what is shown, which picks up a row that moved to an earlier page.
-    if (next.data?.moved) await refetch()
-  }
-  if (data) {
-    if (data.items.length === 0) return <p role="status">{empty}</p>
-    return (
-      <div className="flex flex-col gap-3">
-        {children(data.items)}
-        {isFetchNextPageError && error ? (
-          <ErrorState
-            message={loadError(error, what)}
-            retryDisabled={waiting}
-            onRetry={() => void loadMore()}
-          />
-        ) : data.moved && !isFetching ? (
-          // The reload failed, or the list changed again during it.
-          <ErrorState
-            message="The list changed while it was loading."
-            retryDisabled={waiting}
-            onRetry={() => void refetch()}
-          />
-        ) : (
-          hasNextPage && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="relative self-start"
-              disabled={waiting}
-              onClick={() => void loadMore()}
-            >
-              <span className={cn(isFetchingNextPage && 'opacity-0')}>{more}</span>
-              {isFetchingNextPage && (
-                <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
-              )}
-            </Button>
-          )
-        )}
-      </div>
-    )
-  }
-  if (!error) return <LoadingRows label="Loading…" />
-  return <ErrorState message={loadError(error, what)} onRetry={() => void refetch()} />
 }
 
 function Step({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -183,7 +115,7 @@ function Enrol({ student }: { student: Student }) {
         }}
       >
         <Step title="Choose a course" hint="Select one course to view available batches">
-          <Choices
+          <InfiniteList
             query={courses}
             what="The courses were"
             empty="There are no active courses."
@@ -193,13 +125,13 @@ function Enrol({ student }: { student: Student }) {
             {(items) => (
               <CourseOptions courses={items} selected={courseId} onSelect={selectCourse} />
             )}
-          </Choices>
+          </InfiniteList>
         </Step>
         <Step title="Choose a batch" hint={course && `Upcoming batches for ${course.title}`}>
           {courseId === null ? (
             <p className="text-text-muted">Select a course to see its batches.</p>
           ) : (
-            <Choices
+            <InfiniteList
               key={courseId}
               query={batches}
               what="The batches were"
@@ -210,7 +142,7 @@ function Enrol({ student }: { student: Student }) {
               {(items) => (
                 <BatchOptions batches={items} selected={batchId} onSelect={selectBatch} />
               )}
-            </Choices>
+            </InfiniteList>
           )}
         </Step>
         <p className="text-xs text-text-muted">
