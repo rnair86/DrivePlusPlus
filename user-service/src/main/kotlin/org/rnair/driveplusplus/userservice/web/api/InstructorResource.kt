@@ -26,6 +26,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUs
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
+import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -143,6 +144,10 @@ class InstructorResource(
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = InstructorResponse::class))],
             ),
             APIResponse(
+                responseCode = "403",
+                description = "Not this instructor, or a non-admin changing licenseCertNumber or yearsExperience",
+            ),
+            APIResponse(
                 responseCode = "404",
                 description = "Instructor not found",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
@@ -155,6 +160,7 @@ class InstructorResource(
     ): InstructorResponse {
         requireAdminOrOwner(id)
         val current = getInstructorUseCase.execute(UserId(id))
+        requireAdminToChangeCredentials(current.profile, request)
         val updated =
             updateInstructorProfileUseCase.execute(
                 current.profile.copy(
@@ -163,6 +169,8 @@ class InstructorResource(
                     phone = request.phone,
                     specialties = request.specialties,
                     vehicleAssigned = request.vehicleAssigned,
+                    licenseCertNumber = request.licenseCertNumber ?: current.profile.licenseCertNumber,
+                    yearsExperience = request.yearsExperience ?: current.profile.yearsExperience,
                 ),
             )
         return toResponse(current.copy(profile = updated))
@@ -175,6 +183,16 @@ class InstructorResource(
         if (UserRole.INSTRUCTOR.name !in securityIdentity.roles || subjectId != targetId) {
             throw ForbiddenException()
         }
+    }
+
+    private fun requireAdminToChangeCredentials(
+        stored: InstructorProfile,
+        request: UpdateInstructorProfileRequest,
+    ) {
+        if (UserRole.ADMIN.name in securityIdentity.roles) return
+        val changesLicense = request.licenseCertNumber != null && request.licenseCertNumber != stored.licenseCertNumber
+        val changesExperience = request.yearsExperience != null && request.yearsExperience != stored.yearsExperience
+        if (changesLicense || changesExperience) throw ForbiddenException()
     }
 
     private fun toResponse(view: InstructorView) =
