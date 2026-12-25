@@ -570,7 +570,9 @@ class InstructorResourceTest {
             QuarkusTransaction.requiringNew().run {
                 profiles.save(stale.copy(licenseCertNumber = "CERT-ADMIN", yearsExperience = 9, specialties = listOf("night")))
             }
-            profiles.save(stale.copy(firstName = "Edited"))
+            val returned = profiles.save(stale.copy(firstName = "Edited"))
+            assertEquals("CERT-ADMIN", returned.licenseCertNumber)
+            assertEquals(listOf("night"), returned.specialties)
         }
 
         val stored = fixtures.findInstructor(account.id.value)!!

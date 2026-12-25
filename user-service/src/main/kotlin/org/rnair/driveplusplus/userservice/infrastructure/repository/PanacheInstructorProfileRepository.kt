@@ -22,7 +22,13 @@ class PanacheInstructorProfileRepository :
         val managed = findById(profile.userId.value)
         val entity = managed ?: InstructorProfileJpaEntity().apply { userId = profile.userId.value }
         InstructorProfileMapper.copyTo(profile, entity)
-        if (managed == null) persist(entity)
+        if (managed == null) {
+            persist(entity)
+        } else {
+            // Returns what is stored, including columns another transaction changed since the read.
+            getEntityManager().flush()
+            getEntityManager().refresh(entity)
+        }
         return InstructorProfileMapper.toDomain(entity)
     }
 

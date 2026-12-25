@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.userservice.core.exceptions.EmailAlreadyRegisteredException
 import org.rnair.driveplusplus.userservice.core.exceptions.MAX_PASSWORD_LENGTH
+import org.rnair.driveplusplus.userservice.core.exceptions.NegativeYearsExperienceException
 import org.rnair.driveplusplus.userservice.core.exceptions.PasswordTooLongException
 import org.rnair.driveplusplus.userservice.core.exceptions.UserNotFoundException
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
@@ -285,6 +286,18 @@ class InstructorUseCasesTest {
 
         assertEquals(profile, result)
         verify(exactly = 1) { repo.save(profile) }
+    }
+
+    @Test
+    fun updateRejectsANegativeRequestedYearsOfExperienceWithoutSaving() {
+        val repo = mockk<InstructorProfileRepository>()
+        val profile = instructorProfile(UserId(UUID.randomUUID()), "Jamie", "Cole")
+
+        assertThrows<NegativeYearsExperienceException> {
+            UpdateInstructorProfileUseCase(repo).execute(profile, -1)
+        }
+
+        verify(exactly = 0) { repo.save(any()) }
     }
 
     private fun instructorProfile(

@@ -107,5 +107,12 @@ class ListInstructorsUseCase(
 class UpdateInstructorProfileUseCase(
     private val repo: InstructorProfileRepository,
 ) {
-    fun execute(profile: InstructorProfile): InstructorProfile = repo.save(profile)
+    // Only the requested value is checked, so a bad stored value cannot block an unrelated edit.
+    fun execute(
+        profile: InstructorProfile,
+        requestedYearsExperience: Int? = null,
+    ): InstructorProfile {
+        requestedYearsExperience?.let(::requireNonNegativeYearsExperience)
+        return repo.save(profile)
+    }
 }

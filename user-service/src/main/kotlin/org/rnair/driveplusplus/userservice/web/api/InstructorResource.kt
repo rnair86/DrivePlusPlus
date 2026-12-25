@@ -30,7 +30,6 @@ import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
-import org.rnair.driveplusplus.userservice.core.model.requireNonNegativeYearsExperience
 import org.rnair.driveplusplus.userservice.web.dtos.InstructorResponse
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterInstructorRequest
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateInstructorProfileRequest
@@ -167,7 +166,6 @@ class InstructorResource(
         requireAdminOrOwner(id)
         val current = getInstructorUseCase.execute(UserId(id))
         requireAdminToChangeLicenseOrExperience(current.profile, request)
-        request.yearsExperience?.let(::requireNonNegativeYearsExperience)
         val updated =
             updateInstructorProfileUseCase.execute(
                 current.profile.copy(
@@ -179,6 +177,7 @@ class InstructorResource(
                     licenseCertNumber = request.licenseCertNumber ?: current.profile.licenseCertNumber,
                     yearsExperience = request.yearsExperience ?: current.profile.yearsExperience,
                 ),
+                request.yearsExperience,
             )
         return toResponse(current.copy(profile = updated))
     }
