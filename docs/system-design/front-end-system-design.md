@@ -471,7 +471,7 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/students/{id}` | ADMIN; STUDENT own | | student | 1 | Change: fill email; add status, phone, birth date, guardian |
 | PUT | `/api/v1/students/{id}` | ADMIN; STUDENT own | `firstName, lastName, phone?, guardianContact?` | student | 2 | Change: office needs birth date and license stage; only ADMIN may change them |
 | PATCH | `/api/v1/users/{id}/status` | ADMIN | `status` | 204 | 2 | Exists |
-| GET | `/api/v1/instructors` | ADMIN | `page, size` | `PageResult` | 1 | Change: return a response type; add name search, status and vehicle (the last three for phase 2) |
+| GET | `/api/v1/instructors` | ADMIN | `q, page, size` | `PageResult` | 1 | Exists |
 | POST | `/api/v1/instructors` | ADMIN | `email, password, firstName, lastName, phone?, licenseCertNumber?, yearsExperience, specialties, vehicleAssigned?` | 201 instructor | 2 | Exists |
 | GET | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | | `userId, firstName, lastName, specialties` | 1 | Change: add email, status, phone, license, experience, vehicle |
 | PUT | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | `firstName, lastName, phone?, specialties, vehicleAssigned?` | instructor | 2 | Change: office needs license and experience; only ADMIN may change them |
