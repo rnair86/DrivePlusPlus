@@ -328,6 +328,15 @@
           "vehicleAssigned" : {
             "type" : "string",
             "nullable" : true
+          },
+          "licenseCertNumber" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "yearsExperience" : {
+            "format" : "int32",
+            "type" : "integer",
+            "nullable" : true
           }
         }
       },
@@ -650,6 +659,19 @@
               }
             }
           },
+          "403" : {
+            "description" : "Not this instructor, or a non-admin changing licenseCertNumber or yearsExperience"
+          },
+          "422" : {
+            "description" : "yearsExperience below 0",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "404" : {
             "description" : "Instructor not found",
             "content" : {
@@ -662,9 +684,6 @@
           },
           "401" : {
             "description" : "Not Authorized"
-          },
-          "403" : {
-            "description" : "Not Allowed"
           },
           "400" : {
             "description" : "Bad Request"

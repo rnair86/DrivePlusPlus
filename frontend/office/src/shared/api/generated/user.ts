@@ -380,7 +380,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not Allowed */
+                /** @description Not this instructor, or a non-admin changing licenseCertNumber or yearsExperience */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -389,6 +389,15 @@ export interface paths {
                 };
                 /** @description Instructor not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
+                /** @description yearsExperience below 0 */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -901,6 +910,9 @@ export interface components {
             phone?: string | null;
             specialties: string[];
             vehicleAssigned?: string | null;
+            licenseCertNumber?: string | null;
+            /** Format: int32 */
+            yearsExperience?: number | null;
         };
         UpdateStatusRequest: {
             status: components["schemas"]["AccountStatus"];
