@@ -26,7 +26,11 @@ object InstructorProfileMapper {
         e.phone = p.phone
         e.licenseCertNumber = p.licenseCertNumber
         e.yearsExperience = p.yearsExperience
-        e.specialties = p.specialties.toMutableList()
+        // Touching an unchanged collection would rewrite its rows.
+        if (e.specialties.toList() != p.specialties) {
+            e.specialties.clear()
+            e.specialties.addAll(p.specialties)
+        }
         e.vehicleAssigned = p.vehicleAssigned
     }
 }

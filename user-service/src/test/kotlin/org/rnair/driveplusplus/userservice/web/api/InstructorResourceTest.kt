@@ -559,7 +559,7 @@ class InstructorResourceTest {
     }
 
     @Test
-    fun savingAnEditKeepsALicenseChangedSinceTheProfileWasRead() {
+    fun savingAnEditKeepsFieldsChangedSinceTheProfileWasRead() {
         val (account, _) =
             fixtures
                 .createInstructor(licenseCertNumber = "CERT-OLD", yearsExperience = 3)
@@ -568,7 +568,7 @@ class InstructorResourceTest {
         QuarkusTransaction.requiringNew().run {
             val stale = profiles.findViewByUserId(account.id)!!.profile
             QuarkusTransaction.requiringNew().run {
-                profiles.save(stale.copy(licenseCertNumber = "CERT-ADMIN", yearsExperience = 9))
+                profiles.save(stale.copy(licenseCertNumber = "CERT-ADMIN", yearsExperience = 9, specialties = listOf("night")))
             }
             profiles.save(stale.copy(firstName = "Edited"))
         }
@@ -577,6 +577,7 @@ class InstructorResourceTest {
         assertEquals("Edited", stored.firstName)
         assertEquals("CERT-ADMIN", stored.licenseCertNumber)
         assertEquals(9, stored.yearsExperience)
+        assertEquals(listOf("night"), stored.specialties)
     }
 
     @Test

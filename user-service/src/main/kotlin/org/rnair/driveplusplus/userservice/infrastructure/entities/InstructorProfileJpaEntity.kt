@@ -11,7 +11,7 @@ import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
 import java.util.UUID
 
-// Writes only changed columns, so a save from an older read cannot revert another edit.
+// A save in the same transaction as the read writes only the columns the caller changed.
 @Entity
 @DynamicUpdate
 @Table(name = "instructor_profiles")
