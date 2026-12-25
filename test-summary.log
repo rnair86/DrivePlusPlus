@@ -1,0 +1,45 @@
+Revision 7f2b099, clean tree: 0 changed files
+$ gradlew :user-service:test :user-service:spotlessCheck --rerun-tasks
+> Task :user-service:spotlessKotlinGradle
+> Task :user-service:spotlessKotlinGradleCheck
+> Task :user-service:spotlessKotlin
+> Task :user-service:spotlessKotlinCheck
+> Task :user-service:spotlessCheck
+> Task :user-service:testClasses
+> Task :user-service:test
+BUILD SUCCESSFUL in 3m 15s
+29 actionable tasks: 29 executed
+tests 241 failed 0
+PanacheInstructorProfileRepositoryTest: tests=9 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:49.967Z
+ExampleResourceTest: tests=1 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:34.594Z
+BootstrapAdminLoginTest: tests=2 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:45.895Z
+UserBootstrapServiceTest: tests=8 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:15.412Z
+InstructorUseCasesTest: tests=9 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:16.935Z
+SessionUseCasesTest: tests=8 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:18.666Z
+StudentUseCasesTest: tests=14 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:19.617Z
+UserUseCasesTest: tests=9 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:20.653Z
+RefreshTokenCodecTest: tests=3 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:20.848Z
+UserAccountTest: tests=4 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:20.858Z
+UserBootstrapAdapterTest: tests=3 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:20.877Z
+RefreshTokenCleanupTest: tests=7 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:47.877Z
+OutboxBrokerHardeningTest: tests=6 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:18.253Z
+OutboxEligibilityTest: tests=8 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:56.183Z
+OutboxHardeningTest: tests=8 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:02.671Z
+OutboxRelayBrokerTest: tests=4 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:45.152Z
+OutboxRelayTest: tests=4 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:12.429Z
+OutboxSchemaUpgradeTest: tests=3 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:20.936Z
+OutboxWiringTest: tests=3 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:48.940Z
+RunAllCleanupsTest: tests=2 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:21.958Z
+TestRabbitProxyLifecycleTest: tests=4 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:21.971Z
+UserOutboxAtomicityTest: tests=8 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:48.978Z
+PanacheRefreshTokenRepositoryTest: tests=7 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:50.653Z
+PanacheUserAccountRepositoryTest: tests=11 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:51.179Z
+AuthResourceTest: tests=19 skipped=0 failures=0 errors=0 at 2026-12-25T18:10:51.408Z
+InstructorResourceTest: tests=27 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:04.854Z
+JwtVerificationSettingsTest: tests=1 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:25.005Z
+SmallRyeTokenIssuerTest: tests=1 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:11.439Z
+StudentResourceTest: tests=19 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:11.471Z
+StudentResourceUpdateTest: tests=9 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:15.591Z
+UserPageLimitHttpTest: tests=2 skipped=0 failures=0 errors=0 at 2026-12-25T18:12:13.280Z
+UserResourceTest: tests=13 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:16.812Z
+ExceptionMappingTest: tests=5 skipped=0 failures=0 errors=0 at 2026-12-25T18:11:17.902Z

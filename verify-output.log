@@ -1,0 +1,27 @@
+PASS | BEFORE (old build): admin fields are ignored
+  PUT {'dateOfBirth': '1998-03-04', 'licenseStage': 'FULL'} -> 200; stored (birth date, stage) = (2000-05-10, LEARNER); firstName saved
+PASS | AC1 admin changes both
+  PUT {'dateOfBirth': '1998-03-04', 'licenseStage': 'FULL'} -> 200; stored (birth date, stage) = (1998-03-04, FULL); firstName saved
+PASS | AC2 student changes birth date
+  PUT {'dateOfBirth': '1990-01-01'} -> 403; stored (birth date, stage) = (1998-03-04, FULL); firstName unchanged; body: None
+PASS | AC2 student changes license stage
+  PUT {'licenseStage': 'LEARNER'} -> 403; stored (birth date, stage) = (1998-03-04, FULL); firstName unchanged; body: None
+PASS | AC3 student omits both
+  PUT {} -> 200; stored (birth date, stage) = (1998-03-04, FULL); firstName saved
+PASS | AC3 student sends nulls
+  PUT {'dateOfBirth': None, 'licenseStage': None} -> 200; stored (birth date, stage) = (1998-03-04, FULL); firstName saved
+PASS | Edge student resends stored values
+  PUT {'dateOfBirth': '1998-03-04', 'licenseStage': 'FULL'} -> 200; stored (birth date, stage) = (1998-03-04, FULL); firstName saved
+PASS | AC4 admin makes student a minor without guardian
+  PUT {'dateOfBirth': '2010-12-25'} -> 422; stored (birth date, stage) = (1998-03-04, FULL); firstName unchanged; body: {'type': 'urn:dpp:minor-missing-guardian', 'title': 'Error', 'status': 422, 'detail': 'Guardian contact is required for students under 18', 'instance': None, 'errors': []}
+PASS | Edge unknown license stage
+  PUT {'licenseStage': 'EXPERT'} -> 400; stored (birth date, stage) = (1998-03-04, FULL); firstName unchanged; body: None
+PASS | Edge minor with guardian is accepted
+  PUT {'dateOfBirth': '2010-12-25', 'guardianContact': 'parent@example.com'} -> 200; stored (birth date, stage) = (2010-12-25, FULL); firstName saved
+PASS | Edge another student is refused
+  PUT {} -> 403; stored (birth date, stage) = (2010-12-25, FULL); firstName unchanged; body: None
+PASS | Overlap: student save never reverts the admin's stage
+  40 rounds, admin changes lost = 0, statuses = [200]
+PASS | Overlap: never a minor without a guardian contact
+  40 rounds, invalid rows = 0, statuses = [200, 422]
+student: 80e131a3-c9a6-410a-b7e2-959adc47e7cf; failures: 0
