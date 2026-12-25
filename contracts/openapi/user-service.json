@@ -569,6 +569,13 @@
             "nullable" : true
           }
         }, {
+          "name" : "q",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
           "name" : "size",
           "in" : "query",
           "schema" : {

@@ -135,9 +135,9 @@ class InstructorResourceTest {
                 vehicleAssigned = "CAR-206",
             )
         val result = PageResult<InstructorView>(items = listOf(view(profile)), page = 2, size = 15, totalElements = 1)
-        every { listUseCase.execute(PageRequest(2, 15)) } returns result
+        every { listUseCase.execute("riley", PageRequest(2, 15)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
-        val response = resource.list(2, 15)
+        val response = resource.list("riley", 2, 15)
         assertEquals(2, response.page)
         assertEquals(15, response.size)
         assertEquals(1, response.totalElements)
@@ -147,21 +147,21 @@ class InstructorResourceTest {
         assertEquals("Riley", item.firstName)
         assertEquals("Chen", item.lastName)
         assertEquals(listOf("highway"), item.specialties)
-        verify(exactly = 1) { listUseCase.execute(PageRequest(2, 15)) }
+        verify(exactly = 1) { listUseCase.execute("riley", PageRequest(2, 15)) }
     }
 
     @Test
     fun listsInstructorsWithDefaultPageAndSizeWhenNotProvided() {
         val listUseCase = mockk<ListInstructorsUseCase>()
         val result = PageResult<InstructorView>(items = emptyList(), page = 0, size = 20, totalElements = 0)
-        every { listUseCase.execute(PageRequest(0, 20)) } returns result
+        every { listUseCase.execute(null, PageRequest(0, 20)) } returns result
         val resource = InstructorResource(mockk(), mockk(), listUseCase, mockk(), identityMock(setOf("ADMIN")))
-        val response = resource.list(null, null)
+        val response = resource.list(null, null, null)
         assertEquals(0, response.page)
         assertEquals(20, response.size)
         assertEquals(0, response.totalElements)
         assertEquals(emptyList<Any>(), response.items)
-        verify(exactly = 1) { listUseCase.execute(PageRequest(0, 20)) }
+        verify(exactly = 1) { listUseCase.execute(null, PageRequest(0, 20)) }
     }
 
     @Test
@@ -296,7 +296,10 @@ class InstructorResourceTest {
             .body("vehicleAssigned", equalTo("CAR-800"))
     }
 
-    private fun listAllInstructors(token: String): List<Map<String, Any?>> {
+    private fun listAllInstructors(
+        token: String,
+        q: String? = null,
+    ): List<Map<String, Any?>> {
         val items = mutableListOf<Map<String, Any?>>()
         var page = 0
         var total: Long
@@ -305,6 +308,7 @@ class InstructorResourceTest {
                 given()
                     .auth()
                     .oauth2(token)
+                    .apply { q?.let { queryParam("q", it) } }
                     .queryParam("page", page++)
                     .queryParam("size", 100)
                     .`when`()
@@ -335,6 +339,54 @@ class InstructorResourceTest {
         val listed = listAllInstructors(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)).map { it["userId"] }
 
         assertEquals(ids.reversed(), listed.filter { it in ids })
+    }
+
+    @Test
+    fun listMatchesPartOfTheFullName() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (ana, ben) =
+            listOf("Ana" to "Lopez", "Ben" to "Ortiz").map { (first, last) ->
+                val account = fixtures.createInstructor(firstName = first, lastName = last).first
+                createdUserIds += account.id.value
+                account.id.value.toString()
+            }
+
+        val listed = listAllInstructors(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN), "ana lo")
+
+        val ids = listed.map { it["userId"] }
+        assertTrue(ana in ids)
+        assertFalse(ben in ids)
+        assertTrue(listed.all { "${it["firstName"]} ${it["lastName"]}".lowercase().contains("ana lo") })
+    }
+
+    @Test
+    fun listMatchesPercentOnlyAsALiteralCharacter() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (percent, plain) =
+            listOf("100%", "Plain").map { first ->
+                val account = fixtures.createInstructor(firstName = first, lastName = "Literal").first
+                createdUserIds += account.id.value
+                account.id.value.toString()
+            }
+
+        val listed = listAllInstructors(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN), "%")
+
+        val ids = listed.map { it["userId"] }
+        assertTrue(percent in ids)
+        assertFalse(plain in ids)
+        assertTrue(listed.all { "${it["firstName"]} ${it["lastName"]}".contains("%") })
+    }
+
+    @Test
+    fun listWithABlankQueryMatchesTheUnfilteredList() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        createdUserIds +=
+            fixtures
+                .createInstructor()
+                .first.id.value
+        val token = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        assertEquals(listAllInstructors(token), listAllInstructors(token, "   "))
     }
 
     @Test
@@ -662,6 +714,7 @@ class InstructorResourceTest {
         given()
             .auth()
             .oauth2(studentToken)
+            .queryParam("q", "test")
             .`when`()
             .get("/api/v1/instructors")
             .then()

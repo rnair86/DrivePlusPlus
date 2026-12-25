@@ -39,15 +39,37 @@ class PanacheInstructorProfileRepository :
             .firstOrNull()
             ?.let(::toView)
 
-    override fun findAll(page: PageRequest): PageResult<InstructorView> {
+    override fun findAll(
+        query: String?,
+        page: PageRequest,
+    ): PageResult<InstructorView> {
+        val term = query?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        // locate, not like, so "%" and "_" in a query are matched literally
+        val where =
+            if (term == null) {
+                ""
+            } else {
+                """
+                 where (locate(:term, lower(p.firstName)) > 0
+                   or locate(:term, lower(p.lastName)) > 0
+                   or locate(:term, lower(concat(p.firstName, ' ', p.lastName))) > 0)
+                """
+            }
         val items =
             getEntityManager()
-                .createQuery("$VIEW_SELECT order by p.lastName, p.firstName, p.userId", Array<Any>::class.java)
+                .createQuery("$VIEW_SELECT$where order by p.lastName, p.firstName, p.userId", Array<Any>::class.java)
+        val total = getEntityManager().createQuery("select count(p) $VIEW_FROM$where", Long::class.javaObjectType)
+        term?.let { value -> listOf(items, total).forEach { it.setParameter("term", value) } }
+        return PageResult(
+            items
                 .setFirstResult(page.page * page.size)
                 .setMaxResults(page.size)
                 .resultList
-                .map(::toView)
-        return PageResult(items, page.page, page.size, count())
+                .map(::toView),
+            page.page,
+            page.size,
+            total.singleResult,
+        )
     }
 
     private fun toView(row: Array<Any>) =
@@ -58,7 +80,7 @@ class PanacheInstructorProfileRepository :
         )
 
     private companion object {
-        const val VIEW_SELECT =
-            "select p, a.email, a.status from InstructorProfileJpaEntity p join UserAccountJpaEntity a on a.id = p.userId"
+        const val VIEW_FROM = "from InstructorProfileJpaEntity p join UserAccountJpaEntity a on a.id = p.userId"
+        const val VIEW_SELECT = "select p, a.email, a.status $VIEW_FROM"
     }
 }

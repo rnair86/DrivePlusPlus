@@ -96,7 +96,10 @@ class GetInstructorUseCase(
 class ListInstructorsUseCase(
     private val repo: InstructorProfileRepository,
 ) {
-    fun execute(page: PageRequest): PageResult<InstructorView> = repo.findAll(page)
+    fun execute(
+        query: String?,
+        page: PageRequest,
+    ): PageResult<InstructorView> = repo.findAll(query, page)
 }
 
 class UpdateInstructorProfileUseCase(
