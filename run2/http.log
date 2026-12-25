@@ -1,0 +1,26 @@
+revision: 223c1b6 + review fixes, 2026-12-25T03:23:30Z
+PASS | create valid, price 0 | 201  | created/updated | batch events +0
+PASS | update valid | 200  | created/updated | batch events +0
+PASS | create blank title | 422 urn:dpp:invalid-course | Invalid course: title must not be blank | batch events +0
+PASS | update blank title | 422 urn:dpp:invalid-course | Invalid course: title must not be blank | batch events +0
+PASS | create negative price | 422 urn:dpp:invalid-course | Invalid course: price must be from 0 to 99999999.99 | batch events +0
+PASS | update negative price | 422 urn:dpp:invalid-course | Invalid course: price must be from 0 to 99999999.99 | batch events +0
+PASS | create zero duration | 422 urn:dpp:invalid-course | Invalid course: durationHours must be at least 1 | batch events +0
+PASS | update zero duration | 422 urn:dpp:invalid-course | Invalid course: durationHours must be at least 1 | batch events +0
+PASS | create 201-char title | 422 urn:dpp:invalid-course | Invalid course: title must be at most 200 characters | batch events +0
+PASS | update 201-char title | 422 urn:dpp:invalid-course | Invalid course: title must be at most 200 characters | batch events +0
+PASS | create 3-decimal price | 422 urn:dpp:invalid-course | Invalid course: price must have at most 2 decimals | batch events +0
+PASS | update 3-decimal price | 422 urn:dpp:invalid-course | Invalid course: price must have at most 2 decimals | batch events +0
+PASS | create price too large | 422 urn:dpp:invalid-course | Invalid course: price must be from 0 to 99999999.99 | batch events +0
+PASS | update price too large | 422 urn:dpp:invalid-course | Invalid course: price must be from 0 to 99999999.99 | batch events +0
+PASS | create NUL in title | 422 urn:dpp:invalid-course | Invalid course: text must not contain NUL characters | batch events +0
+PASS | update NUL in title | 422 urn:dpp:invalid-course | Invalid course: text must not contain NUL characters | batch events +0
+PASS | create NUL in description | 422 urn:dpp:invalid-course | Invalid course: text must not contain NUL characters | batch events +0
+PASS | update NUL in description | 422 urn:dpp:invalid-course | Invalid course: text must not contain NUL characters | batch events +0
+PASS | refused updates left the course unchanged | {"id": "2d67fbcf-1fe1-4ef1-9d44-4f5c0281eca7", "title": "DPP-96 proof course", "description": "", "courseType": "THEORY", "durationHours": 1, "price": 10.5, "active": true}
+PASS | create 200 emoji title, price 0e-200000 | 201  | created/updated | batch events +0
+PASS | batch one day, capacity 1 | 201  | created/updated | batch events +1
+PASS | batch zero capacity | 422 urn:dpp:invalid-batch | Invalid batch: capacity must be at least 1 | batch events +0
+PASS | batch end before start | 422 urn:dpp:invalid-batch | Invalid batch: endDate must not be before startDate | batch events +0
+PASS | batch for inactive course | 409 urn:dpp:inactive-course | Course is inactive: 2d67fbcf-1fe1-4ef1-9d44-4f5c0281eca7 | batch events +0
+FAILED CHECKS: 0
