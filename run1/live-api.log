@@ -1,0 +1,15 @@
+POST /api/v1/instructors 'Ana' 'Lopez' -> 201
+POST /api/v1/instructors '100%' 'DPP98' -> 201
+--- before: the running image without this change ignores q
+GET http://localhost:8080 q='ana lo' -> 200 totalElements=22 names=['100% DPP98', 'Sample Instructor', 'Ana Lopez', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Inst09eeec21 Ructor09eeec21', 'Inst1250cdb3 Ructor1250cdb3', 'Inst348b443f Ructor348b443f', 'Inst48fb3ce2 Ructor48fb3ce2', 'Inst4dcbd8d5 Ructor4dcbd8d5', 'Inst774c4db8 Ructor774c4db8', 'Inst8188f0b8 Ructor8188f0b8', 'Inst8c5c3dd4 Ructor8c5c3dd4', 'Inst90bbd7b2 Ructor90bbd7b2', 'Inst983c7f19 Ructor983c7f19', 'Instaf6cfcce Ructoraf6cfcce', 'Instd11a72da Ructord11a72da', 'Instd1528603 Ructord1528603', 'Instfd549303 Ructorfd549303']
+--- after
+GET http://localhost:8099 q='ana lo' -> 200 totalElements=1 names=['Ana Lopez']
+GET http://localhost:8099 q='  ANA LO  ' -> 200 totalElements=1 names=['Ana Lopez']
+GET http://localhost:8099 q='%' -> 200 totalElements=1 names=['100% DPP98']
+GET http://localhost:8099 q='_' -> 200 totalElements=0 names=[]
+GET http://localhost:8099 q='dpp98-b28e25eb@example.com' -> 200 totalElements=0 names=[]
+GET http://localhost:8099 q=None -> 200 totalElements=22 names=['100% DPP98', 'Sample Instructor', 'Ana Lopez', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Inst09eeec21 Ructor09eeec21', 'Inst1250cdb3 Ructor1250cdb3', 'Inst348b443f Ructor348b443f', 'Inst48fb3ce2 Ructor48fb3ce2', 'Inst4dcbd8d5 Ructor4dcbd8d5', 'Inst774c4db8 Ructor774c4db8', 'Inst8188f0b8 Ructor8188f0b8', 'Inst8c5c3dd4 Ructor8c5c3dd4', 'Inst90bbd7b2 Ructor90bbd7b2', 'Inst983c7f19 Ructor983c7f19', 'Instaf6cfcce Ructoraf6cfcce', 'Instd11a72da Ructord11a72da', 'Instd1528603 Ructord1528603', 'Instfd549303 Ructorfd549303']
+GET http://localhost:8099 q='   ' -> 200 totalElements=22 names=['100% DPP98', 'Sample Instructor', 'Ana Lopez', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Dana Proofinstructor', 'Inst09eeec21 Ructor09eeec21', 'Inst1250cdb3 Ructor1250cdb3', 'Inst348b443f Ructor348b443f', 'Inst48fb3ce2 Ructor48fb3ce2', 'Inst4dcbd8d5 Ructor4dcbd8d5', 'Inst774c4db8 Ructor774c4db8', 'Inst8188f0b8 Ructor8188f0b8', 'Inst8c5c3dd4 Ructor8c5c3dd4', 'Inst90bbd7b2 Ructor90bbd7b2', 'Inst983c7f19 Ructor983c7f19', 'Instaf6cfcce Ructoraf6cfcce', 'Instd11a72da Ructord11a72da', 'Instd1528603 Ructord1528603', 'Instfd549303 Ructorfd549303']
+blank q equals no q: True
+GET http://localhost:8099 q='ana' -> 403
+GET http://localhost:8099 q='ana' -> 401
