@@ -12,10 +12,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
-import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
 import org.rnair.driveplusplus.userservice.core.model.LicenseStage
-import org.rnair.driveplusplus.userservice.core.model.StudentProfile
-import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
 import java.time.LocalDate
 import java.util.UUID
@@ -28,9 +25,6 @@ import java.util.concurrent.TimeUnit
 class StudentResourceUpdateTest {
     @Inject
     lateinit var fixtures: UserServiceTestFixtures
-
-    @Inject
-    lateinit var updateStudentProfile: UpdateStudentProfile
 
     @Inject
     lateinit var entityManager: EntityManager
@@ -207,93 +201,121 @@ class StudentResourceUpdateTest {
     }
 
     @Test
-    fun adminChangeDuringAStudentSaveIsNotReverted() {
+    fun studentUpdateQueuedBehindAnAdminChangeDoesNotRevertIt() {
         val (account, _) = fixtures.createStudent().also { createdUserIds += it.first.id.value }
 
-        updateOverlappedByAdmin(
-            account.id.value,
-            change = { it.copy(phone = "555-4321") },
-            adminBody = """{"firstName":"Alex","lastName":"Rivera","phone":"555-4321","licenseStage":"FULL"}""",
-        )
+        val (adminStatus, studentStatus) =
+            adminThenStudentWhileTheProfileIsHeld(
+                account.id.value,
+                adminBody = """{"firstName":"Alex","lastName":"Rivera","licenseStage":"FULL"}""",
+                studentBody = """{"firstName":"Alex","lastName":"Rivera","phone":"555-4321"}""",
+            )
 
+        assertEquals(200, adminStatus)
+        assertEquals(200, studentStatus)
         val stored = fixtures.findStudent(account.id.value)!!
         assertEquals("555-4321", stored.phone)
         assertEquals(LicenseStage.FULL, stored.licenseStage)
     }
 
     @Test
-    fun overlappingSavesCannotLeaveAMinorWithoutAGuardianContact() {
+    fun overlappingUpdatesCannotLeaveAMinorWithoutAGuardianContact() {
         val (account, _) =
             fixtures.createStudent(guardianContact = "parent@example.com").also { createdUserIds += it.first.id.value }
         val minorBirthDate = LocalDate.now().minusYears(16)
 
-        updateOverlappedByAdmin(
-            account.id.value,
-            change = { it.copy(guardianContact = null) },
-            adminBody =
-                """{"firstName":"Alex","lastName":"Rivera","guardianContact":"parent@example.com",""" +
-                    """"dateOfBirth":"$minorBirthDate"}""",
-        )
+        val (adminStatus, studentStatus) =
+            adminThenStudentWhileTheProfileIsHeld(
+                account.id.value,
+                adminBody =
+                    """{"firstName":"Alex","lastName":"Rivera","guardianContact":"parent@example.com",""" +
+                        """"dateOfBirth":"$minorBirthDate"}""",
+                studentBody = """{"firstName":"Alex","lastName":"Rivera","guardianContact":null}""",
+            )
 
+        assertEquals(200, adminStatus)
+        assertEquals(422, studentStatus)
         val stored = fixtures.findStudent(account.id.value)!!
         assertEquals(minorBirthDate, stored.dateOfBirth)
         assertEquals("parent@example.com", stored.guardianContact)
     }
 
     /**
-     * Runs [change] as one update and sends the admin's request while that update holds the profile.
-     * The update only saves once the database reports the admin request as waiting on it.
+     * Holds the profile row, queues the admin's update and then the student's behind it, and lets go.
+     * Returns both status codes. Each request is only sent on once the database reports the last one waiting.
      */
-    private fun updateOverlappedByAdmin(
+    private fun adminThenStudentWhileTheProfileIsHeld(
         studentId: UUID,
-        change: (StudentProfile) -> StudentProfile,
         adminBody: String,
-    ) {
+        studentBody: String,
+    ): Pair<Int, Int> {
         val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
-        // Signed here: the background thread has no access to the signing key.
+        // Signed here: the background threads have no access to the signing key.
         val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
-        lateinit var adminRequest: CompletableFuture<Int>
+        val studentToken = TestJwtTokens.tokenFor(studentId, UserRole.STUDENT)
 
-        updateStudentProfile.execute(UserId(studentId)) { stored ->
+        fun put(
+            token: String,
+            body: String,
+        ): CompletableFuture<Int> =
+            CompletableFuture.supplyAsync {
+                given()
+                    .auth()
+                    .oauth2(token)
+                    .contentType(ContentType.JSON)
+                    .body(body)
+                    .`when`()
+                    .put("/api/v1/students/$studentId")
+                    .statusCode()
+            }
+
+        lateinit var adminRequest: CompletableFuture<Int>
+        lateinit var studentRequest: CompletableFuture<Int>
+
+        QuarkusTransaction.requiringNew().run {
+            entityManager
+                .createNativeQuery("select user_id from student_profiles where user_id = :id for update")
+                .setParameter("id", studentId)
+                .singleResult
             val holder = (entityManager.createNativeQuery("select pg_backend_pid()").singleResult as Number).toInt()
-            adminRequest =
-                CompletableFuture.supplyAsync {
-                    given()
-                        .auth()
-                        .oauth2(adminToken)
-                        .contentType(ContentType.JSON)
-                        .body(adminBody)
-                        .`when`()
-                        .put("/api/v1/students/$studentId")
-                        .statusCode()
-                }
-            awaitBlockedBy(holder, adminRequest)
-            change(stored)
+            adminRequest = put(adminToken, adminBody)
+            awaitQueued(holder, 1, adminRequest)
+            studentRequest = put(studentToken, studentBody)
+            awaitQueued(holder, 2, studentRequest)
         }
 
-        assertEquals(200, adminRequest.get(10, TimeUnit.SECONDS))
+        return adminRequest.get(10, TimeUnit.SECONDS) to studentRequest.get(10, TimeUnit.SECONDS)
     }
 
-    private fun awaitBlockedBy(
+    private fun awaitQueued(
         holder: Int,
+        expected: Long,
         request: CompletableFuture<Int>,
     ) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!isBlockingAnother(holder)) {
-            assertFalse(request.isDone, "The admin request did not wait for the update in progress")
-            check(System.nanoTime() < deadline) { "The admin request never reached the profile row" }
+        while (queuedBehind(holder) < expected) {
+            assertFalse(request.isDone, "The request did not wait for the profile row")
+            check(System.nanoTime() < deadline) { "The request never reached the profile row" }
             Thread.sleep(20)
         }
     }
 
-    // A new transaction each time: pg_stat_activity is a snapshot within one transaction.
-    private fun isBlockingAnother(holder: Int): Boolean =
+    // Counts direct and indirect waiters. A new transaction each time: pg_stat_activity is a snapshot within one.
+    private fun queuedBehind(holder: Int): Long =
         QuarkusTransaction.requiringNew().call {
             val waiting =
                 entityManager
-                    .createNativeQuery("select count(*) from pg_stat_activity where :holder = any(pg_blocking_pids(pid))")
-                    .setParameter("holder", holder)
+                    .createNativeQuery(
+                        """
+                        with recursive waiting(pid) as (
+                            select pid from pg_stat_activity where :holder = any(pg_blocking_pids(pid))
+                            union
+                            select a.pid from pg_stat_activity a join waiting w on w.pid = any(pg_blocking_pids(a.pid))
+                        )
+                        select count(*) from waiting
+                        """.trimIndent(),
+                    ).setParameter("holder", holder)
                     .singleResult as Number
-            waiting.toLong() > 0
+            waiting.toLong()
         }
 }
