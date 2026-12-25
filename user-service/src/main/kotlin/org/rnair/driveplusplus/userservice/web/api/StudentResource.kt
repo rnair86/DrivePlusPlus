@@ -6,7 +6,6 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
-import jakarta.transaction.Transactional
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.POST
@@ -132,8 +131,6 @@ class StudentResource(
     @Path("/{id}")
     @RolesAllowed("ADMIN", "STUDENT")
     @RunOnVirtualThread
-    // One transaction from the locking read to the write, so concurrent updates cannot mix.
-    @Transactional
     @APIResponses(
         value = [
             APIResponse(
@@ -162,20 +159,19 @@ class StudentResource(
         request: UpdateStudentProfileRequest,
     ): StudentResponse {
         requireAdminOrOwner(id)
-        val current = getStudentUseCase.executeForUpdate(UserId(id))
-        requireAdminToChangeBirthDateOrLicenseStage(current.profile, request)
         val updated =
-            updateStudentProfile.execute(
-                current.profile.copy(
+            updateStudentProfile.execute(UserId(id)) { stored ->
+                requireAdminToChangeBirthDateOrLicenseStage(stored, request)
+                stored.copy(
                     firstName = request.firstName,
                     lastName = request.lastName,
                     phone = request.phone,
                     guardianContact = request.guardianContact,
-                    dateOfBirth = request.dateOfBirth ?: current.profile.dateOfBirth,
-                    licenseStage = request.licenseStage ?: current.profile.licenseStage,
-                ),
-            )
-        return toResponse(current.copy(profile = updated))
+                    dateOfBirth = request.dateOfBirth ?: stored.dateOfBirth,
+                    licenseStage = request.licenseStage ?: stored.licenseStage,
+                )
+            }
+        return toResponse(updated)
     }
 
     private fun requireAdminOrOwner(targetId: UUID) {
