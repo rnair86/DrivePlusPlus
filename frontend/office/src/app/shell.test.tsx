@@ -32,7 +32,7 @@ describe('Shell', () => {
 
     const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
 
-    expect(links.map((link) => link.textContent)).toEqual(['Students'])
+    expect(links.map((link) => link.textContent)).toEqual(['Students', 'Courses'])
     expect(links[0].getAttribute('aria-current')).toBe('page')
   })
 

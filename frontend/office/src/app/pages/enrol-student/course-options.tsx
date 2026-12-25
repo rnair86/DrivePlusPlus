@@ -1,9 +1,8 @@
+import { typeName } from '@/features/courses/model/type-name'
 import type { components } from '@/shared/api/generated/course'
 import { formatMoney } from '@/shared/lib/money'
 
 type Course = components['schemas']['CourseResponse']
-
-const typeName = (type: string) => type.charAt(0) + type.slice(1).toLowerCase()
 
 export function CourseOptions({
   courses,

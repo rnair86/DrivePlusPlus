@@ -8,9 +8,11 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
+import { cn } from '@/shared/lib/utils'
 import { Button, buttonClass } from './button'
 
-const features = tableFeatures({})
+/** `numeric` right-aligns a column's header and cells. */
+const features = tableFeatures({ columnMeta: {} as { numeric?: boolean } })
 
 export const columnHelper = <Row extends RowData>() => createColumnHelper<typeof features, Row>()
 
@@ -138,7 +140,10 @@ export function DataTable<Row extends RowData>({
                     key={header.id}
                     role="columnheader"
                     scope="col"
-                    className="h-(--row-height) px-4 max-[1200px]:px-2 text-(length:--font-size-label) font-medium text-text-muted"
+                    className={cn(
+                      'h-(--row-height) px-4 max-[1200px]:px-2 text-(length:--font-size-label) font-medium text-text-muted',
+                      header.column.columnDef.meta?.numeric && 'text-right whitespace-nowrap',
+                    )}
                   >
                     <table.FlexRender header={header} />
                   </th>
@@ -155,13 +160,16 @@ export function DataTable<Row extends RowData>({
                 className="cursor-pointer border-t hover:bg-surface-muted max-md:block max-md:rounded-lg max-md:border max-md:bg-surface max-md:p-(--card-padding)"
               >
                 {row.getAllCells().map((cell) => {
-                  const { header } = cell.column.columnDef
+                  const { header, meta } = cell.column.columnDef
                   return (
                     <td
                       key={cell.id}
                       role="cell"
                       data-label={typeof header === 'string' ? header : undefined}
-                      className="h-(--row-height) px-4 max-[1200px]:px-2 max-md:flex max-md:h-auto max-md:min-h-6 max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:text-right max-md:wrap-anywhere max-md:before:shrink-0 max-md:before:text-left max-md:before:text-text-muted max-md:before:content-[attr(data-label)]"
+                      className={cn(
+                        'h-(--row-height) px-4 max-[1200px]:px-2 max-md:flex max-md:h-auto max-md:min-h-6 max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-1 max-md:text-right max-md:wrap-anywhere max-md:before:shrink-0 max-md:before:text-left max-md:before:text-text-muted max-md:before:content-[attr(data-label)]',
+                        meta?.numeric && 'text-right tabular-nums',
+                      )}
                     >
                       <table.FlexRender cell={cell} />
                     </td>

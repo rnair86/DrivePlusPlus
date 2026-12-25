@@ -245,7 +245,7 @@ Icon-only buttons have an accessible name and a tooltip.
 | info | Confirmed, Rescheduled, Scheduled, In progress, Planned |
 | warning | Pending, Suspended, No show, Deferred, Uncertain |
 | error | Overdue, Fail, Failed |
-| neutral | Completed, Cancelled, Withdrawn, Archived, Suppressed, Expired, Claimed, Learner, Provisional, Full |
+| neutral | Completed, Cancelled, Withdrawn, Archived, Suppressed, Expired, Claimed, Learner, Provisional, Full, Inactive (course) |
 
 ### Banner and toast
 

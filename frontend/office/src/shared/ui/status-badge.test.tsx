@@ -18,6 +18,7 @@ const tones: Record<string, Status[]> = {
     'LEARNER',
     'PROVISIONAL',
     'FULL',
+    'INACTIVE',
   ],
 }
 
