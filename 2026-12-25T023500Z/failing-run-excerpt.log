@@ -1,0 +1,14 @@
+2026-12-25T02:41:49.0362517Z Running 2 tests using 2 workers
+2026-12-25T02:42:01.2411532Z     Error: expect(page).toHaveURL(expected) failed
+2026-12-25T02:42:01.2411960Z     Expected: "http://office.localhost:8000/deliberately-wrong"
+2026-12-25T02:42:01.2412360Z     Received: "http://office.localhost:8000/sign-in?next=%2Fstudents"
+2026-12-25T02:42:01.2415273Z     > 71 |   await expect(page).toHaveURL('/deliberately-wrong')
+2026-12-25T02:42:01.2416890Z     Error Context: test-results/auth-signs-in-stays-signed-in-across-a-reload-and-signs-out-chrome/error-context.md
+2026-12-25T02:42:01.2417458Z     attachment #2: trace (application/zip) ─────────────────────────────────────────────────────
+2026-12-25T02:42:01.2417910Z     test-results/auth-signs-in-stays-signed-in-across-a-reload-and-signs-out-chrome/trace.zip
+2026-12-25T02:42:01.2419082Z         pnpm exec playwright show-trace test-results/auth-signs-in-stays-signed-in-across-a-reload-and-signs-out-chrome/trace.zip
+2026-12-25T02:42:01.2420614Z   1 failed
+2026-12-25T02:42:01.2421684Z   1 passed (12.4s)
+2026-12-25T02:42:01.2567292Z [ELIFECYCLE] Command failed with exit code 1.
+2026-12-25T02:42:01.2573389Z Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+2026-12-25T02:42:01.2573991Z   × "pnpm recursive run" failed in /home/runner/work/DrivePlusPlus/

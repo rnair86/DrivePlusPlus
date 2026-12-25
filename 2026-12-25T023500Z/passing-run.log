@@ -1,0 +1,12 @@
+e2e	Build the services	2026-12-25T02:36:34.9522853Z BUILD SUCCESSFUL in 1m 20s
+e2e	Run end-to-end tests	2026-12-25T02:37:21.9157111Z ^[[36;1m./gradlew :e2e-tests:e2eTest --no-daemon \^[[0m
+e2e	Run end-to-end tests	2026-12-25T02:37:25.1843339Z Calculating task graph as no cached configuration is available for tasks: :e2e-tests:e2eTest
+e2e	Run end-to-end tests	2026-12-25T02:37:44.4848946Z > Task :e2e-tests:e2eTest
+e2e	Run end-to-end tests	2026-12-25T02:37:44.4852158Z BUILD SUCCESSFUL in 22s
+e2e	Wait until the office app is ready	2026-12-25T02:38:14.4308315Z ^[[36;1m  echo "Ready: $url"^[[0m
+e2e	Wait until the office app is ready	2026-12-25T02:38:19.6214300Z Ready: http://127.0.0.1:8082/q/health/ready
+e2e	Wait until the office app is ready	2026-12-25T02:38:19.7544118Z Ready: http://127.0.0.1:8083/q/health/ready
+e2e	Wait until the office app is ready	2026-12-25T02:38:19.7638269Z Ready: http://office.localhost:8000/
+e2e	Run office browser tests	2026-12-25T02:38:20.6976145Z Running 2 tests using 2 workers
+e2e	Run office browser tests	2026-12-25T02:38:39.3343778Z   2 passed (18.9s)
+e2e	Post Run gradle/actions/setup-gradle@v6	2026-12-25T02:38:40.2512348Z         <td>:e2e-tests:e2eTest</td>

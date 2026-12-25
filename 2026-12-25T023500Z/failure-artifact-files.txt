@@ -1,0 +1,17 @@
+./e2e-tests/build/reports/tests/e2eTest/css/base-style.css
+./e2e-tests/build/reports/tests/e2eTest/css/style.css
+./e2e-tests/build/reports/tests/e2eTest/index.html
+./e2e-tests/build/reports/tests/e2eTest/js/report.js
+./e2e-tests/build/reports/tests/e2eTest/org.rnair.driveplusplus.e2e.ClassSessionNotificationFlowTest/index.html
+./e2e-tests/build/reports/tests/e2eTest/org.rnair.driveplusplus.e2e.EnrollmentInvoiceFlowTest/index.html
+./e2e-tests/build/reports/tests/e2eTest/org.rnair.driveplusplus.e2e.StudentRegistrationFlowTest/index.html
+./e2e-tests/build/test-results/e2eTest/TEST-org.rnair.driveplusplus.e2e.ClassSessionNotificationFlowTest.xml
+./e2e-tests/build/test-results/e2eTest/TEST-org.rnair.driveplusplus.e2e.EnrollmentInvoiceFlowTest.xml
+./e2e-tests/build/test-results/e2eTest/TEST-org.rnair.driveplusplus.e2e.StudentRegistrationFlowTest.xml
+./e2e-tests/build/test-results/e2eTest/binary/output-events.bin
+./e2e-tests/build/test-results/e2eTest/binary/results-generic.bin
+./frontend/office/test-results/auth-signs-in-stays-signed-in-across-a-reload-and-signs-out-chrome/error-context.md
+./frontend/office/test-results/auth-signs-in-stays-signed-in-across-a-reload-and-signs-out-chrome/trace.zip
+./gateway.log
+./infra.log
+./services.log
