@@ -17,15 +17,20 @@ object InstructorProfileMapper {
             e.vehicleAssigned,
         )
 
-    fun toEntity(p: InstructorProfile) =
-        InstructorProfileJpaEntity().apply {
-            userId = p.userId.value
-            firstName = p.firstName
-            lastName = p.lastName
-            phone = p.phone
-            licenseCertNumber = p.licenseCertNumber
-            yearsExperience = p.yearsExperience
-            specialties = p.specialties.toMutableList()
-            vehicleAssigned = p.vehicleAssigned
+    fun copyTo(
+        p: InstructorProfile,
+        e: InstructorProfileJpaEntity,
+    ) {
+        e.firstName = p.firstName
+        e.lastName = p.lastName
+        e.phone = p.phone
+        e.licenseCertNumber = p.licenseCertNumber
+        e.yearsExperience = p.yearsExperience
+        // Touching an unchanged collection would rewrite its rows.
+        if (e.specialties.toList() != p.specialties) {
+            e.specialties.clear()
+            e.specialties.addAll(p.specialties)
         }
+        e.vehicleAssigned = p.vehicleAssigned
+    }
 }

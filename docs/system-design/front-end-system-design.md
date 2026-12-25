@@ -474,7 +474,7 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/instructors` | ADMIN | `q, page, size` | `PageResult` | 1 | Exists |
 | POST | `/api/v1/instructors` | ADMIN | `email, password, firstName, lastName, phone?, licenseCertNumber?, yearsExperience, specialties, vehicleAssigned?` | 201 instructor | 2 | Exists |
 | GET | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | | `userId, firstName, lastName, specialties` | 1 | Change: add email, status, phone, license, experience, vehicle |
-| PUT | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | `firstName, lastName, phone?, specialties, vehicleAssigned?` | instructor | 2 | Change: office needs license and experience; only ADMIN may change them |
+| PUT | `/api/v1/instructors/{id}` | ADMIN; INSTRUCTOR own | `firstName, lastName, phone?, specialties, vehicleAssigned?, licenseCertNumber?, yearsExperience?` | instructor | 2 | Exists; only ADMIN may change license and experience |
 
 ### Courses and enrolment
 

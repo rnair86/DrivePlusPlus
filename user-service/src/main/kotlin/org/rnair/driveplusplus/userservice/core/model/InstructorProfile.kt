@@ -1,5 +1,7 @@
 package org.rnair.driveplusplus.userservice.core.model
 
+import org.rnair.driveplusplus.userservice.core.exceptions.NegativeYearsExperienceException
+
 data class InstructorProfile(
     val userId: UserId,
     val firstName: String,
@@ -10,3 +12,7 @@ data class InstructorProfile(
     val specialties: List<String> = emptyList(),
     val vehicleAssigned: String?,
 )
+
+fun requireNonNegativeYearsExperience(years: Int) {
+    if (years < 0) throw NegativeYearsExperienceException()
+}

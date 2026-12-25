@@ -5,6 +5,7 @@ import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.security.identity.SecurityIdentity
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
@@ -32,6 +33,7 @@ import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.core.repository.InstructorProfileRepository
 import org.rnair.driveplusplus.userservice.web.dtos.RegisterInstructorRequest
 import org.rnair.driveplusplus.userservice.web.dtos.UpdateInstructorProfileRequest
 import java.security.Principal
@@ -42,6 +44,9 @@ import java.util.UUID
 class InstructorResourceTest {
     @Inject
     lateinit var fixtures: UserServiceTestFixtures
+
+    @Inject
+    lateinit var profiles: InstructorProfileRepository
 
     private val createdUserIds = mutableListOf<UUID>()
     private val createdEmails = mutableListOf<String>()
@@ -478,6 +483,133 @@ class InstructorResourceTest {
         assertEquals(beforeAccount.passwordHash, afterAccount.passwordHash)
     }
 
+    private fun putInstructor(
+        token: String,
+        id: UUID,
+        extraFields: String,
+    ) = given()
+        .auth()
+        .oauth2(token)
+        .contentType(ContentType.JSON)
+        .body("""{"firstName":"Edited","lastName":"Coach","specialties":["city"]$extraFields}""")
+        .`when`()
+        .put("/api/v1/instructors/$id")
+        .then()
+
+    @Test
+    fun adminCanChangeLicenseNumberAndExperience() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, _) =
+            fixtures
+                .createInstructor(licenseCertNumber = "CERT-OLD", yearsExperience = 3)
+                .also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        putInstructor(token, account.id.value, ""","licenseCertNumber":"CERT-NEW","yearsExperience":4""")
+            .statusCode(200)
+            .body("licenseCertNumber", equalTo("CERT-NEW"))
+            .body("yearsExperience", equalTo(4))
+
+        val stored = fixtures.findInstructor(account.id.value)!!
+        assertEquals("CERT-NEW", stored.licenseCertNumber)
+        assertEquals(4, stored.yearsExperience)
+    }
+
+    @Test
+    fun negativeYearsOfExperienceIsRejected() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, before) = fixtures.createInstructor().also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        putInstructor(token, account.id.value, ""","yearsExperience":-1""")
+            .statusCode(422)
+
+        assertEquals(before, fixtures.findInstructor(account.id.value))
+    }
+
+    @Test
+    fun zeroYearsOfExperienceIsAccepted() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, _) = fixtures.createInstructor(yearsExperience = 3).also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        putInstructor(token, account.id.value, ""","yearsExperience":0""")
+            .statusCode(200)
+            .body("yearsExperience", equalTo(0))
+
+        assertEquals(0, fixtures.findInstructor(account.id.value)!!.yearsExperience)
+    }
+
+    @Test
+    fun registeringWithNegativeYearsOfExperienceIsRejected() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val email = "negative-years-${UUID.randomUUID()}@example.com".also { createdEmails += it }
+
+        given()
+            .auth()
+            .oauth2(TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN))
+            .contentType(ContentType.JSON)
+            .body(registerInstructorPayload(email).replace(""""yearsExperience": 7""", """"yearsExperience": -1"""))
+            .`when`()
+            .post("/api/v1/instructors")
+            .then()
+            .statusCode(422)
+
+        assertFalse(fixtures.accountExistsByEmail(email))
+    }
+
+    @Test
+    fun savingAnEditKeepsFieldsChangedSinceTheProfileWasRead() {
+        val (account, _) =
+            fixtures
+                .createInstructor(licenseCertNumber = "CERT-OLD", yearsExperience = 3)
+                .also { createdUserIds += it.first.id.value }
+
+        QuarkusTransaction.requiringNew().run {
+            val stale = profiles.findViewByUserId(account.id)!!.profile
+            QuarkusTransaction.requiringNew().run {
+                profiles.save(stale.copy(licenseCertNumber = "CERT-ADMIN", yearsExperience = 9, specialties = listOf("night")))
+            }
+            val returned = profiles.save(stale.copy(firstName = "Edited"))
+            assertEquals("CERT-ADMIN", returned.licenseCertNumber)
+            assertEquals(listOf("night"), returned.specialties)
+        }
+
+        val stored = fixtures.findInstructor(account.id.value)!!
+        assertEquals("Edited", stored.firstName)
+        assertEquals("CERT-ADMIN", stored.licenseCertNumber)
+        assertEquals(9, stored.yearsExperience)
+        assertEquals(listOf("night"), stored.specialties)
+    }
+
+    @Test
+    fun instructorCannotChangeOwnLicenseNumberOrExperience() {
+        val (account, before) =
+            fixtures
+                .createInstructor(licenseCertNumber = "CERT-OWN", yearsExperience = 3)
+                .also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(account.id.value, UserRole.INSTRUCTOR)
+
+        listOf(""","licenseCertNumber":"CERT-NEW"""", ""","licenseCertNumber":""""", ""","yearsExperience":4""").forEach {
+            putInstructor(token, account.id.value, it).statusCode(403)
+        }
+
+        assertEquals(before, fixtures.findInstructor(account.id.value))
+    }
+
+    @Test
+    fun instructorMayResendStoredLicenseNumberAndExperience() {
+        val (account, _) =
+            fixtures
+                .createInstructor(licenseCertNumber = "CERT-OWN", yearsExperience = 3)
+                .also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(account.id.value, UserRole.INSTRUCTOR)
+
+        putInstructor(token, account.id.value, ""","licenseCertNumber":"CERT-OWN","yearsExperience":3""")
+            .statusCode(200)
+            .body("firstName", equalTo("Edited"))
+    }
+
     @Test
     fun instructorCanGetAndUpdateOwnEditableProfileWithoutChangingProtectedFields() {
         val (account, beforeProfile) =
@@ -520,9 +652,7 @@ class InstructorResourceTest {
                   "email": "hijack@example.com",
                   "password": "hijack-password",
                   "role": "ADMIN",
-                  "status": "SUSPENDED",
-                  "licenseCertNumber": "CERT-HIJACK",
-                  "yearsExperience": 99
+                  "status": "SUSPENDED"
                 }
                 """.trimIndent(),
             ).`when`()
