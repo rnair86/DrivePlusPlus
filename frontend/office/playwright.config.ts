@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://office.localhost:8000',
+    baseURL: process.env.BASE_URL ?? 'http://office.localhost:11000',
     trace: 'retain-on-failure',
   },
   // The installed Chrome, so there is no browser to download.

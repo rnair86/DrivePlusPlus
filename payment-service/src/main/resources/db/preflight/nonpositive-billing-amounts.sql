@@ -1,5 +1,5 @@
 -- Read-only. Amounts are text so NaN and Infinity are reported without a numeric conversion.
--- psql "postgresql://payment@localhost:5432/payment" -f payment-service/src/main/resources/db/preflight/nonpositive-billing-amounts.sql
+-- psql "postgresql://payment@localhost:11432/payment" -f payment-service/src/main/resources/db/preflight/nonpositive-billing-amounts.sql
 -- The report does not update or delete billing rows.
 SELECT 'invoice' AS record_type, id, amount::text AS amount, enrollment_id, status, NULL::uuid AS invoice_id
 FROM invoices

@@ -87,6 +87,7 @@ class TestDisposableInfrastructureResource : QuarkusTestResourceLifecycleManager
             val factory =
                 ConnectionFactory().apply {
                     host = System.getenv("RABBITMQ_HOST") ?: "localhost"
+                    port = System.getenv("RABBITMQ_PORT")?.toInt() ?: 11672
                     username = "admin_user"
                     password = "AdminPassword123"
                 }

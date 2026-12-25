@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:REHEARSAL_PASSWORD -or -not $env:REHEARSAL_STATE) { throw 'Set REHEARSAL_PASSWORD and REHEARSAL_STATE.' }
 $env:DPP_BOOTSTRAP_ADMIN_EMAIL = 'admin@rehearsal.test'
 $env:DPP_BOOTSTRAP_ADMIN_PASSWORD = $env:REHEARSAL_PASSWORD
-$Gateway = 'http://localhost:8000'
+$Gateway = 'http://localhost:11000'
 $IdsFile = Join-Path $env:REHEARSAL_STATE 'ids.json'
 
 function Step([string]$Text) { "`n=== $((Get-Date).ToString('HH:mm:ss')) $Text" }
@@ -30,7 +30,7 @@ function Get-Status([string]$Method, [string]$Path, [string]$Token, [string]$Bas
   [int](Invoke-WebRequest -Method $Method -Uri "$Base$Path" -Headers $headers -SkipHttpErrorCheck).StatusCode
 }
 
-function Wait-AllReady([int[]]$Ports = (8080..8086), [int]$TimeoutSeconds = 180) {
+function Wait-AllReady([int[]]$Ports = (11080..11086), [int]$TimeoutSeconds = 180) {
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   foreach ($port in $Ports) {
     while ($true) {
@@ -108,7 +108,7 @@ function Get-CacheRow([string]$UserId, [string]$EventType) {
 
 function Invoke-Management([string]$Method, [string]$Path, $Body) {
   # $env:REHEARSAL_RABBIT_AUTH is 'user:password' of the local broker.
-  $p = @{ Method = $Method; Uri = "http://127.0.0.1:15672/api/$Path"; ContentType = 'application/json'
+  $p = @{ Method = $Method; Uri = "http://127.0.0.1:11673/api/$Path"; ContentType = 'application/json'
     Headers = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($env:REHEARSAL_RABBIT_AUTH)) } }
   if ($null -ne $Body) { $p.Body = ($Body | ConvertTo-Json -Depth 6) }
   Invoke-RestMethod @p

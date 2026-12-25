@@ -293,7 +293,7 @@ jobs:
         run: |
           set -euo pipefail
           ready() {
-            (exec 3<>/dev/tcp/127.0.0.1/5672) 2>/dev/null || return 1
+            (exec 3<>/dev/tcp/127.0.0.1/11672) 2>/dev/null || return 1
             $COMPOSE exec -T rabbitmq rabbitmq-diagnostics -q check_running > /dev/null 2>&1 || return 1
             exchanges=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_exchanges -p / name 2> /dev/null) || return 1
             echo "$exchanges" | grep -qx 'dpp.events' || return 1

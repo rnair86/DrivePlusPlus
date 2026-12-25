@@ -100,7 +100,7 @@ Revisit only if a screen needs more calls than is practical, such as a Home dash
 ```
  office.localhost                     portal.localhost
         |                                    |
-        +----------------- Traefik :8000 ----+
+        +----------------- Traefik :11000 ---+
               |  Host(office)  -> office  (nginx, static files)
               |  Host(portal)  -> portal  (nginx, static files)
               |  /api/v1/...   -> services, on either host
@@ -634,7 +634,7 @@ Rules:
 - Never render server text as HTML; template previews are plain text.
 - nginx sends `Content-Security-Policy: default-src 'self'` (plus the hash of the theme script, inline styles and `data:` images) with `frame-ancestors 'none'`, and `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.
 
-**Secure cookies on `*.localhost`.** Browsers treat `localhost` as secure over HTTP, but support for `office.localhost` varies. Tested in phase 0 (December 2026): Chrome 160, Edge 159 and Firefox 162 store the cookie on `http://office.localhost:8000` and send it on refresh, so local HTTPS is not needed. Production is always HTTPS.
+**Secure cookies on `*.localhost`.** Browsers treat `localhost` as secure over HTTP, but support for `office.localhost` varies. Tested in phase 0 (December 2026): Chrome 160, Edge 159 and Firefox 162 store the cookie on `http://office.localhost:11000` and send it on refresh, so local HTTPS is not needed. Production is always HTTPS.
 
 **Passwords.** In phase 1 staff type a temporary password at registration. It is an ordinary password until changed, so before `portal` opens: add the set-password link (single use, expiring, ends other sessions), and invalidate every student and instructor password set by staff, so those accounts cannot sign in until they use the link. Real email (`NOTIFICATION_EMAIL_PROVIDER=resend`; the default only logs) has been on since phase 5.
 
@@ -726,7 +726,7 @@ Write the aliases in `@theme inline`, for example `--color-foreground: var(--col
 2. Start infrastructure and services, with `COURSE_OUTBOX_RELAY_ENABLED=true` so enrolments create invoices.
 3. Set the bootstrap admin variables on an empty database.
 4. Start Traefik, then in `frontend/`: `pnpm install` and `pnpm --filter office dev`.
-5. Open `http://office.localhost:5173`. Vite proxies `/api` to `http://localhost:8000`.
+5. Open `http://office.localhost:11173`. Vite proxies `/api` to `http://localhost:11000`.
 
 Traefik additions in `local/traefik/dynamic.yml`, with priority 1 so API routes win:
 

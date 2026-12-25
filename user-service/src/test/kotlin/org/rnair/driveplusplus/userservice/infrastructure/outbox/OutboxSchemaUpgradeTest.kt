@@ -17,7 +17,7 @@ import java.util.UUID
  */
 class OutboxSchemaUpgradeTest {
     private val host = System.getenv("POSTGRES_HOST") ?: "localhost"
-    private val url = "jdbc:postgresql://$host:5432/identity"
+    private val url = "jdbc:postgresql://$host:${System.getenv("POSTGRES_PORT") ?: "11432"}/identity"
     private val schemas = mutableListOf<String>()
 
     private val allScripts: List<File> =

@@ -1,7 +1,7 @@
 -- Review db/preflight/duplicate-enrollment-invoices.sql first.
 -- The first startup on a database that already has duplicates applies V1.0.1 and then fails on V1.0.2.
 -- That failed boot is expected. Run this script, then start payment-service again.
--- psql "postgresql://payment@localhost:5432/payment" -f payment-service/src/main/resources/db/preflight/reconcile-duplicate-enrollment-invoices.sql
+-- psql "postgresql://payment@localhost:11432/payment" -f payment-service/src/main/resources/db/preflight/reconcile-duplicate-enrollment-invoices.sql
 --
 -- One transaction holds invoices and payments, so a payment cannot arrive between the audit insert and the link removal.
 -- The keeper is the live invoice (PAID, then PENDING or OVERDUE, then CANCELLED), then the one with payments, then the lowest id.

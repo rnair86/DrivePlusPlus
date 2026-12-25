@@ -2331,13 +2331,13 @@ services:
       POSTGRES_DB: driving_school
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports: ["5432:5432"]
+    ports: ["11432:5432"]
     volumes:
       - ./db-bootstrap:/docker-entrypoint-initdb.d   # bootstrap script runs automatically on first container start
       - pgdata:/var/lib/postgresql/data
   rabbitmq:
     image: rabbitmq:3.13-management
-    ports: ["5672:5672", "15672:15672"]
+    ports: ["11672:5672", "11673:15672"]
 volumes:
   pgdata:
 ```

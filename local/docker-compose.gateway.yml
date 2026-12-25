@@ -10,8 +10,8 @@ services:
       - --providers.file.filename=/etc/traefik/dynamic.yml
       - --entrypoints.web.address=:8000
     ports:
-      - "8000:8000"
-      - "8088:8080"
+      - "11000:8000"
+      - "11088:8080"
     volumes:
       # Restart the container after editing this file. Docker Desktop does not
       # notify Traefik when a bind-mounted file changes.

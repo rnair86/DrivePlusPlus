@@ -5,7 +5,9 @@ import io.quarkus.test.common.QuarkusTestResourceLifecycleManager
 import java.sql.DriverManager
 import java.util.UUID
 
-private val url = "jdbc:postgresql://${System.getenv("POSTGRES_HOST") ?: "localhost"}:5432/preferences"
+private val url = "jdbc:postgresql://${System.getenv(
+    "POSTGRES_HOST",
+) ?: "localhost"}:${System.getenv("POSTGRES_PORT") ?: "11432"}/preferences"
 
 /**
  * Gives the test run its own PostgreSQL schema. The relay claims the oldest pending row, so tests must never

@@ -117,7 +117,8 @@ class PaymentDisposableSchemaResource : QuarkusTestResourceLifecycleManager {
     override fun start(): Map<String, String> {
         connection().use { it.createStatement().execute("create schema $schema") }
         return mapOf(
-            "quarkus.datasource.jdbc.url" to "jdbc:postgresql://$host:5432/payment?currentSchema=$schema",
+            "quarkus.datasource.jdbc.url" to
+                "jdbc:postgresql://$host:${System.getenv("POSTGRES_PORT") ?: "11432"}/payment?currentSchema=$schema",
             "quarkus.flyway.schemas" to schema,
             "quarkus.flyway.default-schema" to schema,
         )
@@ -127,7 +128,8 @@ class PaymentDisposableSchemaResource : QuarkusTestResourceLifecycleManager {
         connection().use { it.createStatement().execute("drop schema if exists $schema cascade") }
     }
 
-    private fun connection() = DriverManager.getConnection("jdbc:postgresql://$host:5432/payment", "payment", "payment123")
+    private fun connection() =
+        DriverManager.getConnection("jdbc:postgresql://$host:${System.getenv("POSTGRES_PORT") ?: "11432"}/payment", "payment", "payment123")
 }
 
 class PaymentDisposableExchangeResource : QuarkusTestResourceLifecycleManager {
@@ -140,7 +142,7 @@ class PaymentDisposableExchangeResource : QuarkusTestResourceLifecycleManager {
         }
         return mapOf(
             "dpp.outbox.rabbitmq.host" to host,
-            "dpp.outbox.rabbitmq.port" to "5672",
+            "dpp.outbox.rabbitmq.port" to (System.getenv("RABBITMQ_PORT") ?: "11672"),
             "dpp.outbox.rabbitmq.exchange" to exchange,
             "dpp.outbox.rabbitmq.username" to "admin_user",
             "dpp.outbox.rabbitmq.password" to "AdminPassword123",
@@ -157,6 +159,7 @@ class PaymentDisposableExchangeResource : QuarkusTestResourceLifecycleManager {
         ConnectionFactory()
             .apply {
                 this.host = host
+                this.port = System.getenv("RABBITMQ_PORT")?.toInt() ?: 11672
                 username = "admin_user"
                 password = "AdminPassword123"
             }.newConnection()

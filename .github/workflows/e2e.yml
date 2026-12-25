@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           ready() {
-            (exec 3<>/dev/tcp/127.0.0.1/5672) 2>/dev/null || return 1
+            (exec 3<>/dev/tcp/127.0.0.1/11672) 2>/dev/null || return 1
             $COMPOSE exec -T rabbitmq rabbitmq-diagnostics -q check_running > /dev/null 2>&1 || return 1
             exchanges=$($COMPOSE exec -T rabbitmq rabbitmqctl -q list_exchanges -p / name 2> /dev/null) || return 1
             echo "$exchanges" | grep -qx 'dpp.events' || return 1
@@ -104,7 +104,7 @@ jobs:
           }
           deadline=$((SECONDS + 300))
           names=(user-service course-service payment-service notification-preference-service notification-service)
-          ports=(8080 8081 8084 8085 8086)
+          ports=(11080 11081 11084 11085 11086)
           while [ "${#names[@]}" -gt 0 ]; do
             if [ "$SECONDS" -ge "$deadline" ]; then
               echo "Services that never became ready: ${names[*]}" >&2
@@ -168,7 +168,7 @@ jobs:
         run: |
           set -euo pipefail
           deadline=$((SECONDS + 300))
-          for url in http://127.0.0.1:8082/q/health/ready http://127.0.0.1:8083/q/health/ready http://office.localhost:8000/; do
+          for url in http://127.0.0.1:11082/q/health/ready http://127.0.0.1:11083/q/health/ready http://office.localhost:11000/; do
             until curl --fail --silent --show-error --max-time 5 "$url" > /dev/null; do
               if [ "$SECONDS" -ge "$deadline" ]; then
                 echo "Never became ready: $url" >&2

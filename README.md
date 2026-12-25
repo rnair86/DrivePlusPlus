@@ -41,13 +41,13 @@ Changing a preference publishes `preference.updated`. The notification service k
 
 | Service | Port | Database | Responsibility |
 |---|---|---|---|
-| user-service | 8080 | identity | Students, instructors, login |
-| course-service | 8081 | course | Courses, batches, sessions, enrollment |
-| appointment-service | 8082 | appointment | Availability and lessons |
-| test-service | 8083 | test | Test schedules and results |
-| payment-service | 8084 | payment | Invoices and payments |
-| notification-preference-service | 8085 | preferences | Per-user, per-event email preferences |
-| notification-service | 8086 | notification | Templates, delivery log, outbound email |
+| user-service | 11080 | identity | Students, instructors, login |
+| course-service | 11081 | course | Courses, batches, sessions, enrollment |
+| appointment-service | 11082 | appointment | Availability and lessons |
+| test-service | 11083 | test | Test schedules and results |
+| payment-service | 11084 | payment | Invoices and payments |
+| notification-preference-service | 11085 | preferences | Per-user, per-event email preferences |
+| notification-service | 11086 | notification | Templates, delivery log, outbound email |
 
 HTTP APIs are under `/api/v1/`.
 
@@ -61,7 +61,7 @@ docker compose -f local/docker-compose.infrastructure.yml up -d
 
 If your RabbitMQ volume predates the fixed broker hostname, read [node identity](local/rabbitmq/node-identity.md) before `up`, or queued messages become invisible.
 
-Postgres listens on `localhost:5432`. RabbitMQ listens on `5672`, and its management UI is on `http://localhost:15672`. Database names, users, and the broker accounts are in `local/docker-compose.infrastructure.yml` and `local/rabbitmq/definitions.json`. Each service's `application.properties` points at its own database and broker user.
+Postgres listens on `localhost:11432`. RabbitMQ listens on `11672`, and its management UI is on `http://localhost:11673`. Database names, users, and the broker accounts are in `local/docker-compose.infrastructure.yml` and `local/rabbitmq/definitions.json`. Each service's `application.properties` points at its own database and broker user.
 
 If the Postgres databases are missing, the data volume may have been created while the init script still had CRLF line endings. First confirm `git ls-files --eol local/db-bootstrap/init.sh` shows `w/lf`. If it shows `w/crlf`, refresh the file first (PowerShell): `Remove-Item local/db-bootstrap/init.sh; git checkout -- local/db-bootstrap/init.sh`. Then recreate only the Postgres volume, which erases all Postgres data and leaves RabbitMQ alone:
 
@@ -96,7 +96,7 @@ pnpm --dir frontend build
 docker compose -f local/docker-compose.services.yml up -d --build
 ```
 
-With the Traefik gateway up (below), the office app is at http://office.localhost:8000.
+With the Traefik gateway up (below), the office app is at http://office.localhost:11000.
 
 `gradlew :user-service:quarkusDev` still uses `localhost`. The containers use the Postgres and RabbitMQ hostnames on the infrastructure network.
 
@@ -127,4 +127,4 @@ Put Traefik in front of those containers:
 docker compose -f local/docker-compose.gateway.yml up -d
 ```
 
-API calls go to `http://localhost:8000`. The path is the same path each service already serves, for example `http://localhost:8000/api/v1/auth/login`. Traefik's route list is at `http://localhost:8088/dashboard/`. Swagger UI stays on each service port.
+API calls go to `http://localhost:11000`. The path is the same path each service already serves, for example `http://localhost:11000/api/v1/auth/login`. Traefik's route list is at `http://localhost:11088/dashboard/`. Swagger UI stays on each service port.

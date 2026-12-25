@@ -131,7 +131,7 @@ class OutboxBrokerHardeningTest {
 
     private fun connectionNames(): Set<String> {
         val auth = Base64.getEncoder().encodeToString("admin_user:AdminPassword123".toByteArray())
-        val request = HttpRequest.newBuilder(URI("http://localhost:15672/api/connections")).header("Authorization", "Basic $auth").build()
+        val request = HttpRequest.newBuilder(URI("http://localhost:11673/api/connections")).header("Authorization", "Basic $auth").build()
         val body = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString()).body()
         return ObjectMapper().readTree(body).mapNotNull { it["user_provided_name"]?.asText() }.toSet()
     }

@@ -104,7 +104,7 @@ function Assert-TokenFresh {
 
 function Invoke-Snapshot {
   Assert-TokenFresh
-  Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8085/api/v1/preferences/snapshot -Headers @{ Authorization = "Bearer $script:AdminToken" }
+  Invoke-RestMethod -Method Post -Uri http://127.0.0.1:11085/api/v1/preferences/snapshot -Headers @{ Authorization = "Bearer $script:AdminToken" }
 }
 
 $DomainQueues = 'preferences.q.user-events','payment.q.enrollment-events','notif.q.user-events','notif.q.class-events','notif.q.appointment-events','notif.q.test-events','notif.q.payment-events'

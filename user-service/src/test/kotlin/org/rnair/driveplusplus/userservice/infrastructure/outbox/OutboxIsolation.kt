@@ -21,7 +21,8 @@ class DisposableSchemaResource : QuarkusTestResourceLifecycleManager {
     override fun start(): Map<String, String> {
         execute("create schema $schema")
         return mapOf(
-            "quarkus.datasource.jdbc.url" to "jdbc:postgresql://$postgresHost:5432/identity?currentSchema=$schema",
+            "quarkus.datasource.jdbc.url" to
+                "jdbc:postgresql://$postgresHost:${System.getenv("POSTGRES_PORT") ?: "11432"}/identity?currentSchema=$schema",
             "quarkus.flyway.schemas" to schema,
             "quarkus.flyway.default-schema" to schema,
         )
@@ -32,9 +33,14 @@ class DisposableSchemaResource : QuarkusTestResourceLifecycleManager {
     }
 
     private fun execute(sql: String) =
-        DriverManager.getConnection("jdbc:postgresql://$postgresHost:5432/identity", "identity", "identity123").use {
-            it.createStatement().use { s -> s.execute(sql) }
-        }
+        DriverManager
+            .getConnection(
+                "jdbc:postgresql://$postgresHost:${System.getenv("POSTGRES_PORT") ?: "11432"}/identity",
+                "identity",
+                "identity123",
+            ).use {
+                it.createStatement().use { s -> s.execute(sql) }
+            }
 }
 
 /**
@@ -72,6 +78,7 @@ fun brokerAdminConnection() =
     ConnectionFactory()
         .apply {
             host = "localhost"
+            port = System.getenv("RABBITMQ_PORT")?.toInt() ?: 11672
             username = "admin_user"
             password = "AdminPassword123"
         }.newConnection()

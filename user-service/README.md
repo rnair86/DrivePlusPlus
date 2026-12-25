@@ -1,6 +1,6 @@
 # user-service
 
-Students, instructors, and login. Listens on port 8080. Swagger UI is at <http://localhost:8080/q/swagger-ui/>.
+Students, instructors, and login. Listens on port 11080. Swagger UI is at <http://localhost:11080/q/swagger-ui/>.
 
 ## First admin
 
@@ -22,7 +22,7 @@ For the local Compose stack, export both before `docker compose ... up`. Compose
 Login:
 
 ```shell
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:11080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"<DPP_BOOTSTRAP_ADMIN_EMAIL>\",\"password\":\"<DPP_BOOTSTRAP_ADMIN_PASSWORD>\"}"
 ```
@@ -52,7 +52,7 @@ Confirm that `testPassword` no longer logs in and the new password does.
 A successful login returns a JWT. Every other `/api/v1` call needs that token:
 
 ```shell
-curl http://localhost:8080/api/v1/students -H "Authorization: Bearer <token>"
+curl http://localhost:11080/api/v1/students -H "Authorization: Bearer <token>"
 ```
 
 In Swagger UI, execute login, copy the token, open **Authorize**, and paste the raw token. Do not type `Bearer` in front of it. Swagger adds that prefix.

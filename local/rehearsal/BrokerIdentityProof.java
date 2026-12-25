@@ -11,7 +11,7 @@ public class BrokerIdentityProof {
         String[] auth = System.getenv("REHEARSAL_RABBIT_AUTH").split(":", 2);
         ConnectionFactory factory = new ConnectionFactory();
         factory.setHost("127.0.0.1");
-        factory.setPort(35672);
+        factory.setPort(11675);
         factory.setUsername(auth[0]);
         factory.setPassword(auth[1]);
         // Only the connection is auto-closed: the broker itself closes a channel that asks for a missing queue.

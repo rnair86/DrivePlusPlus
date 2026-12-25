@@ -11,7 +11,7 @@ function Start-Release([string[]]$Overlay = @()) {
 }
 
 function Get-AdminToken {
-  $script:AdminToken = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL 'http://127.0.0.1:8080'; $script:TokenIssued = Get-Date
+  $script:AdminToken = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL 'http://127.0.0.1:11080'; $script:TokenIssued = Get-Date
 }
 
 # Cutover steps 1 to 4.
@@ -49,8 +49,8 @@ foreach ($s in 'notification-service','notification-preference-service') {
   Invoke-Docker tag "dpp/${s}:pre-dpp28" "dpp/${s}:latest"
 }
 Invoke-Services -f local/docker-compose.rollback.yml up -d --no-build --force-recreate notification-service notification-preference-service
-Wait-ServiceReady 8085 'preferences' '1.1.0'
-Wait-ServiceReady 8086 'notification' '3.0.0'
+Wait-ServiceReady 11085 'preferences' '1.1.0'
+Wait-ServiceReady 11086 'notification' '3.0.0'
 Show-Images
 Step 'rollback 5: comparison without revisions'
 Compare-State $false
@@ -80,11 +80,11 @@ foreach ($s in 'notification-service','notification-preference-service') { Invok
 
 Step 'cutover 6-10 again'
 Invoke-Services up -d --no-build --force-recreate notification-preference-service
-Wait-ServiceReady 8085 'preferences' '1.1.0'
+Wait-ServiceReady 11085 'preferences' '1.1.0'
 "published=$((Invoke-Snapshot).published)"
 Wait-QueuesEmpty $DomainQueues
 Invoke-Services up -d --no-build --force-recreate notification-service
-Wait-ServiceReady 8086 'notification' '3.0.0'
+Wait-ServiceReady 11086 'notification' '3.0.0'
 Wait-QueuesEmpty 'notif.q.preference-updates'
 Show-Images
 $result = Compare-State; $result
