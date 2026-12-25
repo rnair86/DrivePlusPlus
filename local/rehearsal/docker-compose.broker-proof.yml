@@ -2,7 +2,7 @@
 services:
   rabbitmq:
     container_name: dpp_rabbitmq_proof
-    ports: !override ["127.0.0.1:35672:5672"]
+    ports: !override ["127.0.0.1:11675:5672"]
 volumes:
   rabbitmq_data:
     name: ${PROOF_VOLUME:?set PROOF_VOLUME}

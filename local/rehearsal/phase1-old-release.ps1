@@ -58,7 +58,7 @@ Api Put "/api/v1/users/$($ids.s2)/preferences/TEST_REMINDER/EMAIL" $s2 @{ enable
 Wait-Until 'event queued' { (Get-QueueDepth | Where-Object Name -eq 'notif.q.preference-updates').Ready -eq 1 }
 Invoke-Docker exec dpp_rabbitmq rabbitmqctl -q purge_queue notif.q.preference-updates
 Invoke-Docker compose -f local/docker-compose.services.yml start notification-service
-Wait-AllReady 8086
+Wait-AllReady 11086
 "source opt-outs: $((Invoke-Psql 'preferences' 'select left(user_id::text,8) || ''/'' || event_type from notification_preferences where not enabled order by 1') -join ' ')"
 "cache  opt-outs: $((Invoke-Psql 'notification' 'select left(user_id::text,8) || ''/'' || event_type from preference_cache where not enabled order by 1') -join ' ')"
 Compare-State $false

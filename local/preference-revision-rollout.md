@@ -14,7 +14,7 @@ This is a maintenance cutover, not a rolling deploy. Old and new versions must n
 | `payment.q.enrollment-events` | payment-service | course-service (`course.enrollment.created`) |
 | `notif.q.user-events`, `notif.q.class-events`, `notif.q.appointment-events`, `notif.q.test-events`, `notif.q.payment-events`, `notif.q.preference-updates` | notification-service | user, course, appointment, test, payment and notification-preference services |
 
-A consumer must stay running until its queue is empty, or the drain never finishes. Direct service ports (8080 user, 8081 course, 8082 appointment, 8083 test, 8084 payment, 8085 preference, 8086 notification) bypass the gateway.
+A consumer must stay running until its queue is empty, or the drain never finishes. Direct service ports (11080 user, 11081 course, 11082 appointment, 11083 test, 11084 payment, 11085 preference, 11086 notification) bypass the gateway.
 
 ## Two different phases
 
@@ -43,7 +43,7 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
    Invoke-Services up -d --no-build
    Assert-LoopbackOnly (Get-ServicePortLines)
    ```
-   This host must be reachable only by the operator. Outside the local stack the same restriction (network policy or firewall for ports 8080 to 8086) is a precondition. The snapshot path is not routed by the gateway but is open to any caller that holds an ADMIN token and reaches the port.
+   This host must be reachable only by the operator. Outside the local stack the same restriction (network policy or firewall for ports 11080 to 11086) is a precondition. The snapshot path is not routed by the gateway but is open to any caller that holds an ADMIN token and reaches the port.
 3. **Keep the images that are running now, by image ID.** Rollback restores these; it never checks out another revision and never depends on a build directory:
    ```powershell
    foreach ($s in 'notification-service','notification-preference-service') {
@@ -64,14 +64,14 @@ The file defines `Invoke-Docker`, `Invoke-Services`, `Invoke-Psql`, `Get-StateDi
 5. **ADMIN token, fetched now.** `user-service` is stopped later in the window and the token lives 15 minutes (`SmallRyeTokenIssuer`):
    ```powershell
    $cred = Get-Credential
-   $login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/v1/auth/login -ContentType application/json -Body (@{ email = $cred.UserName; password = $cred.GetNetworkCredential().Password } | ConvertTo-Json)
+   $login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:11080/api/v1/auth/login -ContentType application/json -Body (@{ email = $cred.UserName; password = $cred.GetNetworkCredential().Password } | ConvertTo-Json)
    $script:AdminToken = $login.token; $script:TokenIssued = Get-Date
    ```
    `Invoke-Snapshot` refuses a token older than 10 minutes.
    **Renewal.** `user-service` runs the `dpp-outbox` relay every 2 seconds and can publish a pending row without any HTTP request, so a restart is not harmless by itself. Renew only with the gateway stopped:
    ```powershell
    Invoke-Services up -d --no-build user-service
-   Wait-ServiceReady 8080 'identity' (Invoke-Psql 'identity' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
+   Wait-ServiceReady 11080 'identity' (Invoke-Psql 'identity' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
    # repeat the login above
    Wait-OutboxDrained
    Invoke-Services stop user-service
@@ -121,7 +121,7 @@ Wait-OutboxDrained 'preferences'
 6. **Start only the new `notification-preference-service`** with its relay enabled (both checks and the `local/.env` line from "Enable the preference relay") and wait for it and its migration:
    ```powershell
    Invoke-Services up -d --no-build --force-recreate notification-preference-service
-   Wait-ServiceReady 8085 'preferences' '1.2.0'
+   Wait-ServiceReady 11085 'preferences' '1.2.0'
    ```
 7. **Bootstrap snapshot** (events queue durably in `notif.q.preference-updates`; no consumer is running):
    ```powershell
@@ -134,7 +134,7 @@ Wait-OutboxDrained 'preferences'
 9. **Start the new `notification-service`** and let it consume the snapshot:
    ```powershell
    Invoke-Services up -d --no-build --force-recreate notification-service
-   Wait-ServiceReady 8086 'notification' '3.0.0'
+   Wait-ServiceReady 11086 'notification' '3.0.0'
    Wait-QueuesEmpty 'notif.q.preference-updates'
    ```
 10. **Verify exact keys, revisions and state.** After a snapshot every source key exists in the cache, so count and hash must be equal. On a mismatch do not resume: list the differing keys, fix the cause, repeat step 7 and this step (the snapshot is idempotent).
@@ -166,8 +166,8 @@ Wait-OutboxDrained 'preferences'
      Invoke-Docker tag "dpp/${s}:pre-dpp28" "dpp/${s}:latest"
    }
    Invoke-Services -f local/docker-compose.rollback.yml up -d --no-build --force-recreate notification-service notification-preference-service
-   Wait-ServiceReady 8085 'preferences' (Invoke-Psql 'preferences' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
-   Wait-ServiceReady 8086 'notification' '3.0.0'
+   Wait-ServiceReady 11085 'preferences' (Invoke-Psql 'preferences' "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
+   Wait-ServiceReady 11086 'notification' '3.0.0'
    ```
    Flyway history is not rolled back, so the expected versions are unchanged; a ready health check proves the old code started against the newer history. Do not drop columns and do not reset any revision: a reset would let any replayed revisioned event overwrite current state.
 5. Verify state without revisions (the old code does not maintain them):

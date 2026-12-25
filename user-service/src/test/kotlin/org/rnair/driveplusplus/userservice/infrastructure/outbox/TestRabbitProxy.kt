@@ -36,7 +36,7 @@ object TestRabbitProxy {
             Thread.ofVirtual().start {
                 while (!s.isClosed) {
                     val client = runCatching { s.accept() }.getOrNull() ?: break
-                    runCatching { Socket("127.0.0.1", 5672) }
+                    runCatching { Socket("127.0.0.1", System.getenv("RABBITMQ_PORT")?.toInt() ?: 11672) }
                         .onSuccess { upstream ->
                             sockets += client
                             sockets += upstream

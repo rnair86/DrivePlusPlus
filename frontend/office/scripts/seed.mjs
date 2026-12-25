@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 
 const {
-  BASE_URL = 'http://office.localhost:8000',
+  BASE_URL = 'http://office.localhost:11000',
   DPP_BOOTSTRAP_ADMIN_EMAIL: email,
   DPP_BOOTSTRAP_ADMIN_PASSWORD: password,
 } = process.env

@@ -1,6 +1,6 @@
 # test-service
 
-Mock and official test schedules. Listens on port 8083. Swagger UI is at <http://localhost:8083/q/swagger-ui/>.
+Mock and official test schedules. Listens on port 11083. Swagger UI is at <http://localhost:11083/q/swagger-ui/>.
 
 Calls to `/api/v1` need `Authorization: Bearer` from `POST /api/v1/auth/login` on user-service. Login itself is public. In Swagger UI, open **Authorize** and paste the raw token.
 

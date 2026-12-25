@@ -24,7 +24,7 @@ Invoke-Services build notification-service notification-preference-service
 foreach ($s in 'notification-service','notification-preference-service') { Invoke-Docker tag "dpp/${s}:latest" "dpp/${s}:dpp28" }
 Show-Images
 Step 'before 5: ADMIN token on the direct port'
-$script:AdminToken = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL 'http://127.0.0.1:8080'; $script:TokenIssued = Get-Date
+$script:AdminToken = Login $env:DPP_BOOTSTRAP_ADMIN_EMAIL 'http://127.0.0.1:11080'; $script:TokenIssued = Get-Date
 
 Step '1: block user traffic'; Invoke-Docker compose -f local/docker-compose.gateway.yml stop
 Step '2: drain identity outbox, stop leaf producers'
@@ -39,15 +39,15 @@ Invoke-Services stop notification-service notification-preference-service
 Wait-QueuesEmpty $AllQueues
 Step '6: new preference service'
 Invoke-Services up -d --no-build --force-recreate notification-preference-service
-Wait-ServiceReady 8085 'preferences' '1.1.0'
+Wait-ServiceReady 11085 'preferences' '1.1.0'
 'preference service ready, flyway 1.1.0'
 Step '7: snapshot'
-Wait-AllReady 8085
+Wait-AllReady 11085
 "published=$((Invoke-Snapshot).published); queued=$((Get-QueueDepth | Where-Object Name -eq 'notif.q.preference-updates').Ready)"
 Step '8: domain queue gate'; Wait-QueuesEmpty $DomainQueues; 'domain queues empty'
 Step '9: new notification service'
 Invoke-Services up -d --no-build --force-recreate notification-service
-Wait-ServiceReady 8086 'notification' '3.0.0'
+Wait-ServiceReady 11086 'notification' '3.0.0'
 Wait-QueuesEmpty 'notif.q.preference-updates'
 'notification service ready, flyway 3.0.0, preference queue empty'
 Show-Images

@@ -14,10 +14,10 @@ object E2e {
     private val mapper = jacksonObjectMapper()
     private var deadlineNanos: Long = Long.MAX_VALUE
 
-    val userUrl: String = url("e2e.userUrl", "http://localhost:8080")
-    val courseUrl: String = url("e2e.courseUrl", "http://localhost:8081")
-    val paymentUrl: String = url("e2e.paymentUrl", "http://localhost:8084")
-    val notificationUrl: String = url("e2e.notificationUrl", "http://localhost:8086")
+    val userUrl: String = url("e2e.userUrl", "http://localhost:11080")
+    val courseUrl: String = url("e2e.courseUrl", "http://localhost:11081")
+    val paymentUrl: String = url("e2e.paymentUrl", "http://localhost:11084")
+    val notificationUrl: String = url("e2e.notificationUrl", "http://localhost:11086")
     val adminEmail: String = System.getProperty("e2e.adminEmail").orEmpty()
     val adminPassword: String = System.getProperty("e2e.adminPassword").orEmpty()
 

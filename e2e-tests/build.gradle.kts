@@ -28,10 +28,10 @@ tasks.register<Test>("e2eTest") {
     classpath = sourceSets.named("test").get().runtimeClasspath
     useJUnitPlatform()
     doNotTrackState("Tests depend on the running local stack")
-    systemProperty("e2e.userUrl", e2eProperty("e2e.userUrl", "http://localhost:8080"))
-    systemProperty("e2e.courseUrl", e2eProperty("e2e.courseUrl", "http://localhost:8081"))
-    systemProperty("e2e.paymentUrl", e2eProperty("e2e.paymentUrl", "http://localhost:8084"))
-    systemProperty("e2e.notificationUrl", e2eProperty("e2e.notificationUrl", "http://localhost:8086"))
+    systemProperty("e2e.userUrl", e2eProperty("e2e.userUrl", "http://localhost:11080"))
+    systemProperty("e2e.courseUrl", e2eProperty("e2e.courseUrl", "http://localhost:11081"))
+    systemProperty("e2e.paymentUrl", e2eProperty("e2e.paymentUrl", "http://localhost:11084"))
+    systemProperty("e2e.notificationUrl", e2eProperty("e2e.notificationUrl", "http://localhost:11086"))
     systemProperty("e2e.adminEmail", e2eProperty("e2e.adminEmail", ""))
     systemProperty("e2e.adminPassword", e2eProperty("e2e.adminPassword", ""))
 }

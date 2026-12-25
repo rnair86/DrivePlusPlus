@@ -13,7 +13,9 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   server: {
-    proxy: { '/api': 'http://localhost:8000' },
+    port: 11173,
+    strictPort: true,
+    proxy: { '/api': 'http://localhost:11000' },
   },
   test: {
     environment: 'jsdom',

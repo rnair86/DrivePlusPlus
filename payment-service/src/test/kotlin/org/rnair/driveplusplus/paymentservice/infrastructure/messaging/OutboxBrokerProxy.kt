@@ -28,7 +28,7 @@ object OutboxBrokerProxy {
             Thread.ofVirtual().start {
                 while (!listen.isClosed) {
                     val client = runCatching { listen.accept() }.getOrNull() ?: break
-                    runCatching { Socket(System.getenv("RABBITMQ_HOST") ?: "127.0.0.1", 5672) }
+                    runCatching { Socket(System.getenv("RABBITMQ_HOST") ?: "127.0.0.1", System.getenv("RABBITMQ_PORT")?.toInt() ?: 11672) }
                         .onSuccess { upstream ->
                             sockets += client
                             sockets += upstream

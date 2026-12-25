@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_MULTIPLE_DATABASES: identity,appointment,course,test,payment,notification,preferences
-    ports: ["5432:5432"]
+    ports: ["11432:5432"]
     volumes:
       - ./db-bootstrap:/docker-entrypoint-initdb.d   # bootstrap script runs automatically on first container start
       - pgdata:/var/lib/postgresql
@@ -19,7 +19,7 @@ services:
     # RabbitMQ names its data directory after the hostname, so it must not change between containers.
     # A volume created before this line needs a step first: see local/rabbitmq/node-identity.md.
     hostname: ${RABBITMQ_HOSTNAME:-dpp-rabbitmq}
-    ports: ["5672:5672", "15672:15672"]
+    ports: ["11672:5672", "11673:15672"]
     volumes:
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
