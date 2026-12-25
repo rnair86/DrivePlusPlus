@@ -368,6 +368,22 @@
           "guardianContact" : {
             "type" : "string",
             "nullable" : true
+          },
+          "dateOfBirth" : {
+            "description" : "Omit or send null to keep the stored value. Only an admin may change it.",
+            "type" : "string",
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LocalDate"
+            } ],
+            "nullable" : true
+          },
+          "licenseStage" : {
+            "description" : "Omit or send null to keep the stored value. Only an admin may change it.",
+            "type" : "string",
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LicenseStage"
+            } ],
+            "nullable" : true
           }
         }
       }
@@ -891,6 +907,9 @@
               }
             }
           },
+          "403" : {
+            "description" : "Another student's profile, or a non-admin changing dateOfBirth or licenseStage"
+          },
           "404" : {
             "description" : "Student not found",
             "content" : {
@@ -913,9 +932,6 @@
           },
           "401" : {
             "description" : "Not Authorized"
-          },
-          "403" : {
-            "description" : "Not Allowed"
           },
           "400" : {
             "description" : "Bad Request"

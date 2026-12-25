@@ -90,6 +90,9 @@ class GetStudentUseCase(
     private val repo: StudentProfileRepository,
 ) {
     fun execute(id: UserId): StudentView = repo.findViewByUserId(id) ?: throw UserNotFoundException(id)
+
+    /** For an update: concurrent updates of this student wait until the caller's transaction ends. */
+    fun executeForUpdate(id: UserId): StudentView = repo.findViewByUserIdForUpdate(id) ?: throw UserNotFoundException(id)
 }
 
 class SearchStudentsUseCase(

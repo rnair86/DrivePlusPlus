@@ -4,6 +4,7 @@ import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.userservice.core.model.AccountStatus
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.StudentView
@@ -39,6 +40,12 @@ class PanacheStudentProfileRepository :
             .resultList
             .firstOrNull()
             ?.let(::toView)
+
+    override fun findViewByUserIdForUpdate(id: UserId): StudentView? {
+        // SELECT ... FOR UPDATE; the view query then returns this same locked entity.
+        findById(id.value, LockModeType.PESSIMISTIC_WRITE) ?: return null
+        return findViewByUserId(id)
+    }
 
     override fun search(
         query: String?,
