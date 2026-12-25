@@ -23,7 +23,7 @@ const instructor = (n: number, over = {}) => ({
 })
 
 /** Serves the list from `respond` and records each query string asked for. */
-function serveInstructors(respond: (query: URLSearchParams) => Response) {
+function serveInstructors(respond: (query: URLSearchParams) => Response | Promise<Response>) {
   const calls: string[] = []
   server.use(
     http.get('*/api/v1/instructors', ({ request }) => {
@@ -128,6 +128,17 @@ describe('instructor list page', () => {
     expect(document.activeElement).toBe(search)
   })
 
+  it('does not claim there are no instructors while a cleared search loads', async () => {
+    serveInstructors((query) => (query.has('q') ? page([]) : new Promise<Response>(() => {})))
+    const { user } = open('/instructors?q=zz')
+    await screen.findByText('No instructors match "zz".')
+
+    await user.clear(screen.getByRole('searchbox'))
+
+    expect(await screen.findByText('Loading instructors…')).toBeDefined()
+    expect(screen.queryByText(/No instructors/)).toBeNull()
+  })
+
   it('loads the list again after a failed load', async () => {
     let fail = true
     serveInstructors(() => (fail ? new HttpResponse(null, { status: 500 }) : page([instructor(1)])))
@@ -135,7 +146,7 @@ describe('instructor list page', () => {
     await screen.findByText('The instructors were not loaded. Check your connection and try again.')
 
     fail = false
-    await user.click(screen.getByRole('button', { name: /try again|retry/i }))
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('link', { name: 'Instructor Number1' })).toBeDefined()
   })
