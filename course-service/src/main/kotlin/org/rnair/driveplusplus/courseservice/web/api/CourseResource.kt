@@ -50,6 +50,11 @@ class CourseResource(
                 description = "Course created",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
             ),
+            APIResponse(
+                responseCode = "422",
+                description = "Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
         ],
     )
     fun create(request: CreateCourseRequest): Response {
@@ -126,6 +131,11 @@ class CourseResource(
             APIResponse(
                 responseCode = "404",
                 description = "Course not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
         ],

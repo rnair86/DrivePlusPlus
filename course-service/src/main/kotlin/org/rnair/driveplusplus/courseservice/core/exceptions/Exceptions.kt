@@ -13,6 +13,10 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+class InvalidCourseException(
+    reason: String,
+) : ValidationException("Invalid course: $reason", "urn:dpp:invalid-course")
+
 class CourseNotFoundException(
     id: CourseId,
 ) : NotFoundException("Course not found: ${id.value}", "urn:dpp:course-not-found")
@@ -20,6 +24,10 @@ class CourseNotFoundException(
 class InactiveCourseException(
     id: CourseId,
 ) : ConflictException("Course is inactive: ${id.value}", "urn:dpp:inactive-course")
+
+class InvalidBatchException(
+    reason: String,
+) : ValidationException("Invalid batch: $reason", "urn:dpp:invalid-batch")
 
 class BatchNotFoundException(
     id: BatchId,

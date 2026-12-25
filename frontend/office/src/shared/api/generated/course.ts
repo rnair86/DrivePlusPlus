@@ -112,6 +112,24 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetail"];
                     };
                 };
+                /** @description Course is inactive */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
+                /** @description Capacity below 1 or end date before start date */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -543,6 +561,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -652,6 +679,15 @@ export interface paths {
                 };
                 /** @description Course not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetail"];
+                    };
+                };
+                /** @description Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character */
+                422: {
                     headers: {
                         [name: string]: unknown;
                     };
