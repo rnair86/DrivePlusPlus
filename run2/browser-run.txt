@@ -1,0 +1,11 @@
+Playwright run at 3b2202fee745c970aab2efc2a49109064237526a (Vite 11173 -> stack 11000)
+page 1: Showing 1–20 of 27 instructors
+page 1 names: 100% DPP98; Proof Instructor; Proof 1129 Instructor; Proof b0ee Instructor; Proof fff8 Instructor; Sample Instructor; Ana Lopez; Dana Proofinstructor x5; Inst09eeec21; Inst1250cdb3; Inst348b443f; Inst48fb3ce2; Inst4dcbd8d5; Inst774c4db8; Inst8188f0b8; Inst8c5c3dd4
+search, after reload: url /instructors?q=vehicle+proof&page=1 ; box "vehicle proof" ; row Priya Vehicle Proof | dpp102.proof@example.test | 555-0102 | Toyota Corolla (DPP-102) | Active
+after Clear search: url /instructors?q=&page=1 ; box "" ; box focused true
+page 2: url /instructors?q=&page=2 ; Showing 21–27 of 27 instructors ; last row Priya Vehicle Proof
+page errors and console errors before the forced failure: none
+after Try again: url /instructors?q=pri&page=1 ; rows Priya Vehicle Proof
+name link: url /instructors/<id> ; "not found" page shown
+sideways overflow (page / table) at 1280, 900, 390: 0 / 0
+instructor requests: 200 page=0; 200 q=vehi; 200 q=vehicle proof; 200 q=zzzz; 200 page=1; 500 q=pri (forced); 200 q=pri
