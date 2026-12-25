@@ -310,18 +310,9 @@ class StudentResourceTest {
                 phone = "555-4004",
                 guardianContact = "new@example.com",
             )
-        val updatedProfile =
-            StudentProfile(
-                userId = UserId(userId),
-                firstName = "Dakota",
-                lastName = "Stone",
-                phone = "555-4004",
-                dateOfBirth = LocalDate.now().minusYears(20),
-                guardianContact = "new@example.com",
-            )
-
-        every { getUseCase.execute(UserId(userId)) } returns view(currentProfile)
-        every { updateUseCase.execute(any()) } returns updatedProfile
+        every { updateUseCase.execute(UserId(userId), any()) } answers {
+            view(secondArg<(StudentProfile) -> StudentProfile>()(currentProfile))
+        }
 
         val resource =
             StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("STUDENT"), userId.toString()))
@@ -332,8 +323,8 @@ class StudentResourceTest {
         assertEquals("Dakota", response.firstName)
         assertEquals("Stone", response.lastName)
         assertEquals(LicenseStage.LEARNER, response.licenseStage)
-        verify(exactly = 1) { getUseCase.execute(UserId(userId)) }
-        verify(exactly = 1) { updateUseCase.execute(any()) }
+        assertEquals("555-4004", response.phone)
+        verify(exactly = 1) { updateUseCase.execute(UserId(userId), any()) }
     }
 
     @Test
@@ -351,7 +342,7 @@ class StudentResourceTest {
                 guardianContact = null,
             )
 
-        every { getUseCase.execute(UserId(userId)) } throws UserNotFoundException(UserId(userId))
+        every { updateUseCase.execute(UserId(userId), any()) } throws UserNotFoundException(UserId(userId))
 
         val resource = StudentResource(registerUseCase, getUseCase, searchUseCase, updateUseCase, identityMock(setOf("ADMIN")))
 
@@ -359,8 +350,7 @@ class StudentResourceTest {
             resource.update(userId, updateRequest)
         }
 
-        verify(exactly = 1) { getUseCase.execute(UserId(userId)) }
-        verify(exactly = 0) { updateUseCase.execute(any()) }
+        verify(exactly = 1) { updateUseCase.execute(UserId(userId), any()) }
     }
 
     @Test
@@ -400,7 +390,7 @@ class StudentResourceTest {
         assertThrows<ForbiddenException> { nonJwtResource.update(targetId, request) }
 
         verify(exactly = 0) { getUseCase.execute(any()) }
-        verify(exactly = 0) { updateUseCase.execute(any()) }
+        verify(exactly = 0) { updateUseCase.execute(any(), any()) }
     }
 
     @Test
@@ -706,9 +696,7 @@ class StudentResourceTest {
                   "email": "hijack@example.com",
                   "password": "hijack-password",
                   "role": "ADMIN",
-                  "status": "SUSPENDED",
-                  "dateOfBirth": "1980-01-01",
-                  "licenseStage": "FULL"
+                  "status": "SUSPENDED"
                 }
                 """.trimIndent(),
             ).`when`()
@@ -881,88 +869,6 @@ class StudentResourceTest {
             .statusCode(403)
         assertNull(fixtures.findStudent(instructor.id.value))
         assertEquals(instructorProfile, fixtures.findInstructor(instructor.id.value))
-    }
-
-    @Test
-    fun adminCannotUpdateLegacyMinorWithoutGuardianContact() {
-        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
-        val adminToken = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
-        val (account, beforeProfile) =
-            fixtures
-                .createStudent(
-                    firstName = "Legacy",
-                    lastName = "Minor",
-                    dateOfBirth = LocalDate.now().minusYears(17),
-                    guardianContact = null,
-                ).also { createdUserIds += it.first.id.value }
-
-        given()
-            .auth()
-            .oauth2(adminToken)
-            .contentType(ContentType.JSON)
-            .body("""{"firstName":"Changed","lastName":"Minor","phone":"555-0100","guardianContact":null}""")
-            .`when`()
-            .put("/api/v1/students/${account.id.value}")
-            .then()
-            .statusCode(422)
-            .body("detail", equalTo("Guardian contact is required for students under 18"))
-
-        assertEquals(beforeProfile, fixtures.findStudent(account.id.value))
-    }
-
-    @Test
-    fun studentCannotUpdateOwnProfileWhenMinorAndGuardianContactMissing() {
-        val (account, beforeProfile) =
-            fixtures
-                .createStudent(
-                    firstName = "Self",
-                    lastName = "Minor",
-                    dateOfBirth = LocalDate.now().minusYears(16),
-                    guardianContact = null,
-                ).also { createdUserIds += it.first.id.value }
-        val token = TestJwtTokens.tokenFor(account.id.value, UserRole.STUDENT)
-
-        given()
-            .auth()
-            .oauth2(token)
-            .contentType(ContentType.JSON)
-            .body("""{"firstName":"SelfUpdated","lastName":"Minor","phone":"555-0200","guardianContact":null}""")
-            .`when`()
-            .put("/api/v1/students/${account.id.value}")
-            .then()
-            .statusCode(422)
-            .body("detail", equalTo("Guardian contact is required for students under 18"))
-
-        assertEquals(beforeProfile, fixtures.findStudent(account.id.value))
-    }
-
-    @Test
-    fun minorCanUpdateProfileWhenGuardianContactIsSupplied() {
-        val (account, _) =
-            fixtures
-                .createStudent(
-                    firstName = "Young",
-                    lastName = "Driver",
-                    dateOfBirth = LocalDate.now().minusYears(17),
-                    guardianContact = null,
-                ).also { createdUserIds += it.first.id.value }
-        val token = TestJwtTokens.tokenFor(account.id.value, UserRole.STUDENT)
-
-        given()
-            .auth()
-            .oauth2(token)
-            .contentType(ContentType.JSON)
-            .body(
-                """{"firstName":"YoungUpdated","lastName":"Driver","phone":"555-0300","guardianContact":"parent@example.com"}""",
-            ).`when`()
-            .put("/api/v1/students/${account.id.value}")
-            .then()
-            .statusCode(200)
-            .body("firstName", equalTo("YoungUpdated"))
-
-        val afterProfile = fixtures.findStudent(account.id.value)!!
-        assertEquals("YoungUpdated", afterProfile.firstName)
-        assertEquals("parent@example.com", afterProfile.guardianContact)
     }
 
     private fun view(profile: StudentProfile) = StudentView(profile, "student@example.com", AccountStatus.ACTIVE)

@@ -13,6 +13,9 @@ interface StudentProfileRepository {
 
     fun findViewByUserId(id: UserId): StudentView?
 
+    /** Like [findViewByUserId], and holds the profile row until the transaction ends. */
+    fun findViewByUserIdForUpdate(id: UserId): StudentView?
+
     fun search(
         query: String?,
         page: PageRequest,

@@ -344,13 +344,14 @@ class StudentUseCasesTest {
             )
         val repo = mockk<StudentProfileRepository>()
 
+        every { repo.findViewByUserIdForUpdate(profile.userId) } returns view(profile)
         every { repo.save(profile) } returns profile
 
         val useCase = UpdateStudentProfileUseCase(repo)
 
-        val result = useCase.execute(profile)
+        val result = useCase.execute(profile.userId) { profile }
 
-        assertEquals(profile, result)
+        assertEquals(view(profile), result)
         verify(exactly = 1) { repo.save(profile) }
     }
 
@@ -367,13 +368,14 @@ class StudentUseCasesTest {
             )
         val repo = mockk<StudentProfileRepository>()
 
+        every { repo.findViewByUserIdForUpdate(profile.userId) } returns view(profile)
         every { repo.save(profile) } returns profile
 
         val useCase = UpdateStudentProfileUseCase(repo)
 
-        val result = useCase.execute(profile)
+        val result = useCase.execute(profile.userId) { profile }
 
-        assertEquals(profile, result)
+        assertEquals(view(profile), result)
         verify(exactly = 1) { repo.save(profile) }
     }
 
@@ -389,11 +391,12 @@ class StudentUseCasesTest {
                 null,
             )
         val repo = mockk<StudentProfileRepository>()
+        every { repo.findViewByUserIdForUpdate(profile.userId) } returns view(profile)
 
         val useCase = UpdateStudentProfileUseCase(repo)
 
         assertThrows<MinorMissingGuardianContactException> {
-            useCase.execute(profile)
+            useCase.execute(profile.userId) { profile }
         }
 
         verify(exactly = 0) { repo.save(any()) }
@@ -411,15 +414,31 @@ class StudentUseCasesTest {
                 "   ",
             )
         val repo = mockk<StudentProfileRepository>()
+        every { repo.findViewByUserIdForUpdate(profile.userId) } returns view(profile)
 
         val useCase = UpdateStudentProfileUseCase(repo)
 
         assertThrows<MinorMissingGuardianContactException> {
-            useCase.execute(profile)
+            useCase.execute(profile.userId) { profile }
         }
 
         verify(exactly = 0) { repo.save(any()) }
     }
+
+    @Test
+    fun throwsWhenUpdatingAStudentThatDoesNotExist() {
+        val id = UserId(UUID.fromString("00000000-0000-0000-0000-000000001008"))
+        val repo = mockk<StudentProfileRepository>()
+        every { repo.findViewByUserIdForUpdate(id) } returns null
+
+        assertThrows<UserNotFoundException> {
+            UpdateStudentProfileUseCase(repo).execute(id) { it }
+        }
+
+        verify(exactly = 0) { repo.save(any()) }
+    }
+
+    private fun view(profile: StudentProfile) = StudentView(profile, "student@example.com", AccountStatus.ACTIVE)
 
     private fun studentProfile(
         userId: UserId,

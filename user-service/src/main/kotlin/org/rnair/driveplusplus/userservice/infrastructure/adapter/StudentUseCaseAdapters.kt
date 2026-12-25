@@ -9,6 +9,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentUs
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfileUseCase
 import org.rnair.driveplusplus.userservice.core.model.StudentProfile
+import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
 import org.rnair.driveplusplus.userservice.core.repository.StudentProfileRepository
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
@@ -33,5 +34,8 @@ class UpdateStudentProfileAdapter(
     private val delegate = UpdateStudentProfileUseCase(studentProfileRepository)
 
     @Transactional
-    override fun execute(profile: StudentProfile) = delegate.execute(profile)
+    override fun execute(
+        id: UserId,
+        change: (StudentProfile) -> StudentProfile,
+    ) = delegate.execute(id, change)
 }

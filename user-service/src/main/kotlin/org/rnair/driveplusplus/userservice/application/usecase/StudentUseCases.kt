@@ -102,14 +102,23 @@ class SearchStudentsUseCase(
 }
 
 interface UpdateStudentProfile {
-    fun execute(profile: StudentProfile): StudentProfile
+    /** Applies [change] to the stored profile. Concurrent updates of one student run one after another. */
+    fun execute(
+        id: UserId,
+        change: (StudentProfile) -> StudentProfile,
+    ): StudentView
 }
 
 class UpdateStudentProfileUseCase(
     private val repo: StudentProfileRepository,
 ) {
-    fun execute(profile: StudentProfile): StudentProfile {
+    fun execute(
+        id: UserId,
+        change: (StudentProfile) -> StudentProfile,
+    ): StudentView {
+        val current = repo.findViewByUserIdForUpdate(id) ?: throw UserNotFoundException(id)
+        val profile = change(current.profile)
         profile.requireGuardianContactWhenMinor()
-        return repo.save(profile)
+        return current.copy(profile = repo.save(profile))
     }
 }

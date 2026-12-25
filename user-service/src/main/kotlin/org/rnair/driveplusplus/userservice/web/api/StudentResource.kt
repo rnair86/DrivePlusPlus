@@ -25,6 +25,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudent
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterStudentCommand
 import org.rnair.driveplusplus.userservice.application.usecase.SearchStudentsUseCase
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateStudentProfile
+import org.rnair.driveplusplus.userservice.core.model.StudentProfile
 import org.rnair.driveplusplus.userservice.core.model.StudentView
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
@@ -138,6 +139,10 @@ class StudentResource(
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = StudentResponse::class))],
             ),
             APIResponse(
+                responseCode = "403",
+                description = "Another student's profile, or a non-admin changing dateOfBirth or licenseStage",
+            ),
+            APIResponse(
                 responseCode = "404",
                 description = "Student not found",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
@@ -154,17 +159,19 @@ class StudentResource(
         request: UpdateStudentProfileRequest,
     ): StudentResponse {
         requireAdminOrOwner(id)
-        val current = getStudentUseCase.execute(UserId(id))
         val updated =
-            updateStudentProfile.execute(
-                current.profile.copy(
+            updateStudentProfile.execute(UserId(id)) { stored ->
+                requireAdminToChangeBirthDateOrLicenseStage(stored, request)
+                stored.copy(
                     firstName = request.firstName,
                     lastName = request.lastName,
                     phone = request.phone,
                     guardianContact = request.guardianContact,
-                ),
-            )
-        return toResponse(current.copy(profile = updated))
+                    dateOfBirth = request.dateOfBirth ?: stored.dateOfBirth,
+                    licenseStage = request.licenseStage ?: stored.licenseStage,
+                )
+            }
+        return toResponse(updated)
     }
 
     private fun requireAdminOrOwner(targetId: UUID) {
@@ -174,6 +181,16 @@ class StudentResource(
         if (UserRole.STUDENT.name !in securityIdentity.roles || subjectId != targetId) {
             throw ForbiddenException()
         }
+    }
+
+    private fun requireAdminToChangeBirthDateOrLicenseStage(
+        stored: StudentProfile,
+        request: UpdateStudentProfileRequest,
+    ) {
+        if (UserRole.ADMIN.name in securityIdentity.roles) return
+        val changesBirthDate = request.dateOfBirth != null && request.dateOfBirth != stored.dateOfBirth
+        val changesLicenseStage = request.licenseStage != null && request.licenseStage != stored.licenseStage
+        if (changesBirthDate || changesLicenseStage) throw ForbiddenException()
     }
 
     private fun toResponse(view: StudentView) =

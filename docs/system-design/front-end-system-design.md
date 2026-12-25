@@ -469,7 +469,7 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/students` | ADMIN | `q, page, size` | `PageResult` | 1 | Change: add email and status; search email and full name; stable order; return a response type |
 | POST | `/api/v1/students` | ADMIN | `email, password, firstName, lastName, phone?, dateOfBirth?, guardianContact?` | 201 student; 409 email taken; 422 guardian | 1 | Exists |
 | GET | `/api/v1/students/{id}` | ADMIN; STUDENT own | | student | 1 | Change: fill email; add status, phone, birth date, guardian |
-| PUT | `/api/v1/students/{id}` | ADMIN; STUDENT own | `firstName, lastName, phone?, guardianContact?` | student | 2 | Change: office needs birth date and license stage; only ADMIN may change them |
+| PUT | `/api/v1/students/{id}` | ADMIN; STUDENT own | `firstName, lastName, phone?, guardianContact?, dateOfBirth?, licenseStage?` | student; 403 non-ADMIN change of birth date or license stage; 422 guardian | 2 | Exists |
 | PATCH | `/api/v1/users/{id}/status` | ADMIN | `status` | 204 | 2 | Exists |
 | GET | `/api/v1/instructors` | ADMIN | `q, page, size` | `PageResult` | 1 | Exists |
 | POST | `/api/v1/instructors` | ADMIN | `email, password, firstName, lastName, phone?, licenseCertNumber?, yearsExperience, specialties, vehicleAssigned?` | 201 instructor | 2 | Exists |

@@ -632,7 +632,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not Allowed */
+                /** @description Another student's profile, or a non-admin changing dateOfBirth or licenseStage */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -926,6 +926,10 @@ export interface components {
             lastName: string;
             phone?: string | null;
             guardianContact?: string | null;
+            /** @description Omit or send null to keep the stored value. Only an admin may change it. */
+            dateOfBirth?: (string & components["schemas"]["LocalDate"]) | null;
+            /** @description Omit or send null to keep the stored value. Only an admin may change it. */
+            licenseStage?: (string & components["schemas"]["LicenseStage"]) | null;
         };
     };
     responses: never;
