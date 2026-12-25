@@ -20,4 +20,6 @@ class InvalidCredentialsException : ValidationException("Invalid email or passwo
 
 const val MAX_PASSWORD_LENGTH = 128
 
+class NegativeYearsExperienceException : ValidationException("yearsExperience must be 0 or more")
+
 class PasswordTooLongException : ValidationException("Password must be at most $MAX_PASSWORD_LENGTH characters")

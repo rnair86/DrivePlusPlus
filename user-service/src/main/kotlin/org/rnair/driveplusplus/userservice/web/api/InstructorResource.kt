@@ -26,6 +26,7 @@ import org.rnair.driveplusplus.userservice.application.usecase.ListInstructorsUs
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructor
 import org.rnair.driveplusplus.userservice.application.usecase.RegisterInstructorCommand
 import org.rnair.driveplusplus.userservice.application.usecase.UpdateInstructorProfileUseCase
+import org.rnair.driveplusplus.userservice.core.exceptions.NegativeYearsExperienceException
 import org.rnair.driveplusplus.userservice.core.model.InstructorProfile
 import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserId
@@ -148,6 +149,11 @@ class InstructorResource(
                 description = "Not this instructor, or a non-admin changing licenseCertNumber or yearsExperience",
             ),
             APIResponse(
+                responseCode = "422",
+                description = "yearsExperience below 0",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
                 responseCode = "404",
                 description = "Instructor not found",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
@@ -161,6 +167,7 @@ class InstructorResource(
         requireAdminOrOwner(id)
         val current = getInstructorUseCase.execute(UserId(id))
         requireAdminToChangeCredentials(current.profile, request)
+        if (request.yearsExperience != null && request.yearsExperience < 0) throw NegativeYearsExperienceException()
         val updated =
             updateInstructorProfileUseCase.execute(
                 current.profile.copy(

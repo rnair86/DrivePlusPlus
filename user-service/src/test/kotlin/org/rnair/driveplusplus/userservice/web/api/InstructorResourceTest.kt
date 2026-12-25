@@ -511,6 +511,18 @@ class InstructorResourceTest {
     }
 
     @Test
+    fun negativeYearsOfExperienceIsRejected() {
+        val admin = fixtures.createUser(UserRole.ADMIN).also { createdUserIds += it.id.value }
+        val (account, before) = fixtures.createInstructor().also { createdUserIds += it.first.id.value }
+        val token = TestJwtTokens.tokenFor(admin.id.value, UserRole.ADMIN)
+
+        putInstructor(token, account.id.value, ""","yearsExperience":-1""")
+            .statusCode(422)
+
+        assertEquals(before, fixtures.findInstructor(account.id.value))
+    }
+
+    @Test
     fun instructorCannotChangeOwnLicenseNumberOrExperience() {
         val (account, before) =
             fixtures
