@@ -112,6 +112,11 @@ class CourseUseCasesTest {
         val saved = CreateCourseUseCase(repo).execute(command().copy(price = BigDecimal("0e-200000")))
 
         assertEquals(BigDecimal("0.00"), saved.price)
+
+        every { repo.findByCourseIdForUpdate(saved.id) } returns saved
+        val updated = UpdateCourseUseCase(repo).execute(saved.copy(price = BigDecimal("200")))
+
+        assertEquals(BigDecimal("200.00"), updated.price)
     }
 
     @Test
