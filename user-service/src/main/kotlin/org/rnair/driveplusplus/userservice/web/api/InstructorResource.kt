@@ -122,10 +122,11 @@ class InstructorResource(
         ],
     )
     fun list(
+        @QueryParam("q") q: String? = null,
         @QueryParam("page") page: Int? = null,
         @QueryParam("size") size: Int? = null,
     ): PageResult<InstructorResponse> {
-        val result = listInstructorsUseCase.execute(PageRequest(page ?: 0, size ?: 20))
+        val result = listInstructorsUseCase.execute(q, PageRequest(page ?: 0, size ?: 20))
         return PageResult(result.items.map(::toResponse), result.page, result.size, result.totalElements)
     }
 

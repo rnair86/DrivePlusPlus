@@ -121,7 +121,7 @@ class PanacheInstructorProfileRepositoryTest {
         repo.save(profile1)
         repo.save(profile2)
 
-        val page = repo.findAll(PageRequest(page = 0, size = 20))
+        val page = repo.findAll(null, PageRequest(page = 0, size = 20))
 
         assertEquals(0, page.page)
         assertEquals(20, page.size)
@@ -133,7 +133,7 @@ class PanacheInstructorProfileRepositoryTest {
     fun returnsEmptyPageWhenNoProfilesExist() {
         val repo = PanacheInstructorProfileRepository()
 
-        val page = repo.findAll(PageRequest(page = 0, size = 20))
+        val page = repo.findAll(null, PageRequest(page = 0, size = 20))
 
         assertEquals(0, page.page)
         assertEquals(20, page.size)
@@ -209,6 +209,49 @@ class PanacheInstructorProfileRepositoryTest {
         assertEquals(5, found.yearsExperience)
         assertEquals(listOf("basic", "advanced"), found.specialties)
         assertEquals("CAR-103", found.vehicleAssigned)
+    }
+
+    @Test
+    @TestTransaction
+    fun matchesTrimmedCaseInsensitivePartsOfTheNameButNotTheEmail() {
+        val repo = PanacheInstructorProfileRepository()
+        val tag = "qq" + UUID.randomUUID().toString().filter { it.isLetter() }
+        val ana = saveNamedInstructor(repo, "Ana$tag", "Lopez")
+        val ben = saveNamedInstructor(repo, "Ben", "${tag}Ortiz")
+
+        fun matches(query: String) = repo.findAll(query, PageRequest(0, 20)).items.map { it.profile.userId }
+
+        assertEquals(listOf(ana), matches("  ANA$tag  "))
+        assertEquals(listOf(ben), matches("${tag}ort"))
+        assertEquals(listOf(ana), matches("$tag lo"))
+        // saveInstructorAccount uses "<id>@example.com".
+        assertEquals(emptyList<UserId>(), matches("${ana.value}@example.com"))
+    }
+
+    @Test
+    @TestTransaction
+    fun countsOnlyMatchesAcrossPages() {
+        val repo = PanacheInstructorProfileRepository()
+        val tag = "qq" + UUID.randomUUID().toString().filter { it.isLetter() }
+        saveNamedInstructor(repo, "Ana", "${tag}a")
+        val second = saveNamedInstructor(repo, "Ana", "${tag}b")
+        saveNamedInstructor(repo, "Zed", "Other")
+
+        val page = repo.findAll(tag, PageRequest(page = 1, size = 1))
+
+        assertEquals(2, page.totalElements)
+        assertEquals(listOf(second), page.items.map { it.profile.userId })
+    }
+
+    private fun saveNamedInstructor(
+        repo: PanacheInstructorProfileRepository,
+        firstName: String,
+        lastName: String,
+    ): UserId {
+        val userId = UserId(UUID.randomUUID())
+        saveInstructorAccount(userId)
+        repo.save(InstructorProfile(userId, firstName, lastName, null, null, 0, emptyList(), null))
+        return userId
     }
 
     private fun saveInstructorAccount(userId: UserId) {

@@ -13,5 +13,8 @@ interface InstructorProfileRepository {
 
     fun findViewByUserId(id: UserId): InstructorView?
 
-    fun findAll(page: PageRequest): PageResult<InstructorView>
+    fun findAll(
+        query: String?,
+        page: PageRequest,
+    ): PageResult<InstructorView>
 }

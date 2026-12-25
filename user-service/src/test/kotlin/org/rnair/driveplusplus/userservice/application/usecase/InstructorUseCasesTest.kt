@@ -257,14 +257,14 @@ class InstructorUseCasesTest {
             )
         val repo = mockk<InstructorProfileRepository>()
 
-        every { repo.findAll(page) } returns expected
+        every { repo.findAll("liam", page) } returns expected
 
         val useCase = ListInstructorsUseCase(repo)
 
-        val result = useCase.execute(page)
+        val result = useCase.execute("liam", page)
 
         assertEquals(expected, result)
-        verify(exactly = 1) { repo.findAll(page) }
+        verify(exactly = 1) { repo.findAll("liam", page) }
     }
 
     @Test

@@ -174,6 +174,7 @@ export interface paths {
             parameters: {
                 query?: {
                     page?: number | null;
+                    q?: string | null;
                     size?: number | null;
                 };
                 header?: never;
