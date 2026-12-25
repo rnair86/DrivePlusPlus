@@ -1,0 +1,39 @@
+PASS | BEFORE (old build): admin fields are ignored
+  PUT {'licenseCertNumber': 'CERT-NEW', 'yearsExperience': 4} -> 200; stored (license, years) = ('CERT-OLD', 3); expected 200 ('CERT-OLD', 3)
+  other fields: firstName saved
+PASS | AC1 admin changes both
+  PUT {'licenseCertNumber': 'CERT-NEW', 'yearsExperience': 4} -> 200; stored (license, years) = ('CERT-NEW', 4); expected 200 ('CERT-NEW', 4)
+  other fields: firstName saved
+PASS | AC2 owner changes license
+  PUT {'licenseCertNumber': 'CERT-MINE'} -> 403; stored (license, years) = ('CERT-NEW', 4); expected 403 ('CERT-NEW', 4)
+  other fields: firstName unchanged
+  body: None
+PASS | AC2 owner changes years
+  PUT {'yearsExperience': 40} -> 403; stored (license, years) = ('CERT-NEW', 4); expected 403 ('CERT-NEW', 4)
+  other fields: firstName unchanged
+  body: None
+PASS | AC2 owner blanks license
+  PUT {'licenseCertNumber': ''} -> 403; stored (license, years) = ('CERT-NEW', 4); expected 403 ('CERT-NEW', 4)
+  other fields: firstName unchanged
+  body: None
+PASS | AC3 owner omits both
+  PUT {} -> 200; stored (license, years) = ('CERT-NEW', 4); expected 200 ('CERT-NEW', 4)
+  other fields: firstName saved
+PASS | AC3 owner sends nulls
+  PUT {'licenseCertNumber': None, 'yearsExperience': None} -> 200; stored (license, years) = ('CERT-NEW', 4); expected 200 ('CERT-NEW', 4)
+  other fields: firstName saved
+PASS | Edge owner resends stored values
+  PUT {'licenseCertNumber': 'CERT-NEW', 'yearsExperience': 4} -> 200; stored (license, years) = ('CERT-NEW', 4); expected 200 ('CERT-NEW', 4)
+  other fields: firstName saved
+PASS | AC4 admin sends -1
+  PUT {'yearsExperience': -1} -> 422; stored (license, years) = ('CERT-NEW', 4); expected 422 ('CERT-NEW', 4)
+  other fields: firstName unchanged
+  body: {'type': 'urn:dpp:negative-years-experience', 'title': 'Error', 'status': 422, 'detail': 'yearsExperience must be 0 or more', 'instance': None, 'errors': []}
+PASS | Edge admin sends 0
+  PUT {'yearsExperience': 0} -> 200; stored (license, years) = ('CERT-NEW', 0); expected 200 ('CERT-NEW', 0)
+  other fields: firstName saved
+PASS | Edge admin clears license with empty string
+  PUT {'licenseCertNumber': ''} -> 200; stored (license, years) = ('', 0); expected 200 ('', 0)
+  other fields: firstName saved
+PASS | Edge register with -1 -> 422: yearsExperience must be 0 or more
+instructor: b06b7054-5567-45e9-8b9d-0e40a5e9a65f; failures: 0
