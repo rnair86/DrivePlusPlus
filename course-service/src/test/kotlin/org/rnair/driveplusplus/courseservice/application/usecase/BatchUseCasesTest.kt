@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidBatchException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -49,7 +51,7 @@ class BatchUseCasesTest {
         val batchRepository = mockk<ClassBatchRepository>()
         val publisher = mockk<DomainEventPublisher>()
 
-        every { courseRepository.findByCourseId(courseId) } returns course(courseId)
+        every { courseRepository.findByCourseIdForUpdate(courseId) } returns course(courseId)
         every { batchRepository.save(any()) } answers { firstArg() }
         every { publisher.publish(capture(envelope)) } just runs
 
@@ -77,7 +79,7 @@ class BatchUseCasesTest {
         val courseRepository = mockk<CourseRepository>()
         val batchRepository = mockk<ClassBatchRepository>()
         val publisher = mockk<DomainEventPublisher>()
-        every { courseRepository.findByCourseId(courseId) } returns null
+        every { courseRepository.findByCourseIdForUpdate(courseId) } returns null
 
         assertThrows<CourseNotFoundException> {
             CreateClassBatchUseCase(courseRepository, batchRepository, publisher).execute(
@@ -89,6 +91,59 @@ class BatchUseCasesTest {
             )
         }
 
+        verify(exactly = 0) { batchRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsInvalidBatchValuesAndPublishesNothing() {
+        val courseId = CourseId(UUID.randomUUID())
+        val batchRepository = mockk<ClassBatchRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        val useCase = CreateClassBatchUseCase(mockk(), batchRepository, publisher)
+        val start = LocalDate.of(2026, 11, 2)
+
+        listOf(start to 0, start.minusDays(1) to 8).forEach { (end, capacity) ->
+            val error =
+                assertThrows<InvalidBatchException> { useCase.execute(courseId, UUID.randomUUID(), start, end, capacity) }
+            assertEquals("urn:dpp:invalid-batch", error.errorType)
+        }
+
+        verify(exactly = 0) { batchRepository.save(any()) }
+        verify(exactly = 0) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun acceptsAOneDayBatchForOneStudent() {
+        val courseId = CourseId(UUID.randomUUID())
+        val day = LocalDate.of(2026, 11, 2)
+        val courseRepository = mockk<CourseRepository>()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { courseRepository.findByCourseIdForUpdate(courseId) } returns course(courseId)
+        every { batchRepository.save(any()) } answers { firstArg() }
+        every { publisher.publish(any()) } just runs
+
+        CreateClassBatchUseCase(courseRepository, batchRepository, publisher).execute(courseId, UUID.randomUUID(), day, day, 1)
+
+        verify(exactly = 1) { publisher.publish(any()) }
+    }
+
+    @Test
+    fun rejectsABatchForAnInactiveCourseAndPublishesNothing() {
+        val courseId = CourseId(UUID.randomUUID())
+        val courseRepository = mockk<CourseRepository>()
+        val batchRepository = mockk<ClassBatchRepository>()
+        val publisher = mockk<DomainEventPublisher>()
+        every { courseRepository.findByCourseIdForUpdate(courseId) } returns course(courseId).copy(active = false)
+        val day = LocalDate.of(2026, 11, 2)
+
+        val error =
+            assertThrows<InactiveCourseException> {
+                CreateClassBatchUseCase(courseRepository, batchRepository, publisher).execute(courseId, UUID.randomUUID(), day, day, 8)
+            }
+
+        assertEquals("urn:dpp:inactive-course", error.errorType)
         verify(exactly = 0) { batchRepository.save(any()) }
         verify(exactly = 0) { publisher.publish(any()) }
     }

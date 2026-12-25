@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidCourseException
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
@@ -43,6 +44,59 @@ class CourseUseCasesTest {
         assertEquals(command.price, saved.price)
         assertEquals(true, saved.active)
         verify(exactly = 1) { repo.save(any()) }
+    }
+
+    @Test
+    fun rejectsInvalidValuesOnCreateWithoutSaving() {
+        val repo = mockk<CourseRepository>()
+        val invalid =
+            listOf(
+                command().copy(title = " "),
+                command().copy(title = "a".repeat(201)),
+                command().copy(durationHours = 0),
+                command().copy(price = BigDecimal("-0.01")),
+                command().copy(price = BigDecimal("100000000.00")),
+                command().copy(price = BigDecimal("10.001")),
+            )
+
+        invalid.forEach {
+            val error = assertThrows<InvalidCourseException>(it.toString()) { CreateCourseUseCase(repo).execute(it) }
+            assertEquals("urn:dpp:invalid-course", error.errorType)
+        }
+        verify(exactly = 0) { repo.save(any()) }
+    }
+
+    @Test
+    fun acceptsBoundaryValuesOnCreate() {
+        val repo = mockk<CourseRepository>()
+        every { repo.save(any()) } answers { firstArg() }
+        val valid =
+            listOf(
+                command().copy(description = "", price = BigDecimal.ZERO),
+                command().copy(title = "a".repeat(200), durationHours = 1, price = BigDecimal("99999999.99")),
+                command().copy(price = BigDecimal("10.500")),
+            )
+
+        valid.forEach { CreateCourseUseCase(repo).execute(it) }
+
+        verify(exactly = valid.size) { repo.save(any()) }
+    }
+
+    @Test
+    fun rejectsInvalidValuesOnUpdateWithoutSaving() {
+        val repo = mockk<CourseRepository>()
+        val current = course(CourseId(UUID.randomUUID()))
+        val invalid =
+            listOf(
+                current.copy(title = ""),
+                current.copy(durationHours = 0),
+                current.copy(price = BigDecimal("-1")),
+            )
+
+        invalid.forEach {
+            assertThrows<InvalidCourseException>(it.toString()) { UpdateCourseUseCase(repo).execute(it) }
+        }
+        verify(exactly = 0) { repo.save(any()) }
     }
 
     @Test
@@ -130,6 +184,8 @@ class CourseUseCasesTest {
             }
         assertTrue(offending.isEmpty(), "framework references found: $offending")
     }
+
+    private fun command() = CreateCourseCommand("Theory", "Classroom theory", CourseType.THEORY, 12, BigDecimal("150.00"))
 
     private fun course(id: CourseId) =
         Course(

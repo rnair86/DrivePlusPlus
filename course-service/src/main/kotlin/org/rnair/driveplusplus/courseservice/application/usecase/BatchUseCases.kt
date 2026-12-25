@@ -6,6 +6,8 @@ import com.rnair.drivingplusplus.commons.paging.PageRequest
 import com.rnair.drivingplusplus.commons.paging.PageResult
 import org.rnair.driveplusplus.courseservice.core.exceptions.BatchNotFoundException
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
+import org.rnair.driveplusplus.courseservice.core.exceptions.InvalidBatchException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
@@ -46,7 +48,11 @@ class CreateClassBatchUseCase(
         endDate: LocalDate,
         capacity: Int,
     ): ClassBatch {
-        courseRepository.findByCourseId(courseId) ?: throw CourseNotFoundException(courseId)
+        if (capacity < 1) throw InvalidBatchException("capacity must be at least 1")
+        if (endDate.isBefore(startDate)) throw InvalidBatchException("endDate must not be before startDate")
+        // Locked so a concurrent deactivation cannot slip between the check and the insert.
+        val course = courseRepository.findByCourseIdForUpdate(courseId) ?: throw CourseNotFoundException(courseId)
+        if (!course.active) throw InactiveCourseException(courseId)
         val batch =
             batchRepository.save(
                 ClassBatch(

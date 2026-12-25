@@ -453,6 +453,26 @@
               }
             }
           },
+          "409" : {
+            "description" : "Course is inactive",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Capacity below 1 or end date before start date",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -848,6 +868,16 @@
               }
             }
           },
+          "422" : {
+            "description" : "Blank or too long title, duration below 1, or price out of range",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -898,6 +928,16 @@
           },
           "404" : {
             "description" : "Course not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Blank or too long title, duration below 1, or price out of range",
             "content" : {
               "application/json" : {
                 "schema" : {

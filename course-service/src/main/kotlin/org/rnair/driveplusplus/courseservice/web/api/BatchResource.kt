@@ -68,6 +68,16 @@ class BatchResource(
                 description = "Course not found",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
+            APIResponse(
+                responseCode = "409",
+                description = "Course is inactive",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+            APIResponse(
+                responseCode = "422",
+                description = "Capacity below 1 or end date before start date",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
         ],
     )
     fun create(request: CreateBatchRequest): Response {
