@@ -6,8 +6,8 @@ import {
   type TableOptions,
 } from '@tanstack/react-table'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { MouseEvent } from 'react'
 import { Link } from 'react-router'
+import { opensRow } from '@/shared/lib/row-click'
 import { cn } from '@/shared/lib/utils'
 import { Button, buttonClass } from './button'
 
@@ -119,15 +119,6 @@ export function DataTable<Row extends RowData>({
 }: Props<Row>) {
   const table = useTable({ features, columns, data: rows, getRowId })
 
-  // A click on a link acts on its own, and selecting text is not opening.
-  const open = (event: MouseEvent, row: Row) => {
-    if ((event.target as Element).closest('a, button')) return
-    // Meant for a new tab or a range: the name link does that, the row must not navigate here.
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (window.getSelection()?.toString()) return
-    onRowClick(row)
-  }
-
   return (
     <>
       <div className="overflow-x-auto rounded-lg border bg-surface max-md:border-0 max-md:bg-transparent">
@@ -156,7 +147,7 @@ export function DataTable<Row extends RowData>({
               <tr
                 key={row.id}
                 role="row"
-                onClick={(event) => open(event, row.original)}
+                onClick={(event) => opensRow(event) && onRowClick(row.original)}
                 className="cursor-pointer border-t hover:bg-surface-muted max-md:block max-md:rounded-lg max-md:border max-md:bg-surface max-md:p-(--card-padding)"
               >
                 {row.getAllCells().map((cell) => {

@@ -82,16 +82,18 @@ function open() {
     [
       { path: '/courses', Component: () => <h1>Courses</h1> },
       { path: '/courses/:id', Component: CoursePage },
+      { path: '/batches/:id', Component: () => <h1>Batch</h1> },
     ],
     { initialEntries: [`/courses/${COURSE}`] },
   )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const user = userEvent.setup()
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return userEvent.setup()
+  return { router, user }
 }
 
 const rows = async () =>
@@ -122,6 +124,24 @@ describe('course page', () => {
     expect(calls[0].searchParams.has('status')).toBe(false)
   })
 
+  it('opens a batch from anywhere in its row', async () => {
+    serveCourse()
+    const { router, user } = open()
+
+    const [row] = await rows()
+    await user.click(within(row).getAllByRole('cell')[1])
+
+    expect(router.state.location.pathname).toBe(`/batches/${BATCH}`)
+  })
+
+  it('shows a dash for a blank description', async () => {
+    serveCourse({ found: course({ description: '' }) })
+    open()
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.getByText('-')).toBeTruthy()
+  })
+
   it('marks an inactive course', async () => {
     serveCourse({ found: course({ active: false }) })
     open()
@@ -139,7 +159,7 @@ describe('course page', () => {
 
   it('says when the course is not found, and links to the list', async () => {
     serve(`courses/${COURSE}`, () => 404)
-    const user = open()
+    const { user } = open()
 
     await screen.findByRole('heading', { name: 'Course not found' })
     await user.click(screen.getByRole('link', { name: 'Back to courses' }))
@@ -151,7 +171,7 @@ describe('course page', () => {
     let status = 500
     serve(`courses/${COURSE}`, () => (status === 200 ? course() : status))
     serve('batches', (url) => page([], url))
-    const user = open()
+    const { user } = open()
 
     await screen.findByText('The course was not loaded. Check your connection and try again.')
     status = 200
@@ -162,7 +182,7 @@ describe('course page', () => {
 
   it('loads the batches after the first 50', async () => {
     serveCourse({ batches: manyBatches(51) })
-    const user = open()
+    const { user } = open()
 
     expect(await rows()).toHaveLength(50)
     await user.click(screen.getByRole('button', { name: 'Show more batches' }))

@@ -1,11 +1,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { batchInfiniteQuery, courseDetailQuery } from '@/features/courses/api/queries'
 import { TypeChip } from '@/features/courses/ui/type-chip'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/course'
 import { formatDate } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
+import { opensRow } from '@/shared/lib/row-click'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge, type Status } from '@/shared/ui/status-badge'
@@ -30,6 +31,8 @@ const columns = [
 ]
 
 function BatchTable({ batches }: { batches: Batch[] }) {
+  const navigate = useNavigate()
+
   return (
     <div className="overflow-x-auto rounded-lg border bg-surface max-md:border-0 max-md:bg-transparent">
       {/* Explicit roles: changing the display on phones would otherwise drop them. */}
@@ -53,7 +56,8 @@ function BatchTable({ batches }: { batches: Batch[] }) {
             <tr
               key={batch.id}
               role="row"
-              className="border-t max-md:block max-md:rounded-lg max-md:border max-md:bg-surface max-md:p-(--card-padding)"
+              onClick={(event) => opensRow(event) && void navigate(`/batches/${batch.id}`)}
+              className="cursor-pointer border-t hover:bg-surface-muted max-md:block max-md:rounded-lg max-md:border max-md:bg-surface max-md:p-(--card-padding)"
             >
               <td role="cell" data-label="Start date" className={`${cell} tabular-nums`}>
                 <Link
@@ -123,7 +127,7 @@ function Detail({ course }: { course: Course }) {
           </Field>
           <Field label="Price">{formatMoney(course.price)}</Field>
           <Field label="Description" className="border-t pt-4 sm:col-span-3">
-            {course.description}
+            {course.description || '-'}
           </Field>
         </dl>
       </Card>
