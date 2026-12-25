@@ -52,7 +52,7 @@ class CourseResource(
             ),
             APIResponse(
                 responseCode = "422",
-                description = "Blank or too long title, duration below 1, or price out of range",
+                description = "Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
         ],
@@ -135,7 +135,7 @@ class CourseResource(
             ),
             APIResponse(
                 responseCode = "422",
-                description = "Blank or too long title, duration below 1, or price out of range",
+                description = "Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
             ),
         ],

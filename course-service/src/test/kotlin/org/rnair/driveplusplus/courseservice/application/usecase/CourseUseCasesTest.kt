@@ -57,6 +57,8 @@ class CourseUseCasesTest {
                 command().copy(price = BigDecimal("-0.01")),
                 command().copy(price = BigDecimal("100000000.00")),
                 command().copy(price = BigDecimal("10.001")),
+                command().copy(title = "Theory\u0000"),
+                command().copy(description = "Classroom\u0000"),
             )
 
         invalid.forEach {
@@ -75,6 +77,8 @@ class CourseUseCasesTest {
                 command().copy(description = "", price = BigDecimal.ZERO),
                 command().copy(title = "a".repeat(200), durationHours = 1, price = BigDecimal("99999999.99")),
                 command().copy(price = BigDecimal("10.500")),
+                // 200 characters that take 400 UTF-16 units.
+                command().copy(title = "\uD83D\uDE97".repeat(200)),
             )
 
         valid.forEach { CreateCourseUseCase(repo).execute(it) }
@@ -97,6 +101,17 @@ class CourseUseCasesTest {
             assertThrows<InvalidCourseException>(it.toString()) { UpdateCourseUseCase(repo).execute(it) }
         }
         verify(exactly = 0) { repo.save(any()) }
+    }
+
+    @Test
+    fun savesThePriceWithTwoDecimals() {
+        val repo = mockk<CourseRepository>()
+        every { repo.save(any()) } answers { firstArg() }
+
+        // PostgreSQL rejects a zero sent with a huge exponent.
+        val saved = CreateCourseUseCase(repo).execute(command().copy(price = BigDecimal("0e-200000")))
+
+        assertEquals(BigDecimal("0.00"), saved.price)
     }
 
     @Test

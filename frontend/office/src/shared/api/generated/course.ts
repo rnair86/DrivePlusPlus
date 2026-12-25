@@ -561,7 +561,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Blank or too long title, duration below 1, or price out of range */
+                /** @description Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -686,7 +686,7 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetail"];
                     };
                 };
-                /** @description Blank or too long title, duration below 1, or price out of range */
+                /** @description Blank or too long title, duration below 1, price out of range or over 2 decimals, or a NUL character */
                 422: {
                     headers: {
                         [name: string]: unknown;
