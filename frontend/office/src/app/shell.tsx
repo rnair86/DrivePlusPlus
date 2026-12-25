@@ -1,4 +1,4 @@
-import { CircleAlert, CircleUser, Menu, Monitor, Moon, Sun, Users, X } from 'lucide-react'
+import { BookOpen, CircleAlert, CircleUser, Menu, Monitor, Moon, Sun, Users, X } from 'lucide-react'
 import { Dialog, DropdownMenu, Tooltip } from 'radix-ui'
 import { useState, type ComponentProps } from 'react'
 import { NavLink, Outlet, useMatches, useNavigate } from 'react-router'
@@ -7,7 +7,10 @@ import { getMode, setMode, type Mode } from '@/shared/lib/theme'
 import { Button } from '@/shared/ui/button'
 
 // Only screens that exist. Each phase adds its own.
-const screens = [{ to: '/students', label: 'Students', icon: Users }]
+const screens = [
+  { to: '/students', label: 'Students', icon: Users },
+  { to: '/courses', label: 'Courses', icon: BookOpen },
+]
 
 const modes = [
   { value: 'light', label: 'Light', icon: Sun },

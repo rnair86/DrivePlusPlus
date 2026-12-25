@@ -29,8 +29,8 @@ export function LoadingRows({ label }: { label: string }) {
   )
 }
 
-/** Nothing to show: says so and offers the next action as `children`. */
-export function EmptyState({ message, children }: { message: string; children: ReactNode }) {
+/** Nothing to show: says so and offers the next action, if any, as `children`. */
+export function EmptyState({ message, children }: { message: string; children?: ReactNode }) {
   return (
     <div className={block}>
       <p role="status" className="wrap-anywhere">

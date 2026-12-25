@@ -36,6 +36,7 @@ const statuses = {
   LEARNER: 'neutral',
   PROVISIONAL: 'neutral',
   FULL: 'neutral',
+  INACTIVE: 'neutral',
 } as const satisfies Record<string, keyof typeof tones>
 
 export type Status = keyof typeof statuses
