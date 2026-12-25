@@ -910,8 +910,12 @@ export interface components {
             phone?: string | null;
             specialties: string[];
             vehicleAssigned?: string | null;
+            /** @description Omit or send null to keep the stored value. Only an admin may change it. */
             licenseCertNumber?: string | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Omit or send null to keep the stored value. Only an admin may change it.
+             */
             yearsExperience?: number | null;
         };
         UpdateStatusRequest: {

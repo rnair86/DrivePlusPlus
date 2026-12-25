@@ -330,11 +330,13 @@
             "nullable" : true
           },
           "licenseCertNumber" : {
+            "description" : "Omit or send null to keep the stored value. Only an admin may change it.",
             "type" : "string",
             "nullable" : true
           },
           "yearsExperience" : {
             "format" : "int32",
+            "description" : "Omit or send null to keep the stored value. Only an admin may change it.",
             "type" : "integer",
             "nullable" : true
           }

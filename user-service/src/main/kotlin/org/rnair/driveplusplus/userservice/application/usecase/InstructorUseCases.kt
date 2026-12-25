@@ -14,6 +14,7 @@ import org.rnair.driveplusplus.userservice.core.model.InstructorView
 import org.rnair.driveplusplus.userservice.core.model.UserAccount
 import org.rnair.driveplusplus.userservice.core.model.UserId
 import org.rnair.driveplusplus.userservice.core.model.UserRole
+import org.rnair.driveplusplus.userservice.core.model.requireNonNegativeYearsExperience
 import org.rnair.driveplusplus.userservice.core.repository.InstructorProfileRepository
 import org.rnair.driveplusplus.userservice.core.repository.PasswordHasher
 import org.rnair.driveplusplus.userservice.core.repository.UserAccountRepository
@@ -51,6 +52,7 @@ class RegisterInstructorUseCase(
 ) {
     fun execute(command: RegisterInstructorCommand): InstructorView {
         if (command.password.length > MAX_PASSWORD_LENGTH) throw PasswordTooLongException()
+        requireNonNegativeYearsExperience(command.yearsExperience)
         if (userAccountRepository.existsByEmail(command.email)) throw EmailAlreadyRegisteredException(command.email)
         val account =
             userAccountRepository.save(

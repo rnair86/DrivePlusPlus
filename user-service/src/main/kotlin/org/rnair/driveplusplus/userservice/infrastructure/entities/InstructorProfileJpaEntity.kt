@@ -8,9 +8,12 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
+import org.hibernate.annotations.DynamicUpdate
 import java.util.UUID
 
+// Writes only changed columns, so a save from an older read cannot revert another edit.
 @Entity
+@DynamicUpdate
 @Table(name = "instructor_profiles")
 class InstructorProfileJpaEntity : PanacheEntityBase {
     @Id

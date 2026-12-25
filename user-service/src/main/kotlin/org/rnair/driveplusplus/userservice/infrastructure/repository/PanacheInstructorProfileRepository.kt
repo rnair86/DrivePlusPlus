@@ -18,15 +18,12 @@ class PanacheInstructorProfileRepository :
     InstructorProfileRepository,
     PanacheRepositoryBase<InstructorProfileJpaEntity, UUID> {
     override fun save(profile: InstructorProfile): InstructorProfile {
-        val entity = InstructorProfileMapper.toEntity(profile)
-        val managed =
-            if (findById(entity.userId) == null) {
-                persist(entity)
-                entity
-            } else {
-                getEntityManager().merge(entity)
-            }
-        return InstructorProfileMapper.toDomain(managed)
+        // Assigns through the entity's setters: merge() of a detached copy missed changed columns under @DynamicUpdate.
+        val managed = findById(profile.userId.value)
+        val entity = managed ?: InstructorProfileJpaEntity().apply { userId = profile.userId.value }
+        InstructorProfileMapper.copyTo(profile, entity)
+        if (managed == null) persist(entity)
+        return InstructorProfileMapper.toDomain(entity)
     }
 
     override fun findByUserId(id: UserId) = findById(id.value)?.let(InstructorProfileMapper::toDomain)
