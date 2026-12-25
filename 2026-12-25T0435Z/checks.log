@@ -1,0 +1,104 @@
+revision 71b5e3064c5280c3b695b0783fcf907a0126a009
+$ pnpm --filter office typecheck
+$ bun --bun tsc -b
+$ pnpm --filter office lint
+$ bun --bun eslint . && bun --bun prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ pnpm --filter office test
+$ vitest run
+
+ RUN  v5.1.2 .worktrees/DPP-97-office-courses-list/frontend/office
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  26 passed (26)
+      Tests  340 passed (340)
+   Start at  23:35:05
+   Duration  20.46s (environment 45%, tests 26%, import 15%, setup 13%)
+
+$ pnpm --filter office build
+$ bun --bun tsc -b && bun --bun vite build
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 3041 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                      1.10 kB │ gzip:   0.57 kB
+dist/assets/jetbrains-mono-cyrillic-ext-400-normal-C_uLvvQ5.woff2    1.16 kB
+dist/assets/jetbrains-mono-cyrillic-ext-400-normal-Bh0R7Dhr.woff     1.74 kB
+dist/assets/jetbrains-mono-vietnamese-400-normal-ByoDsISC.woff2      3.92 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2           4.22 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2        5.32 kB
+dist/assets/jetbrains-mono-vietnamese-400-normal-CqNFfHCs.woff       5.37 kB
+dist/assets/jetbrains-mono-greek-400-normal-B9oWc5Lo.woff            5.66 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff        6.39 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff        6.58 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff        6.58 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-ugxPyKxw.woff         6.97 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2       7.33 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2       8.20 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2       8.41 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2       8.46 kB
+dist/assets/ibm-plex-sans-greek-400-normal-D9ESIMu3.woff             8.76 kB
+dist/assets/ibm-plex-sans-greek-500-normal-CuWXN6rf.woff             9.14 kB
+dist/assets/ibm-plex-sans-greek-600-normal-D-CqTdkO.woff             9.22 kB
+dist/assets/ibm-plex-sans-greek-400-normal-_efipK4i.woff2            9.94 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-fXTG6kC5.woff       10.12 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff     10.28 kB
+dist/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2           10.36 kB
+dist/assets/ibm-plex-sans-greek-500-normal-JMMifIXV.woff2           10.37 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff     10.59 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff     10.61 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2    12.14 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2    12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2    12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff         13.51 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff         13.85 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff         13.88 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-RBey6euL.woff        14.36 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff        14.73 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff        14.77 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2        14.80 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2        15.00 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2        15.04 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2       15.98 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2       16.44 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2       16.45 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2          21.16 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff            22.10 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2           22.58 kB
+dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff            23.87 kB
+dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff            23.91 kB
+dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2           24.18 kB
+dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2           24.25 kB
+dist/assets/jetbrains-mono-latin-400-normal-6-qcROiO.woff           27.49 kB
+dist/assets/index-CK6l4rA_.css                                      39.22 kB │ gzip:   8.11 kB
+dist/assets/type-name-Cfn9_TDk.js                                    0.06 kB │ gzip:   0.08 kB
+dist/assets/clients-k30uiALv.js                                      0.43 kB │ gzip:   0.29 kB
+dist/assets/card-UA6Ws_D7.js                                         0.46 kB │ gzip:   0.34 kB
+dist/assets/queries-hUf1IBfj.js                                      0.48 kB │ gzip:   0.29 kB
+dist/assets/input-w9HlR6Au.js                                        0.60 kB │ gzip:   0.36 kB
+dist/assets/step-indicator-CWXVMeAO.js                               1.04 kB │ gzip:   0.56 kB
+dist/assets/section-BGmw31ym.js                                      1.36 kB │ gzip:   0.77 kB
+dist/assets/money-DO1b0xJZ.js                                        1.42 kB │ gzip:   0.60 kB
+dist/assets/course-list-page-DePS5GJm.js                             2.08 kB │ gzip:   1.12 kB
+dist/assets/sign-in-page-CpR2vIZo.js                                 2.84 kB │ gzip:   1.32 kB
+dist/assets/circle-exclamation-point-D8TjdI0Z.js                     3.49 kB │ gzip:   1.69 kB
+dist/assets/student-list-page-DkzojWdJ.js                            3.51 kB │ gzip:   1.75 kB
+dist/assets/dist-C1FQIKeX.js                                         3.90 kB │ gzip:   1.74 kB
+dist/assets/register-student-page-Cf3Fvl_E.js                        4.95 kB │ gzip:   2.22 kB
+dist/assets/status-badge-VbZkRKCy.js                                10.16 kB │ gzip:   3.91 kB
+dist/assets/enrol-student-page-D_Mg3E0b.js                          10.26 kB │ gzip:   3.74 kB
+dist/assets/student-record-page-BgarcfrS.js                         14.37 kB │ gzip:   5.10 kB
+dist/assets/dates-8LaxYLa0.js                                       29.00 kB │ gzip:   8.85 kB
+dist/assets/data-table-Bsso03Le.js                                  30.79 kB │ gzip:   9.99 kB
+dist/assets/label-vI07IQ_5.js                                       40.35 kB │ gzip:  14.32 kB
+dist/assets/dist-CV62O9ib.js                                        44.67 kB │ gzip:  15.03 kB
+dist/assets/shell-CcUlt7gZ.js                                       67.05 kB │ gzip:  22.80 kB
+dist/assets/schemas-_zJ2uNBC.js                                     82.93 kB │ gzip:  23.42 kB
+dist/assets/index-BjxbRaak.js                                      420.14 kB │ gzip: 130.82 kB
+
+✓ built in 871ms
