@@ -124,12 +124,22 @@ describe('course list page', () => {
     expect(screen.queryByText('No courses on this page.')).toBeNull()
   })
 
+  it('links to the new course screen', async () => {
+    serveCourses(() => page([course(1)]))
+    open()
+
+    expect(screen.getByRole('link', { name: 'New course' }).getAttribute('href')).toBe(
+      '/courses/new',
+    )
+  })
+
   it('says so when there are no courses', async () => {
     serveCourses(() => page([]))
     open()
 
     expect(await screen.findByText('No courses yet.')).toBeDefined()
     expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'New course' })).toHaveLength(2)
   })
 
   it('leads back to the first page from a page past the end', async () => {
