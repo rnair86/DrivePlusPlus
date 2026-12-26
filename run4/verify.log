@@ -1,0 +1,29 @@
+b89281772a3132a00c512ccb3b90543bc51f78d6
+prefill First name: "Proof"
+prefill Last name: "Student1798255589127"
+prefill Email: "proof.1798255589127@example.test"
+prefill Phone: "555-0100"
+prefill Date of birth: "1990-03-14"
+prefill Guardian contact: ""
+prefill License stage: "LEARNER"
+email read only: true
+axe edit light: no violations
+AC3 PUT requests sent: 0
+axe edit with error: no violations
+blank date PUT requests sent: 0
+PUT /api/v1/students/bd77f21d-a56e-4a04-9581-ac15b23e5edd postData: null
+PUT response 200
+PUT body: null
+GET after save: {"firstName":"Corrected","phone":null,"dateOfBirth":"2015-01-01","guardianContact":"Guardian 555-0199","licenseStage":"PROVISIONAL"}
+PUT /api/v1/students/bd77f21d-a56e-4a04-9581-ac15b23e5edd postData: {"firstName":"Corrected","lastName":"Student1798255589127","phone":null,"dateOfBirth":"2015-01-01","guardianContact":"Guardian 555-0199","licenseStage":"PROVISIONAL"}
+PUT response 422
+422 alert: Enter a guardian contact. Students under 18 need one.
+PUT /api/v1/students/bd77f21d-a56e-4a04-9581-ac15b23e5edd postData: {"firstName":"Corrected","lastName":"KeptAfterFailure","phone":null,"dateOfBirth":"2015-01-01","guardianContact":"Guardian 555-0199","licenseStage":"PROVISIONAL"}
+network failure keeps input: KeptAfterFailure
+PUT /api/v1/students/bd77f21d-a56e-4a04-9581-ac15b23e5edd postData: {"firstName":"Corrected","lastName":"KeptAfterFailure","phone":null,"dateOfBirth":"2015-01-01","guardianContact":"Guardian 555-0199","licenseStage":"PROVISIONAL"}
+fields disabled while saving: true
+PUT response 200
+save button when the fresh read fails: 0
+mobile horizontal overflow: false
+axe edit mobile dark: no violations
+AC4: Student not found shown
