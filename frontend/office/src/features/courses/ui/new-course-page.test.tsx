@@ -160,6 +160,19 @@ describe('new course page', () => {
     expect(bodies).toHaveLength(1)
   })
 
+  it('creates one course when submitted twice before the button can disable', async () => {
+    const bodies = serveCreation()
+    const { user } = open()
+    await fillRequired(user)
+
+    const form = createButton().closest('form')!
+    form.requestSubmit()
+    form.requestSubmit()
+
+    expect(await screen.findByRole('heading', { name: `Course ${courseId}` })).toBeTruthy()
+    expect(bodies).toHaveLength(1)
+  })
+
   it('returns to the courses list on Cancel', async () => {
     const { router, user } = open()
 

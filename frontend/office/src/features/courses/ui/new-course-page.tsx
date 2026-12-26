@@ -1,4 +1,5 @@
 import { CircleAlert } from 'lucide-react'
+import { useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '@/shared/api/errors'
@@ -19,6 +20,8 @@ function failureMessage(error: Error) {
 export function Component() {
   const navigate = useNavigate()
   const creation = useCreateCourse()
+  // A second submit can arrive before `isPending` has re-rendered the button as disabled.
+  const sending = useRef(false)
 
   return (
     <main className="p-4 md:p-6">
@@ -39,14 +42,19 @@ export function Component() {
               </p>
             )
           }
-          onSubmit={(values) =>
+          onSubmit={(values) => {
+            if (sending.current) return
+            sending.current = true
             creation.mutate(toCreateCoursePayload(values), {
               onSuccess: ({ id }) => {
                 toast.success('Course created.')
                 void navigate(`/courses/${id}`)
               },
+              onError: () => {
+                sending.current = false
+              },
             })
-          }
+          }}
         />
       </div>
     </main>
