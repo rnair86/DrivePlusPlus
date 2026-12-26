@@ -130,6 +130,18 @@ describe('edit student page', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
   })
 
+  it('reads the student again each time the screen is opened', async () => {
+    serveStudent(student, { ...student, phone: '555-0009' })
+    const { router } = open()
+    await prefilled()
+
+    await act(() => router.navigate(`/students/${userId}`))
+    await screen.findByRole('heading', { name: 'Record' })
+    await act(() => router.navigate(`/students/${userId}/edit`))
+
+    await waitFor(() => expect(field('Phone').value).toBe('555-0009'))
+  })
+
   it('keeps what was typed when a later read fails', async () => {
     serveStudent(student, 500)
     const { client, user } = open()
