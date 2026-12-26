@@ -1,0 +1,19 @@
+DPP-107 Verification Log (Run 2026-12-26T21:12:00Z)
+Revision: 3db7ea698f0d7984f061238941357f16b2382a62 (clean)
+
+Backend Verification:
+- Command: .\gradlew.bat :course-service:test :course-service:spotlessCheck
+- Result: BUILD SUCCESSFUL (exit code 0). PanacheCourseRepositoriesTest.sessionsListByDateStartTimeThenId passed against PostgreSQL, proving listByBatch orders out-of-order sessions by sessionDate, startTime, id.
+
+Frontend Automated Checks:
+- Command: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+- Result: exit code 0 (ESLint + Prettier clean, tsc -b clean, Vitest unit tests including batch-page.test.tsx passed, Vite production build clean).
+
+Browser Verification (vite preview http://127.0.0.1:11180, Playwright Chromium):
+1. Desktop populated (1280x900): heading "Category B Practical, starts 12 May 2026" visible, Scheduled badge visible, David Miller visible, course link -> /courses/00000000-0000-0000-0000-000000000002, table rows (incl header)=4 (HELD, CANCELLED with "-" for null location, PLANNED).
+2. Mobile populated (390x844): stacked session cards with data-label column names, horizontalOverflow=false.
+3. Empty sessions (1280x900): "No sessions scheduled for this batch yet." visible, tableCount=0.
+4. Unknown batch (404, 1280x900): "Batch not found" visible, backLink=/courses.
+5a. Failed session load (500, 1280x900): batch heading + David Miller still visible, alert "The sessions were not loaded. Check your connection and try again." + "Try again" button shown.
+5b. Session retry recovered (1280x900): clicking "Try again" renders Sessions table, table rows (incl header)=4.
+Page errors: 0
