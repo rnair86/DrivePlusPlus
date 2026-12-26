@@ -81,7 +81,26 @@ class UpdateCourseUseCase(
 ) : UpdateCourse {
     override fun execute(course: Course): Course {
         requireValidCourse(course.title, course.description, course.durationHours, course.price)
-        repo.findByCourseIdForUpdate(course.id)
-        return repo.save(course.copy(price = course.price.setScale(2)))
+        val locked = repo.findByCourseIdForUpdate(course.id) ?: throw CourseNotFoundException(course.id)
+        return repo.save(course.copy(price = course.price.setScale(2), active = locked.active))
+    }
+}
+
+interface SetCourseActive {
+    fun execute(
+        id: CourseId,
+        active: Boolean,
+    ): Course
+}
+
+class SetCourseActiveUseCase(
+    private val repo: CourseRepository,
+) : SetCourseActive {
+    override fun execute(
+        id: CourseId,
+        active: Boolean,
+    ): Course {
+        val locked = repo.findByCourseIdForUpdate(id) ?: throw CourseNotFoundException(id)
+        return repo.save(locked.copy(active = active))
     }
 }
