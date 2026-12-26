@@ -50,7 +50,7 @@ function EditStudentForm({ student }: { student: components['schemas']['StudentR
     mode: 'onTouched',
     values: toEditStudentValues(student),
     // A refetch updates the fields nobody has typed in, so a save does not undo newer data.
-    resetOptions: { keepDirtyValues: true },
+    resetOptions: { keepDirtyValues: true, keepErrors: true, keepTouched: true },
   })
   const {
     register,
@@ -157,7 +157,11 @@ function EditStudentForm({ student }: { student: components['schemas']['StudentR
 
 export function Component() {
   const { id = '' } = useParams()
-  const { data, error, refetch } = useQuery(studentDetailQuery(id))
+  // The save sends every field, so the form must not start from an old copy.
+  const { data, error, refetch } = useQuery({
+    ...studentDetailQuery(id),
+    refetchOnMount: 'always',
+  })
 
   return (
     <main className="p-4 md:p-6">

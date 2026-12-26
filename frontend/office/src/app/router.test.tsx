@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rejected, serveAuth, signedIn, token } from '@/shared/testing/auth'
 import { installLocks } from '@/shared/testing/locks'
+import { server } from '@/shared/testing/server'
 
 beforeEach(installLocks)
 
@@ -51,6 +53,21 @@ describe('requireAdmin', () => {
     const router = await open('/nowhere')
     await screen.findByRole('heading', { name: 'Sign in' }, { timeout: 5000 })
     expect(router.state.location.search).toBe('?next=%2Fnowhere')
+  })
+
+  it('opens the edit student screen at its address', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    server.use(
+      http.get('*/api/v1/students/:id', () => HttpResponse.json({ status: 404 }, { status: 404 })),
+    )
+    await open('/students/00000000-0000-0000-0000-000000000001/edit')
+
+    const heading = await screen.findByRole(
+      'heading',
+      { name: 'Student not found' },
+      { timeout: 5000 },
+    )
+    expect(heading).toBeDefined()
   })
 
   it('shows a not-found block with a way back', async () => {

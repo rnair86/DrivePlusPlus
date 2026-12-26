@@ -36,7 +36,7 @@ function serveStudent(...answers: (typeof student | number)[]) {
   )
 }
 
-function open() {
+function open(cached?: typeof student) {
   const router = createMemoryRouter(
     [
       { path: '/students', Component: () => <h1>Students</h1> },
@@ -45,7 +45,11 @@ function open() {
     ],
     { initialEntries: [`/students/${userId}/edit`] },
   )
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // As in the app, where a read stays fresh for a while.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+  })
+  if (cached) client.setQueryData(['students', 'detail', userId], cached)
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   render(
     <QueryClientProvider client={client}>
@@ -109,6 +113,41 @@ describe('edit student page', () => {
 
     await waitFor(() => expect(field('First name').value).toBe('Augusta'))
     expect(field('Phone').value).toBe('555-7777')
+  })
+
+  it('reads the student again on opening, however fresh the cached copy', async () => {
+    serveStudent({ ...student, phone: '555-0009' })
+    open(student)
+
+    await waitFor(() => expect(field('Phone').value).toBe('555-0009'))
+  })
+
+  it('keeps a validation message when newer data arrives', async () => {
+    serveStudent(student, { ...student, phone: '555-0009' })
+    const { client, user } = open()
+    await prefilled()
+    await user.clear(field('First name'))
+    await user.tab()
+    expect(await screen.findByText('Enter a first name.')).toBeTruthy()
+
+    await act(() => client.refetchQueries())
+
+    await waitFor(() => expect(field('Phone').value).toBe('555-0009'))
+    expect(screen.getByText('Enter a first name.')).toBeTruthy()
+  })
+
+  it('shows that the student is loading', async () => {
+    server.use(http.get('*/api/v1/students/:id', () => new Promise<never>(() => {})))
+    open()
+
+    expect(await screen.findByText('Loading student…')).toBeTruthy()
+  })
+
+  it('says so when reading the student is not allowed', async () => {
+    serveStudent(403)
+    open()
+
+    expect(await screen.findByText('You do not have access to this.')).toBeTruthy()
   })
 
   it('says an unknown student was not found, with a way back', async () => {
