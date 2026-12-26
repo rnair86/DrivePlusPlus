@@ -96,6 +96,30 @@ function open() {
   return { router, user }
 }
 
+/** Answers the status PATCH after `release` resolves, and records each body sent. */
+function serveStatus({ status = 200, release = Promise.resolve() } = {}) {
+  const bodies: JsonBodyType[] = []
+  server.use(
+    http.patch(`*/api/v1/courses/${COURSE}/status`, async ({ request }) => {
+      const body = (await request.json()) as { active: boolean }
+      bodies.push(body)
+      await release
+      return status === 200
+        ? HttpResponse.json(course(body))
+        : HttpResponse.json({ status }, { status })
+    }),
+  )
+  return bodies
+}
+
+/** Serves a course whose `active` follows the PATCH, as the server would. */
+function serveStatefulCourse(active: boolean) {
+  serve('batches', (url) => page([], url))
+  const bodies = serveStatus()
+  serve(`courses/${COURSE}`, () => course(bodies.at(-1) ?? { active }))
+  return bodies
+}
+
 const rows = async () =>
   within(await screen.findByRole('table', { name: 'Batches' }))
     .getAllByRole('row')
@@ -190,5 +214,51 @@ describe('course page', () => {
     await screen.findByRole('link', { name: '20 Feb 2026' })
     expect(await rows()).toHaveLength(51)
     expect(screen.queryByRole('button', { name: 'Show more batches' })).toBeNull()
+  })
+
+  it.each([
+    { from: true, press: 'Deactivate course', then: 'Activate course', badge: 'Inactive' },
+    { from: false, press: 'Activate course', then: 'Deactivate course', badge: 'Active' },
+  ])('changes the status with "$press"', async ({ from, press, then, badge }) => {
+    const bodies = serveStatefulCourse(from)
+    const { user } = open()
+
+    await user.click(await screen.findByRole('button', { name: press }))
+
+    expect(await screen.findByRole('button', { name: then })).toBeTruthy()
+    expect(screen.getByText(badge)).toBeTruthy()
+    expect(bodies).toEqual([{ active: !from }])
+  })
+
+  it('sends one change while the button is waiting', async () => {
+    serveCourse()
+    let release = () => {}
+    const bodies = serveStatus({ release: new Promise((resolve) => (release = resolve)) })
+    const { user } = open()
+
+    const button = await screen.findByRole('button', { name: 'Deactivate course' })
+    await user.dblClick(button)
+
+    expect(button).toHaveProperty('disabled', true)
+    expect(bodies).toHaveLength(1)
+    release()
+  })
+
+  it.each([
+    { status: 500, message: 'The course was not changed. Check your connection and try again.' },
+    { status: 403, message: 'You do not have access to this.' },
+  ])('keeps the old state when the change fails with $status', async ({ status, message }) => {
+    serveCourse()
+    serveStatus({ status })
+    const { user } = open()
+
+    await user.click(await screen.findByRole('button', { name: 'Deactivate course' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(screen.getByText('Active')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Deactivate course' })).toHaveProperty(
+      'disabled',
+      false,
+    )
   })
 })

@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { CircleAlert } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useSetCourseStatus } from '@/features/courses/api/mutations'
 import { batchInfiniteQuery, courseDetailQuery } from '@/features/courses/api/queries'
 import { TypeChip } from '@/features/courses/ui/type-chip'
 import { ApiError } from '@/shared/api/errors'
@@ -7,6 +9,7 @@ import type { components } from '@/shared/api/generated/course'
 import { formatDate } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
 import { opensRow } from '@/shared/lib/row-click'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge, type Status } from '@/shared/ui/status-badge'
@@ -110,13 +113,42 @@ function Batches({ courseId }: { courseId: string }) {
   )
 }
 
+function Header({ course }: { course: Course }) {
+  const change = useSetCourseStatus(course.id)
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <div className="flex w-full flex-wrap items-center gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
+        <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
+        <Button
+          variant="secondary"
+          className="ml-auto"
+          disabled={change.isPending}
+          onClick={() => change.mutate(!course.active)}
+        >
+          {course.active ? 'Deactivate course' : 'Activate course'}
+        </Button>
+      </div>
+      {change.error && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 rounded-md bg-error-bg px-3 py-2 text-error-text"
+        >
+          <CircleAlert aria-hidden className="size-4 shrink-0" />
+          {change.error instanceof ApiError && change.error.status === 403
+            ? 'You do not have access to this.'
+            : 'The course was not changed. Check your connection and try again.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function Detail({ course }: { course: Course }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
-        <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
-      </div>
+      <Header course={course} />
       <Card>
         <dl className="grid gap-4 sm:grid-cols-3">
           <Field label="Type">

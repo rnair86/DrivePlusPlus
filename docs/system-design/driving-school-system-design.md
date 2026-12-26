@@ -901,7 +901,7 @@ class RabbitMqEventPublisher(@Channel("ds-events-out") emitter: Emitter<EventEnv
     AbstractRabbitMqEventPublisher(emitter)
 ```
 
-**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. `GET /api/v1/batches/{id}` returns one batch with `seatsLeft`. Only `ADMIN` may enrol or withdraw.
+**Presentation:** `CourseResource`, `BatchResource` (with nested `/sessions` sub-paths), `EnrollmentResource`, matching request/response DTOs for each command above, and `CourseExceptionMapper : BaseExceptionMapper()`. `GET /api/v1/batches/{id}` returns one batch with `seatsLeft`. Only `ADMIN` may enrol or withdraw. `PATCH /api/v1/courses/{id}/status` with `active` lets an `ADMIN` retire or restore a course under a row lock; `PUT` keeps `active`, and no event is published.
 
 **Tables:** `courses`, `class_batches`, `class_sessions`, `enrollments` in `course_schema` (DDL §7).
 
