@@ -80,6 +80,11 @@ export const routes: RouteObject[] = [
             handle: { title: 'Course' },
             lazy: () => import('./pages/course-page'),
           },
+          {
+            path: 'courses/:id/batches/new',
+            handle: { title: 'New batch' },
+            lazy: () => import('./pages/new-batch-page'),
+          },
           { path: '*', handle: { title: 'Page not found' }, Component: NotFound },
         ],
       },

@@ -23,7 +23,7 @@ export function InfiniteList<T>({
   more: string
   /** Something else is being sent: load nothing meanwhile. */
   busy?: boolean
-  children: (items: T[]) => ReactNode
+  children: (items: T[], state: { hasNextPage: boolean; moved: boolean }) => ReactNode
 }) {
   const { data, error, refetch, hasNextPage, isFetching, fetchNextPage } = query
   const { isFetchingNextPage, isFetchNextPageError } = query
@@ -38,7 +38,7 @@ export function InfiniteList<T>({
     if (data.items.length === 0) return <p role="status">{empty}</p>
     return (
       <div className="flex flex-col gap-3">
-        {children(data.items)}
+        {children(data.items, { hasNextPage, moved: data.moved })}
         {isFetchNextPageError && error ? (
           <ErrorState
             message={loadError(error, what)}

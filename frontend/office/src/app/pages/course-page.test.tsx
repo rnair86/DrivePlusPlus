@@ -142,11 +142,20 @@ describe('course page', () => {
     expect(screen.getByText('-')).toBeTruthy()
   })
 
-  it('marks an inactive course', async () => {
+  it('marks an inactive course and hides the new batch link', async () => {
     serveCourse({ found: course({ active: false }) })
     open()
 
     expect(await screen.findByText('Inactive')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'New batch' })).toBeNull()
+  })
+
+  it('links to the new batch screen when the course is active', async () => {
+    serveCourse({ found: course({ active: true }) })
+    open()
+
+    const link = await screen.findByRole('link', { name: 'New batch' })
+    expect(link.getAttribute('href')).toBe(`/courses/${COURSE}/batches/new`)
   })
 
   it('says when the course has no batches', async () => {

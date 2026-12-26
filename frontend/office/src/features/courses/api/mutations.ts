@@ -15,3 +15,16 @@ export function useCreateCourse() {
     },
   })
 }
+
+export function useCreateBatch() {
+  const client = useQueryClient()
+  return useMutation({
+    // Offline must fail at once; the default pauses the write and sends it later.
+    networkMode: 'always',
+    mutationFn: async (body: components['schemas']['CreateBatchRequest']) =>
+      unwrap(await courseApi.POST('/api/v1/batches', { body })),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['batches'] })
+    },
+  })
+}
