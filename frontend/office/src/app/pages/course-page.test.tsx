@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { toast as toaster } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as CoursePage } from './course-page'
 
@@ -127,6 +127,8 @@ const rows = async () =>
     .slice(1)
 
 describe('course page', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('shows the course and its batches with seats left', async () => {
     const calls = serveCourse()
     open()
@@ -248,7 +250,6 @@ describe('course page', () => {
 
     expect(await screen.findByRole('button', { name: press })).toBeTruthy()
     expect(bodies).toEqual([{ active: !from }, { active: from }])
-    toasted.mockRestore()
   })
 
   it('shows the new status before the course is read again', async () => {

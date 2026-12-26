@@ -611,6 +611,7 @@ data class Enrollment(val id: EnrollmentId, val studentId: UUID, val batchId: Ba
 interface CourseRepository {
     fun save(course: Course): Course
     fun findById(id: CourseId): Course?
+    fun findByCourseIdForUpdate(id: CourseId): Course?  // SELECT ... FOR UPDATE
     fun list(activeOnly: Boolean, type: CourseType?, page: PageRequest): PageResult<Course>
 }
 interface ClassBatchRepository {

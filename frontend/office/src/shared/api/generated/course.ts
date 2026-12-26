@@ -742,7 +742,7 @@ export interface paths {
                         "application/json": components["schemas"]["CourseResponse"];
                     };
                 };
-                /** @description active is missing or null */
+                /** @description No body, or active is not true or false */
                 400: {
                     headers: {
                         [name: string]: unknown;
