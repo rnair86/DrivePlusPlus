@@ -16,19 +16,13 @@ import {
   toRegisterStudentPayload,
   type RegisterStudentValues,
 } from '../model/register'
+import { saveFailureMessage } from './save-failure'
 import { useDateOfBirth } from './use-date-of-birth'
 
-const guardianMissing = 'Enter a guardian contact. Students under 18 need one.'
-
 function failureMessage(error: Error) {
-  const { status, problem } = error instanceof ApiError ? error : {}
-  if (problem?.type === 'urn:dpp:email-already-registered') {
-    return 'A user with this email already exists.'
-  }
-  if (problem?.type === 'urn:dpp:minor-missing-guardian') return guardianMissing
-  if (status === 400) return 'Something went wrong. Try again.'
-  if (status === 403) return 'You do not have access to this.'
-  return 'The student was not saved. Check your connection and try again.'
+  return error instanceof ApiError && error.problem?.type === 'urn:dpp:email-already-registered'
+    ? 'A user with this email already exists.'
+    : saveFailureMessage(error)
 }
 
 export function Component() {

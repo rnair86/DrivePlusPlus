@@ -122,6 +122,25 @@ describe('edit student page', () => {
     await waitFor(() => expect(field('Phone').value).toBe('555-0009'))
   })
 
+  it('offers no form from a cached copy when the student cannot be read again', async () => {
+    serveStudent(500)
+    open(student)
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
+  })
+
+  it('keeps what was typed when a later read fails', async () => {
+    serveStudent(student, 500)
+    const { client, user } = open()
+    await prefilled()
+    await retype(user, 'First name', 'Augusta')
+
+    await act(() => client.refetchQueries())
+
+    expect(field('First name').value).toBe('Augusta')
+  })
+
   it('keeps a validation message when newer data arrives', async () => {
     serveStudent(student, { ...student, phone: '555-0009' })
     const { client, user } = open()
@@ -289,6 +308,10 @@ describe('edit student page', () => {
     await user.type(field('First name'), '{Enter}')
 
     expect(saveButton()).toHaveProperty('disabled', true)
+    // Typing now would be lost, because the save already has its values.
+    for (const label of ['First name', 'Date of birth', 'License stage']) {
+      expect(field(label).matches(':disabled')).toBe(true)
+    }
     finish()
     expect(await screen.findByRole('heading', { name: 'Record' })).toBeTruthy()
     expect(bodies).toHaveLength(1)

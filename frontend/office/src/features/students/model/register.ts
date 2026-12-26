@@ -11,12 +11,14 @@ export const nameRules = {
   lastName: z.string().trim().min(1, 'Enter a last name.'),
 }
 
+export const guardianMissing = 'Enter a guardian contact. Students under 18 need one.'
+
 export function guardianRule(today: string) {
   const check = (v: { dateOfBirth: string; guardianContact: string }) =>
     !isMinor(v.dateOfBirth, today) || v.guardianContact.trim() !== ''
   const params = {
     path: ['guardianContact'],
-    message: 'Enter a guardian contact. Students under 18 need one.',
+    message: guardianMissing,
     // Object rules are skipped while any field is invalid; this one must show on blur.
     when: () => true,
   }
