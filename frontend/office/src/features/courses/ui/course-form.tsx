@@ -54,6 +54,7 @@ export function CourseForm({
           label="Title"
           required
           maxLength={maxTitle}
+          placeholder="Standard manual transmission"
           error={errors.title}
           {...register('title')}
         />
@@ -65,7 +66,11 @@ export function CourseForm({
           <textarea
             id="description"
             rows={4}
-            className={cn(control, 'field-sizing-content min-h-24 px-3 py-2')}
+            placeholder="Core road rules, vehicle control, and city driving preparation."
+            className={cn(
+              control,
+              'field-sizing-content min-h-24 px-3 py-2 placeholder:text-muted-foreground',
+            )}
             {...register('description')}
           />
         </div>
