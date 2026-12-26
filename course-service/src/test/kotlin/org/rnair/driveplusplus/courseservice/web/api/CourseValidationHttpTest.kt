@@ -90,7 +90,7 @@ class CourseValidationHttpTest {
         .body("active", equalTo(active))
 
     @Test
-    fun deactivationBlocksEnrolmentUntilTheCourseIsActivatedAgain() {
+    fun deactivationBlocksEnrollmentUntilTheCourseIsActivatedAgain() {
         val courseId = createCourse()
         val batchId: String =
             admin()

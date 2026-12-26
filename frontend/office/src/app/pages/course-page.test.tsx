@@ -283,6 +283,9 @@ describe('course page', () => {
     fireEvent.click(button)
 
     await waitFor(() => expect(button).toHaveProperty('disabled', true))
+    // The spinner sits over the label, which stays so the button keeps its width and name.
+    expect(button.querySelector('.motion-safe\\:animate-spin')).toBeTruthy()
+    expect(button.textContent).toBe('Deactivate course')
     release()
     await waitFor(() => expect(button).toHaveProperty('disabled', false))
     expect(bodies).toEqual([{ active: false }])

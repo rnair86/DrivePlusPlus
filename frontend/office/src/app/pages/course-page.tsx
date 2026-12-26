@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import type { components } from '@/shared/api/generated/course'
 import { formatDate } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
 import { opensRow } from '@/shared/lib/row-click'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
@@ -127,7 +128,7 @@ function Header({ course }: { course: Course }) {
         <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
         <Button
           variant="secondary"
-          className="ml-auto"
+          className="relative ml-auto"
           disabled={change.isPending}
           onClick={() => {
             if (sending.current) return
@@ -140,7 +141,13 @@ function Header({ course }: { course: Course }) {
             })
           }}
         >
-          {course.active ? 'Deactivate course' : 'Activate course'}
+          {/* The label stays in place, unseen, so the button keeps its width. */}
+          <span className={cn(change.isPending && 'opacity-0')}>
+            {course.active ? 'Deactivate course' : 'Activate course'}
+          </span>
+          {change.isPending && (
+            <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+          )}
         </Button>
       </div>
       {change.error && (
