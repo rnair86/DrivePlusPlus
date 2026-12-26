@@ -137,6 +137,9 @@ describe('student record page', () => {
     expect(screen.getByRole('link', { name: 'Enrol in a course' }).getAttribute('href')).toBe(
       `/students/${STUDENT}/enrol`,
     )
+    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      `/students/${STUDENT}/edit`,
+    )
     const profile = await section('Profile')
     for (const value of ['ada@school.test', '555-0001', '12 Jul 2008', 'Byron 555-0002']) {
       expect(profile.getByText(value)).toBeDefined()

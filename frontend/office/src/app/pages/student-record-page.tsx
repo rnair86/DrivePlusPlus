@@ -50,12 +50,20 @@ function Record({ student }: { student: Student }) {
         </h1>
         <StatusBadge status={student.status} />
         <StatusBadge status={student.licenseStage} />
-        <Link
-          to={`/students/${student.userId}/enrol`}
-          className={`ml-auto ${buttonClass({ variant: 'secondary' })}`}
-        >
-          Enrol in a course
-        </Link>
+        <div className="ml-auto flex flex-wrap gap-3">
+          <Link
+            to={`/students/${student.userId}/edit`}
+            className={buttonClass({ variant: 'secondary' })}
+          >
+            Edit
+          </Link>
+          <Link
+            to={`/students/${student.userId}/enrol`}
+            className={buttonClass({ variant: 'secondary' })}
+          >
+            Enrol in a course
+          </Link>
+        </div>
       </div>
       {typeof awaited === 'string' && (
         <LateInvoiceBanner key={awaited} studentId={student.userId} enrollmentId={awaited} />
