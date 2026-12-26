@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
+import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useSetCourseStatus } from '@/features/courses/api/mutations'
 import { batchInfiniteQuery, courseDetailQuery } from '@/features/courses/api/queries'
@@ -115,6 +116,8 @@ function Batches({ courseId }: { courseId: string }) {
 
 function Header({ course }: { course: Course }) {
   const change = useSetCourseStatus(course.id)
+  // A second click can arrive before `isPending` has re-rendered the button as disabled.
+  const sending = useRef(false)
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -125,7 +128,11 @@ function Header({ course }: { course: Course }) {
           variant="secondary"
           className="ml-auto"
           disabled={change.isPending}
-          onClick={() => change.mutate(!course.active)}
+          onClick={() => {
+            if (sending.current) return
+            sending.current = true
+            change.mutate(!course.active, { onSettled: () => (sending.current = false) })
+          }}
         >
           {course.active ? 'Deactivate course' : 'Activate course'}
         </Button>

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
@@ -230,18 +230,21 @@ describe('course page', () => {
     expect(bodies).toEqual([{ active: !from }])
   })
 
-  it('sends one change while the button is waiting', async () => {
+  it('sends one change for two clicks before the button is redrawn', async () => {
     serveCourse()
     let release = () => {}
     const bodies = serveStatus({ release: new Promise((resolve) => (release = resolve)) })
-    const { user } = open()
+    open()
 
     const button = await screen.findByRole('button', { name: 'Deactivate course' })
-    await user.dblClick(button)
+    // userEvent.dblClick yields between clicks, so it cannot reach this window.
+    fireEvent.click(button)
+    fireEvent.click(button)
 
-    expect(button).toHaveProperty('disabled', true)
-    expect(bodies).toHaveLength(1)
+    await waitFor(() => expect(button).toHaveProperty('disabled', true))
     release()
+    await waitFor(() => expect(button).toHaveProperty('disabled', false))
+    expect(bodies).toEqual([{ active: false }])
   })
 
   it.each([
