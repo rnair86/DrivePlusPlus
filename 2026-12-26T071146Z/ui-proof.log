@@ -1,0 +1,10 @@
+toast: Course deactivated.
+after double click: PATCH bodies [null]
+after reload: still inactive
+activated again with the keyboard
+while sending: the button is disabled
+failure message: The course was not changed. Check your connection and try again.
+after failure: still Active=true, button enabled=true
+mobile horizontal overflow: false
+alert cleared after success: true
+console errors: ["Failed to load resource: the server responded with a status of 401 (Unauthorized)","Failed to load resource: the server responded with a status of 500 (Internal Server Error)"]

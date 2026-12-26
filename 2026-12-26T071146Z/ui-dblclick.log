@@ -1,0 +1,2 @@
+> PATCH /api/v1/courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status body=-
+< 200 PATCH /api/v1/courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status

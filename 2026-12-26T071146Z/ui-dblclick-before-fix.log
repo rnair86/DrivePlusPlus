@@ -1,0 +1,4 @@
+> PATCH /api/v1/courses/dd6731c9-33db-4829-bde3-b04e72ad7b97/status body=-
+> PATCH /api/v1/courses/dd6731c9-33db-4829-bde3-b04e72ad7b97/status body=-
+< 200 PATCH /api/v1/courses/dd6731c9-33db-4829-bde3-b04e72ad7b97/status
+< 200 PATCH /api/v1/courses/dd6731c9-33db-4829-bde3-b04e72ad7b97/status

@@ -1,0 +1,81 @@
+POST /courses {"title": "DPP-105 proof course", "description": "Created for DPP-105 verification", "courseType": "THEORY", "durationHours": 4, "price": 0}
+  -> 201 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":true}
+POST /batches {"courseId": "ff380014-ad81-4bb8-8b9e-cb93a8e192b6", "instructorId": "b6ef8f29-66b4-40b1-9bf1-5717911a1ccc", "startDate": "2027-03-01", "endDate": "2027-03-01", "capacity": 3}
+  -> 201 {"id":"82e7818d-f60d-4c6a-8197-31d4ef6a0d38","courseId":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","instructorId":"b6ef8f29-66b4-40b1-9bf1-5717911a1ccc","startDate":"2027-03-01","endDate":"2027-03-01","capacity":3,"status":"SCHEDULED","seatsLeft":3}
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active": false}
+  -> 200 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":false}
+PASS: AC1 deactivate returns 200 and active=false
+
+GET /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6 
+  -> 200 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":false}
+PASS: AC1 stored course is inactive
+
+POST /enrollments {"studentId": "cf404559-ae6b-4016-9d17-1da7de01b5ff", "batchId": "82e7818d-f60d-4c6a-8197-31d4ef6a0d38"}
+  -> 409 {"type":"urn:dpp:inactive-course","title":"Error","status":409,"detail":"Course is inactive: ff380014-ad81-4bb8-8b9e-cb93a8e192b6","instance":null,"errors":[]}
+PASS: AC1 enrolment returns 409 urn:dpp:inactive-course
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active": false}
+  -> 200 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":false}
+PASS: same value again succeeds
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active": true}
+  -> 200 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":true}
+PASS: AC2 activate returns 200 and active=true
+
+POST /enrollments {"studentId": "cf404559-ae6b-4016-9d17-1da7de01b5ff", "batchId": "82e7818d-f60d-4c6a-8197-31d4ef6a0d38"}
+  -> 201 {"id":"cbb6f981-f724-4b60-a939-b5e93878a839","studentId":"cf404559-ae6b-4016-9d17-1da7de01b5ff","batchId":"82e7818d-f60d-4c6a-8197-31d4ef6a0d38","enrolledAt":"2026-12-26T07:11:48.448263984Z","status":"ACTIVE"}
+PASS: AC2 enrolment works again
+
+DELETE /enrollments/cbb6f981-f724-4b60-a939-b5e93878a839 
+  -> 204 
+AC3: hold an uncommitted deactivation on the row, send a PUT that reads active=true, then commit
+  PUT sessions waiting on the row lock: 1
+PUT /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6 {"title": "DPP-105 proof course, renamed", "description": "Created for DPP-105 verification", "courseType": "THEORY", "durationHours": 4, "price": 0}
+  -> 200 {"id":"ff380014-ad81-4bb8-8b9e-cb93a8e192b6","title":"DPP-105 proof course, renamed","description":"Created for DPP-105 verification","courseType":"THEORY","durationHours":4,"price":0.00,"active":false}
+PASS: AC3 PUT waited, saved its title and left the course inactive
+
+PASS: AC3 database row is inactive
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active": true}
+  -> 403 
+PASS: AC4 student token gets 403
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active": true}
+  -> 401 
+PASS: anonymous gets 401
+
+PATCH /courses/d6060818-56e9-4a93-8fb8-c7b1caebafc6/status {"active": false}
+  -> 404 {"type":"urn:dpp:course-not-found","title":"Error","status":404,"detail":"Course not found: d6060818-56e9-4a93-8fb8-c7b1caebafc6","instance":null,"errors":[]}
+PASS: AC4 unknown id gets 404 urn:dpp:course-not-found
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status 
+  -> 400 
+PASS: body  gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status null
+  -> 400 
+PASS: body null gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {}
+  -> 400 
+PASS: body {} gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active":null}
+  -> 400 
+PASS: body {"active":null} gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active":""}
+  -> 400 
+PASS: body {"active":""} gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active":0}
+  -> 400 
+PASS: body {"active":0} gets 400
+
+PATCH /courses/ff380014-ad81-4bb8-8b9e-cb93a8e192b6/status {"active":"false"}
+  -> 400 
+PASS: body {"active":"false"} gets 400
+
+PASS: course still inactive after refused calls
+
+course ff380014-ad81-4bb8-8b9e-cb93a8e192b6: 19/19 checks passed
