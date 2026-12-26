@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { CircleAlert, LoaderCircle, Plus } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -12,7 +12,7 @@ import { formatDate } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
 import { opensRow } from '@/shared/lib/row-click'
 import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
+import { Button, buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge, type Status } from '@/shared/ui/status-badge'
@@ -124,31 +124,41 @@ function Header({ course }: { course: Course }) {
   return (
     <div className="flex flex-col items-start gap-3">
       <div className="flex w-full flex-wrap items-center gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
-        <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
-        <Button
-          variant="secondary"
-          className="relative ml-auto"
-          disabled={change.isPending}
-          onClick={() => {
-            if (sending.current) return
-            sending.current = true
-            change.mutate(!course.active, {
-              onSuccess: ({ active }) => {
-                toast.success(active ? 'Course activated.' : 'Course deactivated.')
-              },
-              onSettled: () => (sending.current = false),
-            })
-          }}
-        >
-          {/* The label stays in place, unseen, so the button keeps its width. */}
-          <span className={cn(change.isPending && 'opacity-0')}>
-            {course.active ? 'Deactivate course' : 'Activate course'}
-          </span>
-          {change.isPending && (
-            <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
+          <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {course.active && (
+            <Link to={`/courses/${course.id}/batches/new`} className={buttonClass()}>
+              <Plus aria-hidden />
+              New batch
+            </Link>
           )}
-        </Button>
+          <Button
+            variant="secondary"
+            className="relative"
+            disabled={change.isPending}
+            onClick={() => {
+              if (sending.current) return
+              sending.current = true
+              change.mutate(!course.active, {
+                onSuccess: ({ active }) => {
+                  toast.success(active ? 'Course activated.' : 'Course deactivated.')
+                },
+                onSettled: () => (sending.current = false),
+              })
+            }}
+          >
+            {/* The label stays in place, unseen, so the button keeps its width. */}
+            <span className={cn(change.isPending && 'opacity-0')}>
+              {course.active ? 'Deactivate course' : 'Activate course'}
+            </span>
+            {change.isPending && (
+              <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
+            )}
+          </Button>
+        </div>
       </div>
       {change.error && (
         <p

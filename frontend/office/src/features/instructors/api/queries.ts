@@ -1,5 +1,6 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { userApi } from '@/shared/api/clients'
+import { joinPages, nextPage, PAGE_SIZE } from '@/shared/api/paging'
 import { unwrap } from '@/shared/api/unwrap'
 import type { InstructorListSearch } from '../model/search'
 
@@ -21,4 +22,19 @@ export const instructorListQuery = (search: InstructorListSearch) =>
         }),
       ),
     placeholderData: keepPreviousData,
+  })
+
+export const instructorInfiniteQuery = () =>
+  infiniteQueryOptions({
+    queryKey: ['instructors', 'infinite'],
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await userApi.GET('/api/v1/instructors', {
+          params: { query: { page: pageParam, size: PAGE_SIZE } },
+          signal,
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    select: joinPages('userId'),
   })

@@ -86,6 +86,30 @@ describe('requireAdmin', () => {
     expect(create).toBeDefined()
   })
 
+  it('opens the new batch screen for a course', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    server.use(
+      http.get('*/api/v1/courses/:id', () =>
+        HttpResponse.json({
+          id: '00000000-0000-0000-0000-000000000002',
+          title: 'Category B Practical',
+          description: '',
+          courseType: 'PRACTICAL',
+          durationHours: 20,
+          price: 650,
+          active: true,
+        }),
+      ),
+      http.get('*/api/v1/instructors', () =>
+        HttpResponse.json({ items: [], page: 0, size: 50, totalElements: 0 }),
+      ),
+    )
+    await open('/courses/00000000-0000-0000-0000-000000000002/batches/new')
+
+    const create = await screen.findByRole('button', { name: 'Create batch' }, { timeout: 5000 })
+    expect(create).toBeDefined()
+  })
+
   it('shows a not-found block with a way back', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     await open('/nowhere')
