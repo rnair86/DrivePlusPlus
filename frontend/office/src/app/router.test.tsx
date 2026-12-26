@@ -58,16 +58,24 @@ describe('requireAdmin', () => {
   it('opens the edit student screen at its address', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     server.use(
-      http.get('*/api/v1/students/:id', () => HttpResponse.json({ status: 404 }, { status: 404 })),
+      http.get('*/api/v1/students/:id', () =>
+        HttpResponse.json({
+          userId: '00000000-0000-0000-0000-000000000001',
+          email: 'ada@school.test',
+          status: 'ACTIVE',
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          phone: null,
+          dateOfBirth: null,
+          guardianContact: null,
+          licenseStage: 'LEARNER',
+        }),
+      ),
     )
     await open('/students/00000000-0000-0000-0000-000000000001/edit')
 
-    const heading = await screen.findByRole(
-      'heading',
-      { name: 'Student not found' },
-      { timeout: 5000 },
-    )
-    expect(heading).toBeDefined()
+    const save = await screen.findByRole('button', { name: 'Save changes' }, { timeout: 5000 })
+    expect(save).toBeDefined()
   })
 
   it('shows a not-found block with a way back', async () => {
