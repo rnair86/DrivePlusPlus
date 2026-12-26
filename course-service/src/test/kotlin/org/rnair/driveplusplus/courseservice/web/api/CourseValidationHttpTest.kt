@@ -130,8 +130,18 @@ class CourseValidationHttpTest {
     fun refusesAStatusChangeWithoutAValueOrACourse() {
         val courseId = createCourse()
 
-        // A missing or null value must not be read as false.
-        listOf("{}", """{"active":null}""").forEach {
+        // Only a JSON boolean may change the status; Jackson would otherwise read several of these as false.
+        listOf(
+            "",
+            "null",
+            "{}",
+            """{"active":null}""",
+            """{"active":""}""",
+            """{"active":" "}""",
+            """{"active":"null"}""",
+            """{"active":"false"}""",
+            """{"active":0}""",
+        ).forEach {
             admin()
                 .body(it)
                 .patch("/api/v1/courses/$courseId/status")

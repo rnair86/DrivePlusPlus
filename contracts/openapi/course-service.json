@@ -1047,7 +1047,7 @@
             }
           },
           "400" : {
-            "description" : "active is missing or null"
+            "description" : "No body, or active is not true or false"
           },
           "404" : {
             "description" : "Course not found",

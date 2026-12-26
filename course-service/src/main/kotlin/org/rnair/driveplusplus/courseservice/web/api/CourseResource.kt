@@ -7,6 +7,7 @@ import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
+import jakarta.ws.rs.BadRequestException
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.PATCH
@@ -174,7 +175,7 @@ class CourseResource(
                 description = "Course activated or deactivated",
                 content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
             ),
-            APIResponse(responseCode = "400", description = "active is missing or null"),
+            APIResponse(responseCode = "400", description = "No body, or active is not true or false"),
             APIResponse(
                 responseCode = "404",
                 description = "Course not found",
@@ -184,10 +185,12 @@ class CourseResource(
     )
     fun updateStatus(
         @PathParam("id") id: UUID,
-        request: UpdateCourseStatusRequest,
+        // Null when the body is empty or the JSON literal null.
+        request: UpdateCourseStatusRequest?,
     ): CourseResponse {
         requireAdmin()
-        return toResponse(setCourseActiveUseCase.execute(CourseId(id), request.active))
+        val active = request?.active ?: throw BadRequestException()
+        return toResponse(setCourseActiveUseCase.execute(CourseId(id), active))
     }
 
     private fun requireAdmin() {

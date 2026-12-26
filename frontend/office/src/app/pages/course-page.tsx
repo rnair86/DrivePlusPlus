@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import { useSetCourseStatus } from '@/features/courses/api/mutations'
 import { batchInfiniteQuery, courseDetailQuery } from '@/features/courses/api/queries'
 import { TypeChip } from '@/features/courses/ui/type-chip'
@@ -131,7 +132,12 @@ function Header({ course }: { course: Course }) {
           onClick={() => {
             if (sending.current) return
             sending.current = true
-            change.mutate(!course.active, { onSettled: () => (sending.current = false) })
+            change.mutate(!course.active, {
+              onSuccess: ({ active }) => {
+                toast.success(active ? 'Course activated.' : 'Course deactivated.')
+              },
+              onSettled: () => (sending.current = false),
+            })
           }}
         >
           {course.active ? 'Deactivate course' : 'Activate course'}

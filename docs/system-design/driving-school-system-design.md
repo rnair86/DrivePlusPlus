@@ -665,7 +665,16 @@ class ListCoursesUseCase(private val repo: CourseRepository) {
     fun execute(activeOnly: Boolean, type: CourseType?, page: PageRequest) = repo.list(activeOnly, type, page)
 }
 class UpdateCourseUseCase(private val repo: CourseRepository) {
-    fun execute(course: Course): Course = repo.save(course)
+    fun execute(course: Course): Course {
+        val locked = repo.findByCourseIdForUpdate(course.id) ?: throw CourseNotFoundException(course.id)
+        return repo.save(course.copy(active = locked.active))
+    }
+}
+class SetCourseActiveUseCase(private val repo: CourseRepository) {
+    fun execute(id: CourseId, active: Boolean): Course {
+        val locked = repo.findByCourseIdForUpdate(id) ?: throw CourseNotFoundException(id)
+        return repo.save(locked.copy(active = active))
+    }
 }
 
 data class BatchCreatedPayload(val batchId: UUID, val courseId: UUID, val instructorId: UUID, val startDate: LocalDate, val endDate: LocalDate)

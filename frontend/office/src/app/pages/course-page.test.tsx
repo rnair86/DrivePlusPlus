@@ -5,7 +5,8 @@ import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { describe, expect, it } from 'vitest'
+import { toast as toaster } from 'sonner'
+import { describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as CoursePage } from './course-page'
 
@@ -217,9 +218,22 @@ describe('course page', () => {
   })
 
   it.each([
-    { from: true, press: 'Deactivate course', then: 'Activate course', badge: 'Inactive' },
-    { from: false, press: 'Activate course', then: 'Deactivate course', badge: 'Active' },
-  ])('changes the status with "$press"', async ({ from, press, then, badge }) => {
+    {
+      from: true,
+      press: 'Deactivate course',
+      then: 'Activate course',
+      badge: 'Inactive',
+      toast: 'Course deactivated.',
+    },
+    {
+      from: false,
+      press: 'Activate course',
+      then: 'Deactivate course',
+      badge: 'Active',
+      toast: 'Course activated.',
+    },
+  ])('changes the status with "$press"', async ({ from, press, then, badge, toast }) => {
+    const toasted = vi.spyOn(toaster, 'success')
     const bodies = serveStatefulCourse(from)
     const { user } = open()
 
@@ -227,7 +241,33 @@ describe('course page', () => {
 
     expect(await screen.findByRole('button', { name: then })).toBeTruthy()
     expect(screen.getByText(badge)).toBeTruthy()
+    await waitFor(() => expect(toasted.mock.calls).toEqual([[toast]]))
     expect(bodies).toEqual([{ active: !from }])
+
+    await user.click(screen.getByRole('button', { name: then }))
+
+    expect(await screen.findByRole('button', { name: press })).toBeTruthy()
+    expect(bodies).toEqual([{ active: !from }, { active: from }])
+    toasted.mockRestore()
+  })
+
+  it('shows the new status before the course is read again', async () => {
+    let reads = 0
+    server.use(
+      http.get(`*/api/v1/courses/${COURSE}`, async () => {
+        // The read after the change never answers.
+        if (reads++ > 0) await new Promise(() => {})
+        return HttpResponse.json(course())
+      }),
+    )
+    serve('batches', (url) => page([], url))
+    serveStatus()
+    const { user } = open()
+
+    await user.click(await screen.findByRole('button', { name: 'Deactivate course' }))
+
+    expect(await screen.findByRole('button', { name: 'Activate course' })).toBeTruthy()
+    expect(screen.getByText('Inactive')).toBeTruthy()
   })
 
   it('sends one change for two clicks before the button is redrawn', async () => {
@@ -252,7 +292,7 @@ describe('course page', () => {
     { status: 403, message: 'You do not have access to this.' },
   ])('keeps the old state when the change fails with $status', async ({ status, message }) => {
     serveCourse()
-    serveStatus({ status })
+    const bodies = serveStatus({ status })
     const { user } = open()
 
     await user.click(await screen.findByRole('button', { name: 'Deactivate course' }))
@@ -263,5 +303,9 @@ describe('course page', () => {
       'disabled',
       false,
     )
+
+    await user.click(screen.getByRole('button', { name: 'Deactivate course' }))
+
+    await waitFor(() => expect(bodies).toHaveLength(2))
   })
 })
