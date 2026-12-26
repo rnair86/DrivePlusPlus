@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
@@ -107,6 +107,57 @@ describe('new course page', () => {
     expect(document.activeElement).toBe(field('Title'))
     expect(field('Price').getAttribute('aria-invalid')).toBe('true')
     expect(bodies).toEqual([])
+  })
+
+  it.each([
+    [422, 'urn:dpp:invalid-course', 'The course was not accepted. Check the values and try again.'],
+    [400, undefined, 'Something went wrong. Try again.'],
+    [403, undefined, 'You do not have access to this.'],
+    [500, undefined, 'The course was not saved. Check your connection and try again.'],
+  ])('keeps the values after a %i and says so', async (status, type, message) => {
+    serveCreation(() =>
+      HttpResponse.json({ status, type, detail: `secret ${courseId}` }, { status }),
+    )
+    const { router, user } = open()
+
+    await fillRequired(user)
+    await user.click(createButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(field('Title').value).toBe('Standard manual')
+    expect(field('Price').value).toBe('650.00')
+    expect(router.state.location.pathname).toBe('/courses/new')
+  })
+
+  it('fails at once when offline, without queueing the write', async () => {
+    serveCreation(() => HttpResponse.error())
+    const { user } = open()
+    await fillRequired(user)
+
+    onlineManager.setOnline(false)
+    try {
+      await user.click(createButton())
+
+      expect((await screen.findByRole('alert')).textContent).toContain('was not saved')
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+
+  it('ignores a second click while the course is being sent', async () => {
+    let answer: (response: Response) => void = () => {}
+    const bodies = serveCreation(() => new Promise<Response>((resolve) => (answer = resolve)))
+    const { user } = open()
+    await fillRequired(user)
+
+    await user.click(createButton())
+    await vi.waitFor(() => expect(createButton()).toHaveProperty('disabled', true))
+    await user.click(createButton())
+    answer(created())
+
+    expect(await screen.findByRole('heading', { name: `Course ${courseId}` })).toBeTruthy()
+    expect(bodies).toHaveLength(1)
   })
 
   it('returns to the courses list on Cancel', async () => {
