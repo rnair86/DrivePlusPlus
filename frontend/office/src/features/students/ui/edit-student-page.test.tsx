@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw/http'
@@ -56,6 +56,29 @@ function open() {
   return { router, client, invalidate, user: userEvent.setup() }
 }
 
+const guardianMessage = 'Enter a guardian contact. Students under 18 need one.'
+const notSaved = 'The student was not saved. Check your connection and try again.'
+
+/** Saves through `respond` and records each body sent. */
+function serveUpdate(respond?: () => Response | Promise<Response>) {
+  const bodies: object[] = []
+  server.use(
+    http.put('*/api/v1/students/:id', async ({ request }) => {
+      const body = (await request.json()) as object
+      bodies.push(body)
+      return respond ? respond() : HttpResponse.json({ ...student, ...body })
+    }),
+  )
+  return bodies
+}
+
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
+
+async function retype(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+  await user.clear(field(label))
+  await user.type(field(label), value)
+}
+
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: false })
 const prefilled = () => screen.findByDisplayValue('Lovelace')
 
@@ -105,5 +128,140 @@ describe('edit student page', () => {
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
 
     expect(await prefilled()).toBeTruthy()
+  })
+
+  it('saves every editable field, refreshes students and returns to the record', async () => {
+    // No read succeeds after the first, so only the response can put the new name in the cache.
+    serveStudent(student, 500)
+    const bodies = serveUpdate()
+    const { router, client, invalidate, user } = open()
+    await prefilled()
+
+    await retype(user, 'First name', 'Augusta')
+    await user.selectOptions(field('License stage'), 'FULL')
+    await user.click(saveButton())
+
+    expect(await screen.findByRole('heading', { name: 'Record' })).toBeTruthy()
+    expect(await screen.findByText('Student details saved.')).toBeTruthy()
+    expect(bodies).toEqual([
+      {
+        firstName: 'Augusta',
+        lastName: 'Lovelace',
+        phone: '555-0001',
+        dateOfBirth: '1990-07-12',
+        guardianContact: null,
+        licenseStage: 'FULL',
+      },
+    ])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['students'] })
+    expect(router.state.location.pathname).toBe(`/students/${userId}`)
+    expect(client.getQueryData(['students', 'detail', userId])).toMatchObject({
+      firstName: 'Augusta',
+      licenseStage: 'FULL',
+    })
+  })
+
+  it('asks a minor for a guardian and sends nothing', async () => {
+    serveStudent()
+    const bodies = serveUpdate()
+    const { user } = open()
+    await prefilled()
+
+    await retype(user, 'Date of birth', '2020-01-01')
+    await user.click(saveButton())
+
+    expect(await screen.findByText(guardianMessage)).toBeTruthy()
+    expect(document.activeElement).toBe(field('Guardian contact'))
+    expect(bodies).toEqual([])
+  })
+
+  it('does not let a stored date of birth be blanked', async () => {
+    serveStudent()
+    const bodies = serveUpdate()
+    const { user } = open()
+    await prefilled()
+
+    await user.clear(field('Date of birth'))
+    await user.click(saveButton())
+
+    expect(await screen.findByText('Enter a date of birth.')).toBeTruthy()
+    expect(bodies).toEqual([])
+  })
+
+  it('refuses a date of birth before 1900', async () => {
+    serveStudent({ ...student, dateOfBirth: '0012-03-04' })
+    const bodies = serveUpdate()
+    const { user } = open()
+    await prefilled()
+
+    await user.click(saveButton())
+
+    expect(await screen.findByText('Enter a valid date of birth.')).toBeTruthy()
+    expect(bodies).toEqual([])
+  })
+
+  it.each([
+    [422, 'urn:dpp:minor-missing-guardian', guardianMessage],
+    [400, undefined, 'Something went wrong. Try again.'],
+    [403, undefined, 'You do not have access to this.'],
+    [500, undefined, notSaved],
+  ])('keeps what was typed after a %i', async (status, type, message) => {
+    serveStudent()
+    serveUpdate(() => HttpResponse.json({ status, type, detail: `secret ${userId}` }, { status }))
+    const { user } = open()
+    await prefilled()
+
+    await retype(user, 'First name', 'Augusta')
+    await user.click(saveButton())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(field('First name').value).toBe('Augusta')
+    expect(document.body.textContent).not.toContain('secret')
+  })
+
+  it('reports the failure at once when the browser is offline', async () => {
+    serveStudent()
+    serveUpdate(() => HttpResponse.error())
+    const { user } = open()
+    await prefilled()
+    onlineManager.setOnline(false)
+
+    try {
+      await user.click(saveButton())
+
+      expect((await screen.findByRole('alert')).textContent).toBe(notSaved)
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+
+  it('ignores repeat clicks while saving', async () => {
+    serveStudent()
+    let finish = () => {}
+    const held = new Promise<void>((resolve) => (finish = resolve))
+    const bodies = serveUpdate(async () => {
+      await held
+      return HttpResponse.json(student)
+    })
+    const { user } = open()
+    await prefilled()
+
+    await user.dblClick(saveButton())
+    await user.type(field('First name'), '{Enter}')
+
+    expect(saveButton()).toHaveProperty('disabled', true)
+    finish()
+    expect(await screen.findByRole('heading', { name: 'Record' })).toBeTruthy()
+    expect(bodies).toHaveLength(1)
+  })
+
+  it('goes back to the record on cancel', async () => {
+    serveStudent()
+    open()
+    await prefilled()
+
+    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe(
+      `/students/${userId}`,
+    )
   })
 })

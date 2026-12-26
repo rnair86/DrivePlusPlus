@@ -1,16 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
+import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/user'
 import { today } from '@/shared/lib/dates'
+import { cn } from '@/shared/lib/utils'
+import { Button, buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Field } from '@/shared/ui/field'
 import { Label } from '@/shared/ui/label'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
+import { useUpdateStudent } from '../api/mutations'
 import { studentDetailQuery } from '../api/queries'
-import { editStudentSchema, toEditStudentValues, type EditStudentValues } from '../model/edit'
+import {
+  editStudentSchema,
+  toEditStudentValues,
+  toUpdateStudentPayload,
+  type EditStudentValues,
+} from '../model/edit'
 import { useDateOfBirth } from './use-date-of-birth'
 
 const licenseStages = [
@@ -19,7 +29,20 @@ const licenseStages = [
   { value: 'FULL', label: 'Full' },
 ]
 
+function failureMessage(error: Error) {
+  const { status, problem } = error instanceof ApiError ? error : {}
+  if (problem?.type === 'urn:dpp:minor-missing-guardian') {
+    return 'Enter a guardian contact. Students under 18 need one.'
+  }
+  if (status === 400) return 'Something went wrong. Try again.'
+  if (status === 403) return 'You do not have access to this.'
+  return 'The student was not saved. Check your connection and try again.'
+}
+
 function EditStudentForm({ student }: { student: components['schemas']['StudentResponse'] }) {
+  const navigate = useNavigate()
+  const update = useUpdateStudent(student.userId)
+  const record = `/students/${student.userId}`
   const dateOfBirth = useDateOfBirth<EditStudentValues>()
   const date = today()
   const form = useForm<EditStudentValues>({
@@ -31,12 +54,23 @@ function EditStudentForm({ student }: { student: components['schemas']['StudentR
   })
   const {
     register,
-    formState: { errors },
+    handleSubmit,
+    formState: { errors, isSubmitting },
   } = form
+  const busy = isSubmitting || update.isPending
+
+  const submit = handleSubmit((values) => {
+    update.mutate(toUpdateStudentPayload(values), {
+      onSuccess: () => {
+        toast.success('Student details saved.')
+        void navigate(record)
+      },
+    })
+  })
 
   return (
     <Card>
-      <form noValidate className="flex flex-col gap-3">
+      <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
         <Field
           label="First name"
           maxLength={100}
@@ -95,6 +129,26 @@ function EditStudentForm({ student }: { student: components['schemas']['StudentR
               </option>
             ))}
           </select>
+        </div>
+        {update.error && (
+          <p
+            role="alert"
+            className="flex items-center gap-2 rounded-md bg-error-bg px-3 py-2 text-error-text"
+          >
+            <CircleAlert aria-hidden className="size-4 shrink-0" />
+            {failureMessage(update.error)}
+          </p>
+        )}
+        {/* Keeps focus in the field: an error shown on blur would move these mid-click. */}
+        <div className="flex gap-3 pt-2" onMouseDown={(event) => event.preventDefault()}>
+          <Button type="submit" disabled={busy} className="relative">
+            {/* The label stays in place, unseen, so the button keeps its width. */}
+            <span className={cn(busy && 'opacity-0')}>Save changes</span>
+            {busy && <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />}
+          </Button>
+          <Link to={record} className={buttonClass({ variant: 'secondary' })}>
+            Cancel
+          </Link>
         </div>
       </form>
     </Card>
