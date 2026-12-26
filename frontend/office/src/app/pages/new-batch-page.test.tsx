@@ -137,7 +137,7 @@ function open() {
       <Toaster />
     </QueryClientProvider>,
   )
-  return { router, invalidate, user: userEvent.setup() }
+  return { client, router, invalidate, user: userEvent.setup() }
 }
 
 type User = ReturnType<typeof userEvent.setup>
@@ -376,5 +376,55 @@ describe('new batch page', () => {
     await user.click(screen.getByRole('link', { name: 'Cancel' }))
 
     expect(router.state.location.pathname).toBe(`/courses/${COURSE}`)
+  })
+
+  it('clears the instructor selection if that instructor becomes inactive on refetch', async () => {
+    let list = [
+      instructor({
+        userId: INSTRUCTOR_1,
+        firstName: 'David',
+        lastName: 'Miller',
+        status: 'ACTIVE',
+      }),
+      instructor({
+        userId: INSTRUCTOR_2,
+        firstName: 'Sarah',
+        lastName: 'Jenkins',
+        status: 'ACTIVE',
+      }),
+    ]
+    server.use(
+      http.get(`*/api/v1/courses/${COURSE}`, () => HttpResponse.json(course())),
+      http.get('*/api/v1/instructors', ({ request }) =>
+        HttpResponse.json(pageOf(list, new URL(request.url))),
+      ),
+    )
+    const bodies = serveBatches()
+    const { client, user } = open()
+
+    await fillValid(user, 'David Miller')
+    list = [
+      instructor({
+        userId: INSTRUCTOR_1,
+        firstName: 'David',
+        lastName: 'Miller',
+        status: 'INACTIVE',
+      }),
+      instructor({
+        userId: INSTRUCTOR_2,
+        firstName: 'Sarah',
+        lastName: 'Jenkins',
+        status: 'ACTIVE',
+      }),
+    ]
+    await client.invalidateQueries({ queryKey: ['instructors'] })
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText<HTMLSelectElement>('Instructor').value).toBe(''),
+    )
+    await user.click(createButton())
+
+    expect(await screen.findByText('Choose an instructor.')).toBeTruthy()
+    expect(bodies).toEqual([])
   })
 })

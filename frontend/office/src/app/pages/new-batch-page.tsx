@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
-import { useRef } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useRef } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useCreateBatch } from '@/features/courses/api/mutations'
@@ -18,6 +18,7 @@ import { Field } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
+import { InfiniteList } from './infinite-list'
 import { loadError } from './student-record/section'
 
 type Course = components['schemas']['CourseResponse']
@@ -48,8 +49,11 @@ function NewBatchForm({ course }: { course: Course }) {
   const busy = creation.isPending
 
   const {
+    control: formControl,
     register,
     handleSubmit,
+    setValue,
+    setError,
     formState: { errors },
   } = useForm<BatchValues>({
     resolver: zodResolver(batchSchema, undefined, { raw: true }),
@@ -62,6 +66,7 @@ function NewBatchForm({ course }: { course: Course }) {
     },
   })
 
+  const selectedInstructorId = useWatch({ control: formControl, name: 'instructorId' })
   const activeInstructors = instructors.data?.items.filter((item) => item.status === 'ACTIVE') ?? []
   const noActiveInstructors = Boolean(
     instructors.data &&
@@ -69,14 +74,21 @@ function NewBatchForm({ course }: { course: Course }) {
     !instructors.hasNextPage &&
     !instructors.data.moved,
   )
-  const waitingInstructors = busy || instructors.isFetching
-  const loadMore = async () => {
-    const next = await instructors.fetchNextPage()
-    if (next.data?.moved) await instructors.refetch()
-  }
+
+  useEffect(() => {
+    if (!instructors.data || !selectedInstructorId) return
+    if (!activeInstructors.some((item) => item.userId === selectedInstructorId)) {
+      setValue('instructorId', '')
+    }
+  }, [activeInstructors, instructors.data, selectedInstructorId, setValue])
 
   const onSubmit = (values: BatchValues) => {
     if (sending.current || noActiveInstructors) return
+    if (!activeInstructors.some((item) => item.userId === values.instructorId)) {
+      setValue('instructorId', '')
+      setError('instructorId', { message: 'Choose an instructor.' })
+      return
+    }
     sending.current = true
     creation.mutate(toCreateBatchPayload(course.id, values), {
       onSuccess: () => {
@@ -111,85 +123,60 @@ function NewBatchForm({ course }: { course: Course }) {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="instructorId">Instructor</Label>
-            {instructors.data ? (
-              noActiveInstructors ? (
-                <p role="status" className="text-sm text-text-muted">
-                  No active instructors are available.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <select
-                    id="instructorId"
-                    required
-                    disabled={busy}
-                    aria-invalid={Boolean(errors.instructorId)}
-                    aria-describedby={errors.instructorId ? 'instructorId-error' : undefined}
-                    className={cn(control, 'h-(--control-height) px-2')}
-                    {...register('instructorId')}
-                  >
-                    <option value="">Choose an instructor</option>
-                    {activeInstructors.map((instructor) => (
-                      <option key={instructor.userId} value={instructor.userId}>
-                        {instructor.firstName} {instructor.lastName}
-                      </option>
-                    ))}
-                  </select>
-                  <div aria-live="polite" className="empty:-mt-2">
-                    {errors.instructorId && (
-                      <p
-                        id="instructorId-error"
-                        className="flex items-center gap-1.5 text-xs text-error-text"
-                      >
-                        <CircleAlert aria-hidden className="size-3.5 shrink-0" />
-                        {errors.instructorId.message}
+            <InfiniteList
+              query={instructors}
+              what="The instructors were"
+              empty="No active instructors are available."
+              more="Show more instructors"
+              busy={busy}
+            >
+              {(items, { hasNextPage, moved }) => {
+                const active = items.filter((item) => item.status === 'ACTIVE')
+                if (active.length === 0 && !hasNextPage && !moved) {
+                  return (
+                    <p role="status" className="text-sm text-text-muted">
+                      No active instructors are available.
+                    </p>
+                  )
+                }
+                return (
+                  <div className="flex flex-col gap-2">
+                    <select
+                      id="instructorId"
+                      required
+                      disabled={busy}
+                      aria-invalid={Boolean(errors.instructorId)}
+                      aria-describedby={errors.instructorId ? 'instructorId-error' : undefined}
+                      className={cn(control, 'h-(--control-height) px-2')}
+                      {...register('instructorId')}
+                    >
+                      <option value="">Choose an instructor</option>
+                      {active.map((instructor) => (
+                        <option key={instructor.userId} value={instructor.userId}>
+                          {instructor.firstName} {instructor.lastName}
+                        </option>
+                      ))}
+                    </select>
+                    <div aria-live="polite" className="empty:-mt-2">
+                      {errors.instructorId && (
+                        <p
+                          id="instructorId-error"
+                          className="flex items-center gap-1.5 text-xs text-error-text"
+                        >
+                          <CircleAlert aria-hidden className="size-3.5 shrink-0" />
+                          {errors.instructorId.message}
+                        </p>
+                      )}
+                    </div>
+                    {active.length === 0 && hasNextPage && (
+                      <p role="status" className="text-xs text-text-muted">
+                        No active instructors on the loaded pages yet.
                       </p>
                     )}
                   </div>
-                  {activeInstructors.length === 0 && instructors.hasNextPage && (
-                    <p role="status" className="text-xs text-text-muted">
-                      No active instructors on the loaded pages yet.
-                    </p>
-                  )}
-                  {instructors.isFetchNextPageError && instructors.error ? (
-                    <ErrorState
-                      message={loadError(instructors.error, 'The instructors were')}
-                      retryDisabled={waitingInstructors}
-                      onRetry={() => void loadMore()}
-                    />
-                  ) : instructors.data.moved && !instructors.isFetching ? (
-                    <ErrorState
-                      message="The list changed while it was loading."
-                      retryDisabled={waitingInstructors}
-                      onRetry={() => void instructors.refetch()}
-                    />
-                  ) : (
-                    instructors.hasNextPage && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="relative self-start"
-                        disabled={waitingInstructors}
-                        onClick={() => void loadMore()}
-                      >
-                        <span className={cn(instructors.isFetchingNextPage && 'opacity-0')}>
-                          Show more instructors
-                        </span>
-                        {instructors.isFetchingNextPage && (
-                          <LoaderCircle aria-hidden className="absolute motion-safe:animate-spin" />
-                        )}
-                      </Button>
-                    )
-                  )}
-                </div>
-              )
-            ) : instructors.error ? (
-              <ErrorState
-                message={loadError(instructors.error, 'The instructors were')}
-                onRetry={() => void instructors.refetch()}
-              />
-            ) : (
-              <LoadingRows label="Loading instructors…" />
-            )}
+                )
+              }}
+            </InfiniteList>
           </div>
 
           <Field

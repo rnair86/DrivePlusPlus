@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { courseApi } from '@/shared/api/clients'
 import type { paths } from '@/shared/api/generated/course'
+import { joinPages, nextPage, PAGE_SIZE } from '@/shared/api/paging'
 import { unwrap } from '@/shared/api/unwrap'
 import type { CourseListSearch } from '../model/search'
 
@@ -34,23 +35,7 @@ export const batchDetailQuery = (id: string) =>
       unwrap(await courseApi.GET('/api/v1/batches/{id}', { params: { path: { id } }, signal })),
   })
 
-const PAGE_SIZE = 50
-
-const nextPage = (last: { totalElements: number }, _pages: unknown, page: number) =>
-  (page + 1) * PAGE_SIZE < last.totalElements ? page + 1 : undefined
-
-/**
- * A row added between two requests can push an item onto the next page too: list it once.
- * `moved` says the totals of the pages differ, so a row may also have been skipped.
- */
-const joinPages = <T extends { id: string }>({
-  pages,
-}: {
-  pages: { items: T[]; totalElements: number }[]
-}) => ({
-  items: [...new Map(pages.flatMap((page) => page.items).map((item) => [item.id, item])).values()],
-  moved: pages.some((page) => page.totalElements !== pages[0]?.totalElements),
-})
+const joinById = joinPages('id')
 
 export const courseInfiniteQuery = (params: Omit<CourseListParams, 'page' | 'size'>) =>
   infiniteQueryOptions({
@@ -64,7 +49,7 @@ export const courseInfiniteQuery = (params: Omit<CourseListParams, 'page' | 'siz
       ),
     initialPageParam: 0,
     getNextPageParam: nextPage,
-    select: joinPages,
+    select: joinById,
   })
 
 export const batchInfiniteQuery = (params: Omit<BatchListParams, 'page' | 'size'>) =>
@@ -79,5 +64,5 @@ export const batchInfiniteQuery = (params: Omit<BatchListParams, 'page' | 'size'
       ),
     initialPageParam: 0,
     getNextPageParam: nextPage,
-    select: joinPages,
+    select: joinById,
   })
