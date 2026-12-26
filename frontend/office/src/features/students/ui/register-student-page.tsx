@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
-import { useRef, type ComponentProps } from 'react'
-import { useForm, type FieldError, type Resolver } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '@/shared/api/errors'
@@ -9,8 +8,7 @@ import { today } from '@/shared/lib/dates'
 import { cn } from '@/shared/lib/utils'
 import { Button, buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
+import { Field } from '@/shared/ui/field'
 import { StepIndicator } from '@/shared/ui/step-indicator'
 import { useRegisterStudent } from '../api/mutations'
 import {
@@ -18,6 +16,7 @@ import {
   toRegisterStudentPayload,
   type RegisterStudentValues,
 } from '../model/register'
+import { useDateOfBirth } from './use-date-of-birth'
 
 const guardianMissing = 'Enter a guardian contact. Students under 18 need one.'
 
@@ -32,74 +31,14 @@ function failureMessage(error: Error) {
   return 'The student was not saved. Check your connection and try again.'
 }
 
-function Field({
-  label,
-  optional,
-  hint,
-  error,
-  ...input
-}: ComponentProps<'input'> & {
-  name: string
-  label: string
-  optional?: boolean
-  hint?: string
-  error?: FieldError
-}) {
-  const hintId = `${input.name}-hint`
-  const errorId = `${input.name}-error`
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={input.name}>
-        {label}
-        {optional && <span className="font-normal text-text-muted">(optional)</span>}
-      </Label>
-      <Input
-        id={input.name}
-        autoComplete="off"
-        aria-invalid={Boolean(error)}
-        aria-describedby={cn(error && errorId, hint && hintId) || undefined}
-        {...input}
-      />
-      <div aria-live="polite" className="empty:-mt-1.5">
-        {error && (
-          <p id={errorId} className="flex items-center gap-1.5 text-xs text-error-text">
-            <CircleAlert aria-hidden className="size-3.5 shrink-0" />
-            {error.message}
-          </p>
-        )}
-      </div>
-      {hint && (
-        <p id={hintId} className="text-xs text-text-muted">
-          {hint}
-        </p>
-      )}
-    </div>
-  )
-}
-
 export function Component() {
   const navigate = useNavigate()
   const registration = useRegisterStudent()
-  const dateInput = useRef<HTMLInputElement | null>(null)
+  const dateOfBirth = useDateOfBirth<RegisterStudentValues>()
   const date = today()
 
-  const validate = zodResolver(registerStudentSchema(date))
-  // A half-typed date reads as empty, so only the input itself knows it is wrong.
-  const resolver: Resolver<RegisterStudentValues> = async (...args) => {
-    const result = await validate(...args)
-    if (dateInput.current?.validity.valid !== false) return result
-    const dateOfBirth = { type: 'date', message: 'Enter a valid date of birth.' }
-    return { values: {}, errors: { ...result.errors, dateOfBirth } }
-  }
-
-  const {
-    register,
-    handleSubmit,
-    getFieldState,
-    trigger,
-    formState: { errors, isSubmitting },
-  } = useForm<RegisterStudentValues>({
-    resolver,
+  const form = useForm<RegisterStudentValues>({
+    resolver: dateOfBirth.checked(zodResolver(registerStudentSchema(date))),
     mode: 'onTouched',
     defaultValues: {
       firstName: '',
@@ -111,24 +50,12 @@ export function Component() {
       guardianContact: '',
     },
   })
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = form
   const busy = isSubmitting || registration.isPending
-
-  // Called from the JSX: fields are focused on error in the order they were registered.
-  const registerDate = () => {
-    const { ref, ...dateField } = register('dateOfBirth', {
-      onChange: () => {
-        const { isTouched, error } = getFieldState('guardianContact')
-        if (isTouched || error) void trigger('guardianContact')
-      },
-    })
-    return {
-      ...dateField,
-      ref: (input: HTMLInputElement | null) => {
-        ref(input)
-        dateInput.current = input
-      },
-    }
-  }
 
   const submit = handleSubmit((values) => {
     registration.mutate(toRegisterStudentPayload(values), {
@@ -196,7 +123,7 @@ export function Component() {
               min="1900-01-01"
               max={date}
               error={errors.dateOfBirth}
-              {...registerDate()}
+              {...dateOfBirth.register(form)}
             />
             <Field
               label="Guardian contact"
