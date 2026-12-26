@@ -263,6 +263,14 @@ describe('new batch page', () => {
     expect(bodies).toEqual([])
   })
 
+  it('offers no more instructors when 50 is the full total', async () => {
+    serveData({ instructors: manyInstructors(50, 'ACTIVE') })
+    open()
+
+    await screen.findByLabelText('Instructor')
+    expect(screen.queryByRole('button', { name: 'Show more instructors' })).toBeNull()
+  })
+
   it.each([
     [
       409,

@@ -64,7 +64,10 @@ function NewBatchForm({ course }: { course: Course }) {
 
   const activeInstructors = instructors.data?.items.filter((item) => item.status === 'ACTIVE') ?? []
   const noActiveInstructors = Boolean(
-    instructors.data && activeInstructors.length === 0 && !instructors.hasNextPage,
+    instructors.data &&
+    activeInstructors.length === 0 &&
+    !instructors.hasNextPage &&
+    !instructors.data.moved,
   )
   const waitingInstructors = busy || instructors.isFetching
   const loadMore = async () => {

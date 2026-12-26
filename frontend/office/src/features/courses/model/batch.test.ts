@@ -22,8 +22,10 @@ describe('batch schema', () => {
     [{ instructorId: '   ' }, 'Choose an instructor.'],
     [{ startDate: '' }, 'Enter a start date.'],
     [{ startDate: '12/07/2026' }, 'Enter a valid start date.'],
+    [{ startDate: '2026-02-30' }, 'Enter a valid start date.'],
     [{ endDate: '' }, 'Enter an end date.'],
     [{ endDate: '23/08/2026' }, 'Enter a valid end date.'],
+    [{ endDate: '2026-02-30' }, 'Enter a valid end date.'],
     [
       { startDate: '2026-07-12', endDate: '2026-07-11' },
       'End date must be on or after the start date.',
@@ -47,11 +49,20 @@ describe('batch schema', () => {
     expect(messageFor(over)).toBeUndefined()
   })
 
-  it('attaches the date-order error to endDate', () => {
-    const result = batchSchema.safeParse({ ...valid, endDate: '2026-07-01' })
+  it('attaches the date-order error to endDate even when another field is invalid', () => {
+    const result = batchSchema.safeParse({
+      ...valid,
+      instructorId: '',
+      endDate: '2026-07-01',
+    })
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(['endDate'])
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ['endDate'],
+          message: 'End date must be on or after the start date.',
+        }),
+      )
     }
   })
 
