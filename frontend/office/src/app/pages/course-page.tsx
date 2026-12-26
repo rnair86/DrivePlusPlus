@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { batchInfiniteQuery, courseDetailQuery } from '@/features/courses/api/queries'
 import { TypeChip } from '@/features/courses/ui/type-chip'
@@ -7,6 +8,7 @@ import type { components } from '@/shared/api/generated/course'
 import { formatDate } from '@/shared/lib/dates'
 import { formatMoney } from '@/shared/lib/money'
 import { opensRow } from '@/shared/lib/row-click'
+import { buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge, type Status } from '@/shared/ui/status-badge'
@@ -113,9 +115,17 @@ function Batches({ courseId }: { courseId: string }) {
 function Detail({ course }: { course: Course }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
-        <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere">{course.title}</h1>
+          <StatusBadge status={course.active ? 'ACTIVE' : 'INACTIVE'} />
+        </div>
+        {course.active && (
+          <Link to={`/courses/${course.id}/batches/new`} className={buttonClass()}>
+            <Plus aria-hidden />
+            New batch
+          </Link>
+        )}
       </div>
       <Card>
         <dl className="grid gap-4 sm:grid-cols-3">
