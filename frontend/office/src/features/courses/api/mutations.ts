@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { courseApi } from '@/shared/api/clients'
 import type { components } from '@/shared/api/generated/course'
 import { unwrap } from '@/shared/api/unwrap'
+import { courseDetailQuery } from './queries'
 
 export function useCreateCourse() {
   const client = useQueryClient()
@@ -11,6 +12,25 @@ export function useCreateCourse() {
     mutationFn: async (body: components['schemas']['CreateCourseRequest']) =>
       unwrap(await courseApi.POST('/api/v1/courses', { body })),
     onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['courses'] })
+    },
+  })
+}
+
+export function useSetCourseStatus(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (active: boolean) =>
+      unwrap(
+        await courseApi.PATCH('/api/v1/courses/{id}/status', {
+          params: { path: { id } },
+          body: { active },
+        }),
+      ),
+    onSuccess: (course) => {
+      // The page shows the new status at once, not the cached one while it refetches.
+      client.setQueryData(courseDetailQuery(id).queryKey, course)
       void client.invalidateQueries({ queryKey: ['courses'] })
     },
   })

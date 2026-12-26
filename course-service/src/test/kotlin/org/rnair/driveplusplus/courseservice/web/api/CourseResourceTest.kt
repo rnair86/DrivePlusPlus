@@ -14,12 +14,14 @@ import org.junit.jupiter.api.assertThrows
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourse
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.SetCourseActive
 import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.exceptions.CourseNotFoundException
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.web.dtos.CreateCourseRequest
+import org.rnair.driveplusplus.courseservice.web.dtos.UpdateCourseStatusRequest
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -125,7 +127,19 @@ class CourseResourceTest {
     }
 
     @Test
-    fun onlyAnAdministratorCanCreateOrUpdateACourse() {
+    fun setsTheStatusFromRequest() {
+        val setActive = mockk<SetCourseActive>()
+        val id = UUID.fromString("00000000-0000-0000-0000-000000006004")
+        every { setActive.execute(CourseId(id), false) } returns course(CourseId(id)).copy(active = false)
+
+        val response = resource(setActive = setActive).updateStatus(id, UpdateCourseStatusRequest(false))
+
+        assertEquals(id, response.id)
+        assertEquals(false, response.active)
+    }
+
+    @Test
+    fun onlyAnAdministratorCanChangeACourse() {
         val id = UUID.fromString("00000000-0000-0000-0000-000000006003")
         listOf(setOf("STUDENT"), setOf("INSTRUCTOR"), emptySet()).forEach { roles ->
             val create = mockk<CreateCourse>()
@@ -134,10 +148,13 @@ class CourseResourceTest {
             every { create.execute(any()) } returns course()
             every { get.execute(any()) } returns course(CourseId(id))
             every { update.execute(any()) } returns course(CourseId(id))
-            val api = resource(create = create, get = get, update = update, identity = identity(roles))
+            val setActive = mockk<SetCourseActive>()
+            val api = resource(create = create, get = get, update = update, setActive = setActive, identity = identity(roles))
 
             assertThrows<ForbiddenException> { api.create(request()) }
             assertThrows<ForbiddenException> { api.update(id, request()) }
+            assertThrows<ForbiddenException> { api.updateStatus(id, UpdateCourseStatusRequest(false)) }
+            verify(exactly = 0) { setActive.execute(any(), any()) }
             verify(exactly = 0) { create.execute(any()) }
             verify(exactly = 0) { get.execute(any()) }
             verify(exactly = 0) { update.execute(any()) }
@@ -149,8 +166,9 @@ class CourseResourceTest {
         get: GetCourseUseCase = mockk(),
         list: ListCoursesUseCase = mockk(),
         update: UpdateCourse = mockk(),
+        setActive: SetCourseActive = mockk(),
         identity: SecurityIdentity = identity(setOf("ADMIN")),
-    ) = CourseResource(create, get, list, update, identity)
+    ) = CourseResource(create, get, list, update, setActive, identity)
 
     private fun identity(roles: Set<String>): SecurityIdentity {
         val principalJwt =

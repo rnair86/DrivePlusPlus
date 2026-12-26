@@ -483,7 +483,8 @@ Bottom navigation with at most five items, comfortable density, 44px targets.
 | GET | `/api/v1/courses` | any signed in | `activeOnly, type, page, size` | `PageResult` | 1 | Exists |
 | GET | `/api/v1/courses/{id}` | any signed in | | course | 1 | Exists |
 | POST | `/api/v1/courses` | ADMIN | `title, description, courseType, durationHours, price` | 201 course | 2 | Exists |
-| PUT | `/api/v1/courses/{id}` | ADMIN | same as create | course | 2 | Change: cannot activate or deactivate |
+| PUT | `/api/v1/courses/{id}` | ADMIN | same as create | course, `active` unchanged | 2 | Exists |
+| PATCH | `/api/v1/courses/{id}/status` | ADMIN | `active` | course | 2 | Exists |
 | GET | `/api/v1/batches` | any signed in | `courseId, instructorId, status, page, size` | `PageResult` of batches with `seatsLeft` | 1 | Exists |
 | GET | `/api/v1/batches/{id}` | any signed in | | batch with `seatsLeft` | 1 | Exists |
 | POST | `/api/v1/batches` | ADMIN | `courseId, instructorId, startDate, endDate, capacity` | 201 batch | 2 | Exists |
