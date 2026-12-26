@@ -8,7 +8,7 @@ import { Button, buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Field } from '@/shared/ui/field'
 import { Label } from '@/shared/ui/label'
-import { courseSchema, courseTypes, maxTitle, type CourseValues } from '../model/course'
+import { courseSchema, courseTypes, type CourseValues } from '../model/course'
 import { typeName } from '../model/type-name'
 
 const control =
@@ -50,14 +50,7 @@ export function CourseForm({
         onSubmit={(event) => void handleSubmit(onSubmit)(event)}
         className="flex flex-col gap-3"
       >
-        <Field
-          label="Title"
-          required
-          maxLength={maxTitle}
-          placeholder="Standard manual transmission"
-          error={errors.title}
-          {...register('title')}
-        />
+        <Field label="Title" required error={errors.title} {...register('title')} />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="description">
             Description
@@ -66,11 +59,7 @@ export function CourseForm({
           <textarea
             id="description"
             rows={4}
-            placeholder="Core road rules, vehicle control, and city driving preparation."
-            className={cn(
-              control,
-              'field-sizing-content min-h-24 px-3 py-2 placeholder:text-muted-foreground',
-            )}
+            className={cn(control, 'field-sizing-content min-h-24 px-3 py-2')}
             {...register('description')}
           />
         </div>

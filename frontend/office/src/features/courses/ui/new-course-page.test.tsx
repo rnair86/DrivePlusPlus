@@ -173,6 +173,36 @@ describe('new course page', () => {
     expect(bodies).toHaveLength(1)
   })
 
+  it('can be submitted again after a failed save', async () => {
+    let attempts = 0
+    const bodies = serveCreation(() =>
+      ++attempts === 1 ? new HttpResponse(null, { status: 500 }) : created(),
+    )
+    const { user } = open()
+    await fillRequired(user)
+
+    await user.click(createButton())
+    await screen.findByRole('alert')
+    await user.click(createButton())
+
+    expect(await screen.findByRole('heading', { name: `Course ${courseId}` })).toBeTruthy()
+    expect(bodies).toHaveLength(2)
+  })
+
+  it('says a pasted title is too long instead of cutting it', async () => {
+    const bodies = serveCreation()
+    const { user } = open()
+    await fillRequired(user)
+
+    await user.clear(field('Title'))
+    await user.paste('a'.repeat(201))
+    await user.click(createButton())
+
+    expect(await screen.findByText('Use at most 200 characters.')).toBeTruthy()
+    expect(field('Title').value).toHaveLength(201)
+    expect(bodies).toEqual([])
+  })
+
   it('returns to the courses list on Cancel', async () => {
     const { router, user } = open()
 

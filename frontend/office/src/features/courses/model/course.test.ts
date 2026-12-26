@@ -37,6 +37,8 @@ describe('course schema', () => {
 
   it.each([
     ['title', 'a'.repeat(200)],
+    // 200 characters to the server, 400 UTF-16 units to JavaScript.
+    ['title', '🚗'.repeat(200)],
     ['description', ''],
     ['durationHours', '1'],
     ['price', '0'],

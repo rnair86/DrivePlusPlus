@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const courseTypes = ['THEORY', 'PRACTICAL', 'COMBO'] as const
 
 // The server's bounds: a VARCHAR(200) title, a 32-bit duration and a NUMERIC(10,2) price.
-export const maxTitle = 200
+const maxTitle = 200
 const maxHours = 2_147_483_647
 const maxPrice = 99_999_999.99
 
