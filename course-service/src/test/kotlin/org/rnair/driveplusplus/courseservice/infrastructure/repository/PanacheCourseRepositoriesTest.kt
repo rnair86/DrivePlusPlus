@@ -21,11 +21,13 @@ import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedEx
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
 import org.rnair.driveplusplus.courseservice.core.models.BatchStatus
 import org.rnair.driveplusplus.courseservice.core.models.ClassBatch
+import org.rnair.driveplusplus.courseservice.core.models.ClassSession
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.core.models.Enrollment
 import org.rnair.driveplusplus.courseservice.core.models.EnrollmentStatus
+import org.rnair.driveplusplus.courseservice.core.models.SessionId
 import org.rnair.driveplusplus.courseservice.core.models.SessionStatus
 import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
 import java.math.BigDecimal
@@ -204,6 +206,46 @@ class PanacheCourseRepositoriesTest {
 
         assertEquals(expected, byCourse.map { it.id })
         assertEquals(expected, unfiltered.map { it.id })
+    }
+
+    @Test
+    @TestTransaction
+    fun sessionsListByDateStartTimeThenId() {
+        val courses = PanacheCourseRepository()
+        val batches = PanacheClassBatchRepository()
+        val sessions = PanacheClassSessionRepository()
+        val course = courses.save(course("Session ordering"))
+        val batch =
+            batches.save(
+                ClassBatch(
+                    BatchId(UUID.randomUUID()),
+                    course.id,
+                    UUID.randomUUID(),
+                    LocalDate.of(2026, 11, 1),
+                    LocalDate.of(2026, 11, 30),
+                ),
+            )
+        listOf(
+            Triple(LocalDate.of(2026, 11, 10), LocalTime.of(9, 0), 1L),
+            Triple(LocalDate.of(2026, 11, 5), LocalTime.of(14, 0), 2L),
+            Triple(LocalDate.of(2026, 11, 5), LocalTime.of(9, 0), 4L),
+            Triple(LocalDate.of(2026, 11, 5), LocalTime.of(9, 0), 3L),
+            Triple(LocalDate.of(2026, 11, 2), LocalTime.of(16, 0), 5L),
+        ).forEach { (date, start, n) ->
+            sessions.save(
+                ClassSession(
+                    SessionId(UUID(0, n)),
+                    batch.id,
+                    date,
+                    start,
+                    start.plusHours(2),
+                    null,
+                ),
+            )
+        }
+        val expected = listOf(5L, 3L, 4L, 2L, 1L).map { SessionId(UUID(0, it)) }
+
+        assertEquals(expected, sessions.listByBatch(batch.id).map { it.id })
     }
 
     private fun <T> everyPage(list: (PageRequest) -> PageResult<T>): List<T> {

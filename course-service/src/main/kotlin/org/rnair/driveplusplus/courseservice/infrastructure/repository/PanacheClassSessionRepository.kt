@@ -1,6 +1,7 @@
 package org.rnair.driveplusplus.courseservice.infrastructure.repository
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
+import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.LockModeType
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
@@ -43,5 +44,8 @@ class PanacheClassSessionRepository :
         .firstResult()
         ?.let(ClassSessionMapper::toDomain)
 
-    override fun listByBatch(batchId: BatchId) = find("batchId", batchId.value).list().map(ClassSessionMapper::toDomain)
+    override fun listByBatch(batchId: BatchId) =
+        find("batchId", Sort.by("sessionDate").and("startTime").and("id"), batchId.value)
+            .list()
+            .map(ClassSessionMapper::toDomain)
 }
