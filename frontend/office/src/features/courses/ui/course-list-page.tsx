@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { components } from '@/shared/api/generated/course'
 import { ApiError } from '@/shared/api/errors'
@@ -44,6 +45,15 @@ const columns = column.columns([
 
 const listHref = (page: number) => `?${new URLSearchParams({ page: String(page) })}`
 
+function NewCourseLink({ variant }: { variant?: 'secondary' }) {
+  return (
+    <Link to="/courses/new" className={buttonClass({ variant })}>
+      <Plus aria-hidden />
+      New course
+    </Link>
+  )
+}
+
 function Results({ search }: { search: CourseListSearch }) {
   const navigate = useNavigate()
   const { data, error, isPlaceholderData, refetch } = useQuery(courseListQuery(search))
@@ -70,7 +80,11 @@ function Results({ search }: { search: CourseListSearch }) {
         </EmptyState>
       )
     }
-    return <EmptyState message="No courses yet." />
+    return (
+      <EmptyState message="No courses yet.">
+        <NewCourseLink variant="secondary" />
+      </EmptyState>
+    )
   }
 
   return (
@@ -96,7 +110,10 @@ export function Component() {
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-6">
-      <h1 className="text-2xl font-semibold">Courses</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Courses</h1>
+        <NewCourseLink />
+      </div>
       <Results search={parseSearch(courseListSearch, params)} />
     </main>
   )

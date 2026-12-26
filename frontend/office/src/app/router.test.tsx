@@ -78,6 +78,14 @@ describe('requireAdmin', () => {
     expect(save).toBeDefined()
   })
 
+  it('opens the new course screen, not a course called "new"', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    await open('/courses/new')
+
+    const create = await screen.findByRole('button', { name: 'Create course' }, { timeout: 5000 })
+    expect(create).toBeDefined()
+  })
+
   it('shows a not-found block with a way back', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     await open('/nowhere')
