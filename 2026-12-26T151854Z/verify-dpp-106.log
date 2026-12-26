@@ -1,0 +1,11 @@
+Scenario 1 (AC1 + R6 active + axe + mobile): PASS
+Scenario 2 (R6 inactive hides link): PASS
+Scenario 3 (AC2 end date before start date): PASS
+Scenario 4 (AC3 page 2 active instructor): PASS
+Scenario 5 (AC4 no active instructors): PASS
+Scenario 6 (AC5 409 inactive course): PASS
+
+Network & Assertion Log:
+Scenario 3 (AC2): startDate=2026-07-12, endDate=2026-07-11 -> inline error shown; POST /api/v1/batches count = 0
+Scenario 4 (AC3): GET /api/v1/instructors?page=0&size=50 -> 50 items, active=[], totalElements=51 | GET /api/v1/instructors?page=1&size=50 -> 1 items, active=["Sarah Jenkins"], totalElements=51 | selected=00000000-0000-0000-0000-000000000005 (Sarah Jenkins)
+Console errors (unexpected): 0 | Page errors: 0
