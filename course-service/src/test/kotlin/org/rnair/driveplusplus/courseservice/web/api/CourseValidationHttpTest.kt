@@ -1,13 +1,10 @@
 package org.rnair.driveplusplus.courseservice.web.api
 
-import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.common.QuarkusTestResource
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import io.smallrye.jwt.build.Jwt
-import jakarta.inject.Inject
-import jakarta.persistence.EntityManager
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
 import org.rnair.driveplusplus.courseservice.infrastructure.messaging.DisposableInfrastructureResource
@@ -18,9 +15,6 @@ import java.util.UUID
 @QuarkusTestResource(value = JwtTestKeyResource::class, restrictToAnnotatedClass = true)
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class CourseValidationHttpTest {
-    @Inject
-    lateinit var entityManager: EntityManager
-
     private val course =
         mapOf("title" to "Theory", "description" to "", "courseType" to "THEORY", "durationHours" to 1, "price" to 0)
 
@@ -75,13 +69,7 @@ class CourseValidationHttpTest {
             .statusCode(422)
             .body("type", equalTo("urn:dpp:invalid-batch"))
 
-        // No endpoint deactivates a course.
-        QuarkusTransaction.requiringNew().run {
-            entityManager
-                .createNativeQuery("UPDATE courses SET active = false WHERE id = ?1")
-                .setParameter(1, UUID.fromString(id))
-                .executeUpdate()
-        }
+        setActive(id, false)
 
         admin()
             .body(batch(id))
@@ -89,5 +77,74 @@ class CourseValidationHttpTest {
             .then()
             .statusCode(409)
             .body("type", equalTo("urn:dpp:inactive-course"))
+    }
+
+    private fun setActive(
+        courseId: String,
+        active: Boolean,
+    ) = admin()
+        .body(mapOf("active" to active))
+        .patch("/api/v1/courses/$courseId/status")
+        .then()
+        .statusCode(200)
+        .body("active", equalTo(active))
+
+    @Test
+    fun deactivationBlocksEnrolmentUntilTheCourseIsActivatedAgain() {
+        val courseId = createCourse()
+        val batchId: String =
+            admin()
+                .body(batch(courseId))
+                .post("/api/v1/batches")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id")
+        val enrollment = mapOf("studentId" to UUID.randomUUID().toString(), "batchId" to batchId)
+
+        setActive(courseId, false)
+        // Setting the current value again succeeds.
+        setActive(courseId, false)
+        admin()
+            .body(course)
+            .put("/api/v1/courses/$courseId")
+            .then()
+            .statusCode(200)
+            .body("active", equalTo(false))
+        admin()
+            .body(enrollment)
+            .post("/api/v1/enrollments")
+            .then()
+            .statusCode(409)
+            .body("type", equalTo("urn:dpp:inactive-course"))
+
+        setActive(courseId, true)
+        admin()
+            .body(enrollment)
+            .post("/api/v1/enrollments")
+            .then()
+            .statusCode(201)
+    }
+
+    @Test
+    fun refusesAStatusChangeWithoutAValueOrACourse() {
+        val courseId = createCourse()
+
+        // A missing or null value must not be read as false.
+        listOf("{}", """{"active":null}""").forEach {
+            admin()
+                .body(it)
+                .patch("/api/v1/courses/$courseId/status")
+                .then()
+                .statusCode(400)
+        }
+        admin().get("/api/v1/courses/$courseId").then().body("active", equalTo(true))
+
+        admin()
+            .body(mapOf("active" to false))
+            .patch("/api/v1/courses/${UUID.randomUUID()}/status")
+            .then()
+            .statusCode(404)
+            .body("type", equalTo("urn:dpp:course-not-found"))
     }
 }

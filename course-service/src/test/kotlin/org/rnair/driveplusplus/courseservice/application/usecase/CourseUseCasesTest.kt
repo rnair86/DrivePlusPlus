@@ -164,18 +164,45 @@ class CourseUseCasesTest {
     }
 
     @Test
-    fun locksTheCourseBeforeSavingADeactivation() {
+    fun updateKeepsADeactivationThatLandedAfterItsRead() {
         val id = CourseId(UUID.fromString("00000000-0000-0000-0000-000000002010"))
-        val deactivated = course(id).copy(active = false)
+        val staleRead = course(id).copy(title = "Updated")
         val repo = mockk<CourseRepository>()
-        every { repo.findByCourseIdForUpdate(id) } returns course(id)
-        every { repo.save(deactivated) } returns deactivated
+        every { repo.findByCourseIdForUpdate(id) } returns course(id).copy(active = false)
+        every { repo.save(any()) } answers { firstArg() }
 
-        assertEquals(deactivated, UpdateCourseUseCase(repo).execute(deactivated))
+        val updated = UpdateCourseUseCase(repo).execute(staleRead)
+
+        assertEquals("Updated", updated.title)
+        assertEquals(false, updated.active)
         verifyOrder {
             repo.findByCourseIdForUpdate(id)
-            repo.save(deactivated)
+            repo.save(updated)
         }
+    }
+
+    @Test
+    fun setsActiveOnTheLockedCourse() {
+        val id = CourseId(UUID.fromString("00000000-0000-0000-0000-000000002011"))
+        val repo = mockk<CourseRepository>()
+        every { repo.save(any()) } answers { firstArg() }
+
+        listOf(true, false).forEach { current ->
+            every { repo.findByCourseIdForUpdate(id) } returns course(id).copy(active = current)
+
+            assertEquals(course(id).copy(active = false), SetCourseActiveUseCase(repo).execute(id, false))
+            assertEquals(course(id), SetCourseActiveUseCase(repo).execute(id, true))
+        }
+    }
+
+    @Test
+    fun refusesToSetActiveOnAMissingCourse() {
+        val id = CourseId(UUID.fromString("00000000-0000-0000-0000-000000002012"))
+        val repo = mockk<CourseRepository>()
+        every { repo.findByCourseIdForUpdate(id) } returns null
+
+        assertThrows<CourseNotFoundException> { SetCourseActiveUseCase(repo).execute(id, false) }
+        verify(exactly = 0) { repo.save(any()) }
     }
 
     @Test
@@ -185,6 +212,7 @@ class CourseUseCasesTest {
             GetCourseUseCase::class.java,
             ListCoursesUseCase::class.java,
             UpdateCourseUseCase::class.java,
+            SetCourseActiveUseCase::class.java,
         )
     }
 

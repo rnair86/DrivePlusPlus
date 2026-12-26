@@ -15,7 +15,7 @@ import org.rnair.driveplusplus.courseservice.application.usecase.CancelSession
 import org.rnair.driveplusplus.courseservice.application.usecase.EnrollStudent
 import org.rnair.driveplusplus.courseservice.application.usecase.RescheduleSession
 import org.rnair.driveplusplus.courseservice.application.usecase.ScheduleSession
-import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
+import org.rnair.driveplusplus.courseservice.application.usecase.SetCourseActive
 import org.rnair.driveplusplus.courseservice.core.exceptions.InactiveCourseException
 import org.rnair.driveplusplus.courseservice.core.exceptions.SessionNotPlannedException
 import org.rnair.driveplusplus.courseservice.core.models.BatchId
@@ -42,7 +42,7 @@ import java.util.concurrent.TimeUnit
 @QuarkusTestResource(value = DisposableInfrastructureResource::class, restrictToAnnotatedClass = true)
 class PanacheCourseRepositoriesTest {
     @Inject
-    lateinit var updateCourse: UpdateCourse
+    lateinit var setCourseActive: SetCourseActive
 
     @Inject
     lateinit var enroll: EnrollStudent
@@ -451,7 +451,7 @@ class PanacheCourseRepositoriesTest {
                 executor.submit {
                     try {
                         QuarkusTransaction.requiringNew().run {
-                            updateCourse.execute(course.copy(active = false))
+                            setCourseActive.execute(course.id, false)
                             PanacheCourseRepository().getEntityManager().flush()
                             holderPid.complete(backendPid())
                             if (!release.await(20, TimeUnit.SECONDS)) throw AssertionError("deactivation was never released")

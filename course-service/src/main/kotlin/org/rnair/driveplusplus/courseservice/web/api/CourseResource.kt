@@ -9,6 +9,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread
 import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.GET
+import jakarta.ws.rs.PATCH
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
@@ -24,12 +25,14 @@ import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourse
 import org.rnair.driveplusplus.courseservice.application.usecase.CreateCourseCommand
 import org.rnair.driveplusplus.courseservice.application.usecase.GetCourseUseCase
 import org.rnair.driveplusplus.courseservice.application.usecase.ListCoursesUseCase
+import org.rnair.driveplusplus.courseservice.application.usecase.SetCourseActive
 import org.rnair.driveplusplus.courseservice.application.usecase.UpdateCourse
 import org.rnair.driveplusplus.courseservice.core.models.Course
 import org.rnair.driveplusplus.courseservice.core.models.CourseId
 import org.rnair.driveplusplus.courseservice.core.models.CourseType
 import org.rnair.driveplusplus.courseservice.web.dtos.CourseResponse
 import org.rnair.driveplusplus.courseservice.web.dtos.CreateCourseRequest
+import org.rnair.driveplusplus.courseservice.web.dtos.UpdateCourseStatusRequest
 import java.util.UUID
 
 @Path("/api/v1/courses")
@@ -38,6 +41,7 @@ class CourseResource(
     private val getCourseUseCase: GetCourseUseCase,
     private val listCoursesUseCase: ListCoursesUseCase,
     private val updateCourseUseCase: UpdateCourse,
+    private val setCourseActiveUseCase: SetCourseActive,
     private val securityIdentity: SecurityIdentity,
 ) {
     @POST
@@ -157,6 +161,33 @@ class CourseResource(
                 ),
             ),
         )
+    }
+
+    @PATCH
+    @Path("/{id}/status")
+    @RolesAllowed("ADMIN")
+    @RunOnVirtualThread
+    @APIResponses(
+        value = [
+            APIResponse(
+                responseCode = "200",
+                description = "Course activated or deactivated",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = CourseResponse::class))],
+            ),
+            APIResponse(responseCode = "400", description = "active is missing or null"),
+            APIResponse(
+                responseCode = "404",
+                description = "Course not found",
+                content = [Content(mediaType = MediaType.APPLICATION_JSON, schema = Schema(implementation = ProblemDetail::class))],
+            ),
+        ],
+    )
+    fun updateStatus(
+        @PathParam("id") id: UUID,
+        request: UpdateCourseStatusRequest,
+    ): CourseResponse {
+        requireAdmin()
+        return toResponse(setCourseActiveUseCase.execute(CourseId(id), request.active))
     }
 
     private fun requireAdmin() {
