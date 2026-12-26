@@ -1,0 +1,10 @@
+{"name":"open form","url":"http://localhost:11173/courses/new"}
+{"name":"empty title and negative price","posts":0,"focused":"title"}
+{"name":"valid with price 0","url":"http://localhost:11173/courses/fd52a9d0-04ef-4030-8351-f8092ea072e0","posts":[null]}
+{"name":"after reload","main":"Proof course 1798264878960 | Active | Type | Practical | Duration | 20 hours | Price | $0.00 | Description | Created by the DPP-104 live check. | Batches | No batches for this course yet."}
+{"name":"double click","posts":1}
+{"name":"real server rejection","status":422,"type":"urn:dpp:invalid-course","message":"The course was not accepted. Check the values and try again.","title":"Proof nul 1798264878960"}
+{"name":"network failure","message":"The course was not saved. Check your connection and try again.","title":"Proof nul 1798264878960","description":"Kept after a failure.","price":"10","url":"http://localhost:11173/courses/new"}
+{"name":"while sending","disabled":true}
+{"name":"form 390 dark","overflow":0}
+{"name":"cancel, list 390 dark","url":"http://localhost:11173/courses","overflow":0}
