@@ -1,0 +1,26 @@
+{
+  "course": {
+    "id": "a38f7f45-cea7-4bfd-99e1-5936903f51d9",
+    "title": "DPP-110 Proof Course my66byg1",
+    "description": "Synthetic batch for the add session dialog proof.",
+    "courseType": "PRACTICAL",
+    "durationHours": 20,
+    "price": 450
+  },
+  "instructor": {
+    "id": "665290b5-5b37-47ba-b99a-d6eea016ce02",
+    "name": "DPP110 Instructor"
+  },
+  "batch": {
+    "id": "07198fc0-928d-4ec6-9714-a15ae3eff91b",
+    "startDate": "2027-01-12",
+    "endDate": "2027-02-20",
+    "courseId": "a38f7f45-cea7-4bfd-99e1-5936903f51d9",
+    "instructorId": "665290b5-5b37-47ba-b99a-d6eea016ce02",
+    "capacity": 10
+  },
+  "sessions": {
+    "seed20": "1578c2b9-e9b4-498e-badb-d7434ed29581",
+    "seed25": "418be4b6-a181-49ee-9005-f4a313e74a38"
+  }
+}

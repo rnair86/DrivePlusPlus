@@ -1,0 +1,10 @@
+PASS admin login - status=200
+PASS create proof course - status=201
+PASS create proof instructor - status=201
+PASS create proof batch - status=201
+PASS outside-batch date answers 422 urn:dpp:session-outside-batch - status=422 type=urn:dpp:session-outside-batch
+PASS end equal to start answers 422 urn:dpp:invalid-session-interval - status=422 type=urn:dpp:invalid-session-interval
+PASS seed session 25 Jan accepts HH:MM and blank optional fields elsewhere - status=201 sessionStatus=PLANNED
+PASS seed session 20 Jan - status=201 sessionStatus=PLANNED
+PASS GET sessions returns seeded sessions in date order - status=200 dates=["2027-01-20","2027-01-25"]
+RESULT ALL PASSED

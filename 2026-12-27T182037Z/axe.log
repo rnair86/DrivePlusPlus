@@ -1,0 +1,7 @@
+batch page light desktop: violations=0 passes=19
+add session dialog light desktop: violations=0 passes=24
+add session dialog validation errors light: violations=0 passes=24
+add session dialog dark: violations=0 passes=24
+add session dialog dark mobile: violations=0 passes=24
+add session dialog light mobile: violations=0 passes=24
+RESULT ALL PASSED

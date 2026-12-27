@@ -1,0 +1,86 @@
+DPP-110 browser verification
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000)
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, light color scheme) and Chrome DevTools MCP
+(accessibility snapshot, fill/click, network request body/response, console, light/dark emulation)
+Axe: axe-core 4.14.1 via Playwright (axe-proof.mjs, axe.log)
+
+Synthetic proof data (created by api-proof.mjs; proof-data.json):
+- Course: id a38f7f45-cea7-4bfd-99e1-5936903f51d9, "DPP-110 Proof Course my66byg1", 20 hours, $450
+- Instructor: id 665290b5-5b37-47ba-b99a-d6eea016ce02, "DPP110 Instructor"
+- Batch: id 07198fc0-928d-4ec6-9714-a15ae3eff91b, dates 2027-01-12 to 2027-02-20, capacity 10
+- Seeded sessions via API: 2027-01-20 13:30-15:30 Training Yard A; 2027-01-25 10:00-12:00 City Route 2
+- API contract checks (api-proof.log): outside-batch date -> 422 urn:dpp:session-outside-batch;
+  end equal to start -> 422 urn:dpp:invalid-session-interval; POST accepts HH:MM without seconds;
+  GET sessions returns [2027-01-20, 2027-01-25] in date order. RESULT ALL PASSED.
+
+Playwright MCP checks (screenshots in light unless noted):
+1. Opened /batches/<id>, clicked Add session: dialog titled "Add session" with labelled Date (date input,
+   first focus), Start time, End time and Location (optional, placeholder "e.g., Training Yard A"), plus
+   Cancel and Add session buttons. Screenshot 01-dialog-open-desktop.png.
+2. Submitted empty dialog: inline errors "Enter a date.", "Enter a start time.", "Enter an end time.";
+   Date kept focus and aria-invalid=true; 0 POST requests sent. Screenshot 02-validation-required.png.
+3. Filled Date 2027-01-11 (one day before the batch), Start 09:00, End 11:00, Location "Training Yard A"
+   and clicked Add session: inline error "Date must be within the batch dates.", Date aria-invalid=true,
+   dialog stayed open with values, 0 POST requests. Screenshot 03-date-outside-batch.png.
+4. Set Date 2027-01-12 (batch start), Start 11:00, End 11:00 and clicked Add session: inline error
+   "End time must be after the start time.", End aria-invalid=true, previous date error gone, 0 POST
+   requests. Screenshot 04-interval-error.png.
+5. Set End 11:30 and Location "  Training Yard A  " (trimmed) and submitted: POST 201; response
+   {"sessionDate":"2027-01-12","startTime":"11:00:00","endTime":"11:30:00","location":"Training Yard A",
+   "status":"PLANNED"}; toast "Session added."; dialog closed; focus returned to the Add session trigger;
+   sessions table refetched in date order: 12 Jan 2027 11:00 AM-11:30 AM Training Yard A Planned first,
+   then 20 Jan and 25 Jan. Screenshot 05-added-start-boundary.png.
+6. Opened the dialog again, set Date 2027-02-20 (batch end), Start 14:00, End 16:00, left Location blank
+   and submitted: POST 201 with location null; toast; dialog closed; row appeared last in date order
+   with Location "-" ("20 Feb 2027", "2:00 PM", "4:00 PM", "-", "Planned"). Screenshot
+   06-added-end-boundary.png. Table order: 12 Jan, 20 Jan, 25 Jan, 20 Feb.
+7. Server refusal (Playwright route fulfilling 422 urn:dpp:session-outside-batch, detail text included
+   as a secret probe): dialog stayed open with Date 2027-01-15, Start 09:00, End 10:30, Location
+   "Side road"; alert "Date must be within the batch dates."; server detail not shown. Screenshot
+   07-server-refusal.png. A second submit (route answering 422 urn:dpp:invalid-session-interval) showed
+   "End time must be after the start time."; Cancel closed the dialog and focus returned to the trigger.
+8. Pending state (POST held 8s then answered 500): submit button disabled with spinner, all four fields
+   disabled and typed values kept (Date 2027-01-16, Start 09:00, End 10:00, Location "Pending place").
+   Screenshot 08-saving-disabled.png. After the delayed 500, alert "The session was not added. Check
+   your connection and try again." with the dialog open and values kept; fields re-enabled.
+9. Mobile 390x844: dialog fits (342x382, no horizontal overflow: innerWidth 390 == scrollWidth 390);
+   Escape closed it and focus returned to the Add session trigger. Screenshots 09-dialog-mobile.png,
+   10-batch-page-mobile.png.
+
+Chrome DevTools MCP checks (profile was in dark mode for the add flow; light mode is covered by the
+Playwright screenshots 01-10 and confirmed again by Chrome light emulation afterwards):
+- Page snapshot: accessible dialog named "Add session" (heading level 2), labelled Date, Start time,
+  End time, Location (optional), Cancel and Add session buttons; background aria-hidden while open.
+- Added a middle session through the form: Date 2027-01-18, Start 09:30, End 11:00, Location
+  "Training Yard B"; clicked Add session. Toast "Session added.", dialog closed, focus returned to the
+  Add session trigger, table had 5 rows in date order: 12 Jan, 18 Jan, 20 Jan, 25 Jan, 20 Feb; all
+  Planned, last Location "-". Screenshot 11-chrome-added-middle.png (dark mode).
+- Network: POST /api/v1/batches/<id>/sessions -> 201; request body
+  {"sessionDate":"2027-01-18","startTime":"09:30","endTime":"11:00","location":"Training Yard B"};
+  response body has startTime "09:30:00", endTime "11:00:00", status "PLANNED"; following GET
+  /api/v1/batches/<id>/sessions -> 200. Console: 0 errors, 0 warnings (only Vite connect and React
+  DevTools info messages).
+- Dark mode (Chrome DevTools emulation dark): data-mode dark, body background rgb(17, 20, 23), dialog
+  background rgb(38, 44, 52), dialog text rgb(230, 233, 237) (DESIGN.md dark tokens); dialog opened and
+  closed with Escape; focus returned to trigger; light emulation then restored data-mode light.
+  Screenshot 12-chrome-dialog-dark.png.
+- Chrome DevTools network capture did not include credentials in any saved artifact.
+
+Axe check (axe-core 4.14.1, tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa):
+- batch page light desktop: 0 violations (19 passes)
+- add session dialog light desktop: 0 violations (24 passes)
+- add session dialog validation errors light: 0 violations (24 passes)
+- add session dialog dark: 0 violations (24 passes)
+- add session dialog dark mobile: 0 violations (24 passes)
+- add session dialog light mobile: 0 violations (24 passes)
+Note: an immediate axe scan during the 180ms dialog fade-in flagged transient color contrast on the
+button while opacity was mid-animation; after animations settled at rest (the normal state), all six
+scans report 0 violations.
+
+Mockup comparison (Stitch node_96154d737701406c82d62e5a6c300e91):
+- Matches: Add session button at the right of the Sessions heading; centered modal over dimmed batch
+  page; title "Add session"; fields in order Date, Start time, End time, Location (optional) with
+  placeholder "e.g., Training Yard A"; actions right-aligned Cancel then primary Add session.
+- Differences per project conventions / DESIGN.md: dialog uses existing RecordPaymentDialog shell
+  (single padded body, no header/footer divider), app tokens and typography; mockup states not shown
+  (validation, pending, server errors, dark, mobile) follow DESIGN.md and shared Field/Button.
