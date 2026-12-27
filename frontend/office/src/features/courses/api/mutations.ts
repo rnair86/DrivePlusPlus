@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { courseApi } from '@/shared/api/clients'
 import type { components } from '@/shared/api/generated/course'
 import { unwrap } from '@/shared/api/unwrap'
-import { courseDetailQuery } from './queries'
+import { batchSessionsQuery, courseDetailQuery } from './queries'
 
 export function useCreateCourse() {
   const client = useQueryClient()
@@ -41,6 +41,24 @@ export function useCreateBatch() {
       unwrap(await courseApi.POST('/api/v1/batches', { body })),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['batches'] })
+    },
+  })
+}
+
+export function useAddSession(batchId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    // Offline must fail at once; the default pauses the write and sends it later.
+    networkMode: 'always',
+    mutationFn: async (body: components['schemas']['ScheduleSessionRequest']) =>
+      unwrap(
+        await courseApi.POST('/api/v1/batches/{id}/sessions', {
+          params: { path: { id: batchId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: batchSessionsQuery(batchId).queryKey })
     },
   })
 }
