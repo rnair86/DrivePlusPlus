@@ -301,7 +301,8 @@ describe('edit course page', () => {
   })
 
   it('can be submitted again after a failed save', async () => {
-    serveCourse()
+    // No read succeeds after the first, so the saved response stays on the course page.
+    serveCourse(course, 500)
     let attempts = 0
     const bodies = serveUpdate(() =>
       ++attempts === 1
