@@ -169,6 +169,45 @@ const sessionRows = async () =>
     .getAllByRole('row')
     .slice(1)
 
+type CancelResponse = (
+  id: string,
+  stored: ReturnType<typeof session>[],
+) => Response | Promise<Response>
+
+/**
+ * Serves the sessions list and DELETE, marking a 204 row CANCELLED as the service does so the next
+ * GET shows the new status. A custom responder can refuse or delay the write.
+ */
+function serveCancel(
+  initial: ReturnType<typeof session>[] = [session({ status: 'PLANNED' })],
+  respond: CancelResponse = () => new HttpResponse(null, { status: 204 }),
+) {
+  const calls: { id: string; url: string }[] = []
+  const gets: string[] = []
+  const stored = [...initial]
+  server.use(
+    http.get(`*/api/v1/batches/${BATCH}/sessions`, ({ request }) => {
+      gets.push(request.url)
+      return HttpResponse.json(
+        [...stored].sort((a, b) =>
+          `${a.sessionDate} ${a.startTime}`.localeCompare(`${b.sessionDate} ${b.startTime}`),
+        ),
+      )
+    }),
+    http.delete(`*/api/v1/batches/${BATCH}/sessions/:sessionId`, async ({ params, request }) => {
+      const id = String(params.sessionId)
+      calls.push({ id, url: new URL(request.url).pathname })
+      const response = await respond(id, stored)
+      if (response.status === 204) {
+        const index = stored.findIndex((item) => item.id === id)
+        if (index >= 0) stored[index] = { ...stored[index], status: 'CANCELLED' }
+      }
+      return response
+    }),
+  )
+  return { calls, gets, stored }
+}
+
 describe('batch page', () => {
   it('shows the batch details, course back link, instructor and sessions', async () => {
     serveBatch({
@@ -224,10 +263,15 @@ describe('batch page', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Held'],
-      ['19 May 2026', '10:00 AM', '12:00 PM', '-', 'Cancelled'],
-      ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Planned'],
+      ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Held', ''],
+      ['19 May 2026', '10:00 AM', '12:00 PM', '-', 'Cancelled', ''],
+      ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Planned', 'Cancel'],
     ])
+    expect(within(rows[0]).queryByRole('button')).toBeNull()
+    expect(within(rows[1]).queryByRole('button')).toBeNull()
+    expect(
+      within(rows[2]).getByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
+    ).toBeTruthy()
   })
 
   it('shows an empty message when the batch has no sessions', async () => {
@@ -358,9 +402,9 @@ describe('add session dialog', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['12 May 2026', '9:00 AM', '11:30 AM', 'Training Yard A', 'Planned'],
-      ['19 May 2026', '10:00 AM', '12:00 PM', 'Training Yard A', 'Held'],
-      ['26 May 2026', '2:00 PM', '4:00 PM', 'Training Yard A', 'Held'],
+      ['12 May 2026', '9:00 AM', '11:30 AM', 'Training Yard A', 'Planned', 'Cancel'],
+      ['19 May 2026', '10:00 AM', '12:00 PM', 'Training Yard A', 'Held', ''],
+      ['26 May 2026', '2:00 PM', '4:00 PM', 'Training Yard A', 'Held', ''],
     ])
   })
 
@@ -535,5 +579,241 @@ describe('add session dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await vi.waitFor(() => expect(document.activeElement).toBe(button))
     expect(bodies).toEqual([])
+  })
+})
+
+describe('cancel session dialog', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const FIRST = '00000000-0000-0000-0000-000000000021'
+  const SECOND = '00000000-0000-0000-0000-000000000022'
+
+  const cancelDialog = () => screen.getByRole('dialog', { name: 'Cancel session?' })
+  const cancelConfirm = () => within(cancelDialog()).getByRole('button', { name: 'Cancel session' })
+  const cancelDismiss = () => within(cancelDialog()).getByRole('button', { name: 'Keep session' })
+
+  it('cancels the chosen planned session, toasts, refreshes and removes its action', async () => {
+    serveBatch()
+    const { calls } = serveCancel([
+      session({
+        id: FIRST,
+        sessionDate: '2026-05-12',
+        startTime: '09:00:00',
+        endTime: '11:00:00',
+        status: 'PLANNED',
+      }),
+      session({
+        id: SECOND,
+        sessionDate: '2026-05-22',
+        startTime: '14:30:00',
+        endTime: '16:30:00',
+        location: null,
+        status: 'PLANNED',
+      }),
+    ])
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
+    )
+    const dialog = cancelDialog()
+    expect(dialog.textContent).toContain('22 May 2026')
+    expect(dialog.textContent).toContain('2:30 PM')
+    expect(dialog.textContent).toContain('4:30 PM')
+    expect(dialog.textContent).toContain('Enrolled students will be notified.')
+    await user.click(cancelConfirm())
+
+    expect(await screen.findByText('Session cancelled.')).toBeTruthy()
+    expect(calls).toEqual([{ id: SECOND, url: `/api/v1/batches/${BATCH}/sessions/${SECOND}` }])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['batches', 'sessions', BATCH] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
+      ).toBeNull(),
+    )
+    const rows = await sessionRows()
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Planned', 'Cancel'],
+      ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Cancelled', ''],
+    ])
+    expect(within(rows[1]).queryByRole('button')).toBeNull()
+    expect(
+      within(rows[0]).getByRole('button', { name: 'Cancel session on 12 May 2026 at 9:00 AM' }),
+    ).toBeTruthy()
+  })
+
+  it('sends nothing on Keep session or Escape and returns focus to the row action', async () => {
+    serveBatch()
+    const { calls } = serveCancel([
+      session({ id: FIRST, status: 'PLANNED', sessionDate: '2026-05-12' }),
+    ])
+    const { user } = open()
+
+    const button = await screen.findByRole('button', {
+      name: 'Cancel session on 12 May 2026 at 9:00 AM',
+    })
+    await user.click(button)
+    await screen.findByRole('dialog', { name: 'Cancel session?' })
+    await user.click(cancelDismiss())
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+
+    await user.click(button)
+    await screen.findByRole('dialog', { name: 'Cancel session?' })
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+    expect(calls).toEqual([])
+  })
+
+  it('shows the not-planned message and refreshes the list when cancelled elsewhere', async () => {
+    serveBatch()
+    const { calls, gets } = serveCancel(
+      [
+        session({
+          id: FIRST,
+          sessionDate: '2026-05-22',
+          startTime: '14:30:00',
+          endTime: '16:30:00',
+          status: 'PLANNED',
+        }),
+      ],
+      (_id, stored) => {
+        stored[0] = { ...stored[0]!, status: 'CANCELLED' }
+        return HttpResponse.json(
+          { status: 409, type: 'urn:dpp:session-not-planned', detail: `secret ${BATCH}` },
+          { status: 409 },
+        )
+      },
+    )
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
+    )
+    await user.click(cancelConfirm())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This session is no longer planned.',
+    )
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(cancelDialog()).toBeTruthy()
+    expect((cancelConfirm() as HTMLButtonElement).disabled).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['batches', 'sessions', BATCH] })
+    await vi.waitFor(() => expect(gets).toHaveLength(2))
+
+    await user.click(cancelDismiss())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
+      ).toBeNull(),
+    )
+    const rows = await sessionRows()
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([['22 May 2026', '2:30 PM', '4:30 PM', 'Training Yard A', 'Cancelled', '']])
+    expect(within(rows[0]).queryByRole('button')).toBeNull()
+  })
+
+  it.each([
+    [403, undefined, 'You do not have access to this.'],
+    [404, undefined, 'This session was not found.'],
+    [400, undefined, 'Something went wrong. Try again.'],
+    [409, 'urn:dpp:other', 'Something went wrong. Try again.'],
+    [500, undefined, 'The session was not cancelled. Check your connection and try again.'],
+  ])('keeps the dialog open with a %i %s failure message', async (status, type, message) => {
+    serveBatch()
+    serveCancel([session({ status: 'PLANNED' })], () =>
+      HttpResponse.json({ status, type, detail: `secret ${BATCH}` }, { status }),
+    )
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Cancel session on 12 May 2026 at 9:00 AM' }),
+    )
+    await user.click(cancelConfirm())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(cancelDialog()).toBeTruthy()
+    expect((cancelConfirm() as HTMLButtonElement).disabled).toBe(false)
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('disables confirm while sending, ignores Escape and retries after a failure', async () => {
+    serveBatch()
+    let release: (response: Response) => void = () => {}
+    let attempts = 0
+    const { calls } = serveCancel([session({ status: 'PLANNED' })], () => {
+      attempts += 1
+      if (attempts === 1) {
+        return new Promise<Response>((resolve) => {
+          release = resolve
+        })
+      }
+      return new HttpResponse(null, { status: 204 })
+    })
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Cancel session on 12 May 2026 at 9:00 AM' }),
+    )
+    await user.click(cancelConfirm())
+    await vi.waitFor(() => expect((cancelConfirm() as HTMLButtonElement).disabled).toBe(true))
+    expect((cancelDismiss() as HTMLButtonElement).disabled).toBe(true)
+    expect(cancelConfirm().querySelector('[class*="animate-spin"]')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(cancelDialog()).toBeTruthy()
+    await user.click(cancelConfirm())
+    expect(calls).toHaveLength(1)
+
+    release(new HttpResponse(null, { status: 500 }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The session was not cancelled. Check your connection and try again.',
+    )
+    expect(calls).toHaveLength(1)
+    expect((cancelConfirm() as HTMLButtonElement).disabled).toBe(false)
+
+    await user.click(cancelConfirm())
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toHaveLength(2)
+  })
+
+  it('fails at once when offline, without queueing the write', async () => {
+    serveBatch()
+    const { calls } = serveCancel([session({ status: 'PLANNED' })], () => HttpResponse.error())
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Cancel session on 12 May 2026 at 9:00 AM' }),
+    )
+    onlineManager.setOnline(false)
+    try {
+      await user.click(cancelConfirm())
+
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The session was not cancelled. Check your connection and try again.',
+      )
+    } finally {
+      onlineManager.setOnline(true)
+    }
+    expect(calls).toHaveLength(1)
+    expect(cancelDialog()).toBeTruthy()
   })
 })
