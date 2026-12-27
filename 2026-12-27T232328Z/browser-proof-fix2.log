@@ -1,0 +1,19 @@
+DPP-111 browser verification refresh after QA3 fix (focus fallback when opener is detached)
+Local dev server http://localhost:11173 (worktree frontend at fix commit 557234d, /api proxied to Traefik
+localhost:11000). Playwright MCP viewport 1280x1024. Synthetic proof batch 2523a345-398d-4ebb-a665-0ae5c1220d97
+with a fresh planned session added by seed-session.mjs (10 Mar 2027 09:00-11:00 Training Yard C,
+id d6f81791-7c51-4238-aeee-825d50ef9691).
+
+Checks:
+1. Opened Cancel session dialog on 10 Mar 2027 (title "Cancel session?", description names 10 Mar 2027
+   and 9:00 AM to 11:00 AM).
+2. Cancelled that session through the API while the dialog was open (cancel-extra.mjs -> DELETE 204),
+   then clicked Cancel session in the dialog: UI DELETE -> 409; alert "This session is no longer planned.";
+   list GET refreshed (200) and the 10 Mar row became Cancelled with no button while dialog stayed open.
+3. Dismissed the dialog with Keep session: dialog closed and active element is the Sessions heading
+   (tag H2, id sessions-heading, text "Sessions") instead of a detached row button/body. Screenshot
+   13-focus-after-not-planned.png.
+
+Automated checks at fix commit 557234d: pnpm lint, pnpm typecheck, pnpm test (39 files, 568 tests),
+pnpm build all pass; batch-page cancel tests assert the Sessions heading is focused after both success
+and not-planned dismissal.

@@ -1,0 +1,86 @@
+DPP-111 browser verification
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000)
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, light color scheme) and Chrome DevTools MCP
+(accessibility snapshot, click/fill, console, network, light/dark emulation)
+Axe: axe-core 4.14.1 via Playwright (axe-proof.mjs, axe.log)
+
+Synthetic proof data (created by api-proof.mjs; proof-data.json):
+- Course: id bbda2072-8636-456f-9450-d6121b71c37a, "DPP-111 Proof Course my6gkrc1"
+- Batch: id 2523a345-398d-4ebb-a665-0ae5c1220d97, 2027-03-01 to 2027-03-31, capacity 10
+- Sessions: success 2 Mar 2027 09:00-11:00 Training Yard A (id 419dd749-abba-461e-85e0-50cdacbb00d8);
+  dismiss 4 Mar 2027 10:00-12:00 City Route 2 (id 8b6064ac-8d17-4808-ba46-f7fbcf1b579a);
+  conflict 6 Mar 2027 14:00-16:00 Highway Loop (id cc3dcaad-d942-46b5-a16d-7f0bff4987c1);
+  alreadyCancelled 8 Mar 2027 09:00-11:00 Training Yard B (id 620ec624-9a9d-49f6-85eb-d0312df323f1)
+- API proof checks (api-proof.log, 13 passed): create proof data; DELETE planned session -> 204;
+  cancelled row remains with status CANCELLED; GET sessions keeps date order; DELETE non-planned ->
+  409 urn:dpp:session-not-planned; DELETE unknown session -> 404.
+
+Playwright MCP checks:
+1. Batch page initial state (01-batch-actions.png): rows in date order; Planned rows (2, 4, 6 Mar)
+   have a red Cancel button with accessible names including date/start time; Cancelled row (8 Mar)
+   and HELD rows render no action. Actions column header is right-aligned. After success, row
+   cells are Date, Start time, End time, Location, Status, Actions.
+2. Opened cancel dialog on 4 Mar 2027 10:00-12:00 (02-cancel-dialog.png): dialog role name
+   "Cancel session?", description "The session on 4 Mar 2027, from 10:00 AM to 12:00 PM, will be
+   cancelled. Enrolled students will be notified.", secondary "Keep session" focused by default and
+   destructive "Cancel session". 342px wide dialog fits mobile too.
+3. Dismissal: clicked Keep session -> dialog closed, focus returned to the row Cancel button
+   (aria-label "Cancel session on 4 Mar 2027 at 10:00 AM"); reopened and pressed Escape -> same
+   close/focus return. No DELETE was sent (network list below has only the later confirmation DELETE).
+4. Confirm success on 2 Mar 2027 09:00-11:00: clicked Cancel session -> DELETE
+   /api/v1/batches/2523.../sessions/419dd749-... -> 204; dialog closed; toast "Session cancelled.";
+   GET /sessions -> 200 refreshed; row 2 Mar shows Cancelled with empty Actions cell and no button;
+   planned rows 4 Mar and 6 Mar keep Cancel. Screenshot 03-cancelled-success.png.
+5. Already cancelled elsewhere (real 409): opened dialog on 6 Mar 2027 14:00-16:00, ran
+   cancel-conflict.mjs (API DELETE -> 204) while dialog was open, then clicked Cancel session ->
+   DELETE .../cc3dcaad-... -> 409; dialog stayed open with alert "This session is no longer planned."
+   and confirm re-enabled; GET /sessions -> 200 refreshed; after Keep session the 6 Mar row shows
+   Cancelled with no action, 4 Mar remains Planned with Cancel. Screenshot 04-not-planned.png.
+6. Pending and server error (route holding DELETE 8s then returning 500): confirm disabled, Keep
+   session disabled, spinner visible; after the 500 the alert says "The session was not cancelled.
+   Check your connection and try again.", dialog stayed open, confirm re-enabled; Keep session
+   closed and the 4 Mar row is still Planned with its Cancel action. Screenshots
+   05-pending-disabled.png, 06-server-error.png.
+7. Mobile 390x844: dialog 342x199 fits in viewport; no horizontal overflow (innerWidth 390 ==
+   scrollWidth 390); Escape closed and focus returned to the row Cancel button; stacked batch cards
+   show Actions only on the Planned row (Cancel). Screenshots 07-dialog-mobile.png,
+   08-batch-mobile.png.
+
+Playwright network evidence (filter sessions):
+- Dismiss/Escape: 0 DELETE requests.
+- Success: DELETE .../419dd749-abba-461e-85e0-50cdacbb00d8 [204] then GET /sessions [200].
+- Already cancelled: DELETE .../cc3dcaad-d942-46b5-a16d-7f0bff4987c1 [409] then GET /sessions [200].
+
+Chrome DevTools MCP checks:
+- Batch snapshot: heading level 1, Sessions region, column headers including Actions; only the 4 Mar
+  Planned row has button "Cancel session on 4 Mar 2027 at 10:00 AM"; the Cancelled rows (2, 6, 8 Mar)
+  have no buttons. Data mode was dark on entry.
+- Dialog snapshot: role dialog name "Cancel session?" with description "The session on 4 Mar 2027,
+  from 10:00 AM to 12:00 PM, will be cancelled. Enrolled students will be notified."; heading "Cancel
+  session?"; Keep session focused; Cancel session button. Dark tokens: body rgb(17, 20, 23), dialog
+  rgb(38, 44, 52) (screenshot 09-chrome-dialog-dark.png). Light emulation: data-mode light, body
+  rgb(246, 247, 248), dialog rgb(255, 255, 255), text rgb(23, 32, 42) (10-chrome-dialog-light.png).
+- Escape closed the dialog and focus returned to the row Cancel button. Console: 0 errors, 0 warnings
+  (only Vite connect and React DevTools info messages). Network: refresh 200, batch/instructor/course
+  GETs 200, sessions GET 200. No credentials saved in artifacts.
+
+Axe check (axe-core 4.14.1, tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa):
+- batch page light desktop: 0 violations (28 passes)
+- cancel session dialog light desktop: 0 violations (21 passes)
+- cancel session dialog not-planned error light: 0 violations (21 passes)
+- cancel session dialog dark desktop: 0 violations (21 passes)
+- cancel session dialog dark mobile: 0 violations (21 passes)
+- cancel session dialog light mobile: 0 violations (21 passes)
+RESULT ALL PASSED.
+
+Mockup comparison:
+- Suspend account dialog (node_dd11f860d4364d76be8408e3a968e164): centered max-w-md modal, heading
+  question, one explanatory sentence, right-aligned secondary dismiss and red destructive confirm.
+  Implemented with shared Radix Dialog shell/tokens, heading "Cancel session?", description naming
+  date and start/end times, secondary "Keep session" and destructive "Cancel session" (the dismiss
+  label avoids two buttons labelled Cancel; shared tokens/shell follow DESIGN.md).
+- Batch detail (node_f47edd295655490e9e15aee29cde6e6f): Actions column right-aligned on planned rows
+  with Cancel only (Reschedule is not in this ticket); Held/Cancelled rows have empty Actions.
+  Mobile cards and dark tokens follow DESIGN.md/existing components.
+- Error/pending states not shown in the mockup follow existing dialog patterns (alert above
+  actions, disabled buttons with spinner while sending).

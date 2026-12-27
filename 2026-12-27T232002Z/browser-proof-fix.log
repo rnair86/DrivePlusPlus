@@ -1,0 +1,29 @@
+DPP-111 browser verification refresh after review fixes (SP1/QA1, QA2)
+Local dev server http://localhost:11173 (worktree frontend with uncommitted review fixes, /api proxied to
+Traefik localhost:11000). Playwright MCP viewport 390x844 mobile then 1280x1024 desktop; axe-core 4.14.1.
+
+Review fixes under test:
+- SP1/QA1: non-PLANNED Actions cell drops data-label and is hidden under 768px (max-md:hidden).
+- QA2: after a confirmed cancel, focus moves to the Sessions heading (tabIndex -1) instead of the
+  removed row Cancel button.
+
+Playwright checks (proof batch 2523a345-398d-4ebb-a665-0ae5c1220d97; at this point 2/6/8 Mar Cancelled,
+4 Mar Planned):
+1. Mobile 390x844 batch cards: for each Cancelled row the Actions td has data-label=null, computed
+   display none, ::before content "" and no buttons; the Planned row has data-label Actions, computed
+   display flex, ::before content "Actions" and its Cancel button "Cancel session on 4 Mar 2027 at
+   10:00 AM". Follow-up screenshot 11-mobile-actions-fixed.png shows no dangling Actions labels on
+   cancelled cards. Layout scrollWidth 375 within innerWidth 390, no horizontal overflow.
+2. Desktop 1280x1024 confirmed cancel on 4 Mar 2027 10:00-12:00: DELETE 204, toast "Session
+   cancelled.", dialog closed, row 4 Mar Cancelled with empty Actions cell and no button. Active
+   element after refresh is the Sessions heading (tag H2, id sessions-heading, text "Sessions")
+   instead of body. Screenshot 12-success-focus-heading.png.
+
+Axe check at fixes (axe-proof.mjs, axe.log in this directory):
+- batch page light desktop: 0 violations (28 passes)
+- cancel session dialog light desktop: 0 violations (21 passes)
+- cancel session dialog not-planned error light: 0 violations (21 passes)
+- cancel session dialog dark desktop/mobile and light mobile: 0 violations (21 passes each)
+RESULT ALL PASSED.
+
+Automated checks at fixes: pnpm lint, pnpm typecheck, pnpm test (39 files, 568 tests), pnpm build all pass.

@@ -1,0 +1,7 @@
+batch page light desktop: violations=0 passes=28
+cancel session dialog light desktop: violations=0 passes=21
+cancel session dialog not-planned error light: violations=0 passes=21
+cancel session dialog dark desktop: violations=0 passes=21
+cancel session dialog dark mobile: violations=0 passes=21
+cancel session dialog light mobile: violations=0 passes=21
+RESULT ALL PASSED

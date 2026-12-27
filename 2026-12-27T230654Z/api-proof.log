@@ -1,0 +1,14 @@
+PASS admin login - status=200
+PASS create proof course - status=201
+PASS create proof instructor - status=201
+PASS create proof batch - status=201
+PASS seed success session - status=201 sessionStatus=PLANNED
+PASS seed dismiss session - status=201 sessionStatus=PLANNED
+PASS seed conflict session - status=201 sessionStatus=PLANNED
+PASS seed seeded cancelled session - status=201 sessionStatus=PLANNED
+PASS DELETE planned session answers 204 - status=204
+PASS cancelled session stays in the list with status CANCELLED - status=200 sessionStatus=CANCELLED
+PASS GET sessions keeps date order - dates=["2027-03-02","2027-03-04","2027-03-06","2027-03-08"]
+PASS DELETE a non-planned session answers 409 urn:dpp:session-not-planned - status=409 type=urn:dpp:session-not-planned
+PASS DELETE an unknown session answers 404 - status=404
+RESULT ALL PASSED

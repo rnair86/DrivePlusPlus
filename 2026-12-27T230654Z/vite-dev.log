@@ -1,0 +1,14 @@
+$ bun --bun vite
+
+  VITE v8.4.4  ready in 3278 ms
+
+  Γ₧£  Local:   http://localhost:11173/
+  Γ₧£  Network: use --host to expose
+6:07:06 PM [vite] (client) [optimizer] bundling dependencies...
+error: "vite.cmd" exited with code 255
+[ELIFECYCLE] Command failed with exit code 255.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  ├ù "pnpm recursive run" failed in D:\Projects\DrivePlusPlus\.worktrees\111-
+  Γöé office-cancel-session\frontend\office
+

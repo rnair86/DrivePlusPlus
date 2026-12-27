@@ -1,0 +1,53 @@
+{
+  "course": {
+    "id": "bbda2072-8636-456f-9450-d6121b71c37a",
+    "title": "DPP-111 Proof Course my6gkrc1",
+    "description": "Synthetic batch for the cancel session proof.",
+    "courseType": "PRACTICAL",
+    "durationHours": 20,
+    "price": 450
+  },
+  "instructor": {
+    "id": "516394a6-e19c-4a6d-a58d-4e4885a14d80",
+    "name": "DPP111 Instructor"
+  },
+  "batch": {
+    "id": "2523a345-398d-4ebb-a665-0ae5c1220d97",
+    "courseId": "bbda2072-8636-456f-9450-d6121b71c37a",
+    "instructorId": "516394a6-e19c-4a6d-a58d-4e4885a14d80",
+    "startDate": "2027-03-01",
+    "endDate": "2027-03-31",
+    "capacity": 10
+  },
+  "sessions": {
+    "success": {
+      "id": "419dd749-abba-461e-85e0-50cdacbb00d8",
+      "sessionDate": "2027-03-02",
+      "startTime": "09:00:00",
+      "endTime": "11:00:00",
+      "location": "Training Yard A"
+    },
+    "dismiss": {
+      "id": "8b6064ac-8d17-4808-ba46-f7fbcf1b579a",
+      "sessionDate": "2027-03-04",
+      "startTime": "10:00:00",
+      "endTime": "12:00:00",
+      "location": "City Route 2"
+    },
+    "conflict": {
+      "id": "cc3dcaad-d942-46b5-a16d-7f0bff4987c1",
+      "sessionDate": "2027-03-06",
+      "startTime": "14:00:00",
+      "endTime": "16:00:00",
+      "location": "Highway Loop"
+    },
+    "alreadyCancelled": {
+      "id": "620ec624-9a9d-49f6-85eb-d0312df323f1",
+      "sessionDate": "2027-03-08",
+      "startTime": "09:00:00",
+      "endTime": "11:00:00",
+      "location": "Training Yard B",
+      "status": "CANCELLED"
+    }
+  }
+}
