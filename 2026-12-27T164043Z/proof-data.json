@@ -1,0 +1,22 @@
+{
+  "active": {
+    "id": "43dd2609-19cc-4fd7-a036-5d8c7a8a8a69",
+    "title": "DPP-109 Proof Course my62ruv4",
+    "description": "Original description for proof.",
+    "courseType": "PRACTICAL",
+    "durationHours": 20,
+    "price": 450,
+    "active": true
+  },
+  "inactive": {
+    "id": "b6f4e501-e404-4b6d-a684-c7a15507f151",
+    "title": "DPP-109 API updated my62ruv4",
+    "description": "Updated by the API proof.",
+    "courseType": "COMBO",
+    "durationHours": 30,
+    "price": 650.5,
+    "active": false
+  },
+  "unknownId": "00000000-0000-0000-0000-000000000999",
+  "badId": "not-a-uuid"
+}

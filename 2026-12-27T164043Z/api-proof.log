@@ -1,0 +1,10 @@
+PASS admin login - status=200
+PASS create active proof course - status=201
+PASS create inactive proof course - status=201
+PASS deactivate second proof course - status=200 active=false
+PASS GET active course returns saved fields with active=true - status=200 body={"id":"43dd2609-19cc-4fd7-a036-5d8c7a8a8a69","title":"DPP-109 Proof Course my62ruv4","description":"Original description for proof.","courseType":"PRACTICAL","durationHours":20,"price":450,"active":true}
+PASS GET inactive course returns saved fields with active=false - status=200 body={"id":"b6f4e501-e404-4b6d-a684-c7a15507f151","title":"DPP-109 Inactive Course my62ruv4","description":"Starts inactive so the edit screen can prove the state stays.","courseType":"THEORY","durationHours":10,"price":200.5,"active":false}
+PASS PUT updates five fields and keeps inactive - status=200 active=false
+PASS unknown course id answers 404 - status=404
+PASS non-UUID course id answers 404 - status=404
+RESULT ALL PASSED

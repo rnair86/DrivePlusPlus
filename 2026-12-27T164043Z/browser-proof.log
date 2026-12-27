@@ -1,0 +1,28 @@
+DPP-109 browser verification
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000)
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, explicit light colour scheme) and Chrome DevTools MCP (console, network payload, accessibility tree, light/dark scheme emulation)
+
+Synthetic proof data (created by api-proof.mjs):
+- Active course: id 43dd2609-19cc-4fd7-a036-5d8c7a8a8a69, title "DPP-109 Proof Course my62ruv4", description "Original description for proof.", type PRACTICAL, 20 hours, price 450, active true
+- Inactive course: id b6f4e501-e404-4b6d-a684-c7a15507f151, after API PUT title "DPP-109 API updated my62ruv4", description "Updated by the API proof.", type COMBO, 30 hours, price 650.5, active false
+- Unknown id 00000000-0000-0000-0000-000000000999; non-UUID id not-a-uuid
+
+Playwright MCP checks (all screenshots in html[data-mode=light]):
+1. Edit active course prefilled at /courses/<id>/edit: Title "DPP-109 Proof Course my62ruv4", Description "Original description for proof.", Course type PRACTICAL, Duration in hours 20, Price 450; no horizontal overflow at 1280x1024 and 390x844 (inner == scroll).
+2. Invalid values: Title cleared, Price "-5", clicked Save changes -> "Enter a title." and "The price cannot be negative." shown, Price aria-invalid=true, focus moved to Title, 0 PUT requests sent, URL stayed /courses/<id>/edit.
+3. Valid change on active course: Title "DPP-109 Edited Course my62ruv4", Description "Edited description for proof.", Course type COMBO, Duration 30, Price 650.50, clicked Save changes -> navigated to /courses/<id>, toast "Course saved.", one PUT sent. Course page main text: title, Active, New batch, Edit, Deactivate course, Type Combo, Duration 30 hours, Price $650.50, Description "Edited description for proof.", Batches. Edit link href /courses/<id>/edit.
+4. Inactive course prefilled: Title "DPP-109 API updated my62ruv4", Description "Updated by the API proof.", Course type COMBO, Duration 30, Price 650.5. Changed Title to "DPP-109 Inactive UI edited my62ruv4", saved -> navigated to /courses/<id>, toast "Course saved.", one PUT. Course page text: title, Inactive, Edit, Activate course, Type Combo, Duration 30 hours, Price $650.50, Description "Updated by the API proof." (no New batch link). Inactive state unchanged.
+5. Unknown id: heading "Course not found", link "Back to courses" -> /courses. Non-UUID id: same "Course not found" / "Back to courses".
+6. Loading: GET held 20s -> after 700ms main text "Loading course…" with skeleton rows.
+7. Error + retry: GET fulfilled 500 -> alert "The course was not loaded. Check your connection and try again." with "Try again"; removing the failure and clicking Try again loaded the edit form with Title "DPP-109 Edited Course my62ruv4".
+8. Axe (axe-core 4.14.1, tags wcag2a/2aa/21a/21aa/22aa): 0 violations on the edit page in light and dark mode; 0 violations on the course page in light and dark mode.
+9. Saving locks the form (after review fix 16b04df, PUT held): clicked Save changes on the inactive course edit form; Title, Description, Course type, Duration in hours and Price all disabled, Save changes button disabled with spinner visible; Title kept the typed value ending "pending"; screenshot 14-saving-disabled.png. Request aborted by leaving the page, no server write.
+
+Chrome DevTools MCP checks:
+- Edit page load: snapshot has heading level 1 "Edit course", textboxes Title "DPP-109 Edited Course my62ruv4", Description "Edited description for proof.", combobox Course type value Combo, Duration in hours 30, Price 650.5, button "Save changes", link "Cancel". Console: 0 error/warning messages (only Vite debug and React DevTools info).
+- Light emulation: html[data-mode=light]; dark emulation: html[data-mode=dark], body background rgb(17, 20, 23) = DESIGN.md dark background.
+- Edit and save through DevTools: filled Description with "Edited again in Chrome DevTools.", clicked Save changes -> navigated to /courses/<id>, toast "Course saved.".
+  Network: PUT http://localhost:11173/api/v1/courses/43dd2609-19cc-4fd7-a036-5d8c7a8a8a69 [200].
+  Request body: {"title":"DPP-109 Edited Course my62ruv4","description":"Edited again in Chrome DevTools.","courseType":"COMBO","durationHours":30,"price":650.5} (exactly the five fields, no active).
+  Response body: {"id":"43dd2609-19cc-4fd7-a036-5d8c7a8a8a69","title":"DPP-109 Edited Course my62ruv4","description":"Edited again in Chrome DevTools.","courseType":"COMBO","durationHours":30,"price":650.50,"active":true}.
+  Resulting page snapshot: heading level 1 "DPP-109 Edited Course my62ruv4", "Active", links "New batch" and "Edit", button "Deactivate course", Description "Edited again in Chrome DevTools.", Batches "No batches for this course yet.", toast "Course saved.".
