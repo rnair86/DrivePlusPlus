@@ -267,6 +267,10 @@ describe('batch page', () => {
       ['19 May 2026', '10:00 AM', '12:00 PM', '-', 'Cancelled', ''],
       ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Planned', 'Cancel'],
     ])
+    const actions = (row: HTMLElement) => within(row).getAllByRole('cell')[5]
+    expect(actions(rows[0])?.getAttribute('data-label')).toBeNull()
+    expect(actions(rows[1])?.getAttribute('data-label')).toBeNull()
+    expect(actions(rows[2])?.getAttribute('data-label')).toBe('Actions')
     expect(within(rows[0]).queryByRole('button')).toBeNull()
     expect(within(rows[1]).queryByRole('button')).toBeNull()
     expect(
@@ -648,6 +652,7 @@ describe('cancel session dialog', () => {
     expect(
       within(rows[0]).getByRole('button', { name: 'Cancel session on 12 May 2026 at 9:00 AM' }),
     ).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Sessions' }))
   })
 
   it('sends nothing on Keep session or Escape and returns focus to the row action', async () => {

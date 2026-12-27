@@ -88,7 +88,11 @@ function SessionsTable({
               <td role="cell" data-label="Status" className={cell}>
                 <StatusBadge status={session.status as Status} />
               </td>
-              <td role="cell" data-label="Actions" className={`${cell} text-right`}>
+              <td
+                role="cell"
+                data-label={session.status === 'PLANNED' ? 'Actions' : undefined}
+                className={`${cell} text-right ${session.status === 'PLANNED' ? '' : 'max-md:hidden'}`}
+              >
                 {session.status === 'PLANNED' && (
                   <Button
                     type="button"
@@ -122,14 +126,17 @@ function CancelSessionDialog({
   batchId,
   session,
   onClose,
+  focusAfterCancel,
 }: {
   batchId: string
   session: Session
   onClose: () => void
+  focusAfterCancel: () => void
 }) {
   const cancellation = useCancelSession(batchId)
   // A second confirm can arrive before `isPending` has re-rendered the button as disabled.
   const sending = useRef(false)
+  const cancelled = useRef(false)
   const [opener] = useState(() => document.activeElement as HTMLElement | null)
   const pending = cancellation.isPending
   const date = formatDate(session.sessionDate)
@@ -146,6 +153,7 @@ function CancelSessionDialog({
     sending.current = true
     cancellation.mutate(session.id, {
       onSuccess: () => {
+        cancelled.current = true
         toast.success('Session cancelled.')
         onClose()
       },
@@ -162,7 +170,8 @@ function CancelSessionDialog({
         <Dialog.Content
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            opener?.focus()
+            if (cancelled.current) focusAfterCancel()
+            else opener?.focus()
           }}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-lg bg-popover p-6 text-popover-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)] data-[state=open]:animate-in data-[state=open]:duration-180 data-[state=open]:fade-in-0 data-[state=open]:motion-safe:zoom-in-95 dark:border dark:shadow-none"
         >
@@ -208,11 +217,12 @@ function Sessions({ batch }: { batch: Batch }) {
   const { data, error, refetch } = useQuery(batchSessionsQuery(batch.id))
   const [adding, setAdding] = useState(false)
   const [cancelling, setCancelling] = useState<Session>()
+  const heading = useRef<HTMLHeadingElement>(null)
 
   return (
     <section aria-labelledby="sessions-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="sessions-heading" className="text-base font-semibold">
+        <h2 ref={heading} id="sessions-heading" tabIndex={-1} className="text-base font-semibold">
           Sessions
         </h2>
         <Button type="button" onClick={() => setAdding(true)}>
@@ -240,6 +250,7 @@ function Sessions({ batch }: { batch: Batch }) {
           batchId={batch.id}
           session={cancelling}
           onClose={() => setCancelling(undefined)}
+          focusAfterCancel={() => heading.current?.focus()}
         />
       )}
     </section>
