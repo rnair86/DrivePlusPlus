@@ -1,11 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { describe, expect, it } from 'vitest'
+import { Toaster } from 'sonner'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as BatchPage } from './batch-page'
 
@@ -83,13 +84,84 @@ function open() {
     { initialEntries: [`/batches/${BATCH}`] },
   )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
   const user = userEvent.setup()
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
+      <Toaster />
     </QueryClientProvider>,
   )
-  return { router, user }
+  return { router, user, invalidate }
+}
+
+const trigger = () => screen.findByRole('button', { name: 'Add session' })
+const dialog = () => screen.getByRole('dialog', { name: 'Add session' })
+const field = (label: string) =>
+  within(dialog()).getByLabelText<HTMLInputElement>(label, { exact: false })
+const submit = () => within(dialog()).getByRole('button', { name: 'Add session' })
+
+type User = ReturnType<typeof userEvent.setup>
+
+async function openDialog(user: User) {
+  await user.click(await trigger())
+  await screen.findByRole('dialog', { name: 'Add session' })
+}
+
+async function fillSession(
+  user: User,
+  { date = '2026-05-20', start = '09:00', end = '11:00', location }: Record<string, string> = {},
+) {
+  if (date) await user.type(field('Date'), date)
+  if (start) await user.type(field('Start time'), start)
+  if (end) await user.type(field('End time'), end)
+  if (location) await user.type(field('Location'), location)
+}
+
+type NewSession = {
+  sessionDate: string
+  startTime: string
+  endTime: string
+  location: string | null
+}
+
+/**
+ * Serves the batch's sessions and POST, storing each 201 as the service does so the next GET is
+ * sorted by date and time. A custom responder can refuse or delay the write.
+ */
+function serveSessions(
+  initial: ReturnType<typeof session>[] = [session()],
+  respond: (body: NewSession) => Response | Promise<Response> = (body) =>
+    HttpResponse.json(session({ ...body, status: 'PLANNED' }), { status: 201 }),
+) {
+  const bodies: NewSession[] = []
+  const stored = [...initial]
+  let nextId = 100
+  server.use(
+    http.get(`*/api/v1/batches/${BATCH}/sessions`, () =>
+      HttpResponse.json(
+        [...stored].sort((a, b) =>
+          `${a.sessionDate} ${a.startTime}`.localeCompare(`${b.sessionDate} ${b.startTime}`),
+        ),
+      ),
+    ),
+    http.post(`*/api/v1/batches/${BATCH}/sessions`, async ({ request }) => {
+      const body = (await request.json()) as NewSession
+      bodies.push(body)
+      const response = await respond(body)
+      if (response.status === 201) {
+        stored.push(
+          session({
+            id: `00000000-0000-0000-0000-${String(nextId++).padStart(12, '0')}`,
+            ...body,
+            status: 'PLANNED',
+          }),
+        )
+      }
+      return response
+    }),
+  )
+  return { bodies, stored }
 }
 
 const sessionRows = async () =>
@@ -228,5 +300,240 @@ describe('batch page', () => {
       (await screen.findByRole('link', { name: 'Course not loaded' })).getAttribute('href'),
     ).toBe(`/courses/${COURSE}`)
     expect(document.body.textContent).not.toContain('00000000-')
+  })
+})
+
+describe('add session dialog', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('adds a session, closes, toasts and shows it in date order', async () => {
+    serveBatch({
+      sessions: [
+        session({ id: '00000000-0000-0000-0000-000000000010', sessionDate: '2026-05-26' }),
+      ],
+    })
+    const { bodies } = serveSessions([
+      session({
+        id: '00000000-0000-0000-0000-000000000011',
+        sessionDate: '2026-05-26',
+        startTime: '14:00:00',
+        endTime: '16:00:00',
+      }),
+      session({
+        id: '00000000-0000-0000-0000-000000000012',
+        sessionDate: '2026-05-19',
+        startTime: '10:00:00',
+        endTime: '12:00:00',
+      }),
+    ])
+    const { user, invalidate } = open()
+
+    await openDialog(user)
+    await fillSession(user, {
+      date: '2026-05-12',
+      start: '09:00',
+      end: '11:30',
+      location: '  Training Yard A  ',
+    })
+    await user.click(submit())
+
+    expect(await screen.findByText('Session added.')).toBeTruthy()
+    expect(bodies).toEqual([
+      {
+        sessionDate: '2026-05-12',
+        startTime: '09:00',
+        endTime: '11:30',
+        location: 'Training Yard A',
+      },
+    ])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['batches', 'sessions', BATCH] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await screen.findByRole('cell', { name: '12 May 2026' })
+    const rows = await sessionRows()
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['12 May 2026', '9:00 AM', '11:30 AM', 'Training Yard A', 'Planned'],
+      ['19 May 2026', '10:00 AM', '12:00 PM', 'Training Yard A', 'Held'],
+      ['26 May 2026', '2:00 PM', '4:00 PM', 'Training Yard A', 'Held'],
+    ])
+  })
+
+  it.each(['2026-05-12', '2026-06-20'])('accepts batch boundary date %s', async (date) => {
+    serveBatch({ sessions: [] })
+    const { bodies } = serveSessions([])
+    const { user } = open()
+
+    await openDialog(user)
+    await fillSession(user, { date })
+    await user.click(submit())
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(bodies).toEqual([
+      { sessionDate: date, startTime: '09:00', endTime: '11:00', location: null },
+    ])
+  })
+
+  it.each(['2026-05-11', '2026-06-21'])(
+    'refuses %s outside the batch and sends nothing',
+    async (date) => {
+      serveBatch()
+      const { bodies } = serveSessions()
+      const { user } = open()
+
+      await openDialog(user)
+      await fillSession(user, { date })
+      await user.click(submit())
+
+      expect(await screen.findByText('Date must be within the batch dates.')).toBeTruthy()
+      expect(field('Date').getAttribute('aria-invalid')).toBe('true')
+      expect(screen.getByRole('dialog')).toBeTruthy()
+      expect(bodies).toEqual([])
+    },
+  )
+
+  it.each([
+    { start: '11:00', end: '11:00' },
+    { start: '11:00', end: '10:30' },
+  ])('refuses end time $end after start $start and sends nothing', async ({ start, end }) => {
+    serveBatch()
+    const { bodies } = serveSessions()
+    const { user } = open()
+
+    await openDialog(user)
+    await fillSession(user, { start, end })
+    await user.click(submit())
+
+    expect(await screen.findByText('End time must be after the start time.')).toBeTruthy()
+    expect(field('End time').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(bodies).toEqual([])
+  })
+
+  it('shows field errors when required values are missing and sends nothing', async () => {
+    serveBatch()
+    const { bodies } = serveSessions()
+    const { user } = open()
+
+    await openDialog(user)
+    await user.click(submit())
+
+    expect(await screen.findByText('Enter a date.')).toBeTruthy()
+    expect(screen.getByText('Enter a start time.')).toBeTruthy()
+    expect(screen.getByText('Enter an end time.')).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(bodies).toEqual([])
+  })
+
+  it.each([
+    [422, 'urn:dpp:session-outside-batch', 'Date must be within the batch dates.'],
+    [422, 'urn:dpp:invalid-session-interval', 'End time must be after the start time.'],
+    [404, undefined, 'This batch was not found.'],
+    [400, undefined, 'Something went wrong. Try again.'],
+    [422, 'urn:dpp:other', 'Something went wrong. Try again.'],
+    [403, undefined, 'You do not have access to this.'],
+    [500, undefined, 'The session was not added. Check your connection and try again.'],
+  ])('keeps the dialog open with its values after a %i %s', async (status, type, message) => {
+    serveBatch()
+    serveSessions([session()], () =>
+      HttpResponse.json({ status, type, detail: `secret ${BATCH}` }, { status }),
+    )
+    const { user } = open()
+
+    await openDialog(user)
+    await fillSession(user, { date: '2026-05-20', start: '09:00', end: '11:00', location: 'Yard' })
+    await user.click(submit())
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(field('Date').value).toBe('2026-05-20')
+    expect(field('Start time').value).toBe('09:00')
+    expect(field('End time').value).toBe('11:00')
+    expect(field('Location').value).toBe('Yard')
+    expect((submit() as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('disables submit while sending and ignores a repeat submit', async () => {
+    serveBatch()
+    let release: (response: Response) => void = () => {}
+    let attempts = 0
+    const { bodies } = serveSessions([session()], () => {
+      attempts += 1
+      if (attempts === 1) {
+        return new Promise<Response>((resolve) => {
+          release = resolve
+        })
+      }
+      return HttpResponse.json(session({ status: 'PLANNED' }), { status: 201 })
+    })
+    const { user } = open()
+
+    await openDialog(user)
+    await fillSession(user)
+    await user.click(submit())
+    await vi.waitFor(() => expect((submit() as HTMLButtonElement).disabled).toBe(true))
+    expect(field('Date').matches(':disabled')).toBe(true)
+    const form = submit().closest('form')!
+    form.requestSubmit()
+    expect(bodies).toHaveLength(1)
+
+    release(new HttpResponse(null, { status: 500 }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The session was not added. Check your connection and try again.',
+    )
+    expect(bodies).toHaveLength(1)
+    expect((submit() as HTMLButtonElement).disabled).toBe(false)
+
+    await user.click(submit())
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(bodies).toHaveLength(2)
+  })
+
+  it('fails at once when offline, without queueing the write', async () => {
+    serveBatch()
+    const { bodies } = serveSessions([session()], () => HttpResponse.error())
+    const { user } = open()
+
+    await openDialog(user)
+    await fillSession(user)
+    onlineManager.setOnline(false)
+    try {
+      await user.click(submit())
+
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'The session was not added. Check your connection and try again.',
+      )
+    } finally {
+      onlineManager.setOnline(true)
+    }
+    expect(bodies).toHaveLength(1)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('closes on Cancel and Escape without sending and returns focus to the trigger', async () => {
+    serveBatch()
+    const { bodies } = serveSessions()
+    const { user } = open()
+
+    const button = await trigger()
+    await openDialog(user)
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+
+    await user.click(button)
+    await screen.findByRole('dialog', { name: 'Add session' })
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+    expect(bodies).toEqual([])
   })
 })

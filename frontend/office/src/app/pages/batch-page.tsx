@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   batchDetailQuery,
   batchSessionsQuery,
   courseDetailQuery,
 } from '@/features/courses/api/queries'
+import { AddSessionDialog } from '@/features/courses/ui/session-dialog'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/course'
 import { formatDate, formatTime } from '@/shared/lib/dates'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge, type Status } from '@/shared/ui/status-badge'
@@ -75,14 +78,20 @@ function SessionsTable({ sessions }: { sessions: Session[] }) {
   )
 }
 
-function Sessions({ batchId }: { batchId: string }) {
-  const { data, error, refetch } = useQuery(batchSessionsQuery(batchId))
+function Sessions({ batch }: { batch: Batch }) {
+  const { data, error, refetch } = useQuery(batchSessionsQuery(batch.id))
+  const [adding, setAdding] = useState(false)
 
   return (
     <section aria-labelledby="sessions-heading" className="flex flex-col gap-3">
-      <h2 id="sessions-heading" className="text-base font-semibold">
-        Sessions
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="sessions-heading" className="text-base font-semibold">
+          Sessions
+        </h2>
+        <Button type="button" onClick={() => setAdding(true)}>
+          Add session
+        </Button>
+      </div>
       {data ? (
         data.length === 0 ? (
           <p role="status">No sessions scheduled for this batch yet.</p>
@@ -97,6 +106,7 @@ function Sessions({ batchId }: { batchId: string }) {
       ) : (
         <LoadingRows label="Loading sessions…" />
       )}
+      {adding && <AddSessionDialog batch={batch} onClose={() => setAdding(false)} />}
     </section>
   )
 }
@@ -138,7 +148,7 @@ function Detail({ batch }: { batch: Batch }) {
           </Field>
         </dl>
       </Card>
-      <Sessions batchId={batch.id} />
+      <Sessions batch={batch} />
     </>
   )
 }
