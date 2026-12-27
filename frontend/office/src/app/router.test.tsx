@@ -110,6 +110,31 @@ describe('requireAdmin', () => {
     expect(create).toBeDefined()
   })
 
+  it('opens the instructor detail screen at its address', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    server.use(
+      http.get('*/api/v1/instructors/:id', () =>
+        HttpResponse.json({
+          userId: '00000000-0000-0000-0000-000000000001',
+          email: 'hannah@school.test',
+          status: 'ACTIVE',
+          firstName: 'Hannah',
+          lastName: 'Lindqvist',
+          phone: null,
+          licenseCertNumber: null,
+          yearsExperience: 3,
+          specialties: [],
+          vehicleAssigned: null,
+        }),
+      ),
+    )
+    await open('/instructors/00000000-0000-0000-0000-000000000001')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hannah Lindqvist' }, { timeout: 5000 }),
+    ).toBeDefined()
+  })
+
   it('shows a not-found block with a way back', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     await open('/nowhere')

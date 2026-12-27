@@ -66,6 +66,11 @@ export const routes: RouteObject[] = [
             lazy: () => import('@/features/instructors/ui/instructor-list-page'),
           },
           {
+            path: 'instructors/:id',
+            handle: { title: 'Instructor detail' },
+            lazy: () => import('@/features/instructors/ui/instructor-page'),
+          },
+          {
             path: 'courses',
             handle: { title: 'Courses' },
             lazy: () => import('@/features/courses/ui/course-list-page'),
