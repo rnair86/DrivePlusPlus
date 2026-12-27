@@ -35,6 +35,15 @@ export const batchDetailQuery = (id: string) =>
       unwrap(await courseApi.GET('/api/v1/batches/{id}', { params: { path: { id } }, signal })),
   })
 
+export const batchSessionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['batches', 'sessions', id],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await courseApi.GET('/api/v1/batches/{id}/sessions', { params: { path: { id } }, signal }),
+      ),
+  })
+
 const joinById = joinPages('id')
 
 export const courseInfiniteQuery = (params: Omit<CourseListParams, 'page' | 'size'>) =>

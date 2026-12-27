@@ -85,6 +85,11 @@ export const routes: RouteObject[] = [
             handle: { title: 'New batch' },
             lazy: () => import('./pages/new-batch-page'),
           },
+          {
+            path: 'batches/:id',
+            handle: { title: 'Batch' },
+            lazy: () => import('./pages/batch-page'),
+          },
           { path: '*', handle: { title: 'Page not found' }, Component: NotFound },
         ],
       },
