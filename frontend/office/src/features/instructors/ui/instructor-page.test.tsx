@@ -26,19 +26,16 @@ const instructor = (over = {}) => ({
   ...over,
 })
 
-/** Serves one instructor GET, and records each call. A number answers with that status. */
+/** Serves one instructor GET. A number answers with that status. */
 function serve(id: string, respond: () => JsonBodyType | number) {
-  const calls: string[] = []
   server.use(
-    http.get(`*/api/v1/instructors/${id}`, ({ request }) => {
-      calls.push(request.url)
+    http.get(`*/api/v1/instructors/${id}`, () => {
       const answer = respond()
       return typeof answer === 'number'
         ? HttpResponse.json({ status: answer }, { status: answer })
         : HttpResponse.json(answer)
     }),
   )
-  return calls
 }
 
 function open(id = INSTRUCTOR) {

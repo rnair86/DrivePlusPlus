@@ -49,7 +49,7 @@ function Record({ instructor }: { instructor: Instructor }) {
         <StatusBadge status={instructor.status} />
       </div>
       <Card>
-        <dl className="grid gap-4 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-3">
           <Detail label="Email">{instructor.email}</Detail>
           <Detail label="Phone">{instructor.phone || '-'}</Detail>
           <Detail label="License certificate number">{instructor.licenseCertNumber || '-'}</Detail>
@@ -69,7 +69,7 @@ export function Component() {
   const { data, error, refetch } = useQuery(instructorDetailQuery(id))
 
   return (
-    <main className="flex flex-col gap-6 p-4 md:p-6">
+    <main className="flex flex-col gap-8 p-4 md:p-6">
       {data ? (
         <Record key={id} instructor={data} />
       ) : error instanceof ApiError && error.status === 404 ? (
