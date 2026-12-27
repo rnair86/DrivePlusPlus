@@ -170,8 +170,8 @@ function CancelSessionDialog({
         <Dialog.Content
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            if (cancelled.current) focusAfterCancel()
-            else opener?.focus()
+            if (cancelled.current || !opener?.isConnected) focusAfterCancel()
+            else opener.focus()
           }}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-lg bg-popover p-6 text-popover-foreground shadow-[0_12px_32px_rgb(0_0_0/0.18)] data-[state=open]:animate-in data-[state=open]:duration-180 data-[state=open]:fade-in-0 data-[state=open]:motion-safe:zoom-in-95 dark:border dark:shadow-none"
         >

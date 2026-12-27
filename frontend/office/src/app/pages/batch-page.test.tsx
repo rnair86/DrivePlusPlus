@@ -734,6 +734,7 @@ describe('cancel session dialog', () => {
       ),
     ).toEqual([['22 May 2026', '2:30 PM', '4:30 PM', 'Training Yard A', 'Cancelled', '']])
     expect(within(rows[0]).queryByRole('button')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Sessions' }))
   })
 
   it.each([
