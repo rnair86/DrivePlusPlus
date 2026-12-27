@@ -185,6 +185,14 @@ describe('course page', () => {
     expect(link.getAttribute('href')).toBe(`/courses/${COURSE}/batches/new`)
   })
 
+  it.each([true, false])('links to the edit screen when active is %s', async (active) => {
+    serveCourse({ found: course({ active }) })
+    open()
+
+    const link = await screen.findByRole('link', { name: 'Edit' })
+    expect(link.getAttribute('href')).toBe(`/courses/${COURSE}/edit`)
+  })
+
   it('says when the course has no batches', async () => {
     serveCourse({ batches: [] })
     open()

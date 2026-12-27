@@ -135,6 +135,9 @@ function Header({ course }: { course: Course }) {
               New batch
             </Link>
           )}
+          <Link to={`/courses/${course.id}/edit`} className={buttonClass({ variant: 'secondary' })}>
+            Edit
+          </Link>
           <Button
             variant="secondary"
             className="relative"

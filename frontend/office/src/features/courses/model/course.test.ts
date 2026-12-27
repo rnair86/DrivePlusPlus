@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { courseSchema, toCreateCoursePayload, type CourseValues } from './course'
+import {
+  courseSchema,
+  toCreateCoursePayload,
+  toEditCourseValues,
+  type CourseValues,
+} from './course'
 
 const valid: CourseValues = {
   title: 'Standard manual',
@@ -63,6 +68,24 @@ describe('course schema', () => {
       courseType: 'COMBO',
       durationHours: 20,
       price: 0,
+    })
+  })
+
+  it('prefills a stored course as form values', () => {
+    expect(
+      toEditCourseValues({
+        title: 'Night driving',
+        description: '',
+        courseType: 'COMBO',
+        durationHours: 20,
+        price: 450.5,
+      }),
+    ).toEqual({
+      title: 'Night driving',
+      description: '',
+      courseType: 'COMBO',
+      durationHours: '20',
+      price: '450.5',
     })
   })
 })
