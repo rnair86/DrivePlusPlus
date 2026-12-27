@@ -6,8 +6,17 @@ const maxLocation = 200
 const isoDate = z.iso.date()
 const isoTime = z.iso.time()
 
-// Times are zero-padded 24-hour strings; seconds are optional. Pad to compare without Date.
-const comparable = (time: string) => time.padEnd(8, ':00')
+// Wall-clock times as seconds, so optional and fractional seconds compare without Date.
+function timeSeconds(time: string) {
+  const [clock, fraction = ''] = time.split('.')
+  const [hours, minutes, seconds = '0'] = clock.split(':')
+  return (
+    Number(hours) * 3600 +
+    Number(minutes) * 60 +
+    Number(seconds) +
+    (fraction ? Number(`0.${fraction}`) : 0)
+  )
+}
 
 export type SessionBatch = { startDate: string; endDate: string }
 
@@ -45,7 +54,7 @@ export const sessionSchema = (batch: SessionBatch) =>
       (session) =>
         !isoTime.safeParse(session.startTime).success ||
         !isoTime.safeParse(session.endTime).success ||
-        comparable(session.endTime) > comparable(session.startTime),
+        timeSeconds(session.endTime) > timeSeconds(session.startTime),
       {
         path: ['endTime'],
         error: 'End time must be after the start time.',

@@ -28,6 +28,8 @@ describe('session schema', () => {
     [{ endTime: '25:00' }, 'Enter a valid end time.'],
     [{ startTime: '11:00', endTime: '11:00' }, 'End time must be after the start time.'],
     [{ startTime: '11:00', endTime: '10:59' }, 'End time must be after the start time.'],
+    [{ startTime: '09:00:00.5', endTime: '09:00:00.50' }, 'End time must be after the start time.'],
+    [{ startTime: '09:00', endTime: '09:00:00.0' }, 'End time must be after the start time.'],
     [{ location: 'a'.repeat(201) }, 'Use at most 200 characters.'],
   ] as const)('refuses %o', (patch, message) => {
     expect(messageFor(patch)).toBe(message)
@@ -38,6 +40,7 @@ describe('session schema', () => {
     { sessionDate: '2026-06-20' },
     { startTime: '09:00', endTime: '09:01' },
     { startTime: '09:00', endTime: '09:00:01' },
+    { startTime: '09:00:00.5', endTime: '09:00:00.75' },
     { location: 'a'.repeat(200) },
     { location: '   ' },
   ])('accepts %o', (patch) => {
