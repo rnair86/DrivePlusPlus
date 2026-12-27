@@ -86,6 +86,28 @@ describe('requireAdmin', () => {
     expect(create).toBeDefined()
   })
 
+  it('opens the edit course screen at its address', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    server.use(
+      http.get('*/api/v1/courses/:id', () =>
+        HttpResponse.json({
+          id: '00000000-0000-0000-0000-000000000002',
+          title: 'Beginner Package',
+          description: '',
+          courseType: 'COMBO',
+          durationHours: 30,
+          price: 1250,
+          active: true,
+        }),
+      ),
+    )
+    await open('/courses/00000000-0000-0000-0000-000000000002/edit')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Edit course' }, { timeout: 5000 }),
+    ).toBeDefined()
+  })
+
   it('opens the new batch screen for a course', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     server.use(

@@ -47,3 +47,19 @@ export function toCreateCoursePayload(values: CourseValues) {
     price: Number(course.price),
   }
 }
+
+type StoredCourse = {
+  title: string
+  description: string
+  courseType: string
+  durationHours: number
+  price: number
+}
+
+export const toEditCourseValues = (course: StoredCourse): CourseValues => ({
+  title: course.title,
+  description: course.description,
+  courseType: courseTypes.find((type) => type === course.courseType) ?? 'THEORY',
+  durationHours: String(course.durationHours),
+  price: String(course.price),
+})

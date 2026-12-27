@@ -17,6 +17,21 @@ export function useCreateCourse() {
   })
 }
 
+export function useUpdateCourse(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    // Offline must fail at once; the default pauses the write and sends it later.
+    networkMode: 'always',
+    mutationFn: async (body: components['schemas']['CreateCourseRequest']) =>
+      unwrap(await courseApi.PUT('/api/v1/courses/{id}', { params: { path: { id } }, body })),
+    onSuccess: (course) => {
+      // The detail page shows the saved values at once, not the cached ones while it refetches.
+      client.setQueryData(courseDetailQuery(id).queryKey, course)
+      void client.invalidateQueries({ queryKey: ['courses'] })
+    },
+  })
+}
+
 export function useCreateBatch() {
   const client = useQueryClient()
   return useMutation({

@@ -2,20 +2,10 @@ import { CircleAlert } from 'lucide-react'
 import { useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { ApiError } from '@/shared/api/errors'
 import { useCreateCourse } from '../api/mutations'
 import { toCreateCoursePayload } from '../model/course'
 import { CourseForm } from './course-form'
-
-function failureMessage(error: Error) {
-  const { status, problem } = error instanceof ApiError ? error : {}
-  if (problem?.type === 'urn:dpp:invalid-course') {
-    return 'The course was not accepted. Check the values and try again.'
-  }
-  if (status === 400) return 'Something went wrong. Try again.'
-  if (status === 403) return 'You do not have access to this.'
-  return 'The course was not saved. Check your connection and try again.'
-}
+import { saveFailureMessage } from './save-failure'
 
 export function Component() {
   const navigate = useNavigate()
@@ -38,7 +28,7 @@ export function Component() {
                 className="flex items-center gap-2 rounded-md bg-error-bg px-3 py-2 text-error-text"
               >
                 <CircleAlert aria-hidden className="size-4 shrink-0" />
-                {failureMessage(creation.error)}
+                {saveFailureMessage(creation.error)}
               </p>
             )
           }

@@ -14,17 +14,27 @@ import { typeName } from '../model/type-name'
 const control =
   'w-full rounded-md border border-input bg-surface text-base text-foreground md:text-sm'
 
+const blankCourse: CourseValues = {
+  title: '',
+  description: '',
+  courseType: 'THEORY',
+  durationHours: '',
+  price: '',
+}
+
 export function CourseForm({
   submitLabel,
   cancelTo,
   pending,
   failure,
+  defaultValues = blankCourse,
   onSubmit,
 }: {
   submitLabel: string
   cancelTo: string
   pending: boolean
   failure?: ReactNode
+  defaultValues?: CourseValues
   onSubmit: (values: CourseValues) => void
 }) {
   const {
@@ -34,13 +44,7 @@ export function CourseForm({
   } = useForm<CourseValues>({
     resolver: zodResolver(courseSchema, undefined, { raw: true }),
     mode: 'onTouched',
-    defaultValues: {
-      title: '',
-      description: '',
-      courseType: 'THEORY',
-      durationHours: '',
-      price: '',
-    },
+    defaultValues,
   })
 
   return (
