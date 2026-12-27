@@ -1,0 +1,10 @@
+PASS admin login - status=200
+PASS create full instructor - status=201
+PASS create sparse instructor - status=201
+PASS GET full instructor returns the saved fields - status=200 body={"userId":"9fa41da5-9bd3-4d56-899b-b8f5d3ce2c1d","email":"proof.dpp108.full.my5dqwie@example.test","status":"ACTIVE","firstName":"Hannah","lastName":"Lindqvist","phone":"0412 555 019","licenseCertNumber":"LIC-88421-B","yearsExperience":8,"specialties":["Category B","Manual","Highway"],"vehicleAssigned":"Toyota Corolla (ABC-123)"}
+PASS GET sparse instructor returns the saved fields - status=200 body={"userId":"6fc0f65f-edfe-4355-905a-a1c2f4a21a72","email":"proof.dpp108.sparse.my5dqwie@example.test","status":"ACTIVE","firstName":"Sam","lastName":"Okafor","phone":null,"licenseCertNumber":null,"yearsExperience":0,"specialties":[],"vehicleAssigned":null}
+PASS suspend sparse instructor - status=204
+PASS suspended instructor reads back as SUSPENDED - status=SUSPENDED
+PASS unknown instructor id answers 404 - status=404
+PASS non-UUID instructor id answers 404 - status=404
+RESULT ALL PASSED

@@ -1,0 +1,23 @@
+DPP-108 browser verification, refreshed after QA1 spacing fix (commit fee6601)
+Local dev server http://localhost:11173 (worktree frontend, API proxied to Traefik localhost:11000)
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, explicit light colour scheme) and Chrome DevTools MCP (console, network, accessibility tree, light/dark scheme emulation)
+
+Data (synthetic, created by ../2026-12-27T045948Z/api-proof.mjs):
+- Full instructor: Hannah Lindqvist (Active), id 9fa41da5-9bd3-4d56-899b-b8f5d3ce2c1d
+- Sparse instructor: Sam Okafor (Suspended), id 6fc0f65f-edfe-4355-905a-a1c2f4a21a72
+- Unknown id: 00000000-0000-0000-0000-000000000999
+
+Playwright checks (all screenshots captured with html[data-mode=light]):
+1. GET /instructors/:id full instructor: h1 "Hannah Lindqvist", badge "Active", Email, Phone, License certificate number, Years of experience "8 years", Specialties [Category B, Manual, Highway], Vehicle assigned. No user id rendered. Main gap 32px (gap-8), field grid gap 12px (gap-3).
+2. Mobile 390x844: fields stack in one column; no horizontal overflow (innerWidth 390, scrollWidth 390).
+3. Sparse instructor: badge "Suspended"; Phone -, License certificate number -, Years of experience "0 years", Specialties -, Vehicle assigned -.
+4. Unknown id: h1 "Instructor not found", link "Back to instructors" -> /instructors.
+5. Loading: GET held 20s; after 700ms main text "Loading instructor…" and skeleton rows shown.
+6. Error + retry: GET fulfilled 500; alert "The instructor was not loaded. Check your connection and try again." with "Try again"; after removing the failure and clicking Try again the full record loaded.
+7. Worst case data (long name, long unbroken email, 120 years, 7 specialties, Archived): wraps inside card; innerWidth 390 scrollWidth 390 (mobile); innerWidth 1280 scrollWidth 1280 (desktop).
+8. Axe (axe-core 4.14.1, tags wcag2a/2aa/21a/21aa/22aa): 0 violations in light mode (html[data-mode=light]) and 0 violations in dark mode (html[data-mode=dark]).
+
+Chrome DevTools checks (page 2, full instructor after navigation, console and network after fix):
+- Console: 0 error and 0 warning messages (only Vite debug connect lines and the React DevTools info hint).
+- Network: GET /instructors/9fa41da5-... [200]; POST /api/v1/auth/refresh [200]; GET /api/v1/instructors/9fa41da5-... [net::ERR_ABORTED] (cancelled duplicate under StrictMode); GET /api/v1/instructors/9fa41da5-... [200].
+- Colour scheme emulation: light -> html[data-mode=light] (09-devtools-light.png); dark -> html[data-mode=dark], body background rgb(17, 20, 23) = DESIGN.md dark background #111417 (10-devtools-dark.png).
