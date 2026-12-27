@@ -289,11 +289,38 @@ describe('edit course page', () => {
 
     await user.click(saveButton())
     await waitFor(() => expect(saveButton()).toHaveProperty('disabled', true))
+    // Typing now would be lost, because the save already has its values.
+    for (const label of ['Title', 'Description', 'Course type', 'Duration in hours', 'Price']) {
+      expect(field(label).matches(':disabled')).toBe(true)
+    }
     await user.click(saveButton())
     finish()
 
     expect(await screen.findByRole('heading', { name: 'Night driving' })).toBeTruthy()
     expect(bodies).toHaveLength(1)
+  })
+
+  it('can be submitted again after a failed save', async () => {
+    serveCourse()
+    let attempts = 0
+    const bodies = serveUpdate(() =>
+      ++attempts === 1
+        ? HttpResponse.json({ status: 500 }, { status: 500 })
+        : HttpResponse.json({ ...course, title: 'Night driving' }),
+    )
+    const { router, user } = open()
+    await prefilled()
+    await retype(user, 'Title', 'Night driving')
+
+    await user.click(saveButton())
+    await screen.findByRole('alert')
+    expect(saveButton()).toHaveProperty('disabled', false)
+    expect(field('Title').matches(':disabled')).toBe(false)
+    await user.click(saveButton())
+
+    expect(await screen.findByRole('heading', { name: 'Night driving' })).toBeTruthy()
+    expect(bodies).toHaveLength(2)
+    expect(router.state.location.pathname).toBe(`/courses/${courseId}`)
   })
 
   it('sends one save when submitted twice before the button can disable', async () => {
