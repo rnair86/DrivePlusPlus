@@ -132,6 +132,18 @@ describe('requireAdmin', () => {
     expect(create).toBeDefined()
   })
 
+  it('opens the register instructor screen, not an instructor called "new"', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    await open('/instructors/new')
+
+    const submit = await screen.findByRole(
+      'button',
+      { name: 'Register instructor' },
+      { timeout: 5000 },
+    )
+    expect(submit).toBeDefined()
+  })
+
   it('opens the instructor detail screen at its address', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     server.use(

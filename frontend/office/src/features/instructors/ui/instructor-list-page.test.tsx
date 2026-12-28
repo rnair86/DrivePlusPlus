@@ -42,6 +42,7 @@ function open(path = '/instructors') {
   const router = createMemoryRouter(
     [
       { path: '/instructors', Component: InstructorListPage },
+      { path: '/instructors/new', Component: () => <h1>Register instructor</h1> },
       { path: '/instructors/:id', Component: () => <h1>Instructor detail</h1> },
     ],
     { initialEntries: [path] },
@@ -179,10 +180,23 @@ describe('instructor list page', () => {
     expect(first.getAttribute('href')).toBe('/instructors?q=&page=1')
   })
 
-  it('says when there are no instructors', async () => {
+  it('links to register an instructor from the header', async () => {
+    serveInstructors(() => page([instructor(1)]))
+    open()
+
+    const link = await screen.findByRole('link', { name: 'Register instructor' })
+
+    expect(link).toHaveProperty('pathname', '/instructors/new')
+  })
+
+  it('says when there are no instructors and offers to register one', async () => {
     serveInstructors(() => page([]))
     open()
 
-    expect(await screen.findByText('No instructors yet.')).toBeDefined()
+    const message = await screen.findByText('No instructors yet.')
+
+    expect(
+      within(message.parentElement!).getByRole('link', { name: 'Register instructor' }),
+    ).toHaveProperty('pathname', '/instructors/new')
   })
 })
