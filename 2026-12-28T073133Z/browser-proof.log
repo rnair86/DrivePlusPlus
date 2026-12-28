@@ -1,0 +1,80 @@
+DPP-113 browser verification (initial run at first commit)
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000); Vite ready.
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, light/dark colour scheme) and Chrome DevTools MCP
+(accessibility tree, console, network, dark/light emulation and screenshots).
+Axe: axe-core 4.14.1 via Playwright (axe-proof.mjs, axe.log).
+No credentials or passwords saved in artifacts.
+
+Synthetic proof data (proof-data.json; created by api-proof.mjs, 12/12 checks passed):
+- Student: Maya Thompson, dpp113.student.my6yethu@example.test, id 42aed7c9-490f-48fe-8ce5-80e8e9d6a0c3, ACTIVE
+- Archived student: Arlo Reid, id 88ba8c44-209a-4e34-829a-f71091da8cb1, ARCHIVED
+- Instructor: Nora Bennett, dpp113.instructor.my6yethu@example.test, id 0195ca3a-dd01-42ed-bd3f-c3e03192aeba,
+  initially SUSPENDED (set via API after creation)
+- Archived instructor: Iris Vale, id fcf71d93-8325-4a42-a92f-a14e1f29d7ce, ARCHIVED
+API proof checks: admin login 200; create 4 accounts 201; archive student / suspend instructor / archive
+instructor each PATCH 204 with persisted status confirmed by GET 200; PATCH unknown user 404.
+
+Playwright MCP checks:
+1. Active student record (01-student-active.png): heading "Maya Thompson" with Active badge and Learner badge;
+   header actions Edit, Enrol in a course, Suspend account (outline-danger). GET /students/:id 200.
+2. Suspend dialog (02-student-suspend-dialog.png): dialog accessible name "Suspend Maya Thompson?",
+   description "They cannot sign in or renew a session. A token already issued works until it expires.",
+   buttons Cancel (focused) and Suspend account. Cancel closed the dialog; no /api/v1/users request was sent;
+   focus returned to the Suspend account trigger.
+3. AC1 suspend active student (03-student-suspended.png): clicking Suspend account in the dialog sent
+   PATCH /api/v1/users/42aed7c9-.../status -> 204 No Content, then GET /students/:id -> 200; toast
+   "Account suspended."; header shows Suspended badge and Reactivate account button; Suspend account removed.
+   verify-status.mjs confirmed GET /students/:id stored status SUSPENDED (status.log).
+4. Reactivate student dialog and flow (04-student-reactivate-dialog.png, 05-student-reactivated.png):
+   dialog title "Reactivate Maya Thompson?", description "They can sign in and renew a session again.";
+   confirming sent PATCH /users/:id/status -> 204, GET /students/:id -> 200; toast "Account reactivated.";
+   header shows Active badge and Suspend account button. verify-status.mjs confirmed stored status ACTIVE.
+5. Dismiss checks: Cancel and Escape both close the dialog without sending a PATCH (network filter showed
+   none); focus returns to the trigger button.
+6. Mobile and dark states (06-student-suspended-mobile.png, 07-student-reactivate-dialog-mobile.png,
+   08-student-suspended-dark.png): 390x844 layout fits (dialog width 342 within 390, no horizontal
+   overflow); dark mode data-mode=dark, body rgb(17, 20, 23); light restored afterwards.
+7. AC archived state (09-student-archived.png, 14-instructor-archived.png): Arlo Reid shows Archived badge
+   and no header buttons; Iris Vale shows Archived badge and no header buttons.
+8. AC2 suspended instructor (10-instructor-suspended.png, 11-instructor-reactivate-dialog.png,
+   12-instructor-reactivated.png): Nora Bennett initially shows Suspended badge and only Reactivate account;
+   confirming dialog "Reactivate Nora Bennett?" sent PATCH /api/v1/users/0195.../status -> 204, refetched
+   GET /instructors/:id -> 200; toast "Account reactivated."; header shows Active badge and Suspend account.
+   verify-status.mjs confirmed instructor stored status ACTIVE.
+9. Instructor suspend dialog (13-instructor-suspend-dialog.png): title "Suspend Nora Bennett?", description
+   "They cannot sign in or renew a session. A token already issued works until it expires."; Escape closed
+   the dialog and the network filter still showed only the one earlier PATCH (no send on dismiss).
+10. States (states-proof.mjs, states-proof.log 11/11 passed; 15-pending-disabled.png, 16-server-error.png,
+    17-offline.png):
+    - Pending: PATCH held; confirm and Cancel disabled, Escape did not close the dialog; one PATCH with
+      {"status":"SUSPENDED"} sent; after release UI shows Reactivate account; API restored to ACTIVE.
+    - 500 failure: dialog stays open, alert "The account was not changed. Check your connection and try again.";
+      after Cancel header still shows Active and Suspend account (status unchanged).
+    - 403/404: alerts "You do not have access to this." and "The account was not found." keep the dialog open.
+    - Offline: fails at once with the generic failure alert instead of queueing; Cancel returns to Active header.
+
+Chrome DevTools MCP checks (fresh page in signed-in context, pageId 2):
+- Accessibility tree of active student page: heading "Maya Thompson" level 1, Active and Learner status
+  text, links Edit and Enrol in a course, button Suspend account, regions Profile/Enrolments/Invoices/
+  Appointments/Tests; no ID rendered.
+- Clicked Suspend account: dialog "Suspend Maya Thompson?" described by the same sentence; heading level 2;
+  buttons Cancel (focused) and Suspend account.
+- Dark emulation: data-mode=dark, body rgb(17, 20, 23) (18-chrome-student-dialog-dark.png,
+  20-chrome-instructor-dark.png). Light emulation: data-mode=light, body rgb(246, 247, 248)
+  (19-chrome-student-dialog-light.png, 21-chrome-instructor-light.png).
+- Instructor page accessibility tree: heading "Nora Bennett" level 1, Active, button Suspend account,
+  Email/Phone/License certificate number/Years of experience 6 years/Specialties Category B/Vehicle Car 113.
+- Console: 0 errors, 0 warnings after fresh page and navigations. Network: auth refresh 200,
+  GET student 200, GET instructor 200.
+
+Axe check (tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa; 9 scans, 0 violations):
+- student record active light desktop: 0 violations (23 passes)
+- student suspend dialog light desktop: 0 violations (21 passes)
+- student suspend dialog error light desktop: 0 violations (21 passes)
+- student suspend dialog error dark desktop: 0 violations (21 passes)
+- student suspend dialog error dark mobile: 0 violations (21 passes)
+- student suspend dialog error light mobile: 0 violations (21 passes)
+- student record active light mobile: 0 violations (24 passes)
+- instructor detail active light desktop: 0 violations (21 passes)
+- instructor suspend dialog light desktop: 0 violations (21 passes)
+RESULT ALL PASSED.

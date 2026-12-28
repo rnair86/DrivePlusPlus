@@ -1,0 +1,30 @@
+{
+  "student": {
+    "id": "42aed7c9-490f-48fe-8ce5-80e8e9d6a0c3",
+    "email": "dpp113.student.my6yethu@example.test",
+    "firstName": "Maya",
+    "lastName": "Thompson",
+    "status": "ACTIVE"
+  },
+  "archivedStudent": {
+    "id": "88ba8c44-209a-4e34-829a-f71091da8cb1",
+    "email": "dpp113.archived-student.my6yethu@example.test",
+    "firstName": "Arlo",
+    "lastName": "Reid",
+    "status": "ARCHIVED"
+  },
+  "instructor": {
+    "id": "0195ca3a-dd01-42ed-bd3f-c3e03192aeba",
+    "email": "dpp113.instructor.my6yethu@example.test",
+    "firstName": "Nora",
+    "lastName": "Bennett",
+    "status": "SUSPENDED"
+  },
+  "archivedInstructor": {
+    "id": "fcf71d93-8325-4a42-a92f-a14e1f29d7ce",
+    "email": "dpp113.archived-instructor.my6yethu@example.test",
+    "firstName": "Iris",
+    "lastName": "Vale",
+    "status": "ARCHIVED"
+  }
+}

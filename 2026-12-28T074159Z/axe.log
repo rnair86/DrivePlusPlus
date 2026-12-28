@@ -1,0 +1,10 @@
+student record active light desktop: violations=0 passes=23
+student suspend dialog light desktop: violations=0 passes=21
+student suspend dialog error light desktop: violations=0 passes=21
+student suspend dialog error dark desktop: violations=0 passes=21
+student suspend dialog error dark mobile: violations=0 passes=21
+student suspend dialog error light mobile: violations=0 passes=21
+student record active light mobile: violations=0 passes=24
+instructor detail active light desktop: violations=0 passes=21
+instructor suspend dialog light desktop: violations=0 passes=21
+RESULT ALL PASSED

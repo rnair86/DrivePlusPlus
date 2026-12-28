@@ -1,0 +1,12 @@
+PASS pending disables confirm
+PASS pending disables Cancel
+PASS pending keeps dialog open on Escape
+PASS pending sends one PATCH with SUSPENDED - count=1 body={"status":"SUSPENDED"}
+PASS restore student via API - status=204
+PASS 500 shows message and keeps dialog open - The account was not changed. Check your connection and try again.
+PASS status unchanged after failure - Maya ThompsonActiveLearnerEditEnrol in a courseSuspend account
+PASS 403 shows message and keeps dialog open - You do not have access to this.
+PASS 404 shows message and keeps dialog open - The account was not found.
+PASS offline fails at once with message and keeps dialog open - The account was not changed. Check your connection and try again.
+PASS status unchanged after offline failure - Maya ThompsonActiveLearnerEditEnrol in a courseSuspend account
+RESULT ALL PASSED

@@ -1,0 +1,3 @@
+student Maya Thompson GET status=200 stored=SUSPENDED expected=SUSPENDED
+student Maya Thompson GET status=200 stored=ACTIVE expected=ACTIVE
+instructor Nora Bennett GET status=200 stored=ACTIVE expected=ACTIVE

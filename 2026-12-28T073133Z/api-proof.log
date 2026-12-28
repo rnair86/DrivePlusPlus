@@ -1,0 +1,13 @@
+PASS admin login - status=200
+PASS create student student - status=201
+PASS create archived-student student - status=201
+PASS create instructor instructor - status=201
+PASS create archived-instructor instructor - status=201
+PASS archive student answers 204 - status=204
+PASS suspend instructor answers 204 - status=204
+PASS archive instructor answers 204 - status=204
+PASS archived student persisted - status=200 stored=ARCHIVED
+PASS suspended instructor persisted - status=200 stored=SUSPENDED
+PASS archived instructor persisted - status=200 stored=ARCHIVED
+PASS unknown user status update answers 404 - status=404
+RESULT ALL PASSED
