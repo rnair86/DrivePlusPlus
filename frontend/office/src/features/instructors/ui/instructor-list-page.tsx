@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { components } from '@/shared/api/generated/user'
@@ -49,6 +50,15 @@ const columns = column.columns([
 
 const listHref = (q: string, page: number) => `?${new URLSearchParams({ q, page: String(page) })}`
 
+function RegisterLink({ variant }: { variant?: 'secondary' }) {
+  return (
+    <Link to="/instructors/new" className={buttonClass({ variant })}>
+      <Plus aria-hidden />
+      Register instructor
+    </Link>
+  )
+}
+
 function Results({ search, onClear }: { search: InstructorListSearch; onClear: () => void }) {
   const navigate = useNavigate()
   const { data, error, isPlaceholderData, refetch } = useQuery(instructorListQuery(search))
@@ -84,7 +94,11 @@ function Results({ search, onClear }: { search: InstructorListSearch; onClear: (
         </EmptyState>
       )
     }
-    return <EmptyState message="No instructors yet." />
+    return (
+      <EmptyState message="No instructors yet.">
+        <RegisterLink variant="secondary" />
+      </EmptyState>
+    )
   }
 
   return (
@@ -118,7 +132,10 @@ export function Component() {
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-6">
-      <h1 className="text-2xl font-semibold">Instructors</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Instructors</h1>
+        <RegisterLink />
+      </div>
       <SearchBox
         q={search.q}
         input={searchInput}
