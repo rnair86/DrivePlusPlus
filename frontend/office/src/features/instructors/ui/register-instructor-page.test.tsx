@@ -73,7 +73,7 @@ describe('register instructor page', () => {
     await user.type(field('License certificate number'), 'LIC-42')
     await user.clear(field('Years of experience'))
     await user.type(field('Years of experience'), '7')
-    await user.type(field('Specialties'), 'Category B, , Manual ')
+    await user.type(field('Specialties'), 'Category B, , Manual, Category B ')
     await user.type(field('Vehicle assigned'), 'Car 7')
     await user.click(submitButton())
 
@@ -148,6 +148,22 @@ describe('register instructor page', () => {
 
     expect(await screen.findByText(yearsMessage)).toBeTruthy()
     expect(document.activeElement).toBe(field('Years of experience'))
+    expect(bodies).toEqual([])
+  })
+
+  it('refuses an oversized password or specialty without calling the API', async () => {
+    const bodies = serveRegistration()
+    const { user } = open()
+
+    await fillRequired(user)
+    await user.clear(field('Temporary password'))
+    await user.click(field('Temporary password'))
+    await user.paste('a'.repeat(129))
+    await user.type(field('Specialties'), 'a'.repeat(51))
+    await user.click(submitButton())
+
+    expect(await screen.findByText('Use at most 128 characters.')).toBeTruthy()
+    expect(screen.getByText('Use at most 50 characters per specialty.')).toBeTruthy()
     expect(bodies).toEqual([])
   })
 

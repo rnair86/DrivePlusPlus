@@ -93,6 +93,7 @@ export function InstructorForm({
           <Field
             label="License certificate number"
             optional
+            spellCheck={false}
             maxLength={50}
             error={errors.licenseCertNumber}
             {...register('licenseCertNumber')}

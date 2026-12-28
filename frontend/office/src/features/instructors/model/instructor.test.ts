@@ -47,6 +47,20 @@ describe('instructorSchema', () => {
     })
   })
 
+  it('accepts a 128-character password but not 129', () => {
+    expect(errors({ ...valid, password: 'a'.repeat(128) })).toEqual({})
+    expect(errors({ ...valid, password: 'a'.repeat(129) })).toEqual({
+      password: 'Use at most 128 characters.',
+    })
+  })
+
+  it('accepts 50-character specialties but not 51', () => {
+    expect(errors({ ...valid, specialties: 'a'.repeat(50) })).toEqual({})
+    expect(errors({ ...valid, specialties: `Manual, ${'a'.repeat(51)}` })).toEqual({
+      specialties: 'Use at most 50 characters per specialty.',
+    })
+  })
+
   it.each(['', '-1', '1.5', 'abc', '2147483648'])(
     'refuses %j as years of experience',
     (yearsExperience) => {
@@ -65,9 +79,10 @@ describe('splitSpecialties', () => {
   it.each([
     ['Category B, Manual, Highway', ['Category B', 'Manual', 'Highway']],
     [' Category B ,, Manual , ', ['Category B', 'Manual']],
+    ['Manual, Category B, Manual', ['Manual', 'Category B']],
     [' , ', []],
     ['', []],
-  ])('splits %j into trimmed items without blanks', (value, expected) => {
+  ])('splits %j into trimmed items without blanks or repeats', (value, expected) => {
     expect(splitSpecialties(value)).toEqual(expected)
   })
 })
@@ -101,7 +116,7 @@ describe('toRegisterInstructorPayload', () => {
         phone: ' 555-0100 ',
         licenseCertNumber: ' LIC-42 ',
         yearsExperience: ' 7 ',
-        specialties: 'Category B, , Manual ,',
+        specialties: 'Category B, , Manual , Category B',
         vehicleAssigned: ' Car 7 ',
       }),
     ).toEqual({
