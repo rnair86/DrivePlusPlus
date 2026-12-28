@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { sessionSchema, toAddSessionPayload, type SessionValues } from './session'
+import {
+  sessionSchema,
+  toAddSessionPayload,
+  toMoveSessionPayload,
+  type SessionValues,
+} from './session'
 
 const batch = { startDate: '2026-05-12', endDate: '2026-06-20' }
 
@@ -45,6 +50,34 @@ describe('session schema', () => {
     { location: '   ' },
   ])('accepts %o', (patch) => {
     expect(messageFor(patch)).toBeUndefined()
+  })
+
+  it('sends only the entered date and times when moving a session', () => {
+    expect(toMoveSessionPayload(batch, { ...valid, location: 'Training Yard A' })).toEqual({
+      sessionDate: '2026-05-20',
+      startTime: '09:00',
+      endTime: '11:00',
+    })
+    expect(
+      toMoveSessionPayload(batch, {
+        sessionDate: '2026-06-20',
+        startTime: '23:30',
+        endTime: '23:45:30',
+        location: '  Highway Loop  ',
+      }),
+    ).toEqual({
+      sessionDate: '2026-06-20',
+      startTime: '23:30',
+      endTime: '23:45:30',
+    })
+  })
+
+  it('applies the add validation when moving a session', () => {
+    expect(() => toMoveSessionPayload(batch, { ...valid, sessionDate: '2026-06-21' })).toThrow()
+    expect(() =>
+      toMoveSessionPayload(batch, { ...valid, startTime: '11:00', endTime: '11:00' }),
+    ).toThrow()
+    expect(() => toMoveSessionPayload(batch, { ...valid, sessionDate: '' })).toThrow()
   })
 
   it('sends the entered date and times unchanged, with a blank location as null', () => {

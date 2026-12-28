@@ -208,6 +208,57 @@ function serveCancel(
   return { calls, gets, stored }
 }
 
+type MoveSessionBody = {
+  sessionDate: string
+  startTime: string
+  endTime: string
+}
+
+type MoveResponse = (
+  id: string,
+  body: MoveSessionBody,
+  stored: ReturnType<typeof session>[],
+) => Response | Promise<Response>
+
+/**
+ * Serves the sessions list and PUT, updating the stored row's date and times (location preserved)
+ * as the service does so the next GET is sorted. A custom responder can refuse or delay the write.
+ */
+function serveMove(
+  initial: ReturnType<typeof session>[] = [session({ status: 'PLANNED' })],
+  respond?: MoveResponse,
+) {
+  const calls: { id: string; url: string; body: MoveSessionBody }[] = []
+  const gets: string[] = []
+  const stored = [...initial]
+  server.use(
+    http.get(`*/api/v1/batches/${BATCH}/sessions`, ({ request }) => {
+      gets.push(request.url)
+      return HttpResponse.json(
+        [...stored].sort((a, b) =>
+          `${a.sessionDate} ${a.startTime}`.localeCompare(`${b.sessionDate} ${b.startTime}`),
+        ),
+      )
+    }),
+    http.put(`*/api/v1/batches/${BATCH}/sessions/:sessionId`, async ({ params, request }) => {
+      const id = String(params.sessionId)
+      const body = (await request.json()) as MoveSessionBody
+      calls.push({ id, url: new URL(request.url).pathname, body })
+      const index = stored.findIndex((item) => item.id === id)
+      if (respond) {
+        const response = await respond(id, body, stored)
+        if (response.status === 200 && index >= 0) {
+          stored[index] = { ...stored[index]!, ...body }
+        }
+        return response
+      }
+      if (index >= 0) stored[index] = { ...stored[index]!, ...body }
+      return HttpResponse.json(stored[index] ?? session(), { status: 200 })
+    }),
+  )
+  return { calls, gets, stored }
+}
+
 describe('batch page', () => {
   it('shows the batch details, course back link, instructor and sessions', async () => {
     serveBatch({
@@ -265,7 +316,7 @@ describe('batch page', () => {
     ).toEqual([
       ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Held', ''],
       ['19 May 2026', '10:00 AM', '12:00 PM', '-', 'Cancelled', ''],
-      ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Planned', 'Cancel'],
+      ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Planned', 'MoveCancel'],
     ])
     const actions = (row: HTMLElement) => within(row).getAllByRole('cell')[5]
     expect(actions(rows[0])?.getAttribute('data-label')).toBeNull()
@@ -273,6 +324,9 @@ describe('batch page', () => {
     expect(actions(rows[2])?.getAttribute('data-label')).toBe('Actions')
     expect(within(rows[0]).queryByRole('button')).toBeNull()
     expect(within(rows[1]).queryByRole('button')).toBeNull()
+    expect(
+      within(rows[2]).getByRole('button', { name: 'Move session on 22 May 2026 at 2:30 PM' }),
+    ).toBeTruthy()
     expect(
       within(rows[2]).getByRole('button', { name: 'Cancel session on 22 May 2026 at 2:30 PM' }),
     ).toBeTruthy()
@@ -406,7 +460,7 @@ describe('add session dialog', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['12 May 2026', '9:00 AM', '11:30 AM', 'Training Yard A', 'Planned', 'Cancel'],
+      ['12 May 2026', '9:00 AM', '11:30 AM', 'Training Yard A', 'Planned', 'MoveCancel'],
       ['19 May 2026', '10:00 AM', '12:00 PM', 'Training Yard A', 'Held', ''],
       ['26 May 2026', '2:00 PM', '4:00 PM', 'Training Yard A', 'Held', ''],
     ])
@@ -645,7 +699,7 @@ describe('cancel session dialog', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Planned', 'Cancel'],
+      ['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Planned', 'MoveCancel'],
       ['22 May 2026', '2:30 PM', '4:30 PM', '-', 'Cancelled', ''],
     ])
     expect(within(rows[1]).queryByRole('button')).toBeNull()
@@ -821,5 +875,340 @@ describe('cancel session dialog', () => {
     }
     expect(calls).toHaveLength(1)
     expect(cancelDialog()).toBeTruthy()
+  })
+})
+
+describe('move session dialog', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const FIRST = '00000000-0000-0000-0000-000000000021'
+  const SECOND = '00000000-0000-0000-0000-000000000022'
+
+  const planned = (over = {}) =>
+    session({
+      id: FIRST,
+      sessionDate: '2026-05-12',
+      startTime: '09:00:00',
+      endTime: '11:00:00',
+      location: 'Training Yard A',
+      status: 'PLANNED',
+      ...over,
+    })
+
+  const moveDialog = () => screen.getByRole('dialog', { name: 'Move session' })
+  const moveSubmit = () => within(moveDialog()).getByRole('button', { name: 'Move session' })
+  const moveField = (label: string) =>
+    within(moveDialog()).getByLabelText<HTMLInputElement>(label, { exact: false })
+
+  async function replace(user: User, label: string, value: string) {
+    await user.clear(moveField(label))
+    if (value) await user.type(moveField(label), value)
+  }
+
+  async function setDateTimes(
+    user: User,
+    { date = '2026-05-25', start = '10:15', end = '12:00' } = {},
+  ) {
+    await replace(user, 'Date', date)
+    await replace(user, 'Start time', start)
+    await replace(user, 'End time', end)
+  }
+
+  it('moves a planned session, updates the row and order, toasts and refreshes', async () => {
+    serveBatch()
+    const { calls, gets } = serveMove([
+      planned({
+        id: FIRST,
+        sessionDate: '2026-05-12',
+        startTime: '09:00:00',
+        endTime: '11:00:00',
+      }),
+      planned({
+        id: SECOND,
+        sessionDate: '2026-05-22',
+        startTime: '14:30:00',
+        endTime: '16:30:00',
+        location: 'Highway Loop',
+      }),
+    ])
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    expect(moveDialog().textContent).toContain('Move session')
+    expect(moveField('Date').value).toBe('2026-05-12')
+    expect(moveField('Start time').value).toBe('09:00:00')
+    expect(moveField('End time').value).toBe('11:00:00')
+    expect(moveField('Location').value).toBe('Training Yard A')
+    expect(moveField('Location').readOnly).toBe(true)
+
+    await setDateTimes(user)
+    await user.click(moveSubmit())
+
+    expect(await screen.findByText('Session moved.')).toBeTruthy()
+    expect(calls).toEqual([
+      {
+        id: FIRST,
+        url: `/api/v1/batches/${BATCH}/sessions/${FIRST}`,
+        body: { sessionDate: '2026-05-25', startTime: '10:15', endTime: '12:00' },
+      },
+    ])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['batches', 'sessions', BATCH] })
+    await vi.waitFor(() => expect(gets).toHaveLength(2))
+
+    const rows = await sessionRows()
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ['22 May 2026', '2:30 PM', '4:30 PM', 'Highway Loop', 'Planned', 'MoveCancel'],
+      ['25 May 2026', '10:15 AM', '12:00 PM', 'Training Yard A', 'Planned', 'MoveCancel'],
+    ])
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Move session on 25 May 2026 at 10:15 AM' }),
+      ),
+    )
+  })
+
+  it('shows an empty location as a dash read only', async () => {
+    serveBatch()
+    serveMove([planned({ location: null })])
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    expect(moveField('Location').value).toBe('-')
+    expect(moveField('Location').readOnly).toBe(true)
+    expect(moveField('Start time').value).toBe('09:00:00')
+  })
+
+  type InvalidMove = { date?: string; start?: string; end?: string }
+
+  it.each<[string, InvalidMove, string, string]>([
+    [
+      'a date outside the batch',
+      { date: '2026-05-11' },
+      'Date must be within the batch dates.',
+      'Date',
+    ],
+    [
+      'an end time not after the start',
+      { start: '11:00', end: '11:00' },
+      'End time must be after the start time.',
+      'End time',
+    ],
+  ])('refuses %s and sends nothing', async (_name, values, message, invalidField) => {
+    serveBatch()
+    const { calls } = serveMove([planned()])
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    if (values.date) await replace(user, 'Date', values.date)
+    if (values.start) await replace(user, 'Start time', values.start)
+    if (values.end) await replace(user, 'End time', values.end)
+    await user.click(moveSubmit())
+
+    expect(await within(moveDialog()).findByText(message)).toBeTruthy()
+    expect(moveField(invalidField).getAttribute('aria-invalid')).toBe('true')
+    expect(moveDialog()).toBeTruthy()
+    expect(calls).toEqual([])
+  })
+
+  it('shows field errors when required values are missing and sends nothing', async () => {
+    serveBatch()
+    const { calls } = serveMove([planned()])
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    await replace(user, 'Date', '')
+    await replace(user, 'Start time', '')
+    await replace(user, 'End time', '')
+    await user.click(moveSubmit())
+
+    expect(await within(moveDialog()).findByText('Enter a date.')).toBeTruthy()
+    expect(within(moveDialog()).getByText('Enter a start time.')).toBeTruthy()
+    expect(within(moveDialog()).getByText('Enter an end time.')).toBeTruthy()
+    expect(calls).toEqual([])
+  })
+
+  it('shows the not-planned message, refreshes the list and focuses Sessions after dismissal', async () => {
+    serveBatch()
+    const { calls, gets } = serveMove([planned()], (_id, _body, stored) => {
+      stored[0] = { ...stored[0]!, status: 'CANCELLED' }
+      return HttpResponse.json(
+        { status: 409, type: 'urn:dpp:session-not-planned', detail: `secret ${BATCH}` },
+        { status: 409 },
+      )
+    })
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    await user.click(moveSubmit())
+
+    expect((await within(moveDialog()).findByRole('alert')).textContent).toBe(
+      'This session is no longer planned.',
+    )
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(moveDialog()).toBeTruthy()
+    expect((moveSubmit() as HTMLButtonElement).disabled).toBe(false)
+    expect(calls).toHaveLength(1)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['batches', 'sessions', BATCH] })
+    await vi.waitFor(() => expect(gets).toHaveLength(2))
+
+    await user.click(within(moveDialog()).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Move session on/ })).toBeNull(),
+    )
+    const rows = await sessionRows()
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([['12 May 2026', '9:00 AM', '11:00 AM', 'Training Yard A', 'Cancelled', '']])
+    expect(within(rows[0]).queryByRole('button')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Sessions' }))
+  })
+
+  it.each([
+    [422, 'urn:dpp:session-outside-batch', 'Date must be within the batch dates.'],
+    [422, 'urn:dpp:invalid-session-interval', 'End time must be after the start time.'],
+    [404, undefined, 'This session was not found.'],
+    [400, undefined, 'Something went wrong. Try again.'],
+    [409, 'urn:dpp:other', 'Something went wrong. Try again.'],
+    [422, 'urn:dpp:other', 'Something went wrong. Try again.'],
+    [403, undefined, 'You do not have access to this.'],
+    [500, undefined, 'The session was not moved. Check your connection and try again.'],
+  ])('keeps the dialog open with a %i %s failure message', async (status, type, message) => {
+    serveBatch()
+    serveMove([planned()], () =>
+      HttpResponse.json({ status, type, detail: `secret ${BATCH}` }, { status }),
+    )
+    const { user, invalidate } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    await setDateTimes(user)
+    await user.click(moveSubmit())
+
+    expect((await within(moveDialog()).findByRole('alert')).textContent).toBe(message)
+    expect(screen.queryByText(/secret/)).toBeNull()
+    expect(moveDialog()).toBeTruthy()
+    expect(moveField('Date').value).toBe('2026-05-25')
+    expect(moveField('Start time').value).toBe('10:15')
+    expect(moveField('End time').value).toBe('12:00')
+    expect(moveField('Location').value).toBe('Training Yard A')
+    expect(moveField('Location').readOnly).toBe(true)
+    expect((moveSubmit() as HTMLButtonElement).disabled).toBe(false)
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('disables the dialog while sending, ignores repeat submits and retries after a failure', async () => {
+    serveBatch()
+    let release: (response: Response) => void = () => {}
+    let attempts = 0
+    const { calls } = serveMove([planned()], () => {
+      attempts += 1
+      if (attempts === 1) {
+        return new Promise<Response>((resolve) => {
+          release = resolve
+        })
+      }
+      return HttpResponse.json(
+        planned({ sessionDate: '2026-05-25', startTime: '10:15:00', endTime: '12:00:00' }),
+        { status: 200 },
+      )
+    })
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    await setDateTimes(user)
+    await user.click(moveSubmit())
+    await vi.waitFor(() => expect((moveSubmit() as HTMLButtonElement).disabled).toBe(true))
+    expect(moveField('Date').matches(':disabled')).toBe(true)
+    expect(
+      (within(moveDialog()).getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(moveDialog()).toBeTruthy()
+    const form = moveSubmit().closest('form')!
+    form.requestSubmit()
+    expect(calls).toHaveLength(1)
+
+    release(new HttpResponse(null, { status: 500 }))
+    expect((await within(moveDialog()).findByRole('alert')).textContent).toBe(
+      'The session was not moved. Check your connection and try again.',
+    )
+    expect(calls).toHaveLength(1)
+    expect((moveSubmit() as HTMLButtonElement).disabled).toBe(false)
+
+    await user.click(moveSubmit())
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toHaveLength(2)
+  })
+
+  it('fails at once when offline, without queueing the write', async () => {
+    serveBatch()
+    const { calls } = serveMove([planned()], () => HttpResponse.error())
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    await setDateTimes(user)
+    onlineManager.setOnline(false)
+    try {
+      await user.click(moveSubmit())
+
+      expect((await within(moveDialog()).findByRole('alert')).textContent).toBe(
+        'The session was not moved. Check your connection and try again.',
+      )
+    } finally {
+      onlineManager.setOnline(true)
+    }
+    expect(calls).toHaveLength(1)
+    expect(moveDialog()).toBeTruthy()
+  })
+
+  it('sends nothing on Cancel or Escape and returns focus to the row Move action', async () => {
+    serveBatch()
+    const { calls } = serveMove([planned()])
+    const { user } = open()
+
+    const button = await screen.findByRole('button', {
+      name: 'Move session on 12 May 2026 at 9:00 AM',
+    })
+    await user.click(button)
+    await screen.findByRole('dialog', { name: 'Move session' })
+    await user.click(within(moveDialog()).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+
+    await user.click(button)
+    await screen.findByRole('dialog', { name: 'Move session' })
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(button))
+    expect(calls).toEqual([])
   })
 })

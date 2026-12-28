@@ -73,3 +73,12 @@ export function toAddSessionPayload(batch: SessionBatch, values: SessionValues) 
     location: session.location || null,
   }
 }
+
+export function toMoveSessionPayload(batch: SessionBatch, values: SessionValues) {
+  const session = sessionSchema(batch).parse(values)
+  return {
+    sessionDate: session.sessionDate,
+    startTime: session.startTime,
+    endTime: session.endTime,
+  }
+}
