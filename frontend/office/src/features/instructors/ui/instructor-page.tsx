@@ -39,7 +39,7 @@ function years(count: number) {
   return `${count} ${count === 1 ? 'year' : 'years'}`
 }
 
-function Record({ instructor }: { instructor: Instructor }) {
+function Record({ instructor, action }: { instructor: Instructor; action?: ReactNode }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -47,6 +47,7 @@ function Record({ instructor }: { instructor: Instructor }) {
           {instructor.firstName} {instructor.lastName}
         </h1>
         <StatusBadge status={instructor.status} />
+        {action && <div className="ml-auto flex flex-wrap gap-3">{action}</div>}
       </div>
       <Card>
         <dl className="grid gap-3 sm:grid-cols-3">
@@ -64,14 +65,14 @@ function Record({ instructor }: { instructor: Instructor }) {
   )
 }
 
-export function Component() {
+export function InstructorPage({ action }: { action?: (instructor: Instructor) => ReactNode }) {
   const { id = '' } = useParams()
   const { data, error, refetch } = useQuery(instructorDetailQuery(id))
 
   return (
     <main className="flex flex-col gap-8 p-4 md:p-6">
       {data ? (
-        <Record key={id} instructor={data} />
+        <Record key={id} instructor={data} action={action?.(data)} />
       ) : error instanceof ApiError && error.status === 404 ? (
         <div className="flex flex-col items-start gap-3">
           <h1 className="text-2xl font-semibold">Instructor not found</h1>
@@ -93,4 +94,8 @@ export function Component() {
       )}
     </main>
   )
+}
+
+export function Component() {
+  return <InstructorPage />
 }

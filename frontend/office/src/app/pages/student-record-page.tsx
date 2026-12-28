@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
+import { AccountStatusAction } from '@/features/accounts/ui/account-status-dialog'
 import { RecordPaymentDialog } from '@/features/invoices/ui/record-payment-dialog'
 import { studentDetailQuery } from '@/features/students/api/queries'
 import { ApiError } from '@/shared/api/errors'
@@ -63,6 +64,12 @@ function Record({ student }: { student: Student }) {
           >
             Enrol in a course
           </Link>
+          <AccountStatusAction
+            userId={student.userId}
+            name={`${student.firstName} ${student.lastName}`}
+            status={student.status}
+            queryKey={['students']}
+          />
         </div>
       </div>
       {typeof awaited === 'string' && (

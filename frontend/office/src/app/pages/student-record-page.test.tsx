@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as StudentRecordPage } from './student-record-page'
@@ -121,7 +122,7 @@ function open(state?: object) {
   const user = userEvent.setup({
     advanceTimers: (ms) => (vi.isFakeTimers() ? vi.advanceTimersByTime(ms) : undefined),
   })
-  return { router, user }
+  return { router, user, client }
 }
 
 const section = async (name: string) => within(await screen.findByRole('region', { name }))
@@ -440,5 +441,234 @@ describe('student record page', () => {
     answer = student
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeDefined()
+  })
+
+  describe('account status', () => {
+    type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'
+    const SUSPEND_EXPLANATION =
+      'They cannot sign in or renew a session. A token already issued works until it expires.'
+
+    /** Serves the student with a status that PATCH changes, and records each PATCH. */
+    function serveStatus(
+      initial: AccountStatus,
+      answer: (body: { status: AccountStatus }) => Response = () =>
+        new HttpResponse(null, { status: 204 }),
+    ) {
+      let status = initial
+      let reads = 0
+      const patched: { url: string; method?: string; body: unknown }[] = []
+      server.use(
+        http.get(`*/api/v1/students/${STUDENT}`, () => {
+          reads += 1
+          return HttpResponse.json({ ...student, status })
+        }),
+        http.patch('*/api/v1/users/:id/status', async ({ request }) => {
+          const body = (await request.json()) as { status: AccountStatus }
+          patched.push({ url: new URL(request.url).pathname, method: request.method, body })
+          const response = answer(body)
+          if (response.ok) status = body.status
+          return response
+        }),
+      )
+      return { patched, reads: () => reads }
+    }
+
+    const header = () =>
+      within(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' }).parentElement!)
+
+    afterEach(() => vi.restoreAllMocks())
+
+    it('suspends an active student and then offers reactivation', async () => {
+      serveRecord()
+      const state = serveStatus('ACTIVE')
+      const { user, client } = open()
+      const invalidate = vi.spyOn(client, 'invalidateQueries')
+      const toasted = vi.spyOn(toast, 'success')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      expect(header().getByText('Active')).toBeDefined()
+      expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()
+      await user.click(header().getByRole('button', { name: 'Suspend account' }))
+
+      const dialog = screen.getByRole('dialog', { name: 'Suspend Ada Lovelace?' })
+      expect(dialog.textContent).toContain(SUSPEND_EXPLANATION)
+      await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+
+      await waitFor(() => expect(state.patched).toHaveLength(1))
+      expect(state.patched[0]).toEqual({
+        url: `/api/v1/users/${STUDENT}/status`,
+        method: 'PATCH',
+        body: { status: 'SUSPENDED' },
+      })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(header().getByText('Suspended')).toBeDefined())
+      expect(header().getByRole('button', { name: 'Reactivate account' })).toBeDefined()
+      expect(header().queryByRole('button', { name: 'Suspend account' })).toBeNull()
+      expect(state.reads()).toBeGreaterThanOrEqual(2)
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['students'] })
+      expect(toasted).toHaveBeenCalledWith('Account suspended.')
+    })
+
+    it('reactivates a suspended student and then offers suspension', async () => {
+      serveRecord()
+      const state = serveStatus('SUSPENDED')
+      const { user } = open()
+      const toasted = vi.spyOn(toast, 'success')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      expect(header().getByText('Suspended')).toBeDefined()
+      expect(header().queryByRole('button', { name: 'Suspend account' })).toBeNull()
+      await user.click(header().getByRole('button', { name: 'Reactivate account' }))
+
+      const dialog = screen.getByRole('dialog', { name: 'Reactivate Ada Lovelace?' })
+      expect(dialog.textContent).toContain('They can sign in and renew a session again.')
+      await user.click(within(dialog).getByRole('button', { name: 'Reactivate account' }))
+
+      await waitFor(() => expect(state.patched).toHaveLength(1))
+      expect(state.patched[0]?.body).toEqual({ status: 'ACTIVE' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(header().getByText('Active')).toBeDefined())
+      expect(header().getByRole('button', { name: 'Suspend account' })).toBeDefined()
+      expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()
+      expect(toasted).toHaveBeenCalledWith('Account reactivated.')
+    })
+
+    it('shows neither account action for an archived student', async () => {
+      serveRecord()
+      serveStatus('ARCHIVED')
+      open()
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      expect(header().getByText('Archived')).toBeDefined()
+      expect(header().queryByRole('button', { name: 'Suspend account' })).toBeNull()
+      expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()
+    })
+
+    it('sends nothing when the dialog is dismissed', async () => {
+      serveRecord()
+      const state = serveStatus('ACTIVE')
+      const { user } = open()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      const trigger = header().getByRole('button', { name: 'Suspend account' })
+
+      await user.click(trigger)
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+
+      await user.click(trigger)
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+      expect(state.patched).toHaveLength(0)
+      expect(header().getByText('Active')).toBeDefined()
+    })
+
+    it.each([
+      [403, 'You do not have access to this.'],
+      [404, 'The account was not found.'],
+      [500, 'The account was not changed. Check your connection and try again.'],
+    ])(
+      'keeps the dialog open with a message when the request answers %i',
+      async (status, message) => {
+        serveRecord()
+        const state = serveStatus('ACTIVE', () => HttpResponse.json({ status }, { status }))
+        const { user, client } = open()
+        const invalidate = vi.spyOn(client, 'invalidateQueries')
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+        await user.click(header().getByRole('button', { name: 'Suspend account' }))
+        const dialog = screen.getByRole('dialog', { name: 'Suspend Ada Lovelace?' })
+        await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+
+        expect((await within(dialog).findByRole('alert')).textContent).toBe(message)
+        expect(screen.getByRole('dialog')).toBeDefined()
+        expect(state.patched).toHaveLength(1)
+        await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+        expect(screen.queryByRole('dialog')).toBeNull()
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['students'] })
+        expect(header().getByText('Active')).toBeDefined()
+        expect(header().getByRole('button', { name: 'Suspend account' })).toBeDefined()
+        expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()
+      },
+    )
+
+    it('allows retrying after a failed status change', async () => {
+      serveRecord()
+      let failures = 1
+      const state = serveStatus('ACTIVE', () => {
+        if (failures-- > 0) return HttpResponse.json({ status: 500 }, { status: 500 })
+        return new HttpResponse(null, { status: 204 })
+      })
+      const { user } = open()
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      await user.click(header().getByRole('button', { name: 'Suspend account' }))
+      const dialog = screen.getByRole('dialog', { name: 'Suspend Ada Lovelace?' })
+      await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+      await within(dialog).findByRole('alert')
+
+      await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(header().getByText('Suspended')).toBeDefined())
+      expect(state.patched).toHaveLength(2)
+    })
+
+    it('disables the dialog while the status change is on its way', async () => {
+      serveRecord()
+      let status: AccountStatus = 'ACTIVE'
+      let release: (response: Response) => void = () => {}
+      let calls = 0
+      server.use(
+        http.get(`*/api/v1/students/${STUDENT}`, () => HttpResponse.json({ ...student, status })),
+        http.patch('*/api/v1/users/:id/status', async ({ request }) => {
+          calls += 1
+          status = ((await request.json()) as { status: AccountStatus }).status
+          return new Promise<Response>((resolve) => (release = resolve))
+        }),
+      )
+      const { user } = open()
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      await user.click(header().getByRole('button', { name: 'Suspend account' }))
+      const dialog = screen.getByRole('dialog', { name: 'Suspend Ada Lovelace?' })
+      const confirm = within(dialog).getByRole('button', {
+        name: 'Suspend account',
+      }) as HTMLButtonElement
+      await user.click(confirm)
+
+      await waitFor(() => expect(confirm.disabled).toBe(true))
+      expect(
+        (within(dialog).getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled,
+      ).toBe(true)
+      await user.keyboard('{Escape}')
+      expect(screen.getByRole('dialog')).toBeDefined()
+      await user.click(confirm)
+      expect(calls).toBe(1)
+
+      release(new HttpResponse(null, { status: 204 }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(header().getByText('Suspended')).toBeDefined())
+      expect(header().getByRole('button', { name: 'Reactivate account' })).toBeDefined()
+    })
+
+    it('fails at once when offline instead of queueing the status change', async () => {
+      serveRecord()
+      serveStatus('ACTIVE', () => HttpResponse.error())
+      const { user } = open()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
+      await user.click(header().getByRole('button', { name: 'Suspend account' }))
+      const dialog = screen.getByRole('dialog', { name: 'Suspend Ada Lovelace?' })
+      onlineManager.setOnline(false)
+      try {
+        await user.click(within(dialog).getByRole('button', { name: 'Suspend account' }))
+
+        expect((await within(dialog).findByRole('alert')).textContent).toBe(
+          'The account was not changed. Check your connection and try again.',
+        )
+      } finally {
+        onlineManager.setOnline(true)
+      }
+    })
   })
 })
