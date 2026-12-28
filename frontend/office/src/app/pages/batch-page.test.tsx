@@ -989,6 +989,27 @@ describe('move session dialog', () => {
     expect(moveField('Start time').value).toBe('09:00:00')
   })
 
+  it('moves a session with a long stored location it cannot edit', async () => {
+    serveBatch()
+    const longLocation = 'a'.repeat(201)
+    const { calls } = serveMove([planned({ location: longLocation })])
+    const { user } = open()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Move session on 12 May 2026 at 9:00 AM' }),
+    )
+    expect(moveField('Location').value).toBe(longLocation)
+    await user.click(moveSubmit())
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.body).toEqual({
+      sessionDate: '2026-05-12',
+      startTime: '09:00:00',
+      endTime: '11:00:00',
+    })
+  })
+
   type InvalidMove = { date?: string; start?: string; end?: string }
 
   it.each<[string, InvalidMove, string, string]>([

@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Field } from '@/shared/ui/field'
 import { useAddSession, useMoveSession } from '../api/mutations'
 import {
+  moveSessionSchema,
   sessionSchema,
   toAddSessionPayload,
   toMoveSessionPayload,
@@ -63,7 +64,9 @@ export function SessionDialog({
     handleSubmit,
     formState: { errors },
   } = useForm<SessionValues>({
-    resolver: zodResolver(sessionSchema(batch), undefined, { raw: true }),
+    resolver: zodResolver(session ? moveSessionSchema(batch) : sessionSchema(batch), undefined, {
+      raw: true,
+    }),
     mode: 'onTouched',
     defaultValues: session
       ? {

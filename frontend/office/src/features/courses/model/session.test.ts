@@ -80,6 +80,16 @@ describe('session schema', () => {
     expect(() => toMoveSessionPayload(batch, { ...valid, sessionDate: '' })).toThrow()
   })
 
+  it('ignores the stored location length when moving a session', () => {
+    const longLocation = 'a'.repeat(201)
+    expect(messageFor({ location: longLocation })).toBe('Use at most 200 characters.')
+    expect(toMoveSessionPayload(batch, { ...valid, location: longLocation })).toEqual({
+      sessionDate: '2026-05-20',
+      startTime: '09:00',
+      endTime: '11:00',
+    })
+  })
+
   it('sends the entered date and times unchanged, with a blank location as null', () => {
     expect(toAddSessionPayload(batch, valid)).toEqual({
       sessionDate: '2026-05-20',
