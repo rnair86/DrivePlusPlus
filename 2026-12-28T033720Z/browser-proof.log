@@ -1,0 +1,93 @@
+DPP-112 browser verification (refresh at fix commit cb3ff99)
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000)
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, light color scheme) and Chrome DevTools MCP
+(accessibility snapshot, console, network, light/dark emulation)
+Axe: axe-core 4.14.1 via Playwright (axe-proof.mjs, axe.log)
+No credentials or passwords saved in artifacts.
+
+Synthetic proof data (proof-data.json; created through the browser form, verified by api-proof.mjs):
+- Instructor: id 95675e3f-9b0e-4cf0-993d-2975317b39fe, Priya Sharma, dpp112.proof.r8k2m4@example.test,
+  phone 555-0101, license LIC-112, years 5, specialties [], vehicle Car 4, status ACTIVE
+- API proof checks (api-proof.log, 6 passed): admin login 200; GET instructor 200 with all form values;
+  specialties stored as [] (AC4); list search q=Priya finds the new instructor; duplicate email POST ->
+  409 urn:dpp:email-already-registered.
+
+Playwright MCP checks:
+1. Instructors list (01-list-register-link.png): page header shows a primary "Register instructor"
+   link with /url /instructors/new beside the h1 "Instructors".
+2. Clicked that link: URL /instructors/new, top bar title and h1 "Register instructor"; card form
+   max-width 560px with fields in order Email, Temporary password, First name, Last name, Phone
+   (optional), License certificate number (optional), Years of experience (default 0), Specialties
+   with hint "Separate with commas", Vehicle assigned (optional); primary Register instructor and
+   secondary Cancel link to /instructors. Screenshot 02-form-desktop.png.
+3. AC3 validation (03-validation-errors.png): email/password valid, years set to -1, names blank;
+   clicked Register instructor. Errors shown: "Enter a first name.", "Enter a last name.",
+   "Enter a whole number of years, 0 or more.". Active element is #firstName; years aria-invalid=true;
+   URL stays /instructors/new; network filter api/v1/instructors shows no POST request.
+4. Validation limits (03b-limit-errors.png): fresh form with a 129-character password and a
+   51-character specialty; clicked Register instructor. Inline errors "Use at most 128 characters."
+   and "Use at most 50 characters per specialty."; password and specialties aria-invalid=true;
+   focus on the first invalid field (password); URL stays /instructors/new; no POST request.
+5. AC1 and AC4 valid submit with blank specialties: filled Priya Sharma, phone 555-0101, license
+   LIC-112, years 5, vehicle Car 4, specialties blank. POST /api/v1/instructors -> 201 Created; moved
+   to /instructors/95675e3f-9b0e-4cf0-993d-2975317b39fe; heading "Priya Sharma" with Active badge;
+   detail shows email, phone, license, "5 years", Specialties "-", vehicle Car 4; toast
+   "Priya Sharma registered."; GET instructor 200. Screenshot 04-registered-detail.png.
+6. List refreshed after invalidation: /instructors?q=Priya shows the new Priya Sharma row with
+   dpp112.proof.r8k2m4@example.test, 555-0101, Car 4, Active and the Register instructor link.
+   Screenshot 05-list-with-new.png.
+7. AC2 used email (06-used-email.png): fresh form with the same email and values Second Attempt,
+   phone 555-0102, license LIC-113, years 9, specialties "Category B, Manual", vehicle Car 9.
+   POST /api/v1/instructors -> 409 Conflict; alert "A user with this email already exists.";
+   URL stays /instructors/new; values retained and the password input remains masked (type=password).
+8. Mobile 390x844 (07-form-mobile.png): innerWidth 390 == documentElement.scrollWidth 390, form width
+   324px. List mobile (08-list-mobile.png): stacked cards show the new instructor; innerWidth 390 ==
+   scrollWidth 390; Register instructor link 168.9x32px inside viewport.
+9. Playwright console: only the expected browser resource message for the intentional 409 test;
+   no application errors or warnings. Network: POST /api/v1/instructors 201 then GET detail 200;
+   list GET 200; used-email POST 409. Dev-mode duplicate reads show one net::ERR_ABORTED followed by
+   200; final responses are 200.
+
+Chrome DevTools MCP checks:
+- Accessibility snapshot: heading level 1 "Register instructor"; form with labelled textboxes Email,
+  Temporary password, First name, Last name, Phone (optional), License certificate number (optional),
+  Years of experience value 0, Specialties (description "Separate with commas"), Vehicle assigned
+  (optional); button "Register instructor"; link "Cancel" to /instructors; sidebar navigation.
+- Console: 3 messages on the form page (Vite connecting/connected debug, React DevTools info):
+  0 errors, 0 warnings. Network: GET /instructors/new 200, POST /api/v1/auth/refresh 200.
+- Dark emulation: html[data-mode=dark], body rgb(17, 20, 23), card rgb(25, 29, 34), text
+  rgb(230, 233, 237). Screenshot 09-chrome-form-dark.png.
+- Light emulation: html[data-mode=light], body rgb(246, 247, 248), card rgb(255, 255, 255), text
+  rgb(23, 32, 42). Screenshot 10-chrome-form-light.png.
+
+Pending and server-error states (states-proof.mjs, Playwright route interception, states-proof.log
+2 passed):
+- Pending (11-pending-disabled.png): POST held; Register instructor button disabled with spinner,
+  fieldset disabled, values retained, URL stays /instructors/new.
+- Server error (12-server-error.png): POST fulfilled 500; alert "The instructor was not saved. Check
+  your connection and try again."; fieldset re-enabled after the color transition settles (input
+  background rgb(255, 255, 255), opacity 1), First name and Specialties values retained, URL stays
+  /instructors/new.
+
+Axe check (tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa):
+- instructors list with register link light desktop: 0 violations (30 passes)
+- register instructor form light desktop: 0 violations (21 passes)
+- register instructor validation errors light desktop: 0 violations (21 passes)
+- register instructor used-email alert light desktop: 0 violations (24 passes)
+- register instructor form light mobile: 0 violations (24 passes)
+- register instructor form dark desktop: 0 violations (24 passes)
+- register instructor form dark mobile: 0 violations (24 passes)
+RESULT ALL PASSED.
+
+Mockup comparison (Stitch projects/1815840104523953256/screens/node_e9013178a27f40b28f714a5ddfa13310):
+- Matches: single-column card max 560px, field order and optional markers, years default 0,
+  primary/secondary actions at the bottom left of the card, success toast, top bar title
+  "Register instructor".
+- Intentional differences: Specialties is a comma-separated text input with hint (ticket) instead of
+  tag chips; label "License certificate number" matches DESIGN.md/glossary and the existing detail
+  screen; Vehicle assigned is free text because there is no vehicle catalog API (mockup options are
+  samples); no password visibility toggle (follows register student and shared Field); page h1 plus
+  shell title like Register student; shared card padding/spacing and actions without divider; toast
+  copy "<First> <Last> registered." matches Register student and DESIGN.md voice.
+- Mockup gaps covered by existing components and the ticket: pending disabled state, validation
+  errors, 409 used email, server error, dark mode, mobile layout.

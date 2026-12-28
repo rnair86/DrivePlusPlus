@@ -1,0 +1,12 @@
+
+  VITE v8.4.4  ready in 537 ms
+
+  ➜  Local:   http://localhost:11173/
+  ➜  Network: use --host to expose
+  ➜  press h + enter to show help
+10:29:42 PM [vite] (client) hmr update /src/shared/styles/theme.css, /src/features/instructors/ui/instructor-form.tsx
+10:29:42 PM [vite] (client) hmr update /src/shared/styles/theme.css, /src/features/instructors/ui/instructor-form.tsx
+10:34:28 PM [vite] (client) hmr update /src/shared/styles/theme.css, /src/features/instructors/ui/register-instructor-page.tsx, /src/features/instructors/ui/instructor-form.tsx
+10:34:28 PM [vite] (client) hmr update /src/shared/styles/theme.css
+10:34:28 PM [vite] (client) hmr update /src/shared/styles/theme.css
+10:35:46 PM [vite] (client) hmr update /src/shared/styles/theme.css, /src/features/instructors/ui/register-instructor-page.tsx, /src/features/instructors/ui/instructor-form.tsx

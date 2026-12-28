@@ -1,0 +1,14 @@
+{
+  "instructor": {
+    "id": "7ee1cf46-1cc1-49f6-b7d9-398c4982a256",
+    "email": "dpp112.proof.k3m7q2@example.test",
+    "firstName": "Priya",
+    "lastName": "Sharma",
+    "phone": "555-0101",
+    "licenseCertNumber": "LIC-112",
+    "yearsExperience": 5,
+    "specialties": [],
+    "vehicleAssigned": "Car 4",
+    "status": "ACTIVE"
+  }
+}

@@ -1,0 +1,3 @@
+PASS pending state disables the button and fields and shows the spinner - buttonDisabled=true spinner=true fieldsetDisabled=true
+PASS server failure shows the message, re-enables the fields and keeps values - alert="The instructor was not saved. Check your connection and try again." fieldsetDisabled=false inputBg=rgb(255, 255, 255) url=/instructors/new
+RESULT ALL PASSED

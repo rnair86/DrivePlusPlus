@@ -1,0 +1,7 @@
+PASS admin login - status=200
+PASS GET registered instructor answers 200 - status=200
+PASS persisted values match the form - name=Priya Sharma years=5 status=ACTIVE
+PASS blank specialties were stored as an empty list - specialties=[]
+PASS list search finds the new instructor - status=200 matches=1
+PASS duplicate email answers 409 urn:dpp:email-already-registered - status=409 type=urn:dpp:email-already-registered
+RESULT ALL PASSED

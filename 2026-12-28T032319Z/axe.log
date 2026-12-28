@@ -1,0 +1,8 @@
+instructors list with register link light desktop: violations=0 passes=30
+register instructor form light desktop: violations=0 passes=21
+register instructor validation errors light desktop: violations=0 passes=21
+register instructor used-email alert light desktop: violations=0 passes=24
+register instructor form light mobile: violations=0 passes=24
+register instructor form dark desktop: violations=0 passes=24
+register instructor form dark mobile: violations=0 passes=24
+RESULT ALL PASSED
