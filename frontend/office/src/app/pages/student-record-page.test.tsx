@@ -5,6 +5,7 @@ import type { JsonBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/shared/testing/server'
 import { Component as StudentRecordPage } from './student-record-page'
@@ -475,11 +476,14 @@ describe('student record page', () => {
     const header = () =>
       within(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' }).parentElement!)
 
+    afterEach(() => vi.restoreAllMocks())
+
     it('suspends an active student and then offers reactivation', async () => {
       serveRecord()
       const state = serveStatus('ACTIVE')
       const { user, client } = open()
       const invalidate = vi.spyOn(client, 'invalidateQueries')
+      const toasted = vi.spyOn(toast, 'success')
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
       expect(header().getByText('Active')).toBeDefined()
@@ -502,12 +506,14 @@ describe('student record page', () => {
       expect(header().queryByRole('button', { name: 'Suspend account' })).toBeNull()
       expect(state.reads()).toBeGreaterThanOrEqual(2)
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['students'] })
+      expect(toasted).toHaveBeenCalledWith('Account suspended.')
     })
 
     it('reactivates a suspended student and then offers suspension', async () => {
       serveRecord()
       const state = serveStatus('SUSPENDED')
       const { user } = open()
+      const toasted = vi.spyOn(toast, 'success')
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
       expect(header().getByText('Suspended')).toBeDefined()
@@ -524,6 +530,7 @@ describe('student record page', () => {
       await waitFor(() => expect(header().getByText('Active')).toBeDefined())
       expect(header().getByRole('button', { name: 'Suspend account' })).toBeDefined()
       expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()
+      expect(toasted).toHaveBeenCalledWith('Account reactivated.')
     })
 
     it('shows neither account action for an archived student', async () => {
@@ -566,7 +573,8 @@ describe('student record page', () => {
       async (status, message) => {
         serveRecord()
         const state = serveStatus('ACTIVE', () => HttpResponse.json({ status }, { status }))
-        const { user } = open()
+        const { user, client } = open()
+        const invalidate = vi.spyOn(client, 'invalidateQueries')
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeDefined()
         await user.click(header().getByRole('button', { name: 'Suspend account' }))
@@ -578,6 +586,7 @@ describe('student record page', () => {
         expect(state.patched).toHaveLength(1)
         await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
         expect(screen.queryByRole('dialog')).toBeNull()
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['students'] })
         expect(header().getByText('Active')).toBeDefined()
         expect(header().getByRole('button', { name: 'Suspend account' })).toBeDefined()
         expect(header().queryByRole('button', { name: 'Reactivate account' })).toBeNull()

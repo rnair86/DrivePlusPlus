@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useRef, useState } from 'react'
@@ -66,6 +67,7 @@ export function AccountStatusDialog({
   queryKey,
   onClose,
 }: Account & { onClose: () => void }) {
+  const client = useQueryClient()
   const change = useSetAccountStatus(queryKey)
   // A second confirm can arrive before `isPending` has re-rendered the button as disabled.
   const sending = useRef(false)
@@ -75,6 +77,8 @@ export function AccountStatusDialog({
 
   function close() {
     if (pending) return
+    // The server may have applied a failed or lost answer; reload the record so it shows the truth.
+    if (change.isError) void client.invalidateQueries({ queryKey })
     onClose()
   }
 
