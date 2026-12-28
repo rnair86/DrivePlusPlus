@@ -1,0 +1,9 @@
+PASS GET sessions answers 200 - status=200
+PASS final order matches stored date/time sorting - dates=["2027-04-15","2027-04-18","2027-04-22","2027-04-25","2027-04-26","2027-04-28","2027-04-29"]
+PASS Playwright-moved session persisted with location preserved - date=2027-04-25 start=10:15:00 end=12:00:00 location=Training Yard A status=PLANNED
+PASS Chrome-moved session persisted with location preserved - date=2027-04-26 start=10:00:00 end=11:30:00 location=Highway Loop status=PLANNED
+PASS conflict session is CANCELLED - status=CANCELLED
+PASS seeded cancelled session is CANCELLED - status=CANCELLED
+PASS held session is HELD - status=HELD
+PASS API-moved session is untouched by browser flows - date=2027-04-29 start=10:30:00 end=12:30:00 location=Training Yard D
+RESULT ALL PASSED

@@ -1,0 +1,74 @@
+{
+  "course": {
+    "id": "d0f74a23-68ac-4558-a3de-b9070d5af7bd",
+    "title": "DPP-114 Proof Course my7hyld7",
+    "description": "Synthetic batch for the move session proof.",
+    "courseType": "PRACTICAL",
+    "durationHours": 20,
+    "price": 450
+  },
+  "instructor": {
+    "id": "279e50e4-c515-4d07-a041-97a61d8cd716",
+    "name": "DPP114 Instructor"
+  },
+  "batch": {
+    "id": "37b4f062-3ef3-43fc-8fef-161c562fef3b",
+    "courseId": "d0f74a23-68ac-4558-a3de-b9070d5af7bd",
+    "instructorId": "279e50e4-c515-4d07-a041-97a61d8cd716",
+    "startDate": "2027-04-05",
+    "endDate": "2027-05-08",
+    "capacity": 10
+  },
+  "sessions": {
+    "move": {
+      "id": "2ed48716-a7a1-46c0-bb53-24ab03e5a90f",
+      "sessionDate": "2027-04-12",
+      "startTime": "09:00:00",
+      "endTime": "11:00:00",
+      "location": "Training Yard A"
+    },
+    "conflict": {
+      "id": "ab702609-12f7-4de9-a179-41c6c90f0408",
+      "sessionDate": "2027-04-15",
+      "startTime": "10:00:00",
+      "endTime": "12:00:00",
+      "location": "City Route 2"
+    },
+    "dismiss": {
+      "id": "b98e8c02-d89a-46d1-b2bb-9f56d87c3eb7",
+      "sessionDate": "2027-04-18",
+      "startTime": "13:00:00",
+      "endTime": "15:00:00",
+      "location": "City Route 1"
+    },
+    "other": {
+      "id": "73f3c08c-781b-4531-b875-af3d97e8a0fa",
+      "sessionDate": "2027-04-20",
+      "startTime": "14:00:00",
+      "endTime": "16:00:00",
+      "location": "Highway Loop"
+    },
+    "api": {
+      "id": "c8b0878c-fbf9-4742-b30c-f34027995fb5",
+      "sessionDate": "2027-04-29",
+      "startTime": "10:30:00",
+      "endTime": "12:30:00",
+      "location": "Training Yard D"
+    },
+    "held": {
+      "id": "144ebe0c-efc7-493c-bc6b-0b597e12da8e",
+      "sessionDate": "2027-04-28",
+      "startTime": "14:00:00",
+      "endTime": "16:00:00",
+      "location": "Training Yard C"
+    },
+    "alreadyCancelled": {
+      "id": "c755fbff-cccb-4bb4-b346-b87d3338c82b",
+      "sessionDate": "2027-04-22",
+      "startTime": "09:00:00",
+      "endTime": "11:00:00",
+      "location": "Training Yard B",
+      "status": "CANCELLED"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+PASS pending disables submit
+PASS pending disables Cancel
+PASS pending disables date field
+PASS pending keeps dialog open on Escape
+PASS pending sends one PUT and updates the row - puts=1
+PASS pending success shows the moved toast
+PASS restore moved session via API - status=200
+PASS 500  shows mapped message and keeps dialog open - The session was not moved. Check your connection and try again.
+PASS 403  shows mapped message and keeps dialog open - You do not have access to this.
+PASS 404  shows mapped message and keeps dialog open - This session was not found.
+PASS 400  shows mapped message and keeps dialog open - Something went wrong. Try again.
+PASS 409 urn:dpp:other shows mapped message and keeps dialog open - Something went wrong. Try again.
+PASS 422 urn:dpp:other shows mapped message and keeps dialog open - Something went wrong. Try again.
+PASS 422 urn:dpp:session-outside-batch shows mapped message and keeps dialog open - Date must be within the batch dates.
+PASS 422 urn:dpp:invalid-session-interval shows mapped message and keeps dialog open - End time must be after the start time.
+PASS offline fails at once with message and keeps dialog open - The session was not moved. Check your connection and try again.
+PASS row unchanged after failed attempts
+RESULT ALL PASSED

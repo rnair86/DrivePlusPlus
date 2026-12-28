@@ -1,0 +1,9 @@
+batch page light desktop: violations=0 passes=28
+move dialog light desktop: violations=0 passes=24
+move dialog error light desktop: violations=0 passes=24
+move dialog error dark desktop: violations=0 passes=24
+move dialog error dark mobile: violations=0 passes=24
+move dialog error light mobile: violations=0 passes=24
+batch page light mobile: violations=0 passes=29
+batch page dark desktop: violations=0 passes=29
+RESULT ALL PASSED

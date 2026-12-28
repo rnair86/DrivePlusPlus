@@ -1,0 +1,20 @@
+PASS admin login - status=200
+PASS create proof course - status=201
+PASS create proof instructor - status=201
+PASS create proof batch - status=201
+PASS seed move session - status=201 sessionStatus=PLANNED
+PASS seed conflict session - status=201 sessionStatus=PLANNED
+PASS seed dismiss session - status=201 sessionStatus=PLANNED
+PASS seed other session - status=201 sessionStatus=PLANNED
+PASS seed seeded cancelled session - status=201 sessionStatus=PLANNED
+PASS seed held session - status=201 sessionStatus=PLANNED
+PASS seed api session - status=201 sessionStatus=PLANNED
+PASS cancel seeded session answers 204 - status=204
+PASS PUT planned session answers 200 with date/time updated and location preserved - status=200 date=2027-04-29 start=10:30:00 end=12:30:00 location=Training Yard D
+PASS PUT response body has no location input used - location=Training Yard D
+PASS PUT date outside batch answers 422 urn:dpp:session-outside-batch - status=422 type=urn:dpp:session-outside-batch
+PASS PUT end not after start answers 422 urn:dpp:invalid-session-interval - status=422 type=urn:dpp:invalid-session-interval
+PASS PUT cancelled session answers 409 urn:dpp:session-not-planned - status=409 type=urn:dpp:session-not-planned
+PASS PUT unknown session answers 404 - status=404
+PASS GET sessions keeps date order after move - dates=["2027-04-12","2027-04-15","2027-04-18","2027-04-20","2027-04-22","2027-04-28","2027-04-29"]
+RESULT ALL PASSED

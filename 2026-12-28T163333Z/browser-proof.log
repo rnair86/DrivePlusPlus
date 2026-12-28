@@ -1,0 +1,94 @@
+DPP-114 browser verification (initial run at first commit)
+Local dev server http://localhost:11173 (worktree frontend, /api proxied to Traefik localhost:11000); Vite ready.
+Tools: Playwright MCP (1280x1024 desktop, 390x844 mobile, light/dark colour scheme) and Chrome DevTools MCP
+(accessibility tree, console, network, dark/light emulation and screenshots).
+Axe: axe-core 4.14.1 via Playwright (axe-proof.mjs, axe.log).
+No credentials or passwords saved in artifacts.
+
+Synthetic proof data (proof-data.json; created by api-proof.mjs, 19/19 checks passed):
+- Batch: id 37b4f062-3ef3-43fc-8fef-161c562fef3b, 5 Apr 2027 to 8 May 2027, Course DPP-114 Proof Course my7hyld7, Instructor DPP114 Instructor
+- Sessions (date order before browser moves):
+  - 12 Apr 2027 09:00-11:00 Training Yard A (move target; planned)
+  - 15 Apr 2027 10:00-12:00 City Route 2 (conflict target; planned, then cancelled via real API while dialog open)
+  - 18 Apr 2027 13:00-15:00 City Route 1 (dismiss target; planned)
+  - 20 Apr 2027 14:00-16:00 Highway Loop (states/Chrome target; planned)
+  - 22 Apr 2027 09:00-11:00 Training Yard B (seeded CANCELLED)
+  - 28 Apr 2027 14:00-16:00 Training Yard C (marked HELD in local DB after creation)
+  - 29 Apr 2027 10:30-12:30 Training Yard D (API-moved from 30 Apr 09:00-11:00; planned)
+API proof checks (api-proof.log, 19 passed): admin login; create course/instructor/batch; seed 7 sessions;
+DELETE seeded session 204; PUT planned session 200 with date/time updated and location Training Yard D preserved;
+PUT outside dates 422 urn:dpp:session-outside-batch; PUT end not after start 422 urn:dpp:invalid-session-interval;
+PUT cancelled session 409 urn:dpp:session-not-planned; PUT unknown session 404; GET sessions date order after move.
+
+Playwright MCP checks:
+1. Batch page light desktop (01-batch-sessions.png): heading "DPP-114 Proof Course my7hyld7, starts 5 Apr 2027"; each
+   Planned row shows Move and Cancel actions; Cancelled and Held rows show no action buttons; table columns Date,
+   Start time, End time, Location, Status, Actions.
+2. Move dialog (02-move-dialog.png): button "Move session on 12 Apr 2027 at 9:00 AM" opens dialog "Move session"
+   (heading level 2); Date 2027-04-12, Start time 09:00:00, End time 11:00:00, Location "Training Yard A" with
+   readOnly attribute true; buttons Cancel and Move session.
+3. AC3 invalid date (03-invalid-date.png): date 2027-04-04 submitted -> "Date must be within the batch dates.",
+   Date aria-invalid=true, dialog stays open, network filter for session PUTs empty (no PUT sent).
+4. AC3 invalid interval (04-invalid-interval.png): date 2027-04-25, start 11:00, end 11:00 -> "End time must be
+   after the start time.", End time aria-invalid=true, dialog stays open, no PUT sent.
+5. AC1 valid move (05-moved.png): date 2027-04-25, start 10:15, end 12:00 sent PUT
+   /api/v1/batches/37b4.../sessions/2ed4... -> 200 then GET sessions -> 200; toast "Session moved."; dialog closed;
+   row updated to 25 Apr 2027 10:15 AM-12:00 PM with location Training Yard A preserved; row moved into date order
+   between 22 Apr and 28 Apr; focus returned to "Move session on 25 Apr 2027 at 10:15 AM".
+   Request response body: {"sessionDate":"2027-04-25","startTime":"10:15:00","endTime":"12:00:00","location":"Training Yard A","status":"PLANNED"}.
+6. AC2 actions only on planned rows: initial rows list and Chrome snapshot show Cancelled 22 Apr, Cancelled 15 Apr
+   and Held 28 Apr rows with zero buttons; Planned rows have Move and Cancel.
+7. Dismiss: Cancel and Escape on the Move dialog for 15 Apr closed the dialog, sent zero PUT requests, and returned
+   focus to "Move session on 15 Apr 2027 at 10:00 AM".
+8. AC4 cancelled elsewhere (06-not-planned.png, 07-not-planned-refreshed.png): opened Move for 15 Apr, cancelled the
+   session through the real API (DELETE 204) while the dialog was open, then submitted the dialog: PUT -> 409
+   Conflict, GET sessions -> 200 refresh; alert "This session is no longer planned."; dialog stayed open, submit
+   re-enabled, no server detail shown; after Cancel, row 15 Apr shows Cancelled with no actions and focus moved to
+   the Sessions heading (H2, #sessions-heading).
+9. Mobile (08-batch-mobile.png, 09-move-dialog-mobile.png): 390x844; stacked cards show Actions only on Planned rows;
+   dialog width 340.8 within 390 and scrollWidth == 390; fields visible.
+10. Dark/light (10-batch-dark.png, 11-move-dialog-dark.png): data-mode=dark, body rgb(17, 20, 23);
+    mode restored to light afterwards.
+
+States proof (states-proof.mjs, states-proof.log 17/17 passed; 12-pending-disabled.png, 13-server-error.png,
+14-offline.png):
+- Pending: PUT held; submit disabled, Cancel disabled, Date field disabled, Escape did not close; exactly one PUT
+  sent; after release row updated to 21 Apr 9:00 AM and toast "Session moved."; API restored to 20 Apr 14:00-16:00.
+- Failure mappings keep dialog open with mapped messages, typed values kept, Location read-only, no server detail:
+  500 "The session was not moved. Check your connection and try again."; 403 "You do not have access to this.";
+  404 "This session was not found."; 400 and 409/422 other "Something went wrong. Try again."; 422 outside dates
+  "Date must be within the batch dates."; 422 interval "End time must be after the start time.".
+- Offline: immediate failure alert and open dialog, no queued write; row unchanged after all failures.
+
+Chrome DevTools MCP checks:
+- Accessibility tree of batch page: heading level 1; Sessions region with heading level 2; planned rows expose
+  buttons "Move session on ..." and "Cancel session on ..."; Cancelled 15 Apr/22 Apr and Held 28 Apr rows expose no
+  buttons.
+- Move dialog tree: dialog "Move session"; heading level 2; Date/Start time/End time inputs with values;
+  Location textbox readonly value "Highway Loop"; buttons Cancel and Move session.
+- Real move via Chrome DevTools (18-chrome-moved.png): network PUT request body exactly
+  {"sessionDate":"2027-04-26","startTime":"10:00","endTime":"11:30"} (no location field); response 200
+  {"sessionDate":"2027-04-26","startTime":"10:00:00","endTime":"11:30:00","location":"Highway Loop","status":"PLANNED"};
+  row updated to 26 Apr 2027 10:00 AM-11:30 AM and toast "Session moved.".
+  Tooling note: a first Chrome DevTools fill changed Date/Start but not End in React state (End stayed 16:00:00);
+  setting all three fields via input events gave the clean 26 Apr move above.
+- Dark emulation: data-mode=dark body rgb(17, 20, 23) (15-chrome-move-dialog-dark.png); light emulation:
+  data-mode=light body rgb(246, 247, 248) (16-chrome-move-dialog-light.png).
+- Console: 0 errors, 0 warnings. Network: auth refresh 200; GET batch/sessions/course/instructor 200; PUT 200;
+  GET sessions 200 after move.
+
+Final state (verify-final.mjs, final-state.log 8/8 passed): final order 15 Apr, 18 Apr, 22 Apr, 25 Apr, 26 Apr,
+28 Apr, 29 Apr; Playwright-moved move row 25 Apr 10:15-12:00 Training Yard A PLANNED; Chrome-moved other row
+26 Apr 10:00-11:30 Highway Loop PLANNED; conflict and seeded cancelled CANCELLED; held HELD; API-moved row 29 Apr
+10:30-12:30 Training Yard D.
+
+Axe check (tags wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa; 8 scans, 0 violations):
+- batch page light desktop: 0 violations (28 passes)
+- move dialog light desktop: 0 violations (24 passes)
+- move dialog error light desktop: 0 violations (24 passes)
+- move dialog error dark desktop: 0 violations (24 passes)
+- move dialog error dark mobile: 0 violations (24 passes)
+- move dialog error light mobile: 0 violations (24 passes)
+- batch page light mobile: 0 violations (29 passes)
+- batch page dark desktop: 0 violations (29 passes)
+RESULT ALL PASSED.
