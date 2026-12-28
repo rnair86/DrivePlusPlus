@@ -64,6 +64,37 @@ export function useAddSession(batchId: string) {
   })
 }
 
+export function useMoveSession(batchId: string) {
+  const client = useQueryClient()
+  const sessionsKey = batchSessionsQuery(batchId).queryKey
+  return useMutation({
+    // Offline must fail at once; the default pauses the write and sends it later.
+    networkMode: 'always',
+    mutationFn: async ({
+      sessionId,
+      body,
+    }: {
+      sessionId: string
+      body: components['schemas']['RescheduleSessionRequest']
+    }) =>
+      unwrap(
+        await courseApi.PUT('/api/v1/batches/{id}/sessions/{sessionId}', {
+          params: { path: { id: batchId, sessionId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: sessionsKey })
+    },
+    onError: (error) => {
+      // The session changed elsewhere; refresh the list so the row shows its real status.
+      if (error instanceof ApiError && error.problem?.type === 'urn:dpp:session-not-planned') {
+        void client.invalidateQueries({ queryKey: sessionsKey })
+      }
+    },
+  })
+}
+
 export function useCancelSession(batchId: string) {
   const client = useQueryClient()
   const sessionsKey = batchSessionsQuery(batchId).queryKey

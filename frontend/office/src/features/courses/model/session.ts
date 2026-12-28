@@ -20,7 +20,7 @@ function timeSeconds(time: string) {
 
 export type SessionBatch = { startDate: string; endDate: string }
 
-export const sessionSchema = (batch: SessionBatch) =>
+const sessionFields = (batch: SessionBatch) =>
   z
     .object({
       sessionDate: z
@@ -38,7 +38,6 @@ export const sessionSchema = (batch: SessionBatch) =>
         .trim()
         .min(1, { error: 'Enter an end time.', abort: true })
         .pipe(z.iso.time({ error: 'Enter a valid end time.' })),
-      location: z.string().trim().max(maxLocation, `Use at most ${maxLocation} characters.`),
     })
     .refine(
       (session) =>
@@ -62,6 +61,15 @@ export const sessionSchema = (batch: SessionBatch) =>
       },
     )
 
+export const sessionSchema = (batch: SessionBatch) =>
+  sessionFields(batch).extend({
+    location: z.string().trim().max(maxLocation, `Use at most ${maxLocation} characters.`),
+  })
+
+// Location is read only and not sent when moving, so a stored value is not validated here.
+export const moveSessionSchema = (batch: SessionBatch) =>
+  sessionFields(batch).extend({ location: z.string() })
+
 export type SessionValues = z.input<ReturnType<typeof sessionSchema>>
 
 export function toAddSessionPayload(batch: SessionBatch, values: SessionValues) {
@@ -71,5 +79,14 @@ export function toAddSessionPayload(batch: SessionBatch, values: SessionValues) 
     startTime: session.startTime,
     endTime: session.endTime,
     location: session.location || null,
+  }
+}
+
+export function toMoveSessionPayload(batch: SessionBatch, values: SessionValues) {
+  const session = moveSessionSchema(batch).parse(values)
+  return {
+    sessionDate: session.sessionDate,
+    startTime: session.startTime,
+    endTime: session.endTime,
   }
 }

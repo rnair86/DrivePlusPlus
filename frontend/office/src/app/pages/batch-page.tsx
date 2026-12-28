@@ -10,7 +10,7 @@ import {
   batchSessionsQuery,
   courseDetailQuery,
 } from '@/features/courses/api/queries'
-import { AddSessionDialog } from '@/features/courses/ui/session-dialog'
+import { SessionDialog } from '@/features/courses/ui/session-dialog'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/course'
 import { formatDate, formatTime } from '@/shared/lib/dates'
@@ -43,9 +43,11 @@ const columns = [
 
 function SessionsTable({
   sessions,
+  onMove,
   onCancel,
 }: {
   sessions: Session[]
+  onMove: (session: Session) => void
   onCancel: (session: Session) => void
 }) {
   return (
@@ -94,15 +96,25 @@ function SessionsTable({
                 className={`${cell} text-right ${session.status === 'PLANNED' ? '' : 'max-md:hidden'}`}
               >
                 {session.status === 'PLANNED' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-error-text hover:bg-error-bg active:bg-error-bg"
-                    aria-label={`Cancel session on ${formatDate(session.sessionDate)} at ${formatTime(session.startTime)}`}
-                    onClick={() => onCancel(session)}
-                  >
-                    Cancel
-                  </Button>
+                  <div className="inline-flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`Move session on ${formatDate(session.sessionDate)} at ${formatTime(session.startTime)}`}
+                      onClick={() => onMove(session)}
+                    >
+                      Move
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-error-text hover:bg-error-bg active:bg-error-bg"
+                      aria-label={`Cancel session on ${formatDate(session.sessionDate)} at ${formatTime(session.startTime)}`}
+                      onClick={() => onCancel(session)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
                 )}
               </td>
             </tr>
@@ -216,6 +228,7 @@ function CancelSessionDialog({
 function Sessions({ batch }: { batch: Batch }) {
   const { data, error, refetch } = useQuery(batchSessionsQuery(batch.id))
   const [adding, setAdding] = useState(false)
+  const [moving, setMoving] = useState<Session>()
   const [cancelling, setCancelling] = useState<Session>()
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -233,7 +246,7 @@ function Sessions({ batch }: { batch: Batch }) {
         data.length === 0 ? (
           <p role="status">No sessions scheduled for this batch yet.</p>
         ) : (
-          <SessionsTable sessions={data} onCancel={setCancelling} />
+          <SessionsTable sessions={data} onMove={setMoving} onCancel={setCancelling} />
         )
       ) : error ? (
         <ErrorState
@@ -243,7 +256,16 @@ function Sessions({ batch }: { batch: Batch }) {
       ) : (
         <LoadingRows label="Loading sessions…" />
       )}
-      {adding && <AddSessionDialog batch={batch} onClose={() => setAdding(false)} />}
+      {adding && <SessionDialog batch={batch} onClose={() => setAdding(false)} />}
+      {moving && (
+        <SessionDialog
+          key={moving.id}
+          batch={batch}
+          session={moving}
+          onClose={() => setMoving(undefined)}
+          focusAfterClose={() => heading.current?.focus()}
+        />
+      )}
       {cancelling && (
         <CancelSessionDialog
           key={cancelling.id}
