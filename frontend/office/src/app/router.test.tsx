@@ -169,6 +169,31 @@ describe('requireAdmin', () => {
     ).toBeDefined()
   })
 
+  it('opens the edit instructor screen at its address', async () => {
+    serveAuth('refresh', signedIn(token('u1')))
+    server.use(
+      http.get('*/api/v1/instructors/:id', () =>
+        HttpResponse.json({
+          userId: '00000000-0000-0000-0000-000000000001',
+          email: 'hannah@school.test',
+          status: 'ACTIVE',
+          firstName: 'Hannah',
+          lastName: 'Lindqvist',
+          phone: null,
+          licenseCertNumber: null,
+          yearsExperience: 3,
+          specialties: [],
+          vehicleAssigned: null,
+        }),
+      ),
+    )
+    await open('/instructors/00000000-0000-0000-0000-000000000001/edit')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Edit instructor' }, { timeout: 5000 }),
+    ).toBeDefined()
+  })
+
   it('shows a not-found block with a way back', async () => {
     serveAuth('refresh', signedIn(token('u1')))
     await open('/nowhere')

@@ -112,6 +112,14 @@ describe('instructor page', () => {
     expect(await screen.findByText('1 year')).toBeDefined()
   })
 
+  it('links to the edit instructor screen', async () => {
+    serve(INSTRUCTOR, () => instructor())
+    open()
+
+    const edit = await screen.findByRole('link', { name: 'Edit' })
+    expect(edit.getAttribute('href')).toBe(`/instructors/${INSTRUCTOR}/edit`)
+  })
+
   it('says when the instructor is not found, with a way back', async () => {
     serve(UNKNOWN, () => 404)
     open(UNKNOWN)
