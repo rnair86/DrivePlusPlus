@@ -215,6 +215,7 @@ function EditForm({
         label="Email"
         name="email"
         type="email"
+        spellCheck={false}
         value={email}
         readOnly
         className="bg-surface-muted"
