@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/shared/api/errors'
 import type { components } from '@/shared/api/generated/user'
+import { buttonClass } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ErrorState, LoadingRows } from '@/shared/ui/state-blocks'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -47,7 +48,15 @@ function Record({ instructor, action }: { instructor: Instructor; action?: React
           {instructor.firstName} {instructor.lastName}
         </h1>
         <StatusBadge status={instructor.status} />
-        {action && <div className="ml-auto flex flex-wrap gap-3">{action}</div>}
+        <div className="ml-auto flex flex-wrap gap-3">
+          <Link
+            to={`/instructors/${instructor.userId}/edit`}
+            className={buttonClass({ variant: 'secondary' })}
+          >
+            Edit
+          </Link>
+          {action}
+        </div>
       </div>
       <Card>
         <dl className="grid gap-3 sm:grid-cols-3">

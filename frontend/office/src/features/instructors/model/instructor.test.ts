@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  editInstructorSchema,
   instructorSchema,
   splitSpecialties,
+  toEditInstructorValues,
   toRegisterInstructorPayload,
+  toUpdateInstructorPayload,
+  type InstructorProfileValues,
   type InstructorValues,
 } from './instructor'
 
@@ -84,6 +88,103 @@ describe('splitSpecialties', () => {
     ['', []],
   ])('splits %j into trimmed items without blanks or repeats', (value, expected) => {
     expect(splitSpecialties(value)).toEqual(expected)
+  })
+})
+
+describe('editInstructorSchema', () => {
+  const validProfile: InstructorProfileValues = {
+    firstName: 'Hannah',
+    lastName: 'Lindqvist',
+    phone: '',
+    licenseCertNumber: '',
+    yearsExperience: '0',
+    specialties: '',
+    vehicleAssigned: '',
+  }
+
+  it('has no email or password fields', () => {
+    expect(editInstructorSchema.safeParse(validProfile).success).toBe(true)
+    expect(Object.keys(editInstructorSchema.shape)).not.toContain('email')
+    expect(Object.keys(editInstructorSchema.shape)).not.toContain('password')
+  })
+
+  it('refuses negative years', () => {
+    const result = editInstructorSchema.safeParse({ ...validProfile, yearsExperience: '-1' })
+    expect(result.error?.issues[0]?.message).toBe('Enter a whole number of years, 0 or more.')
+  })
+})
+
+describe('toEditInstructorValues', () => {
+  it('turns stored nulls and lists into form values', () => {
+    expect(
+      toEditInstructorValues({
+        firstName: 'Hannah',
+        lastName: 'Lindqvist',
+        phone: null,
+        licenseCertNumber: null,
+        yearsExperience: 8,
+        specialties: ['Category B', 'Manual'],
+        vehicleAssigned: null,
+      }),
+    ).toEqual({
+      firstName: 'Hannah',
+      lastName: 'Lindqvist',
+      phone: '',
+      licenseCertNumber: '',
+      yearsExperience: '8',
+      specialties: 'Category B, Manual',
+      vehicleAssigned: '',
+    })
+  })
+})
+
+describe('toUpdateInstructorPayload', () => {
+  const values: InstructorProfileValues = {
+    firstName: ' Hannah ',
+    lastName: ' Lindqvist ',
+    phone: ' 555-0100 ',
+    licenseCertNumber: ' LIC-42 ',
+    yearsExperience: ' 7 ',
+    specialties: 'Category B, , Manual, Category B ',
+    vehicleAssigned: ' Car 7 ',
+  }
+
+  it('trims values, numbers years and splits specialties', () => {
+    expect(toUpdateInstructorPayload(values)).toEqual({
+      firstName: 'Hannah',
+      lastName: 'Lindqvist',
+      phone: '555-0100',
+      specialties: ['Category B', 'Manual'],
+      vehicleAssigned: 'Car 7',
+      licenseCertNumber: 'LIC-42',
+      yearsExperience: 7,
+    })
+  })
+
+  it('sends null for blank phone and vehicle, but an empty string to clear the license', () => {
+    expect(
+      toUpdateInstructorPayload({
+        ...values,
+        phone: '  ',
+        licenseCertNumber: ' ',
+        vehicleAssigned: '',
+        specialties: '',
+      }),
+    ).toEqual({
+      firstName: 'Hannah',
+      lastName: 'Lindqvist',
+      phone: null,
+      specialties: [],
+      vehicleAssigned: null,
+      licenseCertNumber: '',
+      yearsExperience: 7,
+    })
+  })
+
+  it('never sends email or password', () => {
+    const payload = toUpdateInstructorPayload(values)
+    expect(payload).not.toHaveProperty('email')
+    expect(payload).not.toHaveProperty('password')
   })
 })
 
