@@ -1,0 +1,27 @@
+DPP-115 browser proof (Playwright MCP + Chrome DevTools MCP)
+Revision: d38966e (fix(office): disable spellcheck on read-only instructor email)
+Base URL: http://localhost:11173 (worktree Vite dev server; /api proxied to local Traefik http://localhost:11000)
+Synthetic instructor: Maya Kapoor, id 41af7167-1738-48cc-8dce-b50f4cd1b9cd, email dpp115.proof.83a49560@example.test
+
+Playwright MCP
+- Signed-in admin session reused from the normal sign-in form (credentials loaded locally from .env; not logged).
+- AC1: Instructor detail page showed heading "Maya Kapoor", Active badge, and Edit link /instructors/41af7167-1738-48cc-8dce-b50f4cd1b9cd/edit -> 01-instructor-detail-edit-link.png.
+- AC1: Clicking Edit opened /instructors/41af7167-1738-48cc-8dce-b50f4cd1b9cd/edit. Heading "Edit instructor" (h1). Prefilled values: Email dpp115.proof.83a49560@example.test, First name Maya, Last name Kapoor, Phone 555-0115, License certificate number LIC-115-OLD, Years of experience 4, Specialties "Category B, Manual", Vehicle assigned Car 15 -> 02-edit-prefilled.png.
+- AC1: DOM check: email.readOnly=true, email.spellcheck=false, passwordInputs=0.
+- AC3: Set Years of experience to -1 and clicked Save changes. Active field yearsExperience, aria-invalid true, inline error "Enter a whole number of years, 0 or more."; 0 PUT requests sent -> 03-negative-years-error.png.
+- AC2b: Cleared License certificate number and set Years of experience to 12, saved. PUT 200, navigated to instructor detail, toast "Instructor details saved.", detail showed License certificate number "-" and Years of experience "12 years" -> 04-license-cleared-detail.png.
+- AC2: Edited again, set License certificate number LIC-115-EDIT (Years 12), saved. Observed PUT request body: {"firstName":"Maya","lastName":"Kapoor","phone":"555-0115","specialties":["Category B","Manual"],"vehicleAssigned":"Car 15","licenseCertNumber":"LIC-115-EDIT","yearsExperience":12} (no email, no password). PUT 200; detail showed License certificate number LIC-115-EDIT and Years of experience 12 years -> 05-license-years-saved-detail.png. api-proof.log confirms persisted values.
+- AC4: Opened /instructors/00000000-0000-0000-0000-000000000999/edit. Heading "Instructor not found" and link "Back to instructors" /instructors -> 06-unknown-instructor.png.
+- Responsive: 390x844 viewport edit form innerWidth=390, scrollWidth=390, form width=324 -> 07-edit-mobile.png.
+- Theming: dark scheme mode=dark, body rgb(17, 20, 23), card rgb(25, 29, 34), text rgb(230, 233, 237) -> 08-edit-dark.png.
+- States: route-held PUT: submit button disabled, fieldset disabled, spinner present -> 09-pending-disabled.png. 500 response: alert "The instructor was not saved. Check your connection and try again.", typed First name "Maya Updated" kept, submit and fieldset re-enabled, detail text "secret" not shown -> 10-server-error.png.
+- Console: main flow 0 warnings/errors; only expected resource errors for unknown id 404 and forced 500.
+
+Chrome DevTools MCP
+- Opened edit instructor page at 1280x900; accessibility tree showed heading level 1 "Edit instructor", labelled textboxes including "Email" readonly, no password field, hints and actions.
+- Console messages (error/warn/issue): none.
+- Network: POST /api/v1/auth/refresh 200, GET /api/v1/instructors/{id} 200 (one initial request aborted by React Strict Mode in dev).
+- Emulation dark/light screenshots -> 11-chrome-edit-dark.png, 12-chrome-edit-light.png.
+
+Axe (axe-proof.mjs / axe.log)
+- 8 scans (detail, prefilled, validation error, save-failure alert, light/dark desktop/mobile, not-found): 0 violations, all passed.

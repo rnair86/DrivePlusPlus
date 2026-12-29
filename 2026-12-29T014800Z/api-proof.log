@@ -1,0 +1,11 @@
+PASS admin login - status=200
+PASS GET instructor answers 200 - status=200
+PASS persisted values show changed license and years with untouched fields intact - license=LIC-115-EDIT years=12 status=ACTIVE
+PASS PUT with empty license answers 200 - status=200
+PASS empty string cleared the stored license number - license=""
+PASS PUT restoring license answers 200 - status=200
+PASS PUT with negative years answers 422 - status=422
+PASS negative years did not change the stored years - years=12
+PASS GET unknown instructor answers 404 - status=404
+PASS list search finds the edited instructor - status=200 matches=1
+RESULT ALL PASSED

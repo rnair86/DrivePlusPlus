@@ -1,0 +1,9 @@
+instructor detail with edit link light desktop: violations=0 passes=21
+edit instructor prefilled light desktop: violations=0 passes=21
+edit instructor validation error light desktop: violations=0 passes=21
+edit instructor save failure alert light desktop: violations=0 passes=24
+edit instructor form light mobile: violations=0 passes=24
+edit instructor form dark desktop: violations=0 passes=24
+edit instructor form dark mobile: violations=0 passes=24
+edit instructor not found dark mobile: violations=0 passes=17
+RESULT ALL PASSED
